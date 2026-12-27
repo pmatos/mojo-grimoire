@@ -47,6 +47,11 @@ brackets there must be $`n` of them, or the instantiation fails.
 *Rule: a `lambda` that ends elements.* In `xs^.deinit_with(lambda x: …)` the parameter is a `read` parameter of the type of an element.
 :::
 
+:::readable MojoGrimoire.Comptime.endsByConstant
+*Rule: a function that is a compile-time parameter.* In `def f[g: def(var Int) thin -> None](var xs: List[Int])` the
+call `xs^.deinit_with(g)` is a `typeMismatch`, as it is with a variable that holds a function.
+:::
+
 :::readable MojoGrimoire.Comptime.arrayFrom? MojoGrimoire.Comptime.libraryCall?
 *Rule: an array from a function.* In `Array[T, n](fill_with=lambda i: e)` the parameter is an `Int` and the result is of the type $`T`. A function
 with a parameter in brackets does not fit `fill_with`. `Array[T, n](fill_with_unrolled=f)` has the elements `f[0]()` to `f[n - 1]()`, made in
@@ -72,4 +77,6 @@ MojoGrimoire.Comptime.hashBrackets? 5192028903384810133
 MojoGrimoire.Comptime.typedCallee 2215294998085624320
 
 MojoGrimoire.Comptime.tableMaker? 15074668533314290580
+
+MojoGrimoire.Comptime.endsByConstant 1403477470679862060
 ```

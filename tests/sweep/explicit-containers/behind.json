@@ -1,9 +1,18 @@
 {
   "note": "Probes of tests/sweep/explicit-containers/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "explicit-containers/ef_list_t": 2051,
-    "explicit-containers/ew_dict_capture": 2051,
-    "explicit-containers/ew_set_capture": 2051,
-    "explicit-containers/k_tuple_with": 2051
+    "explicit-containers/kn_a0b": 177,
+    "explicit-containers/kn_a0bb": 177,
+    "explicit-containers/kn_a1b": 177,
+    "explicit-containers/kn_a2bb": 177,
+    "explicit-containers/kn_a4": 177,
+    "explicit-containers/kn_a4bb": 177,
+    "explicit-containers/kn_a6": 177,
+    "explicit-containers/kn_a7": 177,
+    "explicit-containers/kn_ab": 177,
+    "explicit-containers/kn_b2": 177,
+    "explicit-containers/kn_b3": 177,
+    "explicit-containers/nm_g7": 1329,
+    "explicit-containers/nm_g8": 1329
   }
 }

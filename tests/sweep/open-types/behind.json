@@ -3,22 +3,16 @@
   "behind": {
     "open-types/al_arg_dup_kw": 1329,
     "open-types/ar_self_typed_open": 1329,
-    "open-types/co_co_infer": 1329,
     "open-types/co_de_set_literal": 1329,
     "open-types/co_li_set_literal": 1329,
     "open-types/co_ov_list_kw": 1329,
-    "open-types/eb_125": 2051,
-    "open-types/eb_141": 2051,
-    "open-types/eb_142": 2051,
-    "open-types/eb_146": 1329,
-    "open-types/eb_151": 1329,
-    "open-types/eb_161": 2051,
     "open-types/eo_083": 1329,
     "open-types/es_129": 1329,
     "open-types/es_132": 1329,
     "open-types/es_133": 1329,
     "open-types/io_not_only_bad": 1329,
-    "open-types/lb_co_var": 2051,
-    "open-types/oc_set": 1329
+    "open-types/oc_set": 1329,
+    "open-types/sg_a7": 1329,
+    "open-types/sg_a7b": 1329
   }
 }

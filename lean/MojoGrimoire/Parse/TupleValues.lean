@@ -39,6 +39,11 @@ def typeElement (prog : Program) : Expr × Option Ty → Bool
   | (.place (.var x), none) => nameKind prog x == .type
   | _ => false
 
+/-- What stays of the values `es` in a call that no function fits since one of them cannot move: that one
+is not moved, so its own transfer is no error (#2051). -/
+def unmoved (prog : Program) (es : List (Expr × Option Ty)) : List Expr :=
+  (es.filter fun (e, t) => !(e matches .transfer _ && t.any (lacksBound prog · "Movable"))).map (·.1)
+
 /-- The tuple literal of `n` elements where the type `exp` is expected:
 `elements ts` gives the elements, with their types, inferred where the
 types `ts` are expected of them. It is the construction of its type, or
@@ -52,6 +57,8 @@ def tupleLiteral (prog : Program) (exp : Ty) (n : Nat)
     if us.length != n then none else
     let es := elements us
     if es.length == n && (us.zip es).any fun (u, _, t) => t.any isTypeValueTy && !isTypeValueTy u then some (.call chainMisfit [], none) else
+    -- An element moves into the tuple.
+    if es.length == n && us.any (lacksBound prog · "Movable") then some (.call (noMatchName tupleCall) (unmoved prog es), none) else
     if es.length == n && (us.zip es).all fun (u, _, t) => fitsElement u t then some (construction exp (es.map (eagerValue prog ·.1)), some exp)
     else none
   match placed with
@@ -61,6 +68,7 @@ def tupleLiteral (prog : Program) (exp : Ty) (n : Nat)
     if es.length != n then (.call tupleCall (es.map Prod.fst), none) else
     match es.mapM fun (e, t) => (materialized e t).filter (· != Ty.unknown) with
     | some ts =>
+      if ts.any (lacksBound prog · "Movable") then (.call (noMatchName tupleCall) (unmoved prog es), none) else
       let t := tupleOf ts
       (Expr.call (typeName t) (es.map Prod.fst), some t)
     | none => if es.any fun (e, _) => unsettled e || startsExpected e || isUntypedBraces e then

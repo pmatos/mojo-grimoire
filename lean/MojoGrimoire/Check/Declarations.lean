@@ -46,10 +46,11 @@ its place (`held`, #934). The compiler resolves `main`'s signature so before it 
 def checkSignature (prog : Program) (fd : FunDecl) (held := false) : Except CheckError Unit := do
   checkDistinct (fd.params.map (·.name))
   for prm in fd.params do
-    unless validParam prog prm held do throw (typeError prog prm.ty)
+    unless validParam prog prm held || onlyUnproven prog prm.ty do throw (typeError prog prm.ty)
   if let some t := invalidError? prog fd then throw (typeError prog t)
-  unless validResult prog fd held do throw (typeError prog fd.result)
+  unless validResult prog fd held || onlyUnproven prog fd.result do throw (typeError prog fd.result)
   if let some e := signatureOriginError prog fd then throw e
+  unless held do provenTypes prog (fd.params.map (·.ty) ++ [fd.result])
 
 /-- The kind of the convention `c` that tells two declarations of one name
 apart: the compiler takes `imm` and `mut` as one, and `var` and `deinit` as
@@ -225,8 +226,8 @@ def checkInits (prog : Program) (s : Name) : List (List (Ty × Conv × Option Na
     | .error e => { result := .error e }
     | .ok () =>
       let params := initParams prog s fd.name [] fd.params
-      match params.result with
-      | .error _ => params
+      match params.result *> (if isAppliedName s then pure () else provenTypes prog (fd.params.map (·.ty))) with
+      | .error e => { params with result := .error e }
       | .ok () =>
         let sig := initSignature prog s sigs.length fd
         if sigs.contains sig then

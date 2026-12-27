@@ -113,6 +113,7 @@ def checkFieldTypes (prog : Program) (sd : StructDecl)
     if let some x := unknownOrigin? prog sd t then throw ⟨sd.name, .unknownVariable x⟩
     unless validTy prog t (isAppliedName sd.name) || (t == .noneType && isTupleName sd.name) do throw ⟨sd.name, typeError prog t⟩
     if isTraitTy prog t then throw ⟨sd.name, .invalidType t⟩
+    if !isAppliedName sd.name && (unprovenType? prog t).isSome then throw ⟨sd.name, typeArgumentMismatch⟩
     if nestedContainer t then
       if let some v := containerStruct t then
         r ← resolve r v

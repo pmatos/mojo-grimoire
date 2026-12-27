@@ -44,10 +44,10 @@ names it `value`, or `lhs` for a `Bool`, and `__rfloordiv__` names it `rhs`.
 one value as `x`, and more than one by position only. `abs` and `repr` take
 `value`; `round` takes `number` and `ndigits`; `divmod` takes `numerator` and
 `denominator`; `pow` takes `base`, `exp` and `mod`; `swap` takes `lhs` and
-`rhs`; `deinit` takes `value`; `any` and `all` take `iterable`, or `value` for one number; `sort` takes
+`rhs`; `any` and `all` take `iterable`, or `value` for one number; `sort` takes
 `span` and `cmp_fn`; `chr` takes `c`, `ord` `s`, `ascii` `value`, `atol`
 `str_slice` and `base`, and `atof` `str_slice`. `hex`, `bin` and `oct` take their number by position only,
-and `prefix` by keyword only. `exit` takes nothing, or `code`.
+and `prefix` by keyword only. `deinit` takes its value by position only. `exit` takes nothing, or `code`.
 `unsafe_memcpy` and `unsafe_memmove` take `dest`, `src` and `count` by keyword only,
 and the other functions on memory take their arguments by position too. The methods of a list, an array, a view, a String and a pointer
 (`pointerParameters`) have the names that the definitions list, and `write_to` and `write_repr_to` take `writer`, `__hash__` takes
@@ -102,7 +102,7 @@ MojoGrimoire.Check.optional 1733006863981918022
 
 MojoGrimoire.Check.formNamed 7611066884927124543
 
-MojoGrimoire.Check.libraryFunction 14295116563258940742
+MojoGrimoire.Check.libraryFunction 8150004617518502105
 
 MojoGrimoire.Check.listParameters 16298585929109478478
 

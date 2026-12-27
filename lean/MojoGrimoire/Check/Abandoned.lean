@@ -352,7 +352,7 @@ call of them is an error, but for `deinit_with` with a function that only
 borrows the elements. So do the bodies `taken` of the program (`takenBodies`). -/
 def uncheckedEnds (taken : List Name) (w : Name) : Bool :=
   w.startsWith "$" && !w.startsWith "$listEachRead" &&
-    !w.startsWith "$listEachClosure" && !w.startsWith "$arrayEachRead" ||
+    !w.startsWith "$listEachClosure" && !w.startsWith "$ownerEachClosure" && !w.startsWith "$arrayEachRead" ||
     isAppliedName ((dotParts w).headD "") || taken.contains w
 
 /-- What the check of the values that die in the bodies of a program needs of

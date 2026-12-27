@@ -162,6 +162,9 @@ def copyingSets : List Name :=
    "__ior__", "__iand__", "__isub__", "__ixor__", "__eq__", "__ne__", "__lt__", "__le__", "__gt__",
    "__ge__", "issubset", "issuperset", "isdisjoint"]
 
+/-- The operators of a counter that make another one, which must be destroyed in the end. -/
+def countingOperators : List Name := ["__add__", "__sub__", "__and__", "__or__", "__pos__", "__neg__"]
+
 /-- The methods of a deque that copy its elements. -/
 def copyingDeques : List Name :=
   ["peek", "peekleft", "__add__", "__iadd__", "__mul__", "__imul__"]
@@ -170,6 +173,12 @@ def copyingDeques : List Name :=
 when one of these cannot be destroyed (`MojoGrimoire.Parse.unmetEntryMethod?`). -/
 def destroyingDictMethods : List Name :=
   ["__setitem__", "setdefault", "pop", "clear", "update", "__or__", "__ior__"]
+
+/-- The methods of `Set` that may destroy an element, which a set has not when its elements cannot be destroyed (#2051):
+those that compare two sets destroy none. -/
+def destroyingSetMethods : List Name :=
+  ["add", "clear", "remove", "discard"] ++ copyingSets.filter fun m =>
+    !["__eq__", "__ne__", "__lt__", "__le__", "__gt__", "__ge__", "issubset", "issuperset", "isdisjoint"].contains m
 
 /-- The methods of a list, a deque or a linked list that search it for an element. -/
 def searchMethods : List Name := ["__contains__", "count", "index"]
@@ -180,7 +189,7 @@ the method `m` only when what it holds can be copied, or one of places for a val
 def constrainedLookup (t : Ty) (m : Name) : Bool :=
   match t with
   | .struct s => s.startsWith "Dict[" && (copyingLookups.contains m || destroyingDictMethods.contains m) || s.startsWith "Set[" && copyingSets.contains m
-    || s.startsWith "Deque[" && copyingDeques.contains m || s.startsWith "MaybeUninit[" && (m == "write" || m == "copy")
+    || s.startsWith "Counter[" && countingOperators.contains m || s.startsWith "Deque[" && copyingDeques.contains m || s.startsWith "MaybeUninit[" && (m == "write" || m == "copy")
   | _ => false
 
 /-- Whether the type `t` has the method `m` only with a constraint on what it

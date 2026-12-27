@@ -20,13 +20,14 @@ equality.
 types are `Copyable` and `Deinitable`. With any other type the literal is a `noMatchingInit`.
 :::
 
-:::readable MojoGrimoire.Core.FunDecl.inLists MojoGrimoire.Parse.entryDecl MojoGrimoire.Parse.dictParts MojoGrimoire.Parse.dictDecl
+:::readable MojoGrimoire.Core.FunDecl.inLists MojoGrimoire.Parse.entryDecl MojoGrimoire.Parse.dictParts MojoGrimoire.Parse.dictDecl MojoGrimoire.Parse.endsNamed MojoGrimoire.Core.Program.namesEnds
 *Definition: the declaration of `Dict[K, V]`.* It has the members of the
 section above, and those that copy, compare or write the pairs only when
 its keys and values can be copied, compared or written. What may destroy a key or
 a value, such as `clear`, `pop` or `d[k] = v`, it has only when both are `Deinitable`. It conforms to `Hashable` when its values do. It is never copied
 implicitly. The types of its pairs, of what its methods give and of the errors that they
-raise are declared with it, and name the origins that $`K` and $`V` do. A subscript in the origin of a method's result is one of its list of pairs. Whatever it holds, it is `Sized`, `Boolable`, `Defaultable` and
+raise are declared with it, and name the origins that $`K` and $`V` do. A subscript in the origin of a method's result is one of its list of pairs. It has `deinit_with` where the text of the
+program has that name (`namesEnds`), and no other program can tell. Whatever it holds, it is `Sized`, `Boolable`, `Defaultable` and
 `Iterable`.
 :::
 
@@ -37,8 +38,8 @@ the section above gives to it, and its own way to hash a key.
 
 :::readable MojoGrimoire.Parse.setDecl MojoGrimoire.Parse.setLiteralDecl
 *Definition: the declaration of `Set[T]`.* It has the members that the
-section above gives to every set, but `add` and `clear` only when its elements
-are `Deinitable`, and those that take another set only when they can be
+section above gives to every set, but those that may destroy an element only when its elements
+are `Deinitable` (`destroyingSetMethods`), and those that take another set only when they can be
 copied too. Such a set can be copied, compared and hashed, so it has the traits `Equatable`, `Comparable` and `Hashable`,
 and one whose elements can be written is written. It is never copied
 implicitly. Every set is `Sized`, `Iterable`, `IterableOwned`, `Boolable` and `Defaultable`. Elements of an open type, as in `def f(s: Set)`, are not known to be copied: this set has no
@@ -74,13 +75,13 @@ with the origins that the type of the dictionary names.
 ```pins
 MojoGrimoire.Parse.keyTy 14265593682279689883
 
-MojoGrimoire.Parse.entryDecl 958376743482352905
+MojoGrimoire.Parse.entryDecl 6016982306970149983
 
 MojoGrimoire.Parse.dictParts 15419832536421014390
 
-MojoGrimoire.Parse.dictDecl 17238729338111081564
+MojoGrimoire.Parse.dictDecl 1493149956339537939
 
-MojoGrimoire.Parse.setDecl 9893957063468929185
+MojoGrimoire.Parse.setDecl 5447105468432537627
 
 MojoGrimoire.Parse.setLiteralDecl 12641107372294091118
 
@@ -92,7 +93,7 @@ MojoGrimoire.Parse.counterParts 13145806054125322305
 
 MojoGrimoire.Parse.countedDecl 7864122418494775641
 
-MojoGrimoire.Parse.counterDecl 7420984530805722802
+MojoGrimoire.Parse.counterDecl 9462049653933124914
 
 MojoGrimoire.Parse.counterLiteralDecl 2777110831978280120
 
@@ -111,4 +112,8 @@ MojoGrimoire.Parse.hashedBy 8710691154394582448
 MojoGrimoire.Parse.setType? 7636120669998823260
 
 MojoGrimoire.Parse.literalEntry 10104885951225906011
+
+MojoGrimoire.Parse.endsNamed 12865796946165705829
+
+MojoGrimoire.Core.Program.namesEnds 2036617138957202122
 ```

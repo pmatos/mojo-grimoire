@@ -167,7 +167,7 @@ MojoGrimoire.Check.missingMember 3017233949430375100
 
 MojoGrimoire.Check.findStruct 1725835716365730782
 
-MojoGrimoire.Check.hiddenTypeError 14390621729370783018
+MojoGrimoire.Check.hiddenTypeError 6955283956180167342
 
 MojoGrimoire.Check.annotationError 13555489094995978562
 

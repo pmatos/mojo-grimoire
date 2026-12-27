@@ -120,6 +120,14 @@ struct Elements:
         var last = key^
         return last^
 
+    def clear(mut self):
+        self._entries.clear()
+        self._table = _tableCleared(self._table)
+"
+
+/-- What a set has too in a program that calls `deinit_with` (`namesEnds`). -/
+def endedSetSource : String := "
+struct Elements:
     def deinit_with(deinit self, _ends: def(var K) thin -> None):
         for _ in range(len(self._entries)):
             var key = self._entries._take(0)
@@ -132,10 +140,6 @@ struct Elements:
             var taken = key^
             _ends(taken)
             _ = taken^
-
-    def clear(mut self):
-        self._entries.clear()
-        self._table = _tableCleared(self._table)
 "
 
 /-- The search for a value, whose statements replace `BODY`. -/

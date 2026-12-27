@@ -110,6 +110,15 @@ def endingLambda (r : Reader) (sc : Scope) (p : Place) (args : List Expr) : M (L
     | _ => pure none
   pure (element.elim args fun t => [withTypes (.fn (FnParams.ofList [(none, .read, t)]) .noneType .plain) e])
 
+/-- Whether `q^.deinit_with(g)` ends a value of the library by a compile-time parameter `g` of a function type:
+only the name of a function, or a closure, fits the parameter of the method. -/
+def endsByConstant (r : Reader) (sc : Scope) (p : Place) (args : List Expr) : M Bool := do
+  let [.place (.var g)] := args | pure false
+  let some (.value _ (.fn ..)) ← r.known sc (.var g) | pure false
+  match ← typeOf sc (.place (← r.place sc p)) with
+    | some (.struct s) => pure (← sourceStruct? s).isNone
+    | t => pure t.isSome
+
 /-- The call `Array[T, n](fill_with=f)` or `Array[T, n](fill_with_unrolled=f)` when
 `arg` is this argument, where `callee` is the array type `t`. A `lambda` takes
 an `Int` where it names no type, and a function with a parameter in brackets is called with

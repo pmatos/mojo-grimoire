@@ -22,7 +22,8 @@ is one of the operations that write, which differ in how often a `String` is giv
 text (the section on writers in the chapter on execution). `d.keys()`, `d.values()` and `d.items()` are no such calls and
 make an iterator (`TyEnv.entriesCall?`), as do `d.take_items()` (`TyEnv.takenEntries?`), `s.codepoints()` and the other methods that give the parts of a text
 (`TyEnv.textIterator?`), and `d.fromkeys(ks, v)` makes a dictionary (`TyEnv.fromKeys?`).
-`s.as_ref()` points to the first element of a view (`TyEnv.viewReference?`).
+`s.as_ref()` points to the first element of a view (`TyEnv.viewReference?`), and `c^.deinit_with(f)` with a closure is
+a function of its own (`TyEnv.closureEnd?`).
 :::
 
 :::readable MojoGrimoire.Parse.misfitWrite?
@@ -39,7 +40,7 @@ MojoGrimoire.Parse.isWriter 16898343086913091754
 
 MojoGrimoire.Parse.writesTo 2612152518303476561
 
-MojoGrimoire.Parse.TyEnv.earlyCall 9042466988980219826
+MojoGrimoire.Parse.TyEnv.earlyCall 8326932781269779197
 
 MojoGrimoire.Parse.reprWrite 10549058313634072267
 

@@ -163,8 +163,9 @@ def checkMade (source : Program) (st : State) (prog terms : Program) : Except St
     let defaults := source.defaults.map fun (key, ds) => (key, ds.map fun (_, e) => Stmt.expr e)
     let (reached, kept) := flowPart (lateOrder st terms) (st.unchosen ++ defaults)
     let ends := bodyEnds terms (Thunk.mk fun _ => edgedProgram terms)
-    checkFlow reached false (missing.filter (kept ·.decl)) fun w =>
+    withLiteralMoves terms <| checkFlow reached false (missing.filter (kept ·.decl)) fun w =>
       if declares source ((dotParts w).headD "") then ends.abandonedAt w <|> held.findSome? (keptIn w) else none
+    if (sourceBodies terms).any (assignsWithin ·.2) then checkSplitParts (Elab.elabProgram terms)
   let verdict (terms : Program) : Except Rejection Unit := match checks st terms with
     | .error r => match r.error with
       | .transferFromBorrowed p => match closureOf? st r.decl p with

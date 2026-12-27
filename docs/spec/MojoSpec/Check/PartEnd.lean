@@ -30,14 +30,17 @@ A tuple taken apart by a pattern may always end, with what is left in it.
 Every remaining initialized field and live part of a value must permit destruction before the value is replaced or destroyed: `partiallyDestroyed` otherwise.
 :::
 
-:::readable MojoGrimoire.Check.checkDeath
-*Rule: a death that only a call may bring.* A value whose type lacks `Deinitable` may not be destroyed where its variable ends, where an assignment replaces it, or where a branch or an error leaves it behind: `missingExplicitDestruction`, named after its variable. It is enough that one way to that point leaves a value there. Of a value that is only partly built, each part it holds dies on its own.
+:::readable MojoGrimoire.Check.emptiedName MojoGrimoire.Check.checkDeath
+*Rule: a death that only a call may bring.* A value whose type lacks `Deinitable` may not be destroyed where its variable ends, where an assignment replaces it, or where a branch or an error leaves it behind: `missingExplicitDestruction`, named after its variable. It is enough that one way to that point leaves a value there. Of a value that is only partly built, each part it holds dies on its own. `c^.deinit_with(f)` with a closure `f` takes each value out of `c` and
+gives it to `f`, so nothing dies with `c` itself. But when `f` only borrows a value, that value dies after the call of `f`.
 :::
 
 ```pins
+MojoGrimoire.Check.emptiedName 8645299522401805890
+
 MojoGrimoire.Check.cannotEndPart 16604848654402558483
 
 MojoGrimoire.Check.checkPartEnd 14370700314392928892
 
-MojoGrimoire.Check.checkDeath 16000769132420048925
+MojoGrimoire.Check.checkDeath 5887082965769537321
 ```

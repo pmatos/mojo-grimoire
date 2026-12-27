@@ -58,7 +58,8 @@ next overload or a redefinition (`laterDecls`). At a struct resolve its
 own declaration unless a struct before it resolved it already
 (`resolveRoot`). Last visit each struct in declaration order
 (`checkStruct`), which rejects a method that redefines an earlier one of
-its name with the struct's members. Every body is checked from the structs
+its name with the struct's members, and last reject one of the library that
+holds what it may not (`unprovenName?`), as a body names it. Every body is checked from the structs
 that the declarations resolve in their order (`resolved`), found once for
 them all (#880). In a program of several files the main file comes first,
 whole: the members of its structs before any declaration of another file
@@ -99,8 +100,10 @@ def checkTypes (prog : Program) (strict : Bool) (resolved : List Name := resolve
       let some sd := prog.structs[i]? | continue
       started ← resolveRoot prog (prog.structs.length + 1) started sd.name
       declared := (sd, ms) :: declared
-  for (sd, ms) in declared.reverse do
+  let (late, now) := declared.reverse.partition fun (sd, _) => (unprovenName? prog 8 sd.name).isSome
+  for (sd, ms) in now do
     missing := missing ++ (← checkStruct prog strict sd ms resolved)
+  if let (sd, _) :: _ := late then throw ⟨sd.name, typeArgumentMismatch⟩
   pure missing
 
 end MojoGrimoire.Check

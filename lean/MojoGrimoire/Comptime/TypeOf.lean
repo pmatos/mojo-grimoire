@@ -160,7 +160,7 @@ def typeOfMeaning (r : Reader) (sc : Scope) (x : Name) : M Meaning := do
 an argument of the declaration around `sc` may name parameters. -/
 def placeTy (r : Reader) (sc : Scope) (p : Place) : M (Option Ty) := do
   -- A type of the library whose arguments are not read yet is `$indexType`.
-  let isRead (t : Ty) (st : State) : Bool := t != hiddenTy "$indexType" && (Ty.structNames t).all fun s =>
+  let isRead (t : Ty) (st : State) : Bool := ![hiddenTy "$indexType", hiddenTy "$indexBound"].contains t && (Ty.structNames t).all fun s =>
     (findStruct st.out s).isSome || match nameParts s with
       | none => !isOpened s && !isTypeOf s
       | some (h, _) => (parametersOf st.source h).params.isEmpty || s.startsWith "SIMD[DType." || appliesKnown st s

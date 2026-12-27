@@ -3,7 +3,13 @@
   "behind": {
     "allocations/al_infer_brace": 1329,
     "allocations/am_isnone": 1329,
-    "allocations/an_cond": 2051,
-    "allocations/an_infer": 1329
+    "allocations/an_cond": 177,
+    "allocations/an_infer": 1329,
+    "allocations/kc_b1": 177,
+    "allocations/kc_b2": 177,
+    "allocations/kc_b3": 177,
+    "allocations/kc_b4": 177,
+    "allocations/kc_b5": 177,
+    "allocations/kc_b6": 177
   }
 }

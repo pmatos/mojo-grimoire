@@ -41,6 +41,11 @@ def isOpenedName (a : Name) : Bool := match a.toList with
   | '_' :: '_' :: c :: _ => c.isDigit
   | _ => false
 
+/-- Whether `a` is the type of the keys of the bare `Counter`, or of `Counter[...]`, which leaves the hasher open too:
+the compile-time pass gives it a name of this form. Nothing says of such a counter that it can be destroyed, though its
+keys can, while `Counter[_]` can be. -/
+def isBareKey (a : Name) : Bool := isOpenedName a && (a.splitOn "_V___").length > 1
+
 /-- Whether the struct type `u` lacks what the method `m` of a type that holds
 its values needs of them: equality, for a comparison and a search (`searchMethods`), copies, for
 every other method and for those of a table, and that they can be destroyed, for one of a table
@@ -51,7 +56,7 @@ def lacksForMethod (prog : Program) (table : Bool) (m : Name) (u : Ty) : Bool :=
   | .struct s => (findStruct prog s).any fun sd =>
     compares && !["Equatable", "Comparable", "KeyElement"].any sd.conformances.contains ||
       (table || !compares) && (sd.copying == .none || isOpenedName s) ||
-      table && destroyingDictMethods.contains m && lacksBound prog u "Deinitable"
+      table && (destroyingDictMethods ++ destroyingSetMethods).contains m && lacksBound prog u "Deinitable"
   | _ => false
 
 /-- The trait that the method `m` of the library's type `t`, called with `count` arguments, asks of the
@@ -73,10 +78,13 @@ def askedTrait? (t : Ty) (m : Name) (count : Nat) : Option Name :=
 
 /-- Whether nothing proves what the method `m`, called with `count` arguments, asks of the values that the
 library's type `t` holds (`askedTrait?`): they have the type of a type parameter whose bounds do not give the
-trait, or of an open parameter of the library, of which nothing is known. -/
+trait, or of an open parameter of the library, of which nothing is known. The keys of `Counter[_]` have what a counter
+asks of them. -/
 def lacksEvidence (prog : Program) (t : Ty) (m : Name) (count : Nat) : Bool :=
+  let counter := genericOf? (match t with | .struct s => s | _ => "") == some "Counter"
   (askedTrait? t m count).any fun k => (heldTypes prog 4 t).any fun
-    | .struct a => (findStruct prog a).any (·.archetype) && (isOpenedName a || lacksBound prog (.struct a) k)
+    | .struct a => (findStruct prog a).any (·.archetype) &&
+      ((if counter then isBareKey a else isOpenedName a) || lacksBound prog (.struct a) k)
     | _ => false
 
 /-- Whether only type parameters keep the library's type `t` from having the
