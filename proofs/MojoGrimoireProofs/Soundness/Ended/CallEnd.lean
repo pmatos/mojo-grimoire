@@ -72,7 +72,7 @@ theorem NoTemps.flat {hid : CallTemps} (no : NoTemps hid) : (hid.filled ++ hid.s
   · exact no.2 l hl
 
 /-- Whether an argument needs no temporary of its call. -/
-def Settled (p : Pending) : Prop := (∀ r, p ≠ .arg (.temp r)) ∧ (∀ o, p ≠ .temp o) ∧ ∀ o x, p ≠ .literal o x
+def Settled (p : Pending) : Prop := (∀ r, p ≠ .arg (.temp r)) ∧ (∀ o r, p ≠ .temp o r) ∧ ∀ o x r, p ≠ .literal o x r
 
 /-- The pending argument `p` becomes the argument `a`: the cell of a new struct, which dies with the call, or
 something that the call doesn't destroy. -/
@@ -143,7 +143,7 @@ theorem dropMade_news {destroy : Value → EvalM Unit} {drop : Place → EvalM U
     | none => rfl
     | some l => exact no l (List.mem_of_getElem? e)
   have second (js : List Nat) : (js.flatMap fun j => (hid.shown[j]?.getD []).map Made.hidden ++
-      if ps[j]? matches some (.temp _) | some (.literal _ none) then [Made.arg (j + 0)] else []) = [] := by
+      if ps[j]? matches some (.temp ..) | some (.literal _ none _) then [Made.arg (j + 0)] else []) = [] := by
     refine List.flatMap_eq_nil_iff.mpr fun j _ => ?_
     rw [get no.2, List.map_nil, List.nil_append]
     rcases goes.at j with ⟨e, -⟩ | ⟨p, a, e, -, g⟩
@@ -152,8 +152,8 @@ theorem dropMade_news {destroy : Value → EvalM Unit} {drop : Place → EvalM U
       rcases g with ⟨r, rfl, -⟩ | ⟨s, -⟩
       · rfl
       · split
-        · rename_i m; cases m; exact absurd rfl (s.2.1 _)
-        · rename_i m; cases m; exact absurd rfl (s.2.2 _ _)
+        · rename_i m; cases m; exact absurd rfl (s.2.1 _ _)
+        · rename_i m; cases m; exact absurd rfl (s.2.2 _ _ _)
         · rfl
   have first (j : Nat) : (hid.filled[j]?.getD []).map Made.hidden ++ (if ps[j]? matches some (.arg (.temp _)) then [Made.arg (j + 0)] else []) =
       ((as[j]?.bind madeRef).map fun _ => Made.arg j).toList := by

@@ -34,7 +34,7 @@ theorem markedNames {ps : List Param} (unmarked : ∀ p ∈ ps, p.name ≠ frame
     exact unmarked p mem eq
 
 /-- The frame between two statements of an initializer's body, whether or
-not the statements before can end there. -/
+not the statements before can end there. No part of the receiver has been moved out. -/
 structure ReceiverFrame (name : Name) (ps : List Param) (s : Check.State) (v : VarState) : Prop where
   vars : s.vars = ps.reverse.map paramState ++ [v]
   named : v.name = "self"
@@ -46,6 +46,7 @@ structure ReceiverFrame (name : Name) (ps : List Param) (s : Check.State) (v : V
   quiet : errorEdges s = (false, [], builtinErrorType, false)
   views : ∀ p ∈ ps, (∀ u k, p.ty ≠ .listIter u (.view k)) ∧ holdsPointer p.ty = false
   bare : holdsPointer (.struct name) = false
+  still : v.moved = []
 
 variable {prog : Program} {name : Name} {ps : List Param} {s : Check.State} {v : VarState}
   {rest : Env} {loc : Nat} {m : Machine}
@@ -102,15 +103,15 @@ theorem ReceiverFrame.origins (frame : ReceiverFrame name ps s v) : RefFacts.Var
 
 theorem ReceiverFrame.reset (frame : ReceiverFrame name ps s v) (changes : ChangeLog) :
     ReceiverFrame name ps {s with changes} v :=
-  ⟨frame.vars, frame.named, frame.typed, frame.out, frame.flow, frame.ending, frame.unique, frame.quiet, frame.views, frame.bare⟩
+  ⟨frame.vars, frame.named, frame.typed, frame.out, frame.flow, frame.ending, frame.unique, frame.quiet, frame.views, frame.bare, frame.still⟩
 
 theorem ReceiverFrame.set {s' : Check.State} {w : VarState} (frame : ReceiverFrame name ps s v)
-    (same : w.name = v.name) (typed : w.ty = v.ty) (out : w.access = v.access)
+    (same : w.name = v.name) (typed : w.ty = v.ty) (out : w.access = v.access) (still : w.moved = [])
     (update : s' = {s with vars := setVar.go w s.vars, changes := s'.changes}) :
     ReceiverFrame name ps s' w := by
   rw [update]
   refine ⟨?_, same.trans frame.named, typed.trans frame.typed, out.trans frame.out, frame.flow,
-    frame.ending, frame.unique, frame.quiet, frame.views, frame.bare⟩
+    frame.ending, frame.unique, frame.quiet, frame.views, frame.bare, still⟩
   simp only [frame.vars, SlotPreservation.replace_visible v w same _ [] frame.skip]
 
 /-- Every named parameter still denotes the cell supplied at entry,

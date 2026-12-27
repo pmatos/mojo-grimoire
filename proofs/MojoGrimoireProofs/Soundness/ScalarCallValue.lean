@@ -137,14 +137,14 @@ theorem evalCall_returns {prog : Program} {vars f fd env m fuel} {args : List Ex
         have held := pending prm q hp
         match q with
         | .arg a => exact fun r back made h => held.noBack r back made (congrArg Pending.arg h)
-        | .load o | .copy o | .temp o | .literal o n | .move p | .mutLate _ _ => exact fun r back made h => by cases h
+        | .load o | .copy o | .temp .. | .literal .. | .move p | .mutLate _ _ => exact fun r back made h => by cases h
       rw [← tempLocs_map s.store] at tempNodup tempHigh
       refine (callFun_mut m.store s j callee.gather callee.mem calls lenAs (pendingValues_args (fun prm mem => (callee.params prm mem).imp_right structParam_ty) pending)
         distinct tempNodup (fun l mem => (named l mem).imp fun c h =>
           ⟨mem_named (mutBindings_sub env args fd.params c (mem_of_named h.1)) (by simpa using (List.mem_filter.mp h.1).2), h.2⟩) e0 (fun l mem => (tempHigh l mem).1)
         frame.allocated callee.noOut (fun p hp => notListParam (callee.params p hp))
         fun r t typed e3 temps => ?_).runs.weaken ?_
-      · have each : ∀ p ∈ ps, NoPendingTemp p := fun p mem o n => by
+      · have each : ∀ p ∈ ps, NoPendingTemp p := fun p mem o n _ => by
           obtain ⟨prm, hp⟩ := exists_zip_of_mem len mem
           have := pending prm p hp
           constructor <;> rintro rfl <;> exact this

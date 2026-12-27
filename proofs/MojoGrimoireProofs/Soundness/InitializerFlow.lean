@@ -65,10 +65,21 @@ theorem ReceiverFrame.record {t : Check.State} (frame : ReceiverFrame name ps s 
     (phase : t.phase = s.phase) (stage : t.stage = s.stage) (quiet : errorEdges t = errorEdges s) :
     ReceiverFrame name ps t v :=
   ⟨vars.trans frame.vars, frame.named, frame.typed, frame.out, phase.trans frame.flow, stage.trans frame.ending,
-    frame.unique, quiet.trans frame.quiet, frame.views, frame.bare⟩
+    frame.unique, quiet.trans frame.quiet, frame.views, frame.bare, frame.still⟩
 
 /-- No clause is around the body, so none is after a statement of it. -/
 theorem ReceiverFrame.alone (frame : ReceiverFrame name ps s v) : s.tries = [] := (errorEdges_quiet frame.quiet).2.1
+
+/-- Two records of the receiver join to one with no part moved out. -/
+theorem ReceiverFrame.joined {a : Check.State} {l : VarState} (frame : ReceiverFrame name ps s v)
+    (other : ReceiverFrame name ps a l) : union v.moved l.moved = [] := by
+  rw [frame.still, other.still]
+  rfl
+
+theorem ReceiverFrame.uncut {a : Check.State} {l : VarState} (frame : ReceiverFrame name ps s v)
+    (other : ReceiverFrame name ps a l) : ∀ m ∈ union v.moved l.moved, 0 < m.length := by
+  rw [frame.joined other]
+  exact fun _ mem => nomatch mem
 
 /-- Only arms reaching the join must leave the receiver ready there. -/
 theorem joinedReceivers {a b : Check.State} {l r : VarState} {k : ChangeLog} {left right live : Bool}
@@ -110,12 +121,12 @@ theorem joinedReceivers {a b : Check.State} {l r : VarState} {k : ChangeLog} {le
       refine ⟨ha, _, ?_, yesLinked.join noLinked ty,
         fun p mem => (mem_joinUninit mem).elim (yesPaths p) (noPaths p),
         fun h => (yesRun h).weaken (fun _ => PendingWithin.ready (fun _ mem => joinUninit_covers_left mem))
-          (mayEnd_join_left (w := r) yesLinked),
+          (mayEnd_join_left (w := r) yesLinked (yesFrame.uncut noFrame)),
         fun h => (noRun h).weaken (fun _ => PendingWithin.ready (fun _ mem => joinUninit_covers_right mem))
-          (mayEnd_join_right noLinked ty)⟩
+          (mayEnd_join_right noLinked ty (yesFrame.uncut noFrame))⟩
       refine ⟨?_, yesFrame.named, yesFrame.typed, yesFrame.out, yesFrame.flow,
         yesFrame.ending, yesFrame.unique, by simpa [errorEdges, noFrame.alone, yesFrame.alone] using yesFrame.quiet,
-        yesFrame.views, yesFrame.bare⟩
+        yesFrame.views, yesFrame.bare, yesFrame.joined noFrame⟩
       simpa only [yesFrame.vars, noFrame.vars] using branch_last (ps.reverse.map paramState) l r
 
 /-- What the statements of an initializer need from the program around it. -/
@@ -166,7 +177,8 @@ theorem ValidInitializer.branch (setting : InitializerSetting prog ps)
 theorem ReceiverFrame.head {a : Check.State} {l : VarState} (frame : ReceiverFrame name ps s v)
     (back : ReceiverFrame name ps a l) : ReceiverFrame name ps (loopHead s a) (joinMay v l) :=
   ⟨by simpa only [loopHead, frame.vars, back.vars] using loop_last (ps.reverse.map paramState) v l,
-    frame.named, frame.typed, frame.out, frame.flow, frame.ending, frame.unique, frame.quiet, frame.views, frame.bare⟩
+    frame.named, frame.typed, frame.out, frame.flow, frame.ending, frame.unique, frame.quiet, frame.views, frame.bare,
+    frame.joined back⟩
 
 /-- Each iteration runs from the first joined head. If its lifetime
 may end, the first pass already preserves that fact. Otherwise the
@@ -206,7 +218,7 @@ theorem ValidInitializer.loop (setting : InitializerSetting prog ps)
           (by simpa only [frame.vars, firstFrame.vars] using stable active)
         rw [active] at run
         exact run.weaken (fun _ => within.ready) fun permitted =>
-          mayEnd_loop_right firstLinked (firstFrame.typed.trans frame.typed.symm) within
+          mayEnd_loop_right firstLinked (firstFrame.typed.trans frame.typed.symm) (frame.uncut firstFrame) within
             (show ReceiverMayEnd prog (joinMay v l) by rw [same]; exact permitted)
     have ty := firstFrame.typed.trans frame.typed.symm
     have joined := linked.joinMay firstLinked ty
@@ -226,14 +238,15 @@ theorem ValidInitializer.loop (setting : InitializerSetting prog ps)
     refine ⟨rfl, joinMay (joinMay v l) r, joinMay v l, ⟨?_, headFrame.named, headFrame.typed, headFrame.out,
         headFrame.flow, headFrame.ending, headFrame.unique,
         by simp [errorEdges, State.taken, firstFrame.alone, secondFrame.alone, joinTries, loopHead,
-          (errorEdges_quiet frame.quiet).1, (errorEdges_quiet frame.quiet).2.2], headFrame.views, headFrame.bare⟩,
-      joined.joinMay secondLinked secondTy, rfl, rfl, mayEnd_loop_left (w := r) joined,
-      mayEnd_loop_left (w := l) linked, fun _ => ?_⟩
+          (errorEdges_quiet frame.quiet).1, (errorEdges_quiet frame.quiet).2.2], headFrame.views, headFrame.bare,
+        headFrame.joined secondFrame⟩,
+      joined.joinMay secondLinked secondTy, rfl, rfl, mayEnd_loop_left (w := r) joined (headFrame.uncut secondFrame),
+      mayEnd_loop_left (w := l) linked (frame.uncut firstFrame), fun _ => ?_⟩
     · simpa only [State.taken, liveB, headFrame.vars, secondFrame.vars, ite_true] using
         loop_last (ps.reverse.map paramState) (joinMay v l) r
     by_cases permit : ReceiverMayEnd prog (joinMay v l)
     · exact ((run taken).start (z := joinMay v l) rfl (fun _ => permit)).weaken (fun _ => within.ready)
-        (mayEnd_loop_right firstLinked ty within)
+        (mayEnd_loop_right firstLinked ty (frame.uncut firstFrame) within)
     · rw [active, ← liveB]
       exact (rerun alive).weaken (fun _ => cover.ready) (fun h => (permit h).elim)
   obtain ⟨liveEnd, w, z, endFrame, endLinked, wz, zv, endHead, headEntry, again⟩ := exit

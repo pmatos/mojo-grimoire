@@ -45,13 +45,13 @@ theorem mem_givenLast {prog : Program} {sl : Slots} {env : TyEnv} {e : Expr} {po
 theorem opAt_keeps (ctx : Ctx) (q : Place) (top : Bool) (src e : Expr) (used pre post inner moved : List Place)
     (a : q ∉ pre) (b : q ∉ post) (c : q ∉ exprDrops e) :
     q ∉ exprDrops (Elaborated.opAt ctx top src e used pre post inner moved).out := by
-  have given : q ∉ givenLast ctx.prog ctx.sl ctx.env src post := fun mem => b (mem_givenLast mem)
-  have late : q ∉ (Elab.endDrops ctx top src e post).1 ∧ q ∉ (Elab.endDrops ctx top src e post).2 := by
+  have given : q ∉ givenLast ctx.prog ctx.sl ctx.env src (diff post moved) := fun mem => b (List.mem_filter.mp (mem_givenLast mem)).1
+  have late : q ∉ (Elab.endDrops ctx top src e (diff post moved)).1 ∧ q ∉ (Elab.endDrops ctx top src e (diff post moved)).2 := by
     unfold Elab.endDrops
     constructor
     · cases top <;> simp [splitPost, diff, b]
     · dsimp only; split <;> cases top <;> simp [splitPost, diff, b]
-  exact withDropsOf_keeps _ _ _ _ _ (by simp [a, given]) late.1 late.2 c
+  exact withDropsOf_keeps _ _ _ _ _ (fun mem => (List.mem_append.mp mem).elim (fun m => a (List.mem_filter.mp m).1) given) late.1 late.2 c
 
 /-- A place cannot be chosen for cleanup if it is live afterward or absent
 from the owned slots. The relative premise also handles nested subscript contexts. -/

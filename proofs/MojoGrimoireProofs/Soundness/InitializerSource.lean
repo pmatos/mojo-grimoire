@@ -286,6 +286,18 @@ theorem InitializerSource.checked (source : InitializerSource prog name ps fresh
   (source.typed fragment params frame).weaken fun _ typed => ⟨ScalarCheck.typed_fixed typed,
     fun strict eq => frame.runs ok fragment structs params (by rw [← eq]; exact typed.strict strict) source.kind⟩
 
+/-- So does a condition, and one whose outcome the checker knows gives that outcome. -/
+theorem InitializerSource.tested (source : InitializerSource prog name ps fresh e t)
+    (ok : checkProgram prog = .ok ()) (fragment : OpFunctions prog) (structs : PlainStructs prog)
+    (params : ∀ p ∈ ps, scalarParam p = true ∨ structParam prog p = true)
+    (frame : ReceiverFrame name ps s receiver) :
+    CheckReads (checkExpr prog e) s (fun actual =>
+      (Strict s → actual = t → InitializerValueRuns prog name ps fresh receiver.uninit e t) ∧
+        ((∀ b, canTake e b = true) ∨ ∃ b, canTake e b = true ∧ GivesBool prog e b)) :=
+  (source.typed fragment params frame).weaken fun _ typed =>
+    ⟨fun strict eq => frame.runs ok fragment structs params (by rw [← eq]; exact typed.strict strict) source.kind,
+      decidedTest typed⟩
+
 /-- At smaller fuel a condition gives a Boolean, which is the one it states
 when it is a literal, and affects only ordinary scalar parameters. -/
 def InitializerTestRuns (prog : Program) (name : Name) (ps : List Param) (fresh : Bool)
@@ -297,23 +309,17 @@ def InitializerTestRuns (prog : Program) (name : Name) (ps : List Param) (fresh 
       (fun w store => (∃ b, w = .bool b ∧ canTake c b = true) ∧ Overwrites rest m.store store)
 
 theorem InitializerValueRuns.test {paths : List Path} {c : Expr}
-    (run : InitializerValueRuns prog name ps fresh paths c .bool) : InitializerTestRuns prog name ps fresh paths c := by
+    (run : InitializerValueRuns prog name ps fresh paths c .bool)
+    (decided : (∀ b, canTake c b = true) ∨ ∃ b, canTake c b = true ∧ GivesBool prog c b) :
+    InitializerTestRuns prog name ps fresh paths c := by
   intro m rest loc val input fuel calls n lt
-  have unknown (free : ∀ b, canTake c b = true) := ((run input).2 calls n lt).weaken
-    fun w store (h : WholeValue prog .bool w ∧ Overwrites rest m.store store) =>
-      show (∃ b, w = .bool b ∧ canTake c b = true) ∧ Overwrites rest m.store store from by
-        obtain ⟨whole, grown⟩ := h
-        cases whole.toScalar (.inr rfl) with
-        | bool b => exact ⟨⟨b, rfl, free b⟩, grown⟩
-  cases known : flowLiteral c with
-  | none => exact unknown fun b => by simp [canTake, known]
-  | some x =>
-    cases x with
-    | integer n => exact unknown fun b => by simp [canTake, known]
-    | boolean t =>
-      apply (literalRuns m c _ known n).1.executes.weaken
-      rintro _ _ ⟨rfl, rfl⟩
-      exact ⟨⟨t, rfl, by simp [canTake, known]⟩, .refl _ _⟩
+  rcases decided with free | ⟨b, takes, runs⟩
+  · refine ((run input).2 calls n lt).weaken fun w store ⟨whole, grown⟩ => ?_
+    cases whole.toScalar (.inr rfl) with
+    | bool b => exact ⟨⟨b, rfl, free b⟩, grown⟩
+  · apply (runs _ m n).1.executes.weaken
+    rintro _ _ ⟨rfl, rfl⟩
+    exact ⟨⟨b, rfl, takes⟩, .refl _ _⟩
 
 /-- A validated initializer condition keeps the frame, and at a reachable
 statement it gives a Boolean with the receiver and its pending paths
@@ -327,11 +333,11 @@ theorem InitializerSource.condition (source : InitializerSource prog name ps fre
   have check : CheckReads (checkCond prog e) s
       (fun _ => Strict s → InitializerTestRuns prog name ps fresh receiver.uninit e) := by
     unfold checkCond
-    apply CheckReads.bind (source.checked ok fragment structs params frame)
-    intro t ⟨_, run⟩
+    apply CheckReads.bind (source.tested ok fragment structs params frame)
+    intro t ⟨run, decided⟩
     have need : CheckReads (expect .bool t) s
         (fun _ => Strict s → InitializerTestRuns prog name ps fresh receiver.uninit e) :=
-      (ScalarCheck.expectBool t).weaken fun _ eq strict => (run strict eq).test
+      (ScalarCheck.expectBool t).weaken fun _ eq strict => (run strict eq).test decided
     dsimp only
     split
     · split

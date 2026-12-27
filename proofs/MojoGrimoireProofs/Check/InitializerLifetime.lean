@@ -29,6 +29,11 @@ def receiverAssigned (prog : Program) (v : VarState) (path : Path) : VarState :=
            touched := union (outside v.touched) (above path v.held),
            pieces := if whole then pieces.filter (!·.isEmpty) else pieces }
 
+/-- A receiver with nothing moved out has nothing moved out once a part of it is written. -/
+theorem receiverAssigned_still {prog : Program} {v : VarState} {path : Path} (still : v.moved = []) :
+    (receiverAssigned prog v path).moved = [] := by
+  simp only [receiverAssigned, still, List.filter_nil]
+
 /-- At each prefix of a declared path the next field belongs to the
 type reached by the prefix. -/
 theorem DeclaredPath.valid {prog : Program} {t : Ty} {q : Path}
@@ -63,7 +68,7 @@ theorem assigned_complete {prog : Program} {v : VarState} {q : Path}
   have separate : ¬ u <+: h := fun pre => off (pre.trans up)
   apply Bool.eq_false_iff.mp allowed
   apply (cannotEnd_eq_true_iff ..).mpr
-  refine Or.inr (Or.inr (Or.inr ((partlyBuilt_eq_true_iff ..).mpr (Or.inl ?_))))
+  refine Or.inr (Or.inr (Or.inr (Or.inr ((partlyBuilt_eq_true_iff ..).mpr (Or.inl ?_)))))
   exact ⟨u, mem, Nat.zero_le _, h, held, rfl,
     by simpa using (show u ≠ h from fun eq => separate (eq ▸ List.prefix_refl _)),
     Or.inl (by simpa using separate)⟩

@@ -61,7 +61,7 @@ theorem checkArg_refMut {prog : Program} {fit : Fit} {callee n : Name} {t : Ty} 
       (s.live = true → s.phase = .flow →
         s.stale.contains r = false ∧
         ∃ w, s.vars.find? (·.name == y) = some w ∧ initialized w.uninit [] = true) := by
-  rw [checkArg_place, var_indices prog r, pure_bind] at ok
+  rw [checkArg_placeNow _ _ _ _ _ (.var r) _ (.inr nofun), var_indices prog r, pure_bind] at ok
   replace ok := deferMatch?_ok ok
   rw [passPlaceArg_bound _ _ _ _ _ rfl, intElemBool_var] at ok
   simp only [pure_bind, Bool.false_eq_true, ite_false] at ok
@@ -84,13 +84,10 @@ theorem checkArg_refMut {prog : Program} {fit : Fit} {callee n : Name} {t : Ty} 
       cases req
     · rw [ite_eq_right view] at req
       exact req
-  have direct (lane : CheckM Unit) : (requireMutableArg prog (.var r) fit lane).run s =
-      (do lane; requireMutable (.var r) fit : CheckM Unit).run s := by
-    unfold requireMutableArg
+  have direct : (requireMutableArg prog (.var r) fit).run s = (requireMutable (.var r) fit : CheckM Unit).run s := by
+    unfold requireMutableArg requireLane
     rfl
   rw [direct] at req
-  obtain ⟨_, s5, lane, req⟩ := bind_success req
-  cases lane
   rw [requireMutable_alias fit found access] at req
   cases m with
   | false => cases req

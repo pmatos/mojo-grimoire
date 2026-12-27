@@ -55,7 +55,7 @@ theorem defaultMembers_eq (p : Program) (sd : StructDecl) :
 theorem completeOrder_eq (p : Program) : (elabProgram p).completeOrder = p.completeOrder := by
   have visit (d : Decl) : (match d with
       | .func _ => true
-      | .struct i ms => (p.structs.map (elabStruct p)).toArray[i]?.any (fun (sd : StructDecl) => sd.completeMembers ms)) =
+      | .struct i ms => (p.structs.map (elabStruct (withLent p))).toArray[i]?.any (fun (sd : StructDecl) => sd.completeMembers ms)) =
       (match d with | .func _ => true | .struct i ms => p.structs.toArray[i]?.any (fun (sd : StructDecl) => sd.completeMembers ms)) := by
     cases d with
     | func _ => rfl

@@ -19,9 +19,27 @@ arguments after it. -/
 theorem checkArg_place (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (load : ArgLoad) (p : Place)
     (rest : Option (CheckError → CheckM Unit)) :
     checkArg prog fit callee prm load (.place p) rest = (do
-      checkIndices prog p
+      checkIndices prog p (← lateLane prog prm p)
       deferMatch? rest (discard (typeArg prog (.place p))) (passPlaceArg prog fit callee prm p)) := by
   rw [checkArg]
+
+/-- Only the index of an element passed `mut` waits for the call: any other place has its indices
+checked where it stands. -/
+theorem checkArg_placeNow (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (load : ArgLoad) (p : Place)
+    (rest : Option (CheckError → CheckM Unit)) (now : (prm.conv == .mutable) = false ∨ ∀ q i, p ≠ .index q i) :
+    checkArg prog fit callee prm load (.place p) rest = (do
+      checkIndices prog p
+      deferMatch? rest (discard (typeArg prog (.place p))) (passPlaceArg prog fit callee prm p)) := by
+  have lane : lateLane prog prm p = pure false := by
+    unfold lateLane
+    cases conv : prm.conv == .mutable
+    · rfl
+    · rcases now with other | part
+      · rw [conv] at other; cases other
+      · cases p with
+        | index q i => exact absurd rfl (part q i)
+        | _ => rfl
+  rw [checkArg_place, lane, pure_bind]
 
 /-- A place passed `mut` or `ref` is, through the element of an `Int`, the
 temporary the compiler passes, and otherwise bound at the parameter's
@@ -108,13 +126,13 @@ theorem requirePassedMut_plain (prog : Program) (callee : Name) {u : Ty} (noView
   simp only [requirePassedMut, noView, Bool.false_and, Bool.false_eq_true, ite_false]
 
 /-- A place through the element of an `Int` passed `mut` or `ref` is read
-as a temporary: initialized with the parameter's type, and mutable, and
-read again late, only for a `mut` temporary. -/
+as a temporary: initialized with the parameter's type, and read again late,
+only for a `mut` temporary. -/
 theorem passIntElem_eq (prog : Program) (fit : Fit) (prm : Param) (p : Place) :
     passIntElem prog fit prm p = (do
       let actual ← readPlace prog p
       if prm.conv == .mutable then do
-        requireMutableArg prog p fit (expectArg fit prm.ty actual)
+        requireLane prog p fit (expectArg fit prm.ty actual)
         pure ([p], ← mark)
       else do
         expectArg fit prm.ty actual
