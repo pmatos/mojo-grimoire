@@ -72,6 +72,7 @@ theorem fieldTypes_ok {p : Program} {sd : StructDecl} {resolve : Resolution → 
     | refine Ok.bind (step _ _ (by assumption)) fun _ _ => ?_
     | refine Ok.bind (each _ (by assumption)) fun _ _ => ?_
     | refine Ok.bind (Ok.any _) fun _ _ => ?_
+    | refine Ok.ite (fun _ => ?_) (fun _ => ?_)
     | split
 
 set_option hygiene false in
