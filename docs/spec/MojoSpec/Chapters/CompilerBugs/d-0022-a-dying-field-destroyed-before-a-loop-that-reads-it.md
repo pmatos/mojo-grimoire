@@ -14,8 +14,9 @@ The compiler destroys `self.a` before the loop, and the loop then reads
 its `id`: `drop 1`, `loop 1 0`, `loop 1 1`, `after 2`, `drop 2`. It does
 so in the body and in the test of a `while` loop, in `__deinit__` and in
 another method that takes `deinit self`; when the field holds a `List`
-that the loop reads, it rejects the program instead. The specification
-destroys `self.a` after the loop, at its last use, as the compiler does
+that the loop reads, it rejects the program instead. A field of a local that
+the loop reads and a later assignment replaces also dies before the loop.
+The specification destroys `self.a` after the loop, at its last use, as the compiler does
 without the loop or with a read of the field after it: `loop 1 0`,
 `loop 1 1`, `drop 1`, `after 2`, `drop 2`
 ([#898](https://github.com/pmatos/mojo-grimoire/issues/898)).
