@@ -54,8 +54,8 @@ the struct's own declaration unless a struct before it resolved it
 order, grouping them by name. A method that redefines an earlier one
 of its name is rejected there. Then a type in a body that asks more of a type parameter than its bounds
 give (`unprovenName?`) is a `typeMismatch`. A missing return is left to the flow
-phase. Every body starts with the structs already resolved in type
-order (`resolvedInOrder`). In a program of several files, the main file is
+phase. Every body starts from what the callees of the program resolve to
+(`resolvedInOrder`). In a program of several files, the main file is
 visited whole, the members of its structs included, before the declarations
 of the others.
 :::
@@ -65,6 +65,6 @@ MojoGrimoire.Check.laterDecl 11711701937896499511
 
 MojoGrimoire.Check.laterDecls 1011331883021611340
 
-MojoGrimoire.Check.checkTypes 11906267141406968665
+MojoGrimoire.Check.checkTypes 13268115341666210518
 
 ```

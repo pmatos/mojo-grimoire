@@ -115,7 +115,7 @@ MojoGrimoire.Parse.TypedScope.sliceOutside 17697299362021884397
 
 MojoGrimoire.Parse.refBindingOutside 16101844093419346974
 
-MojoGrimoire.Parse.TyEnv.collectionIndex 5820417421014299265
+MojoGrimoire.Parse.TyEnv.collectionIndex 13021761861319730491
 
 MojoGrimoire.Check.resolveMethodArgs 2868894479248901823
 

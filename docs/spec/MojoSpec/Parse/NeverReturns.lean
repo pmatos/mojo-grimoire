@@ -115,7 +115,7 @@ MojoGrimoire.Parse.Owners.named 10107491191590035960
 
 MojoGrimoire.Parse.useForever 7532278131111852729
 
-MojoGrimoire.Parse.neverFun 15234701636477657264
+MojoGrimoire.Parse.neverFun 6638748432056598580
 
 MojoGrimoire.Parse.withNever 9679052187369405766
 

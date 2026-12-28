@@ -76,7 +76,7 @@ def withBoundErrors (inferred : Program) (fd : FunDecl) : FunDecl :=
   match (decodeInstance fd.name).bind fun (g, _) => genericDecl inferred g with
   | none => fd
   | some generic =>
-    let found := tryErrors inferred { vars := generic.params.map fun p => (p.name, p.ty), resolved := [] } generic.body
+    let found := tryErrors inferred { vars := generic.params.map fun p => (p.name, p.ty), resolved := {} } generic.body
     let fixed (t : Ty) : Bool := t == errorTy inferred || match t with
       | .struct s => (findStruct inferred s).any (!·.archetype)
       | _ => false
@@ -85,6 +85,6 @@ def withBoundErrors (inferred : Program) (fd : FunDecl) : FunDecl :=
     else { fd with body := (markTries marks fd.body).1 }
 where
   /-- How many `try` statements the statements `ss` hold. -/
-  tries (ss : List Stmt) : Nat := (tryErrors inferred { vars := [], resolved := [] } ss).length
+  tries (ss : List Stmt) : Nat := (tryErrors inferred { vars := [], resolved := {} } ss).length
 
 end MojoGrimoire.Parse

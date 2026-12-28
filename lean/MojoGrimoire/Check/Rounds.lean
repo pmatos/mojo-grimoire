@@ -63,7 +63,7 @@ def resolveBody (prog : Program) (who : Name) (fd : FunDecl)
 
 /-- Runs the check `f` of compile-time code, once: of a constant of a struct,
 after what the struct holds. A check that needs itself is a cycle. -/
-def resolveCheck (prog : Program) (resolved : List Name) (f : Name) : ResolveM Unit := do
+def resolveCheck (prog : Program) (resolved : Resolutions) (f : Name) : ResolveM Unit := do
   if let some (.member s _) := (← read).checks.turns.lookup f then resolveContents prog s
   match (← get).checked.lookup f with
   | some true => return
@@ -75,7 +75,7 @@ def resolveCheck (prog : Program) (resolved : List Name) (f : Name) : ResolveM U
   modify fun st => { st with checked := (f, true) :: st.checked }
 
 /-- Runs the checks of `checks`, which need one another at most `fuel` deep. -/
-def checkRunner (prog : Program) (resolved : List Name) (checks : Checks) : Nat → CheckRunner
+def checkRunner (prog : Program) (resolved : Resolutions) (checks : Checks) : Nat → CheckRunner
   | 0 => { checks, run := fun _ => pure () }
   | fuel + 1 => { checks, run := fun f => (resolveCheck prog resolved f).run (checkRunner prog resolved checks fuel) }
 
@@ -110,7 +110,7 @@ def withMemberBody (sd : StructDecl) (m : Member) (fd : FunDecl) : StructDecl :=
 
 /-- Checks the default methods that the trait `sd` has under the name `m`, each
 of which is a function of the program (`defaultName`). -/
-def resolveDefaults (prog : Program) (resolved : List Name) (sd : StructDecl) (m : Name) : ResolveM Unit := do
+def resolveDefaults (prog : Program) (resolved : Resolutions) (sd : StructDecl) (m : Name) : ResolveM Unit := do
   for (fd, i) in prog.funs.zipIdx do
     if defaultOf? sd.name fd.name == some m then
       resolveFun prog false (prog.funs.length + 1) i
@@ -119,7 +119,7 @@ def resolveDefaults (prog : Program) (resolved : List Name) (sd : StructDecl) (m
 
 /-- The turn of a declaration in the first round. A default method is a member
 of its trait, and so has its turn in the second (#2057). -/
-def firstRound (prog : Program) (resolved : List Name) : Decl → ResolveM Unit
+def firstRound (prog : Program) (resolved : Resolutions) : Decl → ResolveM Unit
   | .func i => do
     let some fd := prog.funs[i]? | return
     if let some t := (← read).checks.turns.lookup fd.name then
@@ -146,7 +146,7 @@ def firstRound (prog : Program) (resolved : List Name) : Decl → ResolveM Unit
 /-- The turn of a declaration in the second round: the members of a struct
 (as in `checkStruct`), the signatures of what its traits require, and what
 is left to check of it once its members are. -/
-def secondRound (prog : Program) (resolved : List Name) : Decl → ResolveM Unit
+def secondRound (prog : Program) (resolved : Resolutions) : Decl → ResolveM Unit
   | .func i => do
     let some fd := prog.funs[i]? | return
     unless isDefaultName fd.name do runTurns (· == .unused (baseName fd.name))
@@ -198,11 +198,11 @@ def lastRound (prog : Program) : Decl → ResolveM Unit
     checkAt sd.name (checkComparable prog sd)
 
 /-- Resolves the declarations of the program in their order, up to the first
-error. The main file of a program of several comes first, whole (#1817). -/
-def resolveProgram (prog : Program) : ResolveM Unit := do
+error. The main file of a program of several comes first, whole (#1817). `resolved`
+is what the callees of the program resolve to. -/
+def resolveProgram (prog : Program) (resolved : Resolutions) : ResolveM Unit := do
   runTurns (· == .repeated)
   checkAt "" (checkFileNames prog)
-  let resolved := resolvedInOrder prog
   let inMain (d : Decl) : Bool := !(match d with
     | .func i => prog.funs[i]?.map FunDecl.name
     | .struct i _ => prog.structs[i]?.map StructDecl.name).any (ofOtherFile prog.mark)
@@ -225,15 +225,15 @@ order of resolution (`resolveProgram`), where `checks` tells the functions
 that check compile-time code. That order also finds the constants that need
 themselves through what a struct holds. -/
 def checkDecls (prog : Program) (strict : Bool) (checks : Checks := {})
-    (traits : Unit → Except Rejection Unit := fun _ => checkTraitRequirements prog) :
-    Except Rejection (List Rejection) :=
+    (traits : Unit → Except Rejection Unit := fun _ => checkTraitRequirements prog)
+    (resolved : Resolutions := resolvedInOrder prog) : Except Rejection (List Rejection) :=
   let checked : Except Rejection (List Rejection) := do
-    let missing ← checkTypes prog strict
+    let missing ← checkTypes prog strict resolved
     if let some t := traitCycle prog then throw ⟨t, .recursiveStruct t⟩
     traits ()
     pure missing
-  let runner := checkRunner prog (resolvedInOrder prog) checks (checks.turns.length + 1)
-  let inOrder (_ : Unit) := ((resolveProgram prog).run runner).run {}
+  let runner := checkRunner prog resolved checks (checks.turns.length + 1)
+  let inOrder (_ : Unit) := ((resolveProgram prog resolved).run runner).run {}
   match checked with
   | .ok missing =>
     if checks.turns.isEmpty then .ok missing else

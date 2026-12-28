@@ -1,7 +1,8 @@
 import MojoGrimoire.Core.Closure
+import MojoGrimoire.Core.Quick.Lookup
 import MojoGrimoire.Check.Shape
 import MojoGrimoire.Check.DeclaredOrigins
-import MojoGrimoire.Check.FreeFunctions
+import MojoGrimoire.Check.Quick.FreeFunctions
 import MojoGrimoire.Check.Traits
 import MojoGrimoire.Check.Operators
 import MojoGrimoire.Check.StructResolution
@@ -178,7 +179,7 @@ first that fails (`resolvedFrom`). A use resolves no struct among them
 again: Mojo resolved it at its place, and a cycle closes where that
 resolution started, so `struct B: var as_: Array[A, 1]` declared first
 resolves `A` through `B` (#231). -/
-def resolvedInOrder (prog : Program) : List Name :=
+def startedInOrder (prog : Program) : List Name :=
   (resolvedFrom prog (typeOrder prog) []).1
 
 /-- Lookup resolves the struct unless already resolved (#880), then the
@@ -226,6 +227,40 @@ def calleeResolution (prog : Program) (resolved : List Name) (f : Name) : Except
     | some fd => methodResolution prog resolved (heldStruct s) fd
     | none => pure ()
 
+/-- The methods of the structs of the program, each with the name of its struct. -/
+def declaredMethods (prog : Program) : List (Name × FunDecl) :=
+  prog.structs.flatMap fun sd => sd.methods.map (sd.name, ·)
+
+/-- The names of the callees that the program declares: its functions and its
+methods. -/
+def declaredCallees (prog : Program) : List Name :=
+  prog.funs.map (·.name) ++ (declaredMethods prog).map fun (s, fd) => methodCallee s fd.name
+
+/-- What the callees of the program resolve to in a body: each from the structs
+that the declarations resolve in their order (`startedInOrder`). -/
+def resolvedInOrder (prog : Program) : Resolutions :=
+  let started := startedInOrder prog
+  { started
+    callees := .of id (fun f => failure? (calleeResolution prog started f)) (declaredCallees prog)
+    methods := .of (fun (s, fd) => (s, fd.name)) (fun (s, fd) => (fd, failure? (methodResolution prog started s fd)))
+      (declaredMethods prog) }
+
+/-- What Mojo reports as it resolves the callee of a call of `f`
+(`calleeResolution`), known already or found now. -/
+def Resolutions.callee (resolved : Resolutions) (prog : Program) (f : Name) : Except CheckError Unit :=
+  match resolved.callees.find? f with
+  | some err? => outcome err?
+  | none => calleeResolution prog resolved.started f
+
+/-- What Mojo reports as it resolves the method `fd` of the struct `s`
+(`methodResolution`), known already or found now. -/
+def Resolutions.method (resolved : Resolutions) (prog : Program) (s : Name) (fd : FunDecl) : Except CheckError Unit :=
+  match resolved.methods.find? (s, fd.name) with
+  | some (own, err?) => match sameFun own fd with
+    | isTrue _ => outcome err?
+    | isFalse _ => methodResolution prog resolved.started s fd
+  | none => methodResolution prog resolved.started s fd
+
 /-- Whether the callee `f` is the getter or the setter of a subscript. -/
 def subscriptCallee (f : Name) : Bool :=
   match calleeMethod f with
@@ -252,7 +287,7 @@ def resolvedEarly (f : Name) : Bool :=
 
 /-- Rejects a call of `f` whose callee is resolved before its arguments
 are typed (`resolvedEarly`) and whose resolution fails
-(`calleeResolution`), unless a variable in scope of that name hides it.
+(`Resolutions.callee`), unless a variable in scope of that name hides it.
 The receiver of a subscript, which `recv` types, comes before the
 resolution of its getter or its setter, which Mojo looks up on the
 receiver's type: `xs[zz][0]` reports `zz` first (#231). The structs
@@ -262,36 +297,62 @@ def resolveCallee (prog : Program) (f : Name) (recv : CheckM Unit := pure ()) : 
   if let some (s, _, _) := calleeMethod f then
     unless (heldParts s).2.isEmpty do rejectOriginNames prog (.struct s)
   if resolvedEarly f && (← findVar f).isNone then
-    if let .error err := calleeResolution prog (← get).resolved f then
+    if let .error err := (← get).resolved.callee prog f then
       (if subscriptCallee f then inTypePhase recv else pure ()) >>= fun _ => throw err
 
 /-- The error of the resolution of the callee of a call of `f` that an
 operator makes (`calleeResolution`), which the call reports once its
 operands are typed, as it reports another number of arguments than the
 callee takes; none for a callee resolved before (`resolvedEarly`). -/
-def lateResolution (prog : Program) (resolved : List Name) (f : Name) : Option CheckError :=
+def lateResolution (prog : Program) (resolved : Resolutions) (f : Name) : Option CheckError :=
   if resolvedEarly f then none else
-  match calleeResolution prog resolved f with
+  match resolved.callee prog f with
   | .error err => some err
   | .ok _ => none
 
 /-- The error of the method `m` of a value of type `t`, a struct, that Mojo
 reports as it looks the method up (`methodResolution`): an operator method
 that takes another number of operands than its operator, for one. -/
-def structMisfit (prog : Program) (resolved : List Name) (t : Ty) (m : Name) : Option CheckError :=
+def structMisfit (prog : Program) (resolved : Resolutions) (t : Ty) (m : Name) : Option CheckError :=
   match t with
   | .struct s => match (findStruct prog s).bind (findMethod · m) with
-    | some fd => match methodResolution prog resolved (heldStruct s) fd with
+    | some fd => match resolved.method prog (heldStruct s) fd with
       | .error err => some err
       | .ok _ => none
     | none => none
   | _ => none
 
+/-- What is known of a callee is what resolving it at the use gives (#979). -/
+theorem Resolutions.callee_inOrder (prog : Program) (f : Name) :
+    (resolvedInOrder prog).callee prog f = calleeResolution prog (startedInOrder prog) f := by
+  unfold Resolutions.callee
+  split
+  · rename_i err? known
+    obtain ⟨own, rfl, rfl⟩ := Memo.of_find? _ _ _ _ _ known
+    simp
+  · rfl
+
+/-- What is known of a method is what resolving it at the use gives (#979). -/
+theorem Resolutions.method_inOrder (prog : Program) (s : Name) (fd : FunDecl) :
+    (resolvedInOrder prog).method prog s fd = methodResolution prog (startedInOrder prog) s fd := by
+  unfold Resolutions.method
+  split
+  · rename_i own err? known
+    split
+    · rename_i same _
+      subst same
+      obtain ⟨⟨s', fd'⟩, key, answer⟩ := Memo.of_find? _ _ _ _ _ known
+      simp only [Prod.mk.injEq] at key answer
+      obtain ⟨⟨rfl, -⟩, rfl, rfl⟩ := And.intro key answer
+      simp
+    · rfl
+  · rfl
+
 /-- Looking up a method from the structs resolved in declaration order
-(`resolvedInOrder`) is what the lookup was when it found them again at
+(`startedInOrder`) is what the lookup was when it found them again at
 each use (#880). -/
 theorem methodResolution_inOrder (prog : Program) (s : Name) (fd : FunDecl) :
-    methodResolution prog (resolvedInOrder prog) s fd = (do
+    methodResolution prog (startedInOrder prog) s fd = (do
       let _ ← (resolveRoot prog (prog.structs.length + 1) (resolvedFrom prog (typeOrder prog) []).1
         s).mapError (·.error)
       methodHead prog s fd (Thunk.pure true)
@@ -299,10 +360,10 @@ theorem methodResolution_inOrder (prog : Program) (s : Name) (fd : FunDecl) :
         methodHead prog s other (Thunk.pure true)) := rfl
 
 /-- Resolving a free function from the structs resolved in declaration
-order (`resolvedInOrder`) is what it was when it found them again at each
+order (`startedInOrder`) is what it was when it found them again at each
 use (#880). -/
 theorem funResolution_inOrder (prog : Program) (fd : FunDecl) :
-    funResolution prog (resolvedInOrder prog) fd = (do
+    funResolution prog (startedInOrder prog) fd = (do
       checkFunctionName fd
       checkOuts fd.name fd.params
       let _ ← (resolveSignature prog (resolvedFrom prog (typeOrder prog) []).1 fd).mapError (·.error)

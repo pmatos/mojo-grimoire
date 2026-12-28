@@ -129,9 +129,9 @@ MojoGrimoire.Check.splitsWhole 5731484183555137346
 
 MojoGrimoire.Check.anySplitsWhole 3337811824020640402
 
-MojoGrimoire.Check.abandonedValue 15640722831377824856
+MojoGrimoire.Check.abandonedValue 3707790634536506118
 
-MojoGrimoire.Check.BodyEnds 6920759937564996830
+MojoGrimoire.Check.BodyEnds 12036279023418368071
 
 MojoGrimoire.Check.bodyEnds 17538942824016252942
 

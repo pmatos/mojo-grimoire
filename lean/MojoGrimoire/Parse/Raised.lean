@@ -154,7 +154,7 @@ inferred, to the type that it raises. -/
 def leavingConversions (prog : Program) (fd : FunDecl) : List FunDecl :=
   if !fd.raises then [] else
   let u := raisedTy prog fd
-  let env : TyEnv := { vars := fd.params.map fun p => (p.name, p.ty), resolved := [] }
+  let env : TyEnv := { vars := fd.params.map fun p => (p.name, p.ty), resolved := {} }
   ((distinctTypes (blockErrors prog env fd.body)).filter (· != u)).filterMap (conversionDecl? prog · u)
 
 /-- The program `prog`, as inferred, with the functions that convert errors as

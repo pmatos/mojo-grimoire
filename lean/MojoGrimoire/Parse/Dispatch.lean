@@ -83,13 +83,13 @@ structure ErrorScope where
 
 /-- The types of the variables in scope, innermost first, the variables
 that may not change: loop counters, `read` and `ref` parameters, and `ref` bindings that
-may not change what they point to, the `read` parameters among them, and the structs that the declarations
-resolve in their order (`MojoGrimoire.Check.resolvedInOrder`), found once
-for the program (#880). -/
+may not change what they point to, the `read` parameters among them, and what the callees of the program
+resolve to (`MojoGrimoire.Check.resolvedInOrder`), found once for the program
+(#880). -/
 structure TyEnv where
   vars : List (Name × Ty)
   fixed : List Name := []
-  resolved : List Name
+  resolved : MojoGrimoire.Check.Resolutions
   localRefs : List Name := []
   counters : List Name := []
   readParams : List Name := []
@@ -282,13 +282,13 @@ among them, before testing each direction. A tie does not prevent
 trying the reflected method, and when neither direction has one method
 that fits, the forward one is the error (#2047). `none` leaves the operator
 as it is. -/
-def chooseBinary (prog : Program) (resolved : List Name) (op : BinOp) (ta tb : Option Ty)
+def chooseBinary (prog : Program) (resolved : MojoGrimoire.Check.Resolutions) (op : BinOp) (ta tb : Option Ty)
     (fitsA fitsB canA canB : Param → Bool) (pick : Name → FunDecl → Bool → FunDecl) :
     Option (Name × FunDecl × Bool) :=
   let forward := (declaredMethod prog ta (binaryMethod op)).map fun (s, fd) => (s, pick s fd false)
   let reflected := (declaredMethod prog tb (reflectedMethod op)).map fun (s, fd) => (s, pick s fd true)
   let viable (self other : Param → Bool) (m : Option (Name × FunDecl)) :=
-    m.any fun (s, fd) => (MojoGrimoire.Check.methodResolution prog resolved s fd matches .error _) ||
+    m.any fun (s, fd) => (resolved.method prog s fd matches .error _) ||
       !isAmbiguousName fd.name && !isNoMatchName fd.name && (MojoGrimoire.Check.funSig fd true).self.all self &&
         (otherParam fd).any other
   if viable canA (fun p => fitsB p && canB p) forward then forward.map fun (s, fd) => (s, fd, false)

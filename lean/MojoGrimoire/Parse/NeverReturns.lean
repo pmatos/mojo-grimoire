@@ -246,7 +246,7 @@ end
 `fields`, `self` has none until each of them has one. -/
 def neverFun (prog : Program) (fd : FunDecl) (fields : Option (List Name) := none) : FunDecl :=
   let owned := (fd.params.filter fun prm => prm.conv == .owned || prm.conv == .deinit || prm.conv == .out).map (·.name)
-  let o : Owners := { env := { vars := fd.params.map fun prm => (prm.name, prm.ty), resolved := [] }, owned,
+  let o : Owners := { env := { vars := fd.params.map fun prm => (prm.name, prm.ty), resolved := {} }, owned,
                        lent := (fd.params.filter (·.conv == .mutable)).map (·.name) }
   let gone := match fields with
     | some fs => fs.map fun f => Place.field (.var "self") f

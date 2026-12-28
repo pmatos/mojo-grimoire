@@ -76,8 +76,8 @@ parameter returned this way lives until the `return`.
 :::readable MojoGrimoire.Parse.FunDecl.inferStart MojoGrimoire.Parse.inferFun MojoGrimoire.Parse.inferStruct MojoGrimoire.Parse.inferProgram MojoGrimoire.Parse.unlocated MojoGrimoire.Parse.withOwners MojoGrimoire.Parse.lowered MojoGrimoire.Parse.loweredFun MojoGrimoire.Parse.startingProgram MojoGrimoire.Parse.inferRaw MojoGrimoire.Parse.parse MojoGrimoire.Parse.supplied MojoGrimoire.Parse.inferDeclared MojoGrimoire.Parse.inferWithTuples
 *Definition: parsing a program.* Inference resolves the collection
 names in a signature (`collectionTypes`) and starts each function from its
-parameters, and each destructor from `self`, with the structs that the
-program's declarations resolve in their order (`resolvedInOrder`). The values a function returns
+parameters, and each destructor from `self`, with what the
+callees of the program resolve to (`resolvedInOrder`). The values a function returns
 are expected to have its result type, a reference's included: a literal
 returned there is checked against it before it is found to be no
 location. The hidden variables of a function that hold what its views show
@@ -119,7 +119,7 @@ parameters, for one choice of them, or is a method of a struct made so.
 :::
 
 ```pins
-MojoGrimoire.Parse.FunDecl.inferStart 7578706585084293579
+MojoGrimoire.Parse.FunDecl.inferStart 5974438327503813745
 
 MojoGrimoire.Parse.inferBlock 1607027600399291429
 
@@ -127,9 +127,9 @@ MojoGrimoire.Parse.borrowReturned 12332865618774445651
 
 MojoGrimoire.Parse.borrowReturnedIn 12841862630703243879
 
-MojoGrimoire.Parse.inferFun 11058064964623262070
+MojoGrimoire.Parse.inferFun 17036444785794339049
 
-MojoGrimoire.Parse.inferStruct 7006823820529162650
+MojoGrimoire.Parse.inferStruct 17090062889218876520
 
 MojoGrimoire.Parse.inferProgram 1075477745676165813
 

@@ -118,7 +118,7 @@ end
 /-- The function `fd` with the transfers that its calls borrow written as
 borrowed places. -/
 def borrowFun (prog : Program) (fd : FunDecl) : FunDecl :=
-  { fd with body := borrowBlock prog { vars := fd.params.map fun prm => (prm.name, prm.ty), resolved := [] } fd.body }
+  { fd with body := borrowBlock prog { vars := fd.params.map fun prm => (prm.name, prm.ty), resolved := {} } fd.body }
 
 /-- The program `prog`, every body as `borrowFun` gives it. -/
 def borrowProgram (prog : Program) : Program :=
