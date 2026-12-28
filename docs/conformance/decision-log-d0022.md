@@ -65,6 +65,38 @@ the loop passes the field whole, and for
 a local read through a sub-field in a loop. When the loop reads `self.b`
 too, `self.b` survives the loop, but `self.a` still dies before it.
 
+## A field given a new value after the loop
+
+Found on 2026-12-27 by rewriting probes at random. A field of a local dies
+on its own too when a later assignment replaces it, and the pin,
+1.4.0.dev2026121305, destroys it before the loop in the same way, in a
+function with no `deinit self`. The limits are those above, so the cause is
+taken to be the same. The ruling names only the first shape: whether it
+covers this one awaits the human, and no suite program holds it yet.
+
+`P` holds `w` and `v` of a `Movable` struct `W` that prints `del` and its
+`n` when destroyed. `main` makes `p = P(W(1, 1), W(2, 2))`, runs a `for` loop
+of two that prints `p.w.n`, then `p.w = W(3, 3)` and `print("end", p.w.n)`.
+
+| Variant | Pin prints | Model prints |
+|---|---|---|
+| none | `del 1`, `1`, `1`, `end 3`, `del 3`, `del 2` | `1`, `1`, `del 1`, `end 3`, `del 3`, `del 2` |
+| a `while` loop whose test reads `p.w.n + 1`, printing `it i` | `del 1`, `it 0`, `it 1`, `end 3`, `del 3`, `del 2` | `it 0`, `it 1`, `del 1`, `end 3`, `del 3`, `del 2` |
+| the loop prints `p.v.n` too | `del 1`, `1 2`, `1 2`, `end 3`, `del 3`, `del 2` | `1 2`, `1 2`, `del 1`, `end 3`, `del 3`, `del 2` |
+| `print("before", p.w.n)` before the loop | `del 1`, `before 1`, `1`, `1`, `end 3`, `del 3`, `del 2` | `before 1`, `1`, `1`, `del 1`, `end 3`, `del 3`, `del 2` |
+| `p.w.n += 1` first in the loop | `del 1`, `2`, `3`, `end 3`, `del 3`, `del 2` | `2`, `3`, `del 3`, `end 3`, `del 3`, `del 2` |
+
+A loop in a loop does the same. The pin agrees with the model when the loop
+passes `p.w` whole, when `p.w.n` is read between the loop and the assignment,
+with an `if` in place of the loop, with a `while True` that ends in `break`,
+when `p.w` is replaced in the loop or on one path only, and when `p` is
+replaced whole.
+
+When the loop reads a `String`, a `List` or an `ArcPointer` of the field, the
+pin rejects the program instead, "field 's.user.name' destroyed out of the
+middle of a value, preventing the overall value from being destroyed", as
+for the first shape. The same program builds without the loop.
+
 ## Evidence
 
 The fixed compiler destroys the field after the loop, at its last use:
