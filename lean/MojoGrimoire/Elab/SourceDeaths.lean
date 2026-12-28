@@ -81,9 +81,9 @@ def meetsPath (path y : Name) : Bool :=
 def namedRefs (env : TyEnv) (e : Expr) : Counted TyEnv :=
   Counted.filter (fun b => ⟨match b.2 with | .struct q => exprMentions q e != 0 | _ => false, 0⟩) env
 
-/-- What `env` lists for `ref r = e` when `e` is no field, with the work of finding it. The entries for the
-`ref` variables that `e` names are found first, in one pass over `env`, so that each variable is tested
-against those alone and not against all of `env` (#971). -/
+/-- What `env` lists for `ref r = e` where `refersFrom` does not give the field `e` alone, with the work of
+finding it. The entries for the `ref` variables that `e` names are found first, in one pass over `env`, so
+that each variable is tested against those alone and not against all of `env` (#971). -/
 def refersToAll (env : TyEnv) (r : Name) (e : Expr) : Counted TyEnv :=
   let named := namedRefs env e
   let into := Counted.filter (fun b =>

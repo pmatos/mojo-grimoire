@@ -27,8 +27,9 @@ still to be read, so are these.
 :::
 
 :::readable MojoGrimoire.Elab.meetsPath MojoGrimoire.Elab.namedRefs MojoGrimoire.Elab.refersToAll MojoGrimoire.Elab.refersFromCounted MojoGrimoire.Elab.refsInto_any MojoGrimoire.Elab.refersToAll_value MojoGrimoire.Elab.refersFromCounted_value
-*Theorem: the named references suffice.* The variables that $`r` may refer into after `ref r = e`
-are those that $`e` names, and those that a `ref` variable named in $`e` may refer into. Finding first
+*Theorem: the named references suffice.* The variables that $`r` may refer into after `ref r = e`,
+other than after a `ref r = h.t` that gives the field alone, are those that $`e` names, and those that
+a `ref` variable named in $`e` may refer into. Finding first
 what the named references may refer into, and then testing each variable against that alone and not
 against all that is in scope, gives the same variables in the same order.
 :::
