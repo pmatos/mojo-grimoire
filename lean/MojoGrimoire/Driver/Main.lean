@@ -112,6 +112,7 @@ def CheckError.className : CheckError → String
   | .unavailableFunction .. => "unavailableFunction"
   | .invalidCapture .. => "invalidCapture"
   | .notCaptured .. => "notCaptured"
+  | .settled _ e => CheckError.className e
 
 /-- The name of a run-time error, as the driver reports it. -/
 def RunError.name : RunError → String
