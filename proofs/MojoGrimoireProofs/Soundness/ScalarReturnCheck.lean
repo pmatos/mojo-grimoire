@@ -58,7 +58,7 @@ theorem returnValueReads {prog : Program} {s : Check.State} {e : Expr} {Q : Ty �
 result type and only records changes. -/
 theorem checkedReturnValue {L R : List Name} {P : List (Name × Ty)} {prog : Program} {s : Check.State} {e : Expr} (target : Ty)
     (mode : ScalarMode s) (fragment : OpFunctions prog) (locals : ScalarVars L R P s.vars)
-    (h : opExpr prog P e = true) (avoid : opListUses prog L R e = true) :
+    (h : opExpr prog P e = true) (avoid : opListUses prog L e = true) :
     CheckReads (checkInitValue prog target e (checkReturnValue prog e)) s
       (fun _ => ScalarTypedAs prog (Strict s) s.vars e target) := by
   exact checkedInitValueOf target h (returnValueReads (s := booked s _) locals.access.varOrigins
@@ -70,11 +70,9 @@ theorem checkedRetStmt {L R : List Name} {P : List (Name × Ty)} {prog : Program
     (mode : ScalarMode s) (fragment : OpFunctions prog) (locals : ScalarVars L R P s.vars)
     (origin : sig.origin = none) (params : ∀ prm ∈ sig.params, ArgParam prog prm) (result : ValueTy sig.result)
     (exprs : ∀ e, value = some e → opExpr prog P e = true)
-    (avoid : ∀ e, value = some e → opListUses prog L R e = true)
+    (avoid : ∀ e, value = some e → opListUses prog L e = true)
     (check : (checkSimple prog sig (.ret value)).run s = .ok ((), s')) :
     CheckedScalarStmt prog L R P sig.result (.ret value) s s' := by
-  unfold checkSimple at check
-  dsimp only at check
   have finish {mid : Check.State} (none : mid.tries = []) (h : (leaveReturn prog).run mid = .ok ((), s')) :
       s' = {mid with live := false, changes := s'.changes} := by
     unfold leaveReturn at h
@@ -88,6 +86,7 @@ theorem checkedRetStmt {L R : List Name} {P : List (Name × Ty)} {prog : Program
   have tries : s.tries = [] := (errorEdges_quiet mode.quiet).2.1
   cases value with
   | none =>
+    rw [checkSimple_ret_none] at check
     cases none : sig.result == .noneType with
     | false =>
       simp only [none, Bool.false_eq_true, ite_false] at check
@@ -108,7 +107,8 @@ theorem checkedRetStmt {L R : List Name} {P : List (Name × Ty)} {prog : Program
       | nil => rfl
       | cons prm rest =>
         rcases (params prm (by simp [hp])).1 with h | h | h <;> simp [h]
-    simp only [origin, resNone, noOut, Bool.and_false, Bool.false_eq_true, ite_false] at check
+    rw [checkSimple_ret_some prog e origin] at check
+    simp only [resNone, noOut, Bool.and_false, Bool.false_eq_true, ite_false] at check
     obtain ⟨⟨⟩, mid, first, rest⟩ := bind_ok check
     obtain ⟨same, typed⟩ :=
       checkedReturnValue sig.result mode fragment locals (exprs e rfl) (avoid e rfl) s.changes () mid first

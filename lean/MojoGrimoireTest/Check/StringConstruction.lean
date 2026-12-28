@@ -13,7 +13,7 @@ private def construct (vars : List VarState) : Except CheckError (Ty × State) :
   let prog : Program := { structs := [], funs := [] }
   let call := Expr.call "String" [.place (.var "None")]
   (checkExprAs prog false call).run
-    { vars, live := true, stale := [], changes := .empty, resolved := [] }
+    { vars, live := true, stale := [], changes := .empty, resolved := {} }
 
 #guard construct [] matches .error (.noMatchingInit .string)
 #guard construct [⟨"None", .int, .owned, [], [], [[]], [], []⟩] matches .ok (.string, _)

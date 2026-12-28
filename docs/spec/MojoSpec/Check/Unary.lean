@@ -18,7 +18,8 @@ in Lean mode.
 :::readable MojoGrimoire.Check.unaryOperandMisfit MojoGrimoire.Check.methodUnaryTy MojoGrimoire.Check.methodUnaryTy_of_not_invert MojoGrimoire.Check.checkedUnaryTy (pin := MojoGrimoire.Check.unaryConstraint)
 *Rule: the result of a unary operator.* A method the operand's type
 lacks gives `missingMethod`. This misfit can be found before checking the
-operand (`unaryOperandMisfit`). For operators other than inversion the
+operand (`unaryOperandMisfit`). Except for a cast, a literal operand is
+built first, including its copies. For operators other than inversion the
 result then follows `unaryTy` (`methodUnaryTy_of_not_invert`). An operand
 that a number type cannot convert is `noMatchingInit` of that type, but a
 struct that is `Intable` is `violatedConstraint` of a floating-point type.
@@ -33,7 +34,7 @@ of operands gives `arityMismatch` (`invertTy`).
 :::
 
 ```pins
-MojoGrimoire.Check.unaryOperandMisfit 782024090691299679
+MojoGrimoire.Check.unaryOperandMisfit 13076370800025825385
 
 MojoGrimoire.Check.methodUnaryTy 10629690792586770659
 

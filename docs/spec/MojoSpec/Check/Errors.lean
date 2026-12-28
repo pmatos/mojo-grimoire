@@ -22,7 +22,9 @@ kind of Mojo's diagnostics; Mojo's wording is not specified.
 
 :::readable MojoGrimoire.Check.CheckError
 *Definition: the classes of error.* Validation rejects a program with one
-of these classes, each with the names or types it concerns:
+of these classes, each with the names or types it concerns. `settled` is no
+class: it marks an error while the literal that holds it is checked ("The
+order of a literal's errors"). The classes are:
 
 * a request for a String length, index or contiguous slice without a
   choice of unit (`ambiguousStringLength`, `ambiguousStringIndex` or
@@ -163,7 +165,7 @@ reference to a new value used by value `escapingReference`.
 ```pins
 MojoGrimoire.Core.CaseFault.error 7610870487270130472
 
-MojoGrimoire.Check.CheckError 12108978596662950602
+MojoGrimoire.Check.CheckError 15145627217710413712
 
 MojoGrimoire.Check.Rejection 11806667538347354827
 ```

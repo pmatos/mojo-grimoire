@@ -147,7 +147,7 @@ times (`inferInstances`). -/
 def Ready.withInstances (r : Ready) (fd : FunDecl) : Nat → List FunDecl → FunDecl × List FunDecl
   | fuel, insts =>
     let p := if insts.isEmpty then r.named else (Parse.withInstances r.named insts).indexed
-    let q := borrowFun p (inferFun p r.resolved fd)
+    let q := borrowFun p (inferFun p { started := r.resolved } fd)
     match fuel with
     | 0 => (q, insts)
     | n + 1 =>

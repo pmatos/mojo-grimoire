@@ -1,0 +1,78 @@
+struct M(Movable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+    def pick(ref self, var a: M) -> ref [self] M:
+        return self
+
+    def me(ref self) -> ref [self] M:
+        return self
+
+
+struct C(Copyable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+
+struct G:
+    var n: Int
+
+    def __init__(out self):
+        self.n = 1
+
+    def __getitem__(self, i: Int) raises -> Int:
+        return i
+
+
+def fm(var m: M, i: Int) -> Int:
+    return m.n + i
+
+
+def f(a: List[Int]) -> Int:
+    return len(a)
+
+
+def rz(i: Int) raises -> Int:
+    return i
+
+
+def rl(i: Int) raises -> List[Int]:
+    return [i]
+
+
+def two(i: Int) -> Int:
+    return i
+
+
+def two(i: String) -> Int:
+    return 1
+
+
+def mk(n: Int) -> List[Int]:
+    return [n]
+
+
+def r(ref m: M) -> ref [m] M:
+    return m
+
+
+def main():
+    var n = 1
+    var s = String("a")
+    var b = True
+    var m = M(1)
+    var c = C(1)
+    var l: List[Int] = [1, 0]
+    var lb: List[Bool] = [True]
+    var lm = List[M]()
+    lm.append(M(1))
+    var ar: Array[Int, 2] = [1, 0]
+    var t = (1, True)
+    var g = G()
+#each
+    $body
+#end

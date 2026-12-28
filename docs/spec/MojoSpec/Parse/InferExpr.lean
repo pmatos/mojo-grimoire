@@ -62,7 +62,7 @@ literal, and leaves the literal's own type `unknown`, which tells it from a
 literal that initializes an expected type. Passed to the built-in `len`, a
 literal with no type expected is expected to have the type `Array[t, n]`
 of its first element's type `t`; an empty literal,
-or one whose first element is, has none (`inferLenLiteral`). What
+or one whose first element is, has none (`inferLenForms`). What
 inference cannot find stays `unknown`, which validation rejects as a type
 that may not be declared, once it has checked the initializer, whose own
 error comes first.
@@ -118,7 +118,7 @@ a field of one, which keeps its value. It also holds before a field or a method.
 For an `Int` parameter `x`, `x^.copy()` copies `x` and
 `x^.nope` is rejected: `Int` has no such field.
 
-:::readable MojoGrimoire.Parse.inferPlace MojoGrimoire.Parse.inferBase MojoGrimoire.Parse.inferExpr MojoGrimoire.Parse.inferOwn MojoGrimoire.Parse.inferArgs MojoGrimoire.Parse.inferArgsWith MojoGrimoire.Parse.inferArg MojoGrimoire.Parse.getterSubscript MojoGrimoire.Parse.inferLenArgs MojoGrimoire.Parse.inferLenLiteral MojoGrimoire.Parse.inferList MojoGrimoire.Parse.indexGetter (pin := MojoGrimoire.Parse.literalResult) (pin := MojoGrimoire.Parse.TyEnv.rangeResult) (pin := MojoGrimoire.Parse.TyEnv.methodResult) (pin := MojoGrimoire.Parse.TyEnv.iterationType) (pin := MojoGrimoire.Check.iterationResult) (pin := MojoGrimoire.Check.rangeMethod) (pin := MojoGrimoire.Check.rangeMethodBuilder) (pin := MojoGrimoire.Parse.TyEnv.rangeRead) (pin := MojoGrimoire.Parse.TyEnv.indexResult) (pin := MojoGrimoire.Parse.InferredPlace.read) (pin := MojoGrimoire.Parse.TyEnv.mutableAt) (pin := MojoGrimoire.Parse.TyEnv.mutableArgs) (pin := MojoGrimoire.Parse.TyEnv.collectionType) (pin := MojoGrimoire.Parse.TyEnv.stringConversion) (pin := MojoGrimoire.Parse.TyEnv.binary) (pin := MojoGrimoire.Parse.stringReceiver)
+:::readable MojoGrimoire.Parse.inferPlace MojoGrimoire.Parse.inferBase MojoGrimoire.Parse.inferExpr MojoGrimoire.Parse.inferOwn MojoGrimoire.Parse.inferArgs MojoGrimoire.Parse.inferArgsWith MojoGrimoire.Parse.inferArg MojoGrimoire.Parse.getterSubscript MojoGrimoire.Parse.inferLenArgs MojoGrimoire.Parse.inferLenForms MojoGrimoire.Parse.inferList MojoGrimoire.Parse.indexGetter (pin := MojoGrimoire.Parse.literalResult) (pin := MojoGrimoire.Parse.TyEnv.rangeResult) (pin := MojoGrimoire.Parse.TyEnv.methodResult) (pin := MojoGrimoire.Parse.TyEnv.iterationType) (pin := MojoGrimoire.Check.iterationResult) (pin := MojoGrimoire.Check.rangeMethod) (pin := MojoGrimoire.Check.rangeMethodBuilder) (pin := MojoGrimoire.Parse.TyEnv.rangeRead) (pin := MojoGrimoire.Parse.TyEnv.indexResult) (pin := MojoGrimoire.Parse.InferredPlace.read) (pin := MojoGrimoire.Parse.TyEnv.mutableAt) (pin := MojoGrimoire.Parse.TyEnv.mutableArgs) (pin := MojoGrimoire.Parse.TyEnv.collectionType) (pin := MojoGrimoire.Parse.TyEnv.stringConversion) (pin := MojoGrimoire.Parse.TyEnv.binary) (pin := MojoGrimoire.Parse.stringReceiver)
 *Definition: the types of places and expressions.* A written collection
 name is resolved before the arguments of its call. A variable named
 `List` or `Array` takes the brackets as a subscript (`collectionType`).
@@ -172,7 +172,7 @@ gives an $`\mathsf{Int}`. Its one argument, when the program declares no
 function or struct `len` and no variable hides it, is inferred by
 `inferLenArgs`. It borrows a bare `p^`, as does each argument of the
 built-in `print` or `String`. A literal left open is converted as Mojo converts it to `len`'s
-parameter, by `inferLenLiteral`. Its first element is inferred
+parameter, by `inferLenForms`. Its first element is inferred
 once, by this rule in turn when it is a literal left open, and the
 literal is $`\mathsf{Array}[t, n]` of that element's type $`t`, which
 each other element is expected to have (`lenConverted`). An empty
@@ -296,9 +296,9 @@ MojoGrimoire.Parse.inferArgs 9662830012869568668
 
 MojoGrimoire.Parse.inferArg 970369235633761934
 
-MojoGrimoire.Parse.inferLenArgs 6584396952503481550
+MojoGrimoire.Parse.inferLenArgs 2852784376777446760
 
-MojoGrimoire.Parse.inferLenLiteral 1943380828222684140
+MojoGrimoire.Parse.inferLenForms 3599797966696014952
 
 MojoGrimoire.Parse.inferList 16089848212949863722
 
@@ -316,13 +316,13 @@ MojoGrimoire.Parse.TyEnv.collectionType 16432851208522736244
 
 MojoGrimoire.Parse.TyEnv.stringConversion 2339718774648073359
 
-MojoGrimoire.Parse.TyEnv.binary 8693252945482648530
+MojoGrimoire.Parse.TyEnv.binary 11666836640542440817
 
 MojoGrimoire.Parse.stringReceiver 18210516171381497575
 
 MojoGrimoire.Parse.getterSubscript 15838576977470050346
 
-MojoGrimoire.Parse.inferOwn 10499018643721920412
+MojoGrimoire.Parse.inferOwn 10518021209922953331
 
 MojoGrimoire.Parse.inferBase 2539385982984178505
 

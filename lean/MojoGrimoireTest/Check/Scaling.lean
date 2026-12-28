@@ -5,7 +5,7 @@ import MojoGrimoire.Parse.Infer
 Tests of the cost of checking a program whose bodies call many functions
 and methods (#880). A body that calls a function or a method resolves its
 signature there (#231), from the structs that the declarations resolve in
-their order (`resolvedInOrder`), which the program fixes: it is found once
+their order (`startedInOrder`), which the program fixes: it is found once
 per pass over the program, not again at each call. So a program of twice the
 declarations, each body making the same number of calls, costs about
 twice the work, where finding the list again at each call costs about

@@ -162,7 +162,7 @@ elements out if the iterator has the value for its own (`owned`). -/
 def iteratorType? (prog : Program) (t : Ty) (owned : Bool) : Option Ty := do
   let declared := (((Ty.structNames t).map heldStruct).filter isAppliedName).foldl (declareTuple [] 64) prog
   let x := "$walked"
-  let env : TyEnv := { vars := [(x, t)], resolved := [] }
+  let env : TyEnv := { vars := [(x, t)], resolved := {} }
   let e := if owned then Expr.call givenArgument [.transfer (.var x)] else .place (.var x)
   return (← env.iteratorOver declared (!owned) t e).2
 

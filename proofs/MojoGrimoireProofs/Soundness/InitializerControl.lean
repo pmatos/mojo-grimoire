@@ -106,7 +106,7 @@ theorem checkedBareReturn (origin : fd.origin = none) (alone : s.tries = [])
     (ok : (checkStmt prog fd (.ret none)).run s = .ok ((), last)) :
     last = {s with live := false, changes := last.changes} ∧ ∃ t, (checkExit prog).run s = .ok ((), t) := by
   rw [checkStmt] at ok
-  · unfold checkSimple at ok
+  · rw [checkSimple_ret_none] at ok
     cases none : fd.result == .noneType with
     | false =>
       simp only [none, Bool.false_eq_true, ite_false] at ok

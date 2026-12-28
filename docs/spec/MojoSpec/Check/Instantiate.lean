@@ -117,6 +117,14 @@ of them may never run: they are compared once more in the bodies with the tests 
 variables make known (`settledTests`).
 :::
 
+:::readable MojoGrimoire.Check.quickCheckTiers MojoGrimoire.Check.checkTiers_eq_quick
+*Theorem: the type and the flow errors use the same answers.* What the callees
+of a program of one file resolve to is found once for both kinds of errors: it
+gives the same first error as finding it for each. In a program of several
+files, flow errors are looked for in the program cut to the bodies that the main
+file reaches (`flowPart`), which has answers of its own.
+:::
+
 :::readable MojoGrimoire.Check.checkedElaboration MojoGrimoire.Check.checkedElaboration_eq
 Acceptance gives the same explicit program used for instantiation. Ownership becomes explicit once, when instantiation first needs it. A type or ownership error in the first pass retains its original location and stops validation before that point.
 :::
@@ -136,7 +144,7 @@ MojoGrimoire.Check.instBlock 7199110306763230023
 
 MojoGrimoire.Check.instStmt 10391190763485389784
 
-MojoGrimoire.Check.instBody 12134202025162487728
+MojoGrimoire.Check.instBody 7539725269249179753
 
 MojoGrimoire.Check.instReturnDrops 11357475521225222628
 
@@ -161,6 +169,10 @@ MojoGrimoire.Check.checkInstBodies 9497110816021269276
 MojoGrimoire.Check.checkInst 958236323809724191
 
 MojoGrimoire.Check.checkTiers 9032030275073218854
+
+MojoGrimoire.Check.quickCheckTiers 3349119002232828798
+
+MojoGrimoire.Check.checkTiers_eq_quick 12766818606225616238
 
 MojoGrimoire.Check.checkProgramAs 5061641647715994266
 

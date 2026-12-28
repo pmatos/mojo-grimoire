@@ -19,11 +19,12 @@ is reaped by a later round, a few seconds apart.
 
 The reaper spares nothing, which has two effects on what a run does:
 
-- `mojo build` starts a `modular-crashpad-handler` that outlives the build.
-  The reaper kills it, so the explorer collects no crash report when the
-  compiler crashes. The build itself is not affected, and the page shows its
-  exit code and messages. To get a report, build the program outside the
-  explorer. Rejected: sparing the handler by its name, which any program can
+- With crash reports on, `mojo build` starts a `modular-crashpad-handler`
+  that outlives the build, and the reaper kills it. The wrapper of
+  `scripts/install-mojo.sh` turns them off, so the explorer collects no crash
+  report when the compiler crashes. The page shows the build's exit code and
+  messages. To get a report, build the program outside the explorer, without
+  the wrapper. Rejected: sparing the handler by its name, which any program can
   take, and would then outlive its run.
 - A program that detaches a worker with a double fork and then waits for it
   can lose the worker while it runs, since the worker is by then a child of
@@ -109,7 +110,12 @@ in the billing currency tells the human when it does not.
 `deploy/explorer/Dockerfile` builds the image: Ubuntu 24.04 by digest,
 gcc for the compiler's link step, the pinned Mojo installed by
 `scripts/install-mojo.sh`, the model that the workflow built, and the
-scripts and suite. It runs as `nobody`, with `HOME=/tmp`.
+scripts and suite. It runs as `nobody`, with `HOME=/tmp`, and cannot write
+to the compiler's home. `MOJO_GRIMOIRE_CACHE_DIR=.mojo-cache`, which the
+wrapper passes on, puts the compiler's cache in the temporary directory of
+each run, removed after it. Rejected: one cache for all runs, which would
+make repeated builds faster, but which a visitor's program, run as the same
+user, could change for the builds of others.
 
 `.github/workflows/explorer-service.yml` builds it on a push to `main` that
 changes what it holds, and by hand, once the project exists. Its build

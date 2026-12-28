@@ -1,7 +1,7 @@
 import MojoGrimoire.Core.DType
 import MojoGrimoire.Parse.CaseTypes
 import MojoGrimoire.Check.OperatorNames
-import MojoGrimoire.Check.Signature
+import MojoGrimoire.Check.Quick.Resolutions
 
 /-!
 How a program names a case of an `enum` or a `union` (#1810).

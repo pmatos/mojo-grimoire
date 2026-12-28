@@ -5,6 +5,7 @@ import MojoSpec.Parse.Pieces
 import MojoSpec.Parse.CutStatement
 import MojoSpec.Parse.Cut
 import MojoSpec.Parse.FirstError
+import MojoSpec.Check.ElemOrder
 
 open Verso.Genre Manual
 open MojoSpecSite
@@ -25,6 +26,9 @@ first. Then the declarations are read in an order of their own, statement by
 statement, and each statement has its types checked before the next is read. So
 an error of types can come before a syntax error that stands further down.
 
+Within one statement, the errors of a call's arguments have an order
+(`MojoGrimoire.Check.ArgOrder`), and so have those of a literal's elements.
+
 {includeReadable "." MojoGrimoire.Parse.FileScope "Errors at file scope" MojoSpec.Parse.FileScope (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Pieces "The declarations of a file" MojoSpec.Parse.Pieces (level := 1)}
@@ -34,3 +38,5 @@ an error of types can come before a syntax error that stands further down.
 {includeReadable "." MojoGrimoire.Parse.Cut "The place of a syntax error" MojoSpec.Parse.Cut (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.FirstError "Which error comes first" MojoSpec.Parse.FirstError (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElemOrder "The order of a literal's errors" MojoSpec.Check.ElemOrder (level := 1)}

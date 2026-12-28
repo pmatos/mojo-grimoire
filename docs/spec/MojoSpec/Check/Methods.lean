@@ -243,7 +243,7 @@ MojoGrimoire.Check.afterMethod 15668284759930542169
 
 MojoGrimoire.Check.lacks 2683290459690854386
 
-MojoGrimoire.Check.missingGetter 11080790689881763140
+MojoGrimoire.Check.missingGetter 209722585908832344
 
 MojoGrimoire.Check.rejectMissingGetter 18439731265235307765
 

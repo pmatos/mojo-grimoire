@@ -18,35 +18,42 @@ Since 2026-12-13 the proofs live in `proofs/` and build only nightly
 (ADR-2026-12-13-1321). The rules of this page bind the proofs whenever
 they are worked on. The main soundness theorems hold again since #2431,
 and CI checks the pinned statements [every night](#every-night), not on
-pull requests. The audit below and the
-independent kernels cover `lean/`, which no longer holds the soundness
-proofs; `proofs/` has its own axiom check and `leanchecker --fresh` in
+pull requests. The audit below covers both packages. The independent
+kernels cover only `lean/`, which no longer holds the soundness proofs;
+`proofs/` has its own axiom check and `leanchecker --fresh` in
 `scripts/build-proofs.sh`.
 
 ## The audit
 
 `scripts/proof_trust_audit.lean` reports, with `Lean.collectAxioms`, the
-axioms of every declaration of the package, those that depend on
+axioms of every declaration of `lean/` and `proofs/`, those that depend on
 `sorryAx` or on an axiom of native evaluation, the declarations that are
 `unsafe`, `partial`, `implemented_by` or `extern`, and the axioms of the
-headline results. It enforces nothing; `#check_axioms` does. Run it from
-`lean/` after `scripts/build-lean.sh`:
+headline results, the theorems in the first item of [pinned
+statements](#pinned-statements). It enforces nothing; `#check_axioms` does.
+Run it from `proofs/` after `scripts/build-lean.sh` and
+`scripts/build-proofs.sh`:
 
 ```sh
 lake env lean ../scripts/proof_trust_audit.lean
 ```
 
-It lies outside `lean/`, so the axiom check, which fails on a `.lean` file
-of `lean/` that it does not import, leaves it alone. A PR that bumps the
-Lean toolchain runs it and puts its summary in the PR body, since a bump
-can change the trusted base: Lean 4.36 brought the `ctorIdx` exception and
-replaced `Lean.ofReduceBool` with an axiom of its own for each use of
-native evaluation, `D._native.native_decide.ax_…`.
+It imports the generated module lists of both packages, since that of
+`proofs/` leaves out the modules of `lean/` that no proof uses. While
+`proofs/` does not build, the script's doc comment says how to audit `lean/`
+alone.
 
-On `main` at 7bfec11 (2026-12-04) it found 4,814 theorems and 7,035
-definitions, all on Lean's three standard axioms; no `sorry`, no axiom and
-no native evaluation; and as `unsafe` or `partial` only what Lean
-generates, 321 `f._unsafe_rec` and 78 `ctorIdx` pairs.
+It lies outside both packages, so their axiom checks, which fail on a
+`.lean` file of the package that they do not import, leave it alone. A PR
+that bumps the Lean toolchain runs it and puts its summary in the PR body,
+since a bump can change the trusted base: Lean 4.36 brought the `ctorIdx`
+exception and replaced `Lean.ofReduceBool` with an axiom of its own for each
+use of native evaluation, `D._native.native_decide.ax_…`.
+
+On `main` at 8644c4f40 (2026-12-27) it found 25,439 theorems, 12,946 of them
+in `proofs/`, and 57,806 definitions, all on Lean's three standard axioms;
+no `sorry`, no axiom and no native evaluation; and as `unsafe` or `partial`
+only what Lean generates, 2,012 `f._unsafe_rec` and 195 `ctorIdx` pairs.
 
 ## `sorry` on every branch
 

@@ -80,7 +80,7 @@ theorem evalScalarReturn {prog : Program} {vars env m e t ret fuel}
           exact (readRoot slot full).bindExec ((copiedScalar full prog n _ m).bindExec (Executes.pure
             ⟨⟨_, rfl, full.valueOf⟩, frame.cleanupBindings, Confined.refl env m.store⟩))
       | refVar found access scalar init =>
-        obtain ⟨b, w, loc, cell, bound, owned, at_, slot, root, typed⟩ := frame.refCell found access scalar
+        obtain ⟨b, w, loc, cell, bound, owned, -, at_, slot, root, -, -, typed⟩ := frame.refCell found access scalar
         have full := typed (init trivial w root)
         simp only [bound, owned, at_, Bool.false_eq_true, ite_false]
         exact (readRoot slot full).bindExec ((copiedScalar full prog n _ m).bindExec (Executes.pure

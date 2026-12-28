@@ -321,9 +321,9 @@ end
 The source of the body has passed the checks of its uses, and one that is not
 read (`MojoGrimoire.Comptime.stubBody`) destroys nothing. A `deinit`
 parameter that only one of two branches moves whole dies whole at the end of
-the other. `resolved` holds the structs that the declarations of `edged` resolve
+the other. `resolved` holds what the callees of `edged` resolve to
 (`resolvedInOrder`). -/
-def abandonedValue (edged : Program) (resolved : List Name) (fd : FunDecl) : Option Name :=
+def abandonedValue (edged : Program) (resolved : Resolutions) (fd : FunDecl) : Option Name :=
   if fd.body.filter (dropOf · |>.isNone) matches [.whileLoop (.bool true) []] then none else
   let env := paramEnv fd.params ++ [(resultName, fd.result)]
   let split := fd.params.find? fun p =>
@@ -363,7 +363,7 @@ structure BodyEnds where
   edged : Thunk Program
   bodies : Thunk (List (Name × FunDecl))
   taken : Thunk (List Name)
-  resolved : Thunk (List Name)
+  resolved : Thunk Resolutions
 
 /-- The `BodyEnds` of the program `terms` with the explicit bodies `edged`. It
 has no bodies when no value has to be destroyed by a call. -/

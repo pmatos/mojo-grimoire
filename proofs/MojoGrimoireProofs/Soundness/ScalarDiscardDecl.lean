@@ -153,17 +153,16 @@ theorem checkedDiscardDecl {prog : Program} {sig : FunDecl} {s s' : Check.State}
     (value : ∀ e, init = some e → CheckReads (checkInitValue prog t e (checkExprAs prog true e)) s (fun _ => Q e))
     (ok : (checkSimple prog sig (.decl "_" t init)).run s = .ok ((), s')) :
     s' = {s with changes := s'.changes} ∧ ∀ e, init = some e → Q e := by
-  have reads : CheckReads (checkDiscardDecl prog t init) s (fun _ => ∀ e, init = some e → Q e) := by
+  have reads : CheckReads (checkSimple prog sig (.decl "_" t init)) s (fun _ => ∀ e, init = some e → Q e) := by
     cases init with
     | none =>
-      unfold checkDiscardDecl
+      rw [checkSimple_discard_none]
       simp only [known, Bool.false_eq_true, ↓reduceIte, visible, declarable, pure_bind]
       exact CheckReads.pure _ (by intro e h; cases h)
     | some e =>
-      unfold checkDiscardDecl
+      rw [checkSimple_discard_some]
       simp only [visible, declarable, ↓reduceIte, pure_bind]
       exact (value e rfl).weaken fun _ h e' eq => by cases eq; exact h
-  simp only [checkSimple, beq_self_eq_true, ↓reduceIte] at ok
   exact reads s.changes () s' ok
 
 /-- A checked typed discard of the fragment keeps its scope: its check

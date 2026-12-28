@@ -26,6 +26,14 @@ names another `ref` variable, $`r` may also refer into what that one refers into
 still to be read, so are these.
 :::
 
+:::readable MojoGrimoire.Elab.meetsPath MojoGrimoire.Elab.namedRefs MojoGrimoire.Elab.refersToAll MojoGrimoire.Elab.refersFromCounted MojoGrimoire.Elab.refsInto_any MojoGrimoire.Elab.refersToAll_value MojoGrimoire.Elab.refersFromCounted_value
+*Theorem: the named references suffice.* The variables that $`r` may refer into after `ref r = e`,
+other than after a `ref r = h.t` that gives the field alone, are those that $`e` names, and those that
+a `ref` variable named in $`e` may refer into. Finding first
+what the named references may refer into, and then testing each variable against that alone and not
+against all that is in scope, gives the same variables in the same order.
+:::
+
 :::readable MojoGrimoire.Elab.owns MojoGrimoire.Elab.madeBefore MojoGrimoire.Elab.clearRoot MojoGrimoire.Elab.clearOf MojoGrimoire.Elab.allClearOf MojoGrimoire.Elab.copiesPart
 *Definition: operands that hold a part of a variable.* A parameter owns what
 it is given when it is a `var` or a `deinit` parameter. An operand copies a
@@ -95,4 +103,18 @@ MojoGrimoire.Elab.refsInto 9884622772041251656
 MojoGrimoire.Elab.refersFrom 7131965506320351267
 
 MojoGrimoire.Elab.clearRoot 10747691777783150232
+
+MojoGrimoire.Elab.meetsPath 4086955218811304718
+
+MojoGrimoire.Elab.namedRefs 1674659590536839436
+
+MojoGrimoire.Elab.refersToAll 3015491292734926840
+
+MojoGrimoire.Elab.refersFromCounted 14489774652159435269
+
+MojoGrimoire.Elab.refsInto_any 3359034696628646020
+
+MojoGrimoire.Elab.refersToAll_value 5998929061917269606
+
+MojoGrimoire.Elab.refersFromCounted_value 9850531484002262870
 ```

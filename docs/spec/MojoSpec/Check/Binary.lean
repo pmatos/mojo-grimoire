@@ -52,7 +52,8 @@ comes first. `+` and `*` read a list on their left by reference
 its copy comes first, before a misfit, and so do the places that a
 literal on its right copies, unless the literal does not fit the list's
 type, which `+` converts it to (`literalFits`): then the misfit comes
-first. A literal on the left of a comparison or arithmetic
+first. A literal that `and` or `or` takes is built, its copies included,
+before its missing `__bool__` is found. A literal on the left of a comparison or arithmetic
 operation that holds a place whose value is not implicitly copyable
 is built once both operands' own expressions are typed (`heldLeft`).
 In arithmetic it is built on its own, so its errors, its copies among
@@ -292,9 +293,9 @@ MojoGrimoire.Check.literalLeaves 14607756799992680526
 
 MojoGrimoire.Check.leavesTy 8777348133338101261
 
-MojoGrimoire.Check.checkBinary 585875049809861831
+MojoGrimoire.Check.checkBinary 8474690660777905533
 
-MojoGrimoire.Check.structMisfit 8485405786209112542
+MojoGrimoire.Check.structMisfit 12562530857008509920
 
 MojoGrimoire.Check.convertedConstraint 5689353406139460093
 

@@ -1,0 +1,7 @@
+{
+  "program": 1790084824771,
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "noMatchingInit",
+  "diagnostic": "no matching function in initialization"
+}

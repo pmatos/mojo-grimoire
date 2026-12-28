@@ -32,7 +32,7 @@ argument gives.
 
 ```pins
 
-MojoGrimoire.Parse.withBoundErrors 13236459635406666857
+MojoGrimoire.Parse.withBoundErrors 7605725442558831109
 
 MojoGrimoire.Parse.tryErrors 5907371100122944347
 

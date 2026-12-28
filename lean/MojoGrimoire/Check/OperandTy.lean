@@ -3,7 +3,7 @@ import MojoGrimoire.Check.ArgOrder
 import MojoGrimoire.Check.Ownership
 import MojoGrimoire.Check.Operation
 import MojoGrimoire.Check.Operators
-import MojoGrimoire.Check.Signature
+import MojoGrimoire.Check.Quick.Resolutions
 import MojoGrimoire.Check.GenericIndex
 import MojoGrimoire.Check.PointerUse
 

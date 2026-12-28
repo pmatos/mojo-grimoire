@@ -196,9 +196,18 @@ done
 # modular.cfg it finds. It is a Python script, which an inherited PYTHON*
 # variable, such as PYTHONPATH, can point at another install's `mojo`
 # package. The wrapper removes every inherited MODULAR_* and PYTHON*
-# variable and gives the driver a home whose modular.cfg is empty.
-echo "# Written by mojo-grimoire's scripts/install-mojo.sh; intentionally empty." \
-    >"$root/home/modular.cfg"
+# variable and gives the driver a home whose modular.cfg only turns off
+# crash reports. The driver looks for the wheel's crash handler on PATH
+# alone, so without that setting every build starts with a warning that it
+# has none.
+cat >"$root/home/modular.cfg" <<'EOF'
+# Written by mojo-grimoire's scripts/install-mojo.sh.
+[crash_reporting]
+enabled = false
+EOF
+# The driver caches what it compiles in its home. Where the wrapper's user
+# cannot write there, every build warns twice; $MOJO_GRIMOIRE_CACHE_DIR names
+# another directory, which the driver makes.
 wrapper="$root/mojo"
 {
     echo '#!/usr/bin/env bash'
@@ -207,6 +216,8 @@ wrapper="$root/mojo"
     # shellcheck disable=SC2016 # the wrapper expands it, not this script
     echo 'for var in $(compgen -e); do [[ $var != MODULAR_* && $var != PYTHON* ]] || unset "$var"; done'
     printf 'export MODULAR_HOME=%q\n' "$root/home"
+    # shellcheck disable=SC2016 # the wrapper expands it, not this script
+    echo '[[ -z ${MOJO_GRIMOIRE_CACHE_DIR:-} ]] || export MODULAR_CACHE_DIR=$MOJO_GRIMOIRE_CACHE_DIR'
     printf 'exec %q "$@"\n' "$venv/bin/mojo"
 } >"$wrapper"
 chmod +x "$wrapper"

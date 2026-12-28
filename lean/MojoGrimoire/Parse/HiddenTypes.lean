@@ -52,7 +52,7 @@ def TyEnv.collectionIndex (prog : Program) (env : TyEnv) (x : Name)
   | _ => pure ()
   let getter := declaredMethod prog (some receiver) "__getitem__"
   if let some (s, fd) := getter then
-    if let .error err := methodResolution prog env.resolved s fd then
+    if let .error err := env.resolved.method prog s fd then
       return (indexErrorType err, none)
   let written := writtenIndex u
   let (u, index) ← if let some (e, owner) := written then
@@ -139,7 +139,7 @@ def TyEnv.signatureType (lookup : CollectionLookup) (env : TyEnv) (t : Ty) : Ty 
 /-- Resolve a signature's collection names using only preceding
 parameters, including every parameter for the result. -/
 def FunDecl.lookupCollections (lookup : CollectionLookup) (fd : FunDecl) : FunDecl :=
-  let start : List Param × TyEnv := ([], { vars := [], resolved := [] })
+  let start : List Param × TyEnv := ([], { vars := [], resolved := {} })
   let (params, env) := fd.params.foldl (init := start) fun (ps, env) p =>
     let t := env.signatureType lookup p.ty
     ({ p with ty := t } :: ps, env.collectionParam p.name p.conv t)
@@ -269,7 +269,7 @@ def StructDecl.signatureTypes (sd : StructDecl) : List Ty :=
 types can bind names of their own. Each method likewise introduces
 its own parameters. -/
 def StructDecl.collectionTypes (lookup : CollectionLookup) (sd : StructDecl) : StructDecl :=
-  let env : TyEnv := { vars := [], resolved := [] }
+  let env : TyEnv := { vars := [], resolved := {} }
   let resolve := FunDecl.lookupCollections lookup
   { sd with fields := sd.fields.map fun (x, t) => (x, env.signatureType lookup t),
             methods := sd.methods.map resolve,

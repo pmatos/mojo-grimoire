@@ -95,8 +95,8 @@ The wheel's `mojo` otherwise takes its package root and import path from
 inherited `MODULAR_*` variables, and the driver reads the first
 `modular.cfg` it finds, so that it links the programs it builds against
 another install's runtime, with no error. The wrapper removes every
-inherited `MODULAR_*` variable and gives the driver a home with an empty
-`modular.cfg`. The script fails unless a test program built through the
+inherited `MODULAR_*` variable and gives the driver a home whose
+`modular.cfg` only turns off crash reports. The script fails unless a test program built through the
 wrapper, under a hostile config and environment, loads only libraries from
 the installed wheels.
 
