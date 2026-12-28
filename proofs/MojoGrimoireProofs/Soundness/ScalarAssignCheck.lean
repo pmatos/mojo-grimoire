@@ -102,7 +102,7 @@ theorem assignedRootSource {L R : List Name} {P : List (Name × Ty)}
       (old.access = .owned ∨ old.access = .mutable) ∧ old.name = x ∧ new.name = x ∧
       scalarLayout old = scalarLayout new ∧ Q old.ty ∧ initialized new.uninit [] = true ∧
       initialized new.held [] = false ∧ s' = {s with vars := setVar.go new s.vars, changes := s'.changes} := by
-  unfold checkSimple at ok
+  rw [checkSimple_assign] at ok
   obtain ⟨old, found⟩ := assignVar_found alone ok
   rw [Check.checkAssign_eq] at ok
   have range : rangeIndexBase prog (.var x) = pure none := rfl
@@ -126,8 +126,7 @@ theorem assignedRootSource {L R : List Name} {P : List (Name × Ty)}
     · exact .inl owned
     · have immutable : (requireMutable (.var x)).run s =
           .error (Fit.call.misfit (CheckError.immutablePlace (.var x))) := by
-        unfold requireMutable
-        simp only [splitPlace]
+        simp only [requireMutable_eq, splitPlace]
         rw [bindOk _ (lookup_found found), readOnly]
         rfl
       rw [bindError _ immutable] at run
@@ -135,8 +134,7 @@ theorem assignedRootSource {L R : List Name} {P : List (Name × Ty)}
     · exact .inr mutable
   have plainOld : ScalarAccess old.access := by rcases writable with h | h <;> simp [h, ScalarAccess]
   have mutableRun : (requireMutable (.var x)).run s = .ok ((),s) := by
-    unfold requireMutable
-    simp only [splitPlace]
+    simp only [requireMutable_eq, splitPlace]
     rw [bindOk _ (lookup_found found)]
     rcases writable with h | h <;> rw [h] <;> rfl
   rw [bindOk _ mutableRun, bindOk _ (typeOf_var found)] at run

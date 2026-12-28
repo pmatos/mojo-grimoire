@@ -73,8 +73,6 @@ theorem checkedRetStmt {L R : List Name} {P : List (Name × Ty)} {prog : Program
     (avoid : ∀ e, value = some e → opListUses prog L R e = true)
     (check : (checkSimple prog sig (.ret value)).run s = .ok ((), s')) :
     CheckedScalarStmt prog L R P sig.result (.ret value) s s' := by
-  unfold checkSimple at check
-  dsimp only at check
   have finish {mid : Check.State} (none : mid.tries = []) (h : (leaveReturn prog).run mid = .ok ((), s')) :
       s' = {mid with live := false, changes := s'.changes} := by
     unfold leaveReturn at h
@@ -88,6 +86,7 @@ theorem checkedRetStmt {L R : List Name} {P : List (Name × Ty)} {prog : Program
   have tries : s.tries = [] := (errorEdges_quiet mode.quiet).2.1
   cases value with
   | none =>
+    rw [checkSimple_ret_none] at check
     cases none : sig.result == .noneType with
     | false =>
       simp only [none, Bool.false_eq_true, ite_false] at check
@@ -108,7 +107,8 @@ theorem checkedRetStmt {L R : List Name} {P : List (Name × Ty)} {prog : Program
       | nil => rfl
       | cons prm rest =>
         rcases (params prm (by simp [hp])).1 with h | h | h <;> simp [h]
-    simp only [origin, resNone, noOut, Bool.and_false, Bool.false_eq_true, ite_false] at check
+    rw [checkSimple_ret_some prog e origin] at check
+    simp only [resNone, noOut, Bool.and_false, Bool.false_eq_true, ite_false] at check
     obtain ⟨⟨⟩, mid, first, rest⟩ := bind_ok check
     obtain ⟨same, typed⟩ :=
       checkedReturnValue sig.result mode fragment locals (exprs e rfl) (avoid e rfl) s.changes () mid first

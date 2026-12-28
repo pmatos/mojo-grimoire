@@ -1,3 +1,4 @@
+import MojoGrimoireProofs.Check.DeclCases
 import MojoGrimoireProofs.Soundness.ScalarStmtExpr
 import MojoGrimoireProofs.Soundness.ScalarScope
 
@@ -34,15 +35,6 @@ theorem scalar_declarable {t : Ty} (prog : Program) (scalar : t = .int ∨ t = .
 end ScalarStmtCheck
 open ScalarStmtCheck
 
-/-- How a declaration holds a value of the initializer `e`: as the binding
-of one iteration of a `for`, or as an owned variable. -/
-def initialAccess (init : Option Expr) : Access :=
-  match init with
-  | some (.call rangeNext _) | some (.withDrops (.call rangeNext _) _ _ _) => Access.iteration
-  | some (.method _ "$takeFirst" _) | some (.withDrops (.method _ "$takeFirst" _) _ _ _) =>
-    .iteration
-  | _ => .owned
-
 /-- An expression of the fragment binds no iteration of a loop. -/
 theorem initialAccess_scalar {prog : Program} {P : List (Name × Ty)} {e : Expr} (h : opExpr prog P e = true) :
     initialAccess (some e) = .owned := by
@@ -66,66 +58,18 @@ theorem checkedDecl {prog : Program} {sig : FunDecl} {s s' : Check.State} {x : N
     (ok : (checkSimple prog sig (.decl x t init)).run s = .ok ((), s')) :
     (∀ v ∈ s.vars, v.name ≠ x) ∧ (∀ e, init = some e → Q e) ∧
     s' = {s with vars := scalarLocal x t init.isSome :: s.vars, changes := s'.changes} := by
-  have get : (MonadState.get : CheckM State).run s = .ok (s, s) := rfl
   rw [checkSimple_decl prog sig x t init named] at ok
-  unfold checkDecl at ok
-  dsimp only at ok
-  split at ok
-  · obtain ⟨_, _, never, _⟩ := bind_ok ok
-    cases never
-  split at ok
-  · obtain ⟨_, _, never, _⟩ := bind_ok ok
-    cases never
-  split at ok
-  · obtain ⟨_, _, never, _⟩ := bind_ok ok
-    cases never
-  obtain ⟨u, mid, input, rest⟩ := bind_ok ok
-  unfold checkDeclInput at input
-  with_reducible rw [visible] at input
-  with_reducible rw [pure_bind] at input
-  dsimp only at input
-  split at input
-  · obtain ⟨_, _, never, _⟩ := bind_ok input
-    cases never
-  have fresh (own : CheckM Unit) (j k : CheckM Unit)
-      (run : (if s.vars.any (·.name == x) then typedFirst own (throw (CheckError.duplicate x)) >>= fun (_ : Unit) => j else k).run s = .ok (u, mid)) :
-      s.vars.any (·.name == x) = false := by
-    cases present : s.vars.any (·.name == x) with
-    | false => rfl
-    | true =>
-      simp only [present, ite_true] at run
-      obtain ⟨a, mid', dup, _⟩ := bind_ok run
-      exact False.elim ((CheckReads.typedFirst (s := s) _ (CheckReads.fail (post := fun _ => False) _))
-        s.changes a mid' dup).2
-  have names (absent : s.vars.any (·.name == x) = false) : ∀ v ∈ s.vars, v.name ≠ x := fun v mem eq =>
-    (List.any_eq_false.mp absent v mem) (by simp [eq])
+  obtain ⟨fresh, mid, input, slot⟩ := checkDecl_ok visible declarable noRef noIter noPointer ok
+  refine ⟨fresh, ?_⟩
   cases init with
   | none =>
-    dsimp only at input
-    rw [ScalarCheck.bindOk _ get] at input
-    have absent := fresh _ _ _ input
-    simp only [absent, Bool.false_eq_true, ite_false, declarable, Bool.true_or, ite_true,
-      Check.leavesOrigin_plain noPointer, Bool.and_false, bind_pure_unit] at input
     cases input
-    refine ⟨names absent, by simp, ?_⟩
-    cases rest
-    rfl
+    exact ⟨by simp, by rw [slot reached rfl]; rfl⟩
   | some e =>
-    simp only [noRef, Bool.and_false, Bool.false_eq_true, ite_false] at input
-    rw [ScalarCheck.bindOk _ get] at input
-    have absent := fresh _ _ _ input
-    simp only [absent, Bool.false_eq_true, ite_false, declarable, Bool.true_or, ite_true,
-      noPointer, Check.leavesOrigin_plain noPointer, Bool.and_false, Bool.false_and, bind_pure_unit] at input
-    obtain ⟨state, given⟩ := value e rfl s.changes u mid input
-    refine ⟨names absent, ?_, ?_⟩
-    · rintro e' ⟨⟩
-      exact given
-    · have owned := access e rfl given
-      simp only [noIter, Bool.false_eq_true, ite_false, pure_bind] at rest
-      cases rest
-      rw [state]
-      simp only [State.holding, reached, Bool.false_eq_true, ite_false, ite_self]
-      split <;> first | (next eq => cases eq; cases owned; done) | rfl
+    obtain ⟨state, given⟩ := value e rfl s.changes () mid input
+    refine ⟨by rintro _ ⟨⟩; exact given, ?_⟩
+    rw [slot (by rw [state]; exact reached) (access e rfl given), state]
+    rfl
 
 /-- A successful scalar declaration extends exactly the old checker state,
 but for the changes its initializer records,

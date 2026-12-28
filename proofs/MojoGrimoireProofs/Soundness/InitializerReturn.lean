@@ -37,8 +37,7 @@ theorem checkedValueReturn {t : Ty} (signature : fd.params = ⟨.out, "self", t�
     (ok : (checkStmt prog fd (.ret (some e))).run s = .ok ((), last)) :
     ∃ mid, (checkAssign prog (.var "self") e).run s = .ok ((), mid) ∧ (leaveReturn prog).run mid = .ok ((), last) := by
   rw [checkStmt] at ok
-  · unfold checkSimple at ok
-    simp only [origin] at ok
+  · rw [checkSimple_ret_some prog e origin] at ok
     split at ok
     · obtain ⟨_, _, _, rest⟩ := bind_ok ok
       obtain ⟨_, _, thrown, _⟩ := bind_ok rest

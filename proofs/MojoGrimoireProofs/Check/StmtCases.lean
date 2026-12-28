@@ -20,6 +20,53 @@ theorem checkReturnValue_other (prog : Program) {e : Expr} (other : ∀ x, e ≠
   · exact absurd rfl (other _)
   · rfl
 
+/-- A `return` with no value needs the result type `None` and no result
+origin, and leaves the function. -/
+theorem checkSimple_ret_none (prog : Program) (sig : FunDecl) :
+    checkSimple prog sig (.ret none) = (do
+      unless sig.result == .noneType do throw (CheckError.typeMismatch sig.result .noneType)
+      if sig.origin.isSome then throw (CheckError.escapingReference sig.name)
+      leaveReturn prog) := rfl
+
+/-- `return e` in a function that returns no reference checks `e` at the
+result type and leaves the function. An initializer assigns `e` to its
+receiver instead, and a function with a named result rejects it once it is
+checked. -/
+theorem checkSimple_ret_some (prog : Program) {sig : FunDecl} (e : Expr) (origin : sig.origin = none) :
+    checkSimple prog sig (.ret (some e)) = (do
+      match sig.resultOut with
+      | some out => do
+        checkInitValue prog out.ty e (checkReturnValue prog e)
+        throw (CheckError.invalidReturn sig.name)
+      | none =>
+        if sig.result == .noneType && sig.params.head?.any (·.conv == .out) then
+          checkAssign prog (.var "self") e
+        else
+          checkInitValue prog sig.result e (checkReturnValue prog e)
+      leaveReturn prog) := by
+  simp only [checkSimple, origin]
+  cases sig.resultOut <;> rfl
+
+/-- An assignment is checked by `checkAssign`. -/
+theorem checkSimple_assign (prog : Program) (sig : FunDecl) (p : Place) (e : Expr) :
+    checkSimple prog sig (.assign p e) = checkAssign prog p e := rfl
+
+/-- A declaration of the discard pattern `_` with no value checks only that
+its type is known and may be declared. -/
+theorem checkSimple_discard_none (prog : Program) (sig : FunDecl) (t : Ty) :
+    checkSimple prog sig (.decl "_" t none) = (do
+      if t == .unknown then throw (CheckError.unknownVariable "_")
+      rejectTypeName prog t
+      unless declarableTy prog t do throw (typeError prog t)) := rfl
+
+/-- A declaration of `_` with a value checks its type, then the value,
+which it neither copies nor moves when that is a place. -/
+theorem checkSimple_discard_some (prog : Program) (sig : FunDecl) (t : Ty) (e : Expr) :
+    checkSimple prog sig (.decl "_" t (some e)) = (do
+      rejectTypeName prog t
+      unless declarableTy prog t do throw (typeError prog t)
+      checkInitValue prog t e (checkExprAs prog true e)) := rfl
+
 /-- A variable target is no subscript of a prelude name, so rejecting one
 passes it. -/
 theorem rejectSubscriptTarget_var (prog : Program) (x : Name) :
