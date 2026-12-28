@@ -213,9 +213,11 @@ them (#1392).
 
 ### D-0022: a dying field is destroyed before a loop that reads it (provisional)
 
-Compiler bug, ruled on 2026-12-10 (#898), provisional: a field of a value
-that dies field by field, read only through a sub-field in a `while`
-loop, is destroyed before the loop; the model destroys it after.
+Compiler bug, ruled on 2026-12-10 (#898), widened on 2026-12-28 (#2460),
+provisional: a field that dies on its own, in a value that dies field by
+field or by an assignment after the loop, and that a loop reads last
+through a sub-field, is destroyed before the loop; the model destroys it
+after.
 [The entry](decision-log-d0022.md).
 
 ### D-0023: a `deinit self` moved out whole on one rejoining branch is destroyed whole on the other (provisional)
