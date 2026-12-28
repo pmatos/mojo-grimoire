@@ -91,7 +91,7 @@ MojoGrimoire.Parse.TyEnv.methodResult 5696797831793574887
 
 MojoGrimoire.Parse.typedOutsideSubset 453781037725534847
 
-MojoGrimoire.Parse.Declared.typedOutside 12464345821847158781
+MojoGrimoire.Parse.Declared.typedOutside 13016994756443472174
 
 MojoGrimoire.Parse.TyEnv.indexResult 11534152169394748331
 

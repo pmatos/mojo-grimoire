@@ -48,9 +48,9 @@ fresh in the same way: a change that the call itself makes leaves it valid.
 ```pins
 MojoGrimoire.Check.valueRooted 5822520439915743322
 
-MojoGrimoire.Check.testMisfit 12776749301438590146
+MojoGrimoire.Check.testMisfit 3709878908943101136
 
-MojoGrimoire.Check.refCall 11132019896528065060
+MojoGrimoire.Check.refCall 2524590233175459429
 
 MojoGrimoire.Check.checkDeref 7389967247429729765
 

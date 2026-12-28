@@ -82,25 +82,25 @@ MojoGrimoire.Check.memberBody 6523088169581147198
 
 MojoGrimoire.Check.withMemberBody 9542999879577958021
 
-MojoGrimoire.Check.firstRound 18104609882222590583
+MojoGrimoire.Check.firstRound 17045186979825599238
 
-MojoGrimoire.Check.secondRound 4254354625981991278
+MojoGrimoire.Check.secondRound 12453149435792371980
 
 MojoGrimoire.Check.lastRound 14890872933625116613
 
-MojoGrimoire.Check.resolveProgram 11388474778575999764
+MojoGrimoire.Check.resolveProgram 13240232315315050046
 
-MojoGrimoire.Check.checkDecls 4418719922128184164
+MojoGrimoire.Check.checkDecls 17551627976451212712
 
-MojoGrimoire.Check.resolveCheck 4436156389319074484
+MojoGrimoire.Check.resolveCheck 347184212022047335
 
-MojoGrimoire.Check.checkRunner 14572018089783225056
+MojoGrimoire.Check.checkRunner 12073038807872860683
 
 MojoGrimoire.Check.runTurns 13593833788481576225
 
 MojoGrimoire.Check.traitCycle 8853469873068423163
 
-MojoGrimoire.Check.resolveDefaults 14997182852227959567
+MojoGrimoire.Check.resolveDefaults 13956088620340880601
 
 MojoGrimoire.Check.neededBefore 17142247825755148073
 ```

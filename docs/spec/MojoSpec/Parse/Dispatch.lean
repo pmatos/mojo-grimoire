@@ -100,8 +100,8 @@ regardless of its argument count.
 An operator's result has its `binaryResult`. A place
 is the element of a number when its outermost index is into one, which a
 subscript of a list is not. A pointer made to a value that no variable holds has
-a type of its own, so what it points to has one too. Inference keeps, too, the
-structs that the program's declarations resolve in their order
+a type of its own, so what it points to has one too. Inference keeps, too, what
+the callees of the program resolve to
 (`resolvedInOrder`), the places that each reference is bound to,
 what a `raise` means there, that is, the type that the function raises, whether a
 handler is around it, and the variable of the handler that it stands in, and, in a
@@ -205,7 +205,7 @@ MojoGrimoire.Parse.declaredMethod 930830783264592162
 
 MojoGrimoire.Parse.otherParam 14677978631574399620
 
-MojoGrimoire.Parse.TyEnv 3105339095717392587
+MojoGrimoire.Parse.TyEnv 3809153376395120087
 
 MojoGrimoire.Parse.TyEnv.lookup 3451927160480327794
 
@@ -223,7 +223,7 @@ MojoGrimoire.Parse.TyEnv.mutableArgs 7287862094743689875
 
 MojoGrimoire.Parse.TyEnv.canPass 571017362342945999
 
-MojoGrimoire.Parse.chooseBinary 2536118881008998199
+MojoGrimoire.Parse.chooseBinary 16708164223281695231
 
 MojoGrimoire.Check.operatorArity 4946874952744500260
 

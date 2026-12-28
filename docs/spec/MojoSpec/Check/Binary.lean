@@ -294,7 +294,7 @@ MojoGrimoire.Check.leavesTy 8777348133338101261
 
 MojoGrimoire.Check.checkBinary 585875049809861831
 
-MojoGrimoire.Check.structMisfit 8485405786209112542
+MojoGrimoire.Check.structMisfit 12562530857008509920
 
 MojoGrimoire.Check.convertedConstraint 5689353406139460093
 

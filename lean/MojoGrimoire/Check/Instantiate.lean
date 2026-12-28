@@ -307,7 +307,7 @@ end
 
 /-- The calls of a reached body, in instantiation order, or the first
 error of the body itself. -/
-def instBody (prog : Program) (resolved : List Name) (fd : FunDecl) :
+def instBody (prog : Program) (resolved : Resolutions) (fd : FunDecl) :
     Except CheckError (List InstEvent) := do
   let (_, last) ← (instBlock prog fd fd.body).run
     { vars := bodyStates prog fd ++ openStates prog fd, live := true, stale := [], changes := .empty, phase := .inst, resolved, raises := fd.raises.written }
@@ -357,6 +357,27 @@ def checkTiers (terms : Program) (bodies : Thunk Program) (strict : Bool) (edged
   withLiteralMoves terms (checkFlow reached strict (missing.filter (kept ·.decl)) (bodyEnds terms edged).abandonedAt)
   checkSplitParts bodies.get
   checkInstBodies terms bodies.get strict
+
+/-- `checkTiers`, for a run: of a program of one file, the type and the flow
+phases look the callees up in the same tables. The explicit bodies are another
+program, which has its own. -/
+def quickCheckTiers (terms : Program) (bodies : Thunk Program) (strict : Bool) (edged : Thunk Program) :
+    Except Rejection Unit := do
+  let resolved := resolvedInOrder terms
+  let missing ← checkDecls terms strict (resolved := resolved)
+  let (reached, kept) := flowPart terms
+  let resolved := if terms.mark.isEmpty then resolved else resolvedInOrder reached
+  withLiteralMoves terms
+    (checkFlow reached strict (missing.filter (kept ·.decl)) (bodyEnds terms edged).abandonedAt resolved)
+  checkSplitParts bodies.get
+  checkInstBodies terms bodies.get strict
+
+@[csimp] theorem checkTiers_eq_quick : @checkTiers = @quickCheckTiers := by
+  funext terms bodies strict edged
+  unfold checkTiers quickCheckTiers
+  cases one : terms.mark.isEmpty with
+  | true => simp [flowPart, one]
+  | false => simp
 
 /-- Checks a program: it is accepted, or rejected with the first error of
 the type phase, or else of the flow phase, or else of the instantiation

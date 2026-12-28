@@ -58,7 +58,7 @@ MojoGrimoire.Parse.borrowStmt 12983083005365083740
 
 MojoGrimoire.Parse.borrowBlock 13309834169869094423
 
-MojoGrimoire.Parse.borrowFun 10401381969856529280
+MojoGrimoire.Parse.borrowFun 17074167747105731467
 
 MojoGrimoire.Parse.borrowProgram 2934862834697570319
 

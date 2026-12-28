@@ -181,9 +181,8 @@ that calls its late getters once all its operands are evaluated
 (`slotted`, `withSlotted`); the changes of such getters wait for their
 operations in the state, innermost last (`deferred`), those of the
 operation being checked from a mark (`slotFrom`). It
-holds, last, the structs that the program's declarations resolve in their
-order (`resolved`, `resolvedInOrder`), the same for every body of the
-program. The flow phase checks a function up to a
+holds, last, what the callees of the program resolve to (`resolved`,
+`resolvedInOrder`), the same for every body of the program. The flow phase checks a function up to a
 stage (`Stage`), in the order in which Mojo reports them: the
 uses and what the function leaves at a return, then the values that may
 not end, then those that only a call may destroy. A check of uses runs in every
@@ -295,7 +294,7 @@ MojoGrimoire.Check.Path 3423132348887796262
 
 MojoGrimoire.Check.VarState 5423415296378895444
 
-MojoGrimoire.Check.State 8440330820746871496
+MojoGrimoire.Check.State 11023826533939562827
 
 MojoGrimoire.Check.CheckM 11609401921472024557
 

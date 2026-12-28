@@ -295,8 +295,8 @@ the line of each statement of the body, in the order of the walk. The
 body is read as inference reads it, with its written type arguments
 (`FunDecl.explicitCalls`) and builtin type names bound,
 the types that a variable hides marked, `Self` resolved, and shadowing
-variables renamed, and with the structs that the declarations resolve in their order, `resolved`. -/
-def Declared.typedOutside (raw prog : Program) (resolved : List Name)
+variables renamed, and with what the callees of `prog` resolve to, `resolved`. -/
+def Declared.typedOutside (raw prog : Program) (resolved : MojoGrimoire.Check.Resolutions)
     (d : Declared) (lines : List Nat)
     : Option (Nat × TypedExclusion) :=
   let fd := FunDecl.explicitCalls raw (FunDecl.packsAsLists d.decl)

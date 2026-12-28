@@ -21,7 +21,7 @@ a place of a struct whose `__bool__` has such an error (`structMisfit`,
 first, and the right one only when the left has no such error, as the
 compiler types them. -/
 def testMisfit (prog : Program) : Expr → CheckM Bool
-  | .call f _ => do pure (calleeResolution prog (← get).resolved f matches .error _ || isAmbiguousName f)
+  | .call f _ => do pure ((← get).resolved.callee prog f matches .error _ || isAmbiguousName f)
   | .method p m _ => do pure ((structMisfit prog (← get).resolved (← placeTy prog p) m).isSome || isAmbiguousName m)
   | .place p => do pure (structMisfit prog (← get).resolved (← placeTy prog p) "__bool__").isSome
   | .unary .not a | .withDrops a _ _ _ => testMisfit prog a
@@ -61,7 +61,7 @@ def refCall (prog : Program) : Expr → CheckM Bool
 where
   /-- Whether the resolution of the callee of `f` fails, which the call
   reports before it has no memory origin (`calleeResolution`). -/
-  misfit (resolved : List Name) (f : Name) : Bool := calleeResolution prog resolved f matches .error _
+  misfit (resolved : Resolutions) (f : Name) : Bool := resolved.callee prog f matches .error _
 
 /-- A successful list search supplies fresh mutable integer storage.
 It is the one value-producing receiver admitted by the subset. -/

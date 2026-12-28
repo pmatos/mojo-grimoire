@@ -33,6 +33,7 @@ import MojoSpec.Check.ArrayMembers
 import MojoSpec.Check.ByteLength
 import MojoSpec.Check.GenericIndex
 import MojoSpec.Check.Phase
+import MojoSpec.Check.Resolutions
 import MojoSpec.Check.State
 import MojoSpec.Check.Places
 import MojoSpec.Check.PassedLoc
@@ -136,11 +137,7 @@ open MojoSpecSite
 
 set_option pp.rawOnError true
 
-/-!
-The chapter on validation. It imports and includes the section of each
-module of its area, in reading order, so that a new section changes only
-this chapter (#525).
--/
+/-! The sections of the area (#525). -/
 
 #doc (Manual) "Validation" =>
 
@@ -208,6 +205,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.ByteLength "The bytes of a list's elements" MojoSpec.Check.ByteLength (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Phase "The phases of validation" MojoSpec.Check.Phase (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.Resolutions "What callees resolve to" MojoSpec.Check.Resolutions (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.State "The context of validation" MojoSpec.Check.State (level := 1)}
 

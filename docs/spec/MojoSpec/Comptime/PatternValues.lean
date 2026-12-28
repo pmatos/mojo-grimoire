@@ -55,7 +55,7 @@ MojoGrimoire.Comptime.matchedValue? 6178811687735322239
 
 MojoGrimoire.Comptime.patternAnswer? 580072128652277889
 
-MojoGrimoire.Comptime.coversEvery 182179897758860853
+MojoGrimoire.Comptime.coversEvery 1876531161860137165
 
 MojoGrimoire.Comptime.checkFits 7813186702823013881
 ```

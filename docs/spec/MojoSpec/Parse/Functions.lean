@@ -129,7 +129,7 @@ MojoGrimoire.Parse.divisorOfNone 15316396465839799412
 
 MojoGrimoire.Parse.typedFunctions 9568448048458081072
 
-MojoGrimoire.Parse.explicitFunction 1466052311572292581
+MojoGrimoire.Parse.explicitFunction 15526383013156722348
 
 MojoGrimoire.Parse.TyEnv.systemCall 11275664781200166810
 

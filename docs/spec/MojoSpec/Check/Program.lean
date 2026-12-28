@@ -42,9 +42,8 @@ when no declaration that Mojo resolves first may fail
 (`resolvesBefore`). A `read` parameter that is a number, a `Bool`, a view, a
 `StaticString` or a `TrivialRegisterPassable` struct is passed in a register, as a copy. The body is
 checked from the parameters' states on entry (`bodyStates`), with no reference
-invalidated and no change recorded, and from the structs that the program's declarations
-resolve in their order (`resolvedInOrder`), which every body of the
-program shares. If its end can be reached, the result type must be
+invalidated and no change recorded, and from what the callees of the program resolve to
+(`resolvedInOrder`), which every body of the program shares. If its end can be reached, the result type must be
 $`\mathsf{None}` and no reference returned, and the state there is
 checked as at a return.
 The body is checked in the phase it is given, and in the flow phase up
@@ -184,33 +183,33 @@ Last, `main` must be declared.
 ```pins
 MojoGrimoire.Check.BodyResult 5965758780483627330
 
-MojoGrimoire.Check.checkBody 8749094865956173587
+MojoGrimoire.Check.checkBody 390323785358004954
 
 MojoGrimoire.Check.resolvesBefore 7162634945645058829
 
 MojoGrimoire.Check.resolvedBefore 5966507619971520559
 
-MojoGrimoire.Check.checkFun 13331785361441896060
+MojoGrimoire.Check.checkFun 16849837694180415064
 
-MojoGrimoire.Check.checkMethod 11535257917868925372
+MojoGrimoire.Check.checkMethod 7681785142823078703
 
-MojoGrimoire.Check.checkInit 5386184135494121790
+MojoGrimoire.Check.checkInit 16051491262181672260
 
 MojoGrimoire.Check.operatorArity 4946874952744500260
 
 MojoGrimoire.Check.operatorMisfit 13601727014169234870
 
-MojoGrimoire.Check.memberCheck 10001827873808676512
+MojoGrimoire.Check.memberCheck 11355793474920159978
 
-MojoGrimoire.Check.checkStruct 5300295453430442888
+MojoGrimoire.Check.checkStruct 6029481746774272781
 
 MojoGrimoire.Check.checkCopying 2402409001395937461
 
 MojoGrimoire.Check.located 16796575033288478659
 
-MojoGrimoire.Check.declBodies 17260342992786226887
+MojoGrimoire.Check.declBodies 16004636168717058669
 
-MojoGrimoire.Check.checkFlow 17675190139671426700
+MojoGrimoire.Check.checkFlow 16233479637285122525
 
 MojoGrimoire.Check.memberName 5103511501470906727
 

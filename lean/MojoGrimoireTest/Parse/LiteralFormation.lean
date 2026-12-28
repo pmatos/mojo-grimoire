@@ -11,7 +11,7 @@ namespace MojoGrimoireTest.Parse.LiteralFormation
 
 open MojoGrimoire.Core MojoGrimoire.Parse
 
-private def env : TyEnv := { vars := [("x", .int)], resolved := [] }
+private def env : TyEnv := { vars := [("x", .int)], resolved := {} }
 
 private def prog : Program := { structs := [], funs := [] }
 

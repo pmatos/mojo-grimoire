@@ -118,7 +118,7 @@ def TyEnv.binary (prog : Program) (env : TyEnv) (op : BinOp) (a b : Expr)
     -- An operand with an error of its own is found before a method that
     -- a call by name resolves first, so it stands for the operation.
     if (ta.isNone || tb.isNone) && namedLookupOperators.contains fd.name &&
-        (methodResolution prog env.resolved s fd matches .error _) then
+        (env.resolved.method prog s fd matches .error _) then
       if ta.isNone then left else right else
     let other := otherParam fd
     let prm := other.getD ⟨.read, "", .unknown⟩

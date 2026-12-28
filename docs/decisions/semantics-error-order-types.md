@@ -125,7 +125,7 @@ reports it at the declaration, in step 2 for a free function and in step
   equally well (`testMisfit`), that error, before `e`'s missing origin.
 
 A use resolves no struct that the declarations have resolved in their
-order, up to the first that fails (`resolvedInOrder`): the compiler
+order, up to the first that fails (`startedInOrder`): the compiler
 resolved it at its place, where a cycle closes at the struct its
 resolution started from. So with `struct B: var as_: Array[A, 1]`
 declared before `A`, whose `__deinit__` makes it go on only through

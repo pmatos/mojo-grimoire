@@ -82,7 +82,7 @@ def TyEnv.indexBinary (prog : Program) (env : TyEnv) (op : BinOp) (a b : Expr) (
   let b := env.indexArgument b
   if let some (s, fd, reflected) := chooseBinary prog env.resolved op (some ta) (some tb)
       (fits ta) (fits tb) (env.canPass prog a) (env.canPass prog b) (fun _ fd _ => fd) then
-    methodResolution prog env.resolved s fd
+    env.resolved.method prog s fd
     let (receiver, other) := if reflected then (b, (some a, ta)) else (a, (some b, tb))
     return ← env.indexMethod prog (methodCallee s fd.name reflected) fd receiver [other]
   match methodBinaryTy prog op ta tb with
@@ -110,7 +110,7 @@ def TyEnv.indexOperand (prog : Program) (env : TyEnv) (owner annotation : Option
     let (t, constant) ← arg.receiverTy prog (unaryMethod op)
     let result ← match declaredMethod prog (some t) (unaryMethod op) with
       | some (s, fd) => do
-        methodResolution prog env.resolved s fd
+        env.resolved.method prog s fd
         env.indexMethod prog (methodCallee s fd.name) fd (env.indexArgument a) []
       | none => methodUnaryTy prog op a t
     IndexOperand.computed annotation result constant
