@@ -7,6 +7,7 @@ import MojoSpec.Elab.PointerSlots
 import MojoSpec.Elab.Valued
 import MojoSpec.Elab.LiveStmt
 import MojoSpec.Elab.Counted
+import MojoSpec.Elab.OwnedPaths
 import MojoSpec.Elab.OwnedIndex
 import MojoSpec.Elab.LiveFormula
 import MojoSpec.Elab.LiveSummary
@@ -104,6 +105,8 @@ explicit as a `drop` of the value, so that execution destroys only what a
 {includeReadable "." MojoGrimoire.Elab.LiveStmt "The live slots of a statement" MojoSpec.Elab.LiveStmt (level := 1)}
 
 {includeReadable "." MojoGrimoire.Elab.Counted "Counting the work of a search" MojoSpec.Elab.Counted (level := 1)}
+
+{includeReadable "." MojoGrimoire.Elab.OwnedPaths "Paths of owned slots" MojoSpec.Elab.OwnedPaths (level := 1)}
 
 {includeReadable "." MojoGrimoire.Elab.OwnedIndex "Selecting owned slots in order" MojoSpec.Elab.OwnedIndex (level := 1)}
 
