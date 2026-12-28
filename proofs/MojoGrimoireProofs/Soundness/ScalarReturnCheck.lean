@@ -58,7 +58,7 @@ theorem returnValueReads {prog : Program} {s : Check.State} {e : Expr} {Q : Ty �
 result type and only records changes. -/
 theorem checkedReturnValue {L R : List Name} {P : List (Name × Ty)} {prog : Program} {s : Check.State} {e : Expr} (target : Ty)
     (mode : ScalarMode s) (fragment : OpFunctions prog) (locals : ScalarVars L R P s.vars)
-    (h : opExpr prog P e = true) (avoid : opListUses prog L R e = true) :
+    (h : opExpr prog P e = true) (avoid : opListUses prog L e = true) :
     CheckReads (checkInitValue prog target e (checkReturnValue prog e)) s
       (fun _ => ScalarTypedAs prog (Strict s) s.vars e target) := by
   exact checkedInitValueOf target h (returnValueReads (s := booked s _) locals.access.varOrigins
@@ -70,7 +70,7 @@ theorem checkedRetStmt {L R : List Name} {P : List (Name × Ty)} {prog : Program
     (mode : ScalarMode s) (fragment : OpFunctions prog) (locals : ScalarVars L R P s.vars)
     (origin : sig.origin = none) (params : ∀ prm ∈ sig.params, ArgParam prog prm) (result : ValueTy sig.result)
     (exprs : ∀ e, value = some e → opExpr prog P e = true)
-    (avoid : ∀ e, value = some e → opListUses prog L R e = true)
+    (avoid : ∀ e, value = some e → opListUses prog L e = true)
     (check : (checkSimple prog sig (.ret value)).run s = .ok ((), s')) :
     CheckedScalarStmt prog L R P sig.result (.ret value) s s' := by
   have finish {mid : Check.State} (none : mid.tries = []) (h : (leaveReturn prog).run mid = .ok ((), s')) :
