@@ -83,6 +83,34 @@ def widenings(base, head):
     return found
 
 
+def stated(name, source):
+    """What the theorem `name` states: the text after `theorem NAME`, its
+    binders and its `:`. Empty when `source` is not that theorem's."""
+    # Lean prints theorem types without comments. Hide quoted text before
+    # normalization so a "--" inside a string cannot hide a real reference.
+    source = re.sub(r'"(?:\\.|[^"\\])*"|«[^»]*»', " ", source)
+    head, _, rest = normalize(source).partition(f"theorem {name} ")
+    if head:
+        return ""
+    depth = 0
+    for i, char in enumerate(rest):
+        if char in "([{⦃":
+            depth += 1
+        elif char in ")]}⦄":
+            depth -= 1
+        elif char == ":" and depth == 0:
+            return rest[i + 1 :]
+    return ""
+
+
+def names_whole(identifier, text):
+    """Whether `text` has `identifier` as a whole Lean identifier: `F.v1` is
+    in neither `F.v10` nor `F.v1.contains`. `stated` removes quoted text."""
+    part = r"\w'!?«»"
+    whole = rf"(?<![{part}.]){re.escape(identifier)}(?!\.?[{part}])"
+    return re.search(whole, text) is not None
+
+
 def judge(base, head, body):
     """The errors of a PR's body, given the base's and the head's
     manifests."""
@@ -114,7 +142,9 @@ def judge(base, head, body):
         if version not in base["pinned"]:
             errors.append(f"{name} becomes {version}, which the base does not pin")
         theorem = base["pinned"].get(contains, [])
-        if not any(version in e["source"] for e in theorem):
+        if not any(
+            names_whole(version, stated(contains, e["source"])) for e in theorem
+        ):
             errors.append(
                 f"the base pins no theorem {contains} whose statement names "
                 f"{version}: land it before this PR"
