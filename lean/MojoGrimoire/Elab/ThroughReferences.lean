@@ -23,12 +23,12 @@ open MojoGrimoire.Core MojoGrimoire.Check
 def isHiddenName (x : Name) : Bool := isTempName x || x.startsWith "$"
 
 /-- The types of the variables after `ref x = e`, where `env` gives them before, with the
-variables that `x` may refer into (`refersFrom`). -/
+variables that `x` may refer into (`refersFrom`, found as `refersFromCounted` does). -/
 def bindsRef (prog : Program) (env : TyEnv) (x : Name) (e : Expr) : TyEnv :=
   let t : Option Ty := match e with
     | .place p => placeTyOf prog env p
     | e => (refCallee prog env e).map (·.1.result)
-  (t.map (x, ·)).toList ++ (refMark x, .noneType) :: (refersFrom env x e ++ env)
+  (t.map (x, ·)).toList ++ (refMark x, .noneType) :: ((refersFromCounted env x e).value ++ env)
 
 /-- Whether `x` is a `ref` variable that a statement declares (`bindsRef`). -/
 def isRefVariable (env : TyEnv) (x : Name) : Bool :=
