@@ -184,6 +184,16 @@ theorem resolveSignature_ok {p : Program} {base started : List Name} (fd : FunDe
     | refine Ok.bind (Ok.any _) fun _ _ => ?_
     | split
 
+/-- Resolving a declaration only adds resolved structs. -/
+theorem resolveDecl_ok {p : Program} {base started : List Name} (d : Decl) (h : Resolved p [] base started) :
+    Ok (resolveDecl p started d) (Resolved p [] base) := by
+  unfold resolveDecl
+  split <;> split
+  · exact resolveSignature_ok _ h
+  · exact Ok.pure h
+  · exact (resolveReached_ok _ h).weaken fun _ h => h.1
+  · exact Ok.pure h
+
 /-- What the loop over the declarations carries: the missing returns, the
 functions seen, the structs whose members wait, the structs resolved, and
 whether the main file is not over. -/
@@ -221,7 +231,7 @@ theorem checkTypes_ok (p : Program) (strict : Bool) (resolved : List Name) :
       repeat' first
         | with_reducible exact Ok.failBind _ _
         | with_reducible refine Ok.ite (fun _ => ?_) (fun _ => ?_)
-        | with_reducible refine Ok.bind (resolveSignature_ok _ here) fun _ _ => ?_
+        | with_reducible refine Ok.bind (resolveDecl_ok _ here) fun _ _ => ?_
         | with_reducible refine Ok.bind (Ok.any _) fun _ _ => ?_
         | (with_reducible refine Ok.pure ?_
            first | exact done here nofun | exact done ‹Resolved p [] started _› nofun)
@@ -243,13 +253,16 @@ theorem checkTypes_ok (p : Program) (strict : Bool) (resolved : List Name) :
       have root (sd : StructDecl) := resolveReached_ok (some sd.name) here
       have last (inMain : Bool) (missing) (declared) : Ok (match p.structs[i]? with
           | some sd => do
-            let started ← resolveRoot p (p.structs.length + 1) started sd.name
+            let started ← resolveDecl p started (.struct i ms)
             pure (ForInStep.yield (missing, seen, (sd, ms) :: declared, started, inMain))
           | x => pure (ForInStep.yield (missing, seen, declared, started, inMain)))
           fun r => ∃ c : Acc, r = .yield c ∧ Resolved p [] [] c.2.2.2.1 ∧ D (.struct i ms) c ∧
             ∀ a', D a' (missing0, seen, declared0, started, inMain0) → D a' c := by
         split
-        · next sd at_ => exact Ok.bind (root sd) fun out ⟨kept, has⟩ => Ok.pure (done kept (placed at_ has _ _ _ _))
+        · next sd at_ =>
+          have step : resolveDecl p started (.struct i ms) = resolveReached p started (some sd.name) := by
+            simp only [resolveDecl, at_]
+          exact Ok.bind (step ▸ root sd) fun out ⟨kept, has⟩ => Ok.pure (done kept (placed at_ has _ _ _ _))
         · next none => exact Ok.pure (done here (absent none _))
       refine Ok.ite (fun _ => Ok.bind (Ok.any _) fun _ _ => last _ _ _) (fun _ => last _ _ _)
   · refine (Ok.any _).weaken fun _ _ => ⟨distinct, fun i ms sd mem at_ own => ?_⟩
