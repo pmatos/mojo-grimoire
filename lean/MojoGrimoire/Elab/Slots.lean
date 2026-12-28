@@ -1,5 +1,5 @@
 import MojoGrimoire.Check.PointerMethods
-import MojoGrimoire.Check.State
+import MojoGrimoire.Check.Quick.Union
 import MojoGrimoire.Core.Way
 
 /-!

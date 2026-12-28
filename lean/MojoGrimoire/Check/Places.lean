@@ -1,6 +1,6 @@
 import MojoGrimoire.Check.BoundMembers
 import MojoGrimoire.Check.CaseRoom
-import MojoGrimoire.Check.State
+import MojoGrimoire.Check.Quick.Union
 import MojoGrimoire.Check.PointerValid
 import MojoGrimoire.Check.PreludeAttributes
 import MojoGrimoire.Check.String
