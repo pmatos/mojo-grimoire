@@ -287,24 +287,19 @@ def indicesOf (prog : Program) (typed : Bool) (p : Place) (late := false) : Chec
     unless ← fieldOfValue prog p do discard (requireTransferable prog p)
   termination_by (sizeOf p, 2)
 
-/-- Checks the index `i` of a place of type `base`, an `Int`. That of a
-list, array or range is an argument of `__getitem__` (#377). The own errors of a
-literal's elements come first (`indexOrder`), and a place's misfit before its
-copy (`placeCopyLast`). -/
+/-- Checks the index `i` of a place of type `base`, an `Int` (`indexCheck`). That
+of a list, array or range is an argument of `__getitem__` (#377). -/
 def checkIndex (prog : Program) (base : Option Ty) (i : Expr) (late := false) : CheckM Unit := do
   if let .list t _ := i then rejectHiddenIndex prog t
-  let m := "__getitem__"
-  let fit := base.elim .call (callFit · m)
-  if fit matches .call then
-    if i matches .list .. then
-      indexOrder none (literalArgs prog i false) (placeCopyLast i fun _ => ownMarks (checkLiteral prog late late i))
-    else placeCopyLast i (checkExprAs prog · i late)
-  else if i matches .place _ | .list .. | .str _ then
-    indexOrder base (literalArgs prog i false) do
-      let _ ← checkArg prog fit m ⟨.read, "idx", .int⟩ .value i
+  indexCheck prog base i (literalArgs prog i false) (checkExprAs prog · i) (checkExprAs prog · i late)
+    (checkLiteral prog late late i) (checkLiteral prog false false (opened i)) fun fit => do
+      let _ ← checkArg prog fit "__getitem__" ⟨.read, "idx", .int⟩ .value i
       if let .list _ es := i then discard (finishGetterLoads prog es (.source []) .int)
-  else resultCopyLast i fit .int (checkExprAs prog · i) (returnsRef prog i)
   termination_by (sizeOf i, 4)
+  decreasing_by
+    all_goals first
+    | decreasing_tactic
+    | exact (Nat.lt_or_eq_of_le (sizeOf_opened i)).elim (.left _ _) fun same => same ▸ .right _ (by decide)
 
 /-- Types a place from its root out. -/
 def typePlace (prog : Program) : Place → CheckM Unit

@@ -54,6 +54,13 @@ private def moved : List String :=
 #guard rejects [] ["print(" ++ nest "len([" "1" ", True])" ++ ")"] (· matches .noMatchingInit ..)
 #guard runLines ["def main():", "    print(" ++ nest "len([" "1" "])" ++ ")"] == some (.finished ["1"])
 
+-- Literals in the index of a place, and as operands.
+#guard rejects moved ["var l: List[Int] = [1]", "var p = M(1)", "print(" ++ nest "l[[" "p" ", True]]" ++ ")"]
+  (· matches .noMatchingMethod ..)
+#guard rejects ["def r(i: Int) raises -> Int:", "    return i"]
+  ["var a: Array[Int, 1] = [0]", "print(" ++ nest "a[[True, " "r(1)" "]]" ++ ")"] (· matches .typeMismatch ..)
+#guard rejects moved ["var p = M(1)", "print(" ++ nest "not [" "p" "]" ++ ")"] (· matches .implicitCopy _)
+
 -- A call that returns a reference to a part of an element.
 #guard rejects (moved ++ ["    def pick(ref self, var a: M) -> ref [self] M:", "        return self"])
   ["var l = List[M]()", "l.append(M(1))", "var p = M(1)", "var q = " ++ nest "l[0].pick(" "p" ")"]

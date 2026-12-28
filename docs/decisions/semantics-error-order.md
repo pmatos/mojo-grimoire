@@ -247,15 +247,16 @@ chain of failing nested calls costs its depth. Exclusivity is checked after
 the arguments. This holds for calls, methods, initializers and the
 operators' methods.
 
-The elements of a literal keep the order of
-[the order inside declarations and literals](#the-order-inside-declarations-and-literals),
-which types them again after a failure, but not for an error that this
-would only find again (`CheckError.settled`, #335). So each element is
-checked once at each level too.
-
-A literal used as an index keeps the same order (`indexOrder`): the own
-errors of its elements come first, whatever the place's type, so
-`l[[True, nope]]` is `unknownVariable` (`order/index_literal_own_*`).
+The elements of a literal
+[are typed again](#the-order-inside-declarations-and-literals) after a
+failure, but not for an error that this would find again
+(`CheckError.settled`, #335). Some shapes still double
+(#2474): `S(S(…))` for a struct or a `String`, also in a literal;
+`len([1, len([1, …])])`; a getter around such a chain;
+`a[[lm[0].me()]]` on an `Int`, also in `==` or a getter;
+`l[[1, l[[1, 1]]]]`; `t[[t[[0, 1]], 1]]`.
+[An index](semantics-error-order-place.md#a-literal-as-an-index) orders
+its own.
 
 A call of a program's own overloaded name that no declaration fits, or
 that two fit equally well, fails after every argument's own expression

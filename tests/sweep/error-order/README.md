@@ -23,7 +23,7 @@ and its three companion pages, put in two sentences:
    that an expression gives no reference (`notAReference`), in a `ref`
    binding and where a field, subscript or method needs a place.
 
-Eleven points follow from the two, each found with the probes below:
+Thirteen points follow from the two, each found with the probes below:
 
 - **An assignment to a name.** `z = e`, where nothing declares `z`, and `None = e`
   report the errors of `e` first, those of the implicit copies inside it too. A
@@ -49,6 +49,13 @@ Eleven points follow from the two, each found with the probes below:
   that of `**=` is `typeMismatch` (`operand_*`).
 - **A literal in a constructor.** The elements of an inner literal in `List[Int]([[zz]])`
   are typed before the literal is found not to fit (`i1429_*`, `operand_b*`).
+- **A literal that is an operand.** A literal that `not`, `-`, `~`, `and` or `or` takes, or
+  that is a test, is built, its copies included, before the operator looks for its method:
+  `not [m]` is the copy of `m` (`literal_operand_*`).
+- **A literal in an index.** The own errors of its elements come first, but an array builds the
+  literal before it asks whether a call in it may raise, and matches it last
+  (`literal_index_*`). A place in an index has ordered its own errors already
+  ([the order](../../../docs/decisions/semantics-error-order-place.md#a-literal-as-an-index)).
 - **A type in a getter's signature.** A type in brackets after the name of a parameter,
   as in `def __getitem__(self, List: B) -> List[1]`, needs the getter of that
   parameter's type. Two getters that need each other are `recursiveStruct`
@@ -98,7 +105,7 @@ point about a name declared again; all 600 agree since. The 159 `late*` probes f
 
 ## Status
 
-Steps 1 to 5 of the loop are done. The model agrees with 775 of the 788 probes here and
+Steps 1 to 5 of the loop are done. The model agrees with 1083 of the 1096 probes here and
 with all but four of the `generated/error_*` programs. The others wait for another
 feature, whose issue is beside each in the `behind.json`:
 

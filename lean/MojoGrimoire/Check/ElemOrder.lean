@@ -1,5 +1,7 @@
 import MojoGrimoire.Check.ArgLoad
 import MojoGrimoire.Check.Elems
+import MojoGrimoire.Check.Methods
+import MojoGrimoire.Check.Pass
 
 /-!
 The order of the errors among the elements of a literal (#96 part 11, #335).
@@ -11,6 +13,7 @@ check of an element marks its error (`CheckError.settled`): one of its own
 expression comes first as it is (`markOwn`), and one of an inner literal
 that was built comes once the own expressions of the elements after it are
 typed (`laterOwn`). An error with no mark is one of the literal's own match.
+A literal, or a place, that is an index has an order of its own (`indexCheck`).
 Every check that a literal's error leaves takes the mark off (`plainly`), so
 no other code meets one.
 -/
@@ -91,10 +94,10 @@ def elementOwn {α : Type} (callee : Name) (load : ArgLoad) (rest : Option (Chec
   if isElement callee load rest then markOwn x else x
 
 /-- Rejects a literal `es` of `Int`s as `rejectIntElems` does, with the error of
-an element's own expression, which `check` checks, marked. -/
+an element's own expression, which `typePlace` and `check` check, marked. -/
 def rejectOwnInts (prog : Program) (fit : Fit) (es : List Expr)
     (typePlace : Below Place Unit es) (check : Below Expr Ty es) : CheckM Unit :=
-  rejectIntElems prog fit es typePlace fun a h => ownValue prog true a false (check a h)
+  rejectIntElems prog fit es (fun p h => markOwn (typePlace p h)) fun a h => ownValue prog true a false (check a h)
 
 /-- Checks the first element `e` of a literal with no type expected, a value
 that is no literal, given `check`, which checks it as a value (`false`) or by
@@ -160,21 +163,86 @@ def lenOrder {α : Type} (typing : CheckM Unit) (check : CheckM α) : CheckM α 
     if err.phase == .type then markOwn (inTypePhase typing)
     throw (← retryCopies (plainly check) err)
 
-/-- Runs `check`, the match of an index of a place of type `base`. Its error
+/-- Runs `check`, the match of the index `i` of a place of type `base`. Its error
 comes after those that `typing` finds in the own expressions of the elements
 of a literal: `l[[True, nope]]` is an unknown name. For a list or range,
 whose `__getitem__` takes no literal, its misfit then comes before the copies
-that its match makes. An index of an array, or of another type, keeps its
-elements' copies first, since the compiler converts the literal to the
-element type there (#386). -/
-def indexOrder {α : Type} (base : Option Ty) (typing : CheckM Unit) (check : CheckM α) : CheckM α :=
+that its match makes, but the copies in the indices of a place come first:
+`check` has put those in order already. -/
+def indexOrder {α : Type} (prog : Program) (base : Option Ty) (i : Expr) (typing : CheckM Unit) (check : CheckM α) :
+    CheckM α :=
   tryCatch check fun err => do
     if err matches .settled false _ then throw err.plain
     let err := err.plain
     if err.phase == .type then inTypePhase typing
+    if let .place p := i then if !(← throughGetter prog p) then throw err
     if (base matches some (.list _)) || (base.bind rangeType?).isSome then
       throw (← retryCopies (plainly check) err)
     throw err
+
+/-- The index literal `e` with no type expected of it or of a literal in it, where
+inference typed each `Int`. -/
+def opened : Expr → Expr
+  | .list .int es => .list .unknown (es.attach.map fun ⟨e, _⟩ => opened e)
+  | e => e
+
+theorem sizeOf_opened (e : Expr) : sizeOf (opened e) ≤ sizeOf e := by
+  fun_induction opened e with
+  | case1 es ih =>
+    have less : ∀ (xs : List Expr) (h : ∀ x ∈ xs, x ∈ es),
+        sizeOf (xs.attach.map fun ⟨e, _⟩ => opened e) ≤ sizeOf xs := by
+      intro xs h
+      induction xs with
+      | nil => exact Nat.le_refl _
+      | cons x xs rest =>
+        have tail := rest fun y mem => h y (.tail _ mem)
+        have head := ih x (h x (.head _))
+        simp only [List.attach_cons, List.map_cons, List.map_map, Function.comp_def, List.cons.sizeOf_spec] at tail ⊢
+        omega
+    rw [Expr.list.sizeOf_spec, Expr.list.sizeOf_spec, Ty.unknown.sizeOf_spec]
+    exact Nat.add_le_add (Nat.add_le_add_left (Ty.sizeOf_pos .int) 1) (less es fun _ h => h)
+  | case2 => exact Nat.le_refl _
+
+/-- Runs `check`, the match of the index `i` of an array. The compiler builds the
+index first, as it would with no type expected (`built`), and asks whether a
+call in it may raise only then, as `typing` its elements does: `a[[True, 1]]`
+and `a[[True, r(1)]]` are clashes of their elements. The match comes last. An
+error of an element's own expression, but for such a call, is what `built`
+would find first. -/
+def arrayOrder {α : Type} (i : Expr) (typing : CheckM Unit) (built : CheckM Ty) (check : CheckM α) : CheckM α :=
+  tryCatch check fun err => do
+    let raising := err.plain matches .raisingCall
+    if raising || (i matches .list ..) && !(err matches .settled false _) then
+      let raises := (← get).raises
+      inTypePhase do
+        modify ({ · with raises := true })
+        discard (plainly built)
+        unless raising do
+          modify ({ · with raises })
+          typing
+    throw err.plain
+
+/-- Checks the index `i` of a place of type `base`, given the checks of it:
+`typing` types the elements of a literal, `value` checks `i` as a value or by
+reference, `literal` a literal as it is, `built` one with no type expected
+(`opened`), and `arg` checks `i` as an argument of `__getitem__`. An `Int`
+place copies freely: a copy that fails there is one in its own indices, which
+`placeCopyLast` need not look for again. -/
+def indexCheck (prog : Program) (base : Option Ty) (i : Expr) (typing : CheckM Unit)
+    (value late : Bool → CheckM Ty) (literal built : CheckM Ty) (arg : Fit → CheckM Unit) : CheckM Unit := do
+  let fit := base.elim .call (callFit · "__getitem__")
+  if fit matches .call then
+    if i matches .list .. then indexOrder prog none i typing (placeCopyLast i fun _ => ownMarks literal)
+    else if i matches .place _ then
+      if (← operandTy prog i) == some .int then expect .int (← late false) else placeCopyLast i late
+    else placeCopyLast i late
+  else
+    let check := if i matches .place _ | .list .. | .str _ then arg fit
+      else resultCopyLast i fit .int value (returnsRef prog i)
+    if base matches some (.array ..) then
+      arrayOrder i typing (if i matches .list .. then built else value true) check
+    else if i matches .place _ | .list .. | .str _ then indexOrder prog base i typing check
+    else check
 
 /-- Whether the error of a literal passed to `callee` keeps its mark, since a
 literal holds it, or an index is it, which puts it in order (`indexOrder`). -/

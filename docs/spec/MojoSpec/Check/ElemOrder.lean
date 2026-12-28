@@ -15,8 +15,8 @@ element first, at any depth of the literals in it, then, for a literal with
 no type expected, the errors of the literals among its elements, each built
 in turn, and only then the literal's own misfit and the copies of its
 elements. An error of an element's own expression, or of a literal in it,
-is final as soon as nothing before it in this order can be wrong, so each
-element is checked once at each level of a nesting.
+is final as soon as nothing before it in this order can be wrong, so it is
+not looked for again at each level of a nesting.
 
 :::readable MojoGrimoire.Check.CheckError.plain MojoGrimoire.Check.CheckError.mark MojoGrimoire.Check.plainly MojoGrimoire.Check.ownMarks MojoGrimoire.Check.markOwn
 *Definition: a marked error.* While a literal is checked, an error of the
@@ -51,14 +51,24 @@ $`\mathsf{len}` keeps its copies until all its elements are matched
 (`lenOrder`).
 :::
 
-:::readable MojoGrimoire.Check.indexOrder
-*Rule: a literal as an index.* The own errors of its elements come first,
-whatever the type of the place: `l[[True, nope]]` reports the unknown name,
-and `l[[True, fm(m, 1)]]`, where `fm` takes `m`, which cannot be copied, by
-`var`, reports that copy. For a list or a range, whose `__getitem__` takes
-no literal, the misfit comes next, before the copies that the literal's match
-makes. An index of an array, or of another type, keeps its elements' copies
-first.
+:::readable MojoGrimoire.Check.indexOrder MojoGrimoire.Check.indexCheck
+*Rule: a literal as an index.* The index of a list, a range or a number
+reports the own errors of the literal's elements first: `l[[True, nope]]`
+reports the unknown name, and `l[[True, fm(m, 1)]]`, where `fm` takes `m`,
+which cannot be copied, by `var`, reports that copy. For a list or a range,
+whose `__getitem__` takes no literal, the misfit comes next, before the
+copies that the literal's match makes. A place used as an index has put the
+errors of its own indices in this order already, and the first of them stands,
+unless a getter gives the place.
+:::
+
+:::readable MojoGrimoire.Check.arrayOrder MojoGrimoire.Check.opened (pin := MojoGrimoire.Check.sizeOf_opened)
+*Rule: the index of an array.* The index of an array is built first, a
+literal as one with no type expected (`opened`). Then a call in it that may
+raise is rejected where nothing may raise, and the match with
+`__getitem__` comes last. With `a` an array, `a[[True, 1]]` is a
+$`\mathsf{typeMismatch}` of the elements, and so is `a[[True, r(1)]]`, where
+`r` raises, while `a[[1, r(1)]]` is a $`\mathsf{raisingCall}`.
 :::
 
 :::readable MojoGrimoire.Check.keepsMark MojoGrimoire.Check.deferList?
@@ -98,7 +108,7 @@ MojoGrimoire.Check.isElement 16420531498108199857
 
 MojoGrimoire.Check.elementOwn 15949689961054693145
 
-MojoGrimoire.Check.rejectOwnInts 456989472046902853
+MojoGrimoire.Check.rejectOwnInts 10091306478722620073
 
 MojoGrimoire.Check.laterOwn 3988682016934011255
 
@@ -110,7 +120,15 @@ MojoGrimoire.Check.openOrder 9952416271824999764
 
 MojoGrimoire.Check.lenOrder 6436665568298971234
 
-MojoGrimoire.Check.indexOrder 7538877402564849611
+MojoGrimoire.Check.indexOrder 8174864294259111702
+
+MojoGrimoire.Check.indexCheck 293465519728109549
+
+MojoGrimoire.Check.arrayOrder 8494152251215757238
+
+MojoGrimoire.Check.opened 1827963051184649239
+
+MojoGrimoire.Check.sizeOf_opened 5970151520686449217
 
 MojoGrimoire.Check.keepsMark 8973737308435276413
 

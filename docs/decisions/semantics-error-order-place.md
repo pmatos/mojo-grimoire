@@ -22,13 +22,7 @@ expression is (#356, `rejected/index_own_*`): `xs[idM(m)]`, with `idM(var x: M)`
 `M` not implicitly copyable, is `implicitCopy`, and `xs[idM(M(True))]`
 `noMatchingMethod`. Only the copy of the value that a call returns a
 reference to comes after the misfit: `xs[same(m)]` is `noMatchingMethod`.
-An index that is a list literal is the exception: a list literal fits no
-overload of a `List`'s `__getitem__`, so its misfit comes before its
-elements' copies (`rejected/index_literal_*`): `xs[[m]]`,
-`xs[[ms[0]]]`, `xs[[1, same(m)]]` and `xs[[m, m2]]` are all
-`noMatchingMethod`, and so is a nested literal index. An index of an
-array converts the literal to the element type, so its elements' copies
-come first: `a[[m]]` is `implicitCopy` (#386).
+[A literal as an index](#a-literal-as-an-index) has its own order.
 
 The checker checks a place's indices in one walk (`indicesOf`): each
 place that a subscript indexes is typed, in the compiler's order, before
@@ -63,6 +57,36 @@ it keeps the index's error and the target's mutability
 (`throughGetter`). An index of a list or an array that is neither a
 place nor a literal is checked with its copies on, and its misfit comes
 after its own errors (`resultCopyLast`).
+
+## A literal as an index
+
+Probed on the pin (`order/index_literal_*`, #335). The order depends on the
+type of the place:
+
+- **A list or a range.** The own errors of the literal's elements come
+  first, their copies included: `xs[[True, nope]]` is `unknownVariable`, and
+  `xs[[True, fm(m, 1)]]`, where `fm` takes `m` as `var`, `implicitCopy`. A
+  list literal fits no overload of `__getitem__`, so the misfit comes next,
+  before the copies that the literal itself would make
+  (`rejected/index_literal_*`): `xs[[m]]`, `xs[[ms[0]]]` and `xs[[m, m2]]`
+  are `noMatchingMethod`, and so is a nested literal.
+- **An array.** The compiler builds the index first, as it would with no
+  type expected, then asks whether a call in it may raise, and matches it
+  last (`arrayOrder`). So `a[[m]]` is `implicitCopy` (#386), and `a[[True, 1]]`
+  the `typeMismatch` of its elements, where a list gives `noMatchingMethod`.
+  Where nothing may raise, `a[[True, rz(1)]]`, with `rz` a function that
+  raises, is that `typeMismatch` too, `a[[rz(1), nope]]` is
+  `unknownVariable`, and `a[[1, rz(1)]]` is `raisingCall`. A raising call in
+  an array's index that is no literal waits in the same way.
+- **A number.** The own errors come first here too.
+
+An index that is a place has put the errors of its own indices in order
+already, so the place around it reports the first of them as it is:
+`xs[xs[[True, fm(m, 1)]]]` is `implicitCopy`. A place through a struct's
+getter is still checked again without copies when its copy fails.
+
+The model does not follow the order for a tuple, `t[[True, nope]]`, nor for a
+number whose index holds a literal that copies, `n[[[m]]]`.
 
 ## Moving into part of the source
 
@@ -139,6 +163,10 @@ The verdict that an expression gives no reference, `notAReference`, is
 such an operation's error: a `ref` binding, and a field, subscript or
 method that needs a place, check the whole expression first (#1595,
 [the feature's rule](../../tests/sweep/error-order/README.md#rule)).
+A literal is built, its copies included, before the operator that takes it
+looks for its method: `not [m]`, `-[m]`, `b and [m]` and `if [m]:` are the
+`implicitCopy` of `m`, and `not [1]` the missing `__bool__` of an array
+(`order/operand_literal_*`).
 This one check replaced the special cases that let iterator and range
 calls and getter results report their own errors first, and fixed the
 24 `__NI` sweep programs and the examples of #887, #1135, #1524 and
