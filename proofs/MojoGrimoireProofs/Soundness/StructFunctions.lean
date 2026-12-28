@@ -103,7 +103,7 @@ of the first version of the fragment of list locals, `ListFunctions.v1`,
 with expressions of this fragment, none of which names a list variable
 but as the argument of `len`, and no declaration or assignment of a
 variable named like a struct parameter.
-List literal elements retain the grammar of the list-local fragment. -/
+List literal elements retain the grammar of `ListFunctions.v1`. -/
 def structStmt (prog : Program) (L : List Name) (P : List (Name × Ty)) : Stmt → Bool
   | .pass => true
   | .expr (.call f args) => fieldExpr prog P (.call f args) && avoids prog L (.call f args)
