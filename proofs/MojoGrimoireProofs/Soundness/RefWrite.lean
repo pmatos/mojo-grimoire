@@ -46,22 +46,15 @@ theorem RunsStmt.refAssign {prog : Program} {res : Ty} {vars : List VarState} {x
     RunsStmt prog res vars vars true (.assign (.var x) e) := by
   apply RunsStmt.ofExec
   intro fuel env mach calls frame
-  obtain ⟨b, w, bound, origin, root, plain, ty⟩ := frame.refRoot found access
-  have nameW : w.name = y := eq_of_beq (List.find?_some (p := fun u : VarState => u.name == y) root)
-  have nameV : v.name = x := eq_of_beq (List.find?_some (p := fun u : VarState => u.name == x) found)
-  obtain ⟨loc, cell, ⟨_, held⟩, slot, ok⟩ := frame.lookup (List.mem_of_find?_eq_some root) plain (ty ▸ scalar)
-  have inside : ∃ b ∈ named env, b.2.ref.loc = loc :=
-    ⟨_, frame.bound (List.mem_of_find?_eq_some root) held, rfl⟩
-  rw [nameW] at held
-  have notPlain : ¬ ScalarAccess v.access := fun h => h.notAlias _ _ _ _ access
-  obtain ⟨b', bound', -, -, alias⟩ := frame.refBindings v (List.mem_of_find?_eq_some found) notPlain
-  rw [nameV, bound] at bound'
-  cases bound'
-  have cellTyped : ScalarValue v.ty cell := ty ▸ (ok.full (init w root)).toScalar (ty ▸ scalar)
-  have value : ValueTy v.ty := by rcases scalar with h | h <;> simp [ValueTy, h]
+  obtain ⟨b, w, loc, cell, bound, -, alias, at_, slot, root, -, ⟨_, held⟩, value⟩ :=
+    frame.refCell found access scalar
+  have inside : ∃ b ∈ named env, b.2.ref.loc = loc := ⟨_, frame.seenNamed root held, rfl⟩
+  have origin : At env (.var y) b.ref := at_ ▸ At.var held
+  have cellTyped : ScalarValue v.ty cell := value (init w root)
+  have valueTy : ValueTy v.ty := by rcases scalar with h | h <;> simp [ValueTy, h]
   have plainE := typed.plain
   apply (execRefAssign bound alias origin held rfl slot cellTyped plainE.1 frame.structs
-    (fun n le => plainE.1.standing plainE.2 prog n env ▸ (frame.eval (calls.mono le) typed value).value) false).weaken
+    (fun n le => plainE.1.standing plainE.2 prog n env ▸ (frame.eval (calls.mono le) typed valueTy).value) false).weaken
   rintro _ _ ⟨rfl, mid, w', grown, typed', rfl⟩
   obtain ⟨now, prior, hold⟩ := grown.scalar slot cellTyped
   have over := grown.trans (Overwrites.setCell inside prior hold typed')
@@ -74,7 +67,7 @@ reachability, the phase and which checks are on. -/
 theorem checkedRefAssignStmt {L R : List Name} {P : List (Name × Ty)} {prog : Program} {sig : FunDecl}
     {res : Ty} {s s' : Check.State} {x : Name} {e : Expr} (mode : ScalarMode s)
     (fragment : OpFunctions prog) (locals : ScalarVars L R P s.vars) (inR : x ∈ R)
-    (h : opExpr prog P e = true) (avoid : opListUses prog L R e = true)
+    (h : opExpr prog P e = true) (avoid : opListUses prog L e = true)
     (ok : (checkSimple prog sig (.assign (.var x) e)).run s = .ok ((), s')) :
     CheckedScalarStmt prog L R P res (.assign (.var x) e) s s' := by
   unfold checkSimple at ok

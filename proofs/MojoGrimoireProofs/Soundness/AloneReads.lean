@@ -77,7 +77,7 @@ theorem typeElementReads {prog : Program} {s : Check.State} {L R : List Name} {P
 /-- Checking a value of the fragment alone reads the state. -/
 theorem aloneReads {prog : Program} {s : Check.State} {e : Expr} {L R : List Name} {P : List (Name × Ty)}
     (mode : ScalarMode s) (fragment : OpFunctions prog) (noTemps : s.vars.any (isTempName ·.name) = false)
-    (locals : LocalVars L R P s.vars) (h : opExpr prog P e = true) (avoid : opListUses prog L R e = true) :
+    (locals : LocalVars L R P s.vars) (h : opExpr prog P e = true) (avoid : opListUses prog L e = true) :
     CheckReads (checkAlone prog e) s (fun _ => True) := by
   unfold checkAlone
   split

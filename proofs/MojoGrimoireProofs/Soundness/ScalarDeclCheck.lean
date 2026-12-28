@@ -136,7 +136,7 @@ theorem checkedScalarDecl {prog : Program} {sig : FunDecl} {s s' : Check.State}
     (noTemps : s.vars.any (isTempName ·.name) = false)
     (locals : LocalVars L R P s.vars)
     (scalar : t = .int ∨ t = .bool) (expr : ∀ e, init = some e → opExpr prog P e = true)
-    (avoid : ∀ e, init = some e → opListUses prog L R e = true)
+    (avoid : ∀ e, init = some e → opListUses prog L e = true)
     (ok : (checkSimple prog sig (.decl x t init)).run s = .ok ((), s')) :
     (∀ v ∈ s.vars, v.name ≠ x) ∧ (∀ e, init = some e → ScalarTypedAs prog (Strict s) s.vars e t) ∧
     s' = {s with vars := scalarLocal x t init.isSome :: s.vars, changes := s'.changes} :=

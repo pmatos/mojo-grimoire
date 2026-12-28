@@ -3,12 +3,9 @@ import MojoGrimoireProofs.Check.RefWrites
 import MojoGrimoireProofs.Check.ArgCases
 
 /-!
-What the checker requires of a variable `r` bound with `ref` to a variable
-`y` that is passed `mut` to a call. The argument is accepted only when the
-reference may be changed through and, where the checker validates
-ownership, when `r` is still valid and `y` is initialized
-(`checkArg_refMut`). `r` is passed as the location `y`, whole
-(`passedPlace_refVar`), so the check of exclusivity compares it with the
+How the checker locates a variable `r` bound with `ref` to a variable `y`
+that is passed `mut` to a call, and what it records. `r` is passed as the
+location `y`, whole (`passedPlace_refVar`), so the check of exclusivity compares it with the
 other locations of the call as `y`. A location passed `mut` that the check
 accepts clashes with no other (`checkExclusive_apart`), so the check
 rejects the locations of `two(x, r)`, with `r` bound to `x`
@@ -27,20 +24,6 @@ namespace MojoGrimoire.Check.RefFacts
 
 open MojoGrimoire.Core TypeCleanup CallInput RootCleanup
 
-/-- A match that is put off and succeeds gives what it gives at once. -/
-theorem deferMatch?_ok {α : Type} {rest : Option (CheckError → CheckM Unit)} {typing : CheckM Unit} {x : CheckM α}
-    {s out : State} {a : α} (ok : (deferMatch? rest typing x).run s = .ok (a, out)) : x.run s = .ok (a, out) := by
-  cases rest with
-  | none => exact ok
-  | some rest =>
-    change Except.tryCatch (x.run s) _ = _ at ok
-    cases h : x.run s with
-    | ok r => rw [h] at ok; exact ok
-    | error err =>
-      rw [h] at ok
-      obtain ⟨_, _, _, bad⟩ := bind_success ok
-      cases bad
-
 /-- Matching a value bound to a parameter changes nothing. -/
 theorem expectBound_readonly (prog : Program) (fit : Fit) (t u : Ty) : ReadOnly (expectBound prog fit t u) := by
   unfold expectBound
@@ -49,54 +32,6 @@ theorem expectBound_readonly (prog : Program) (fit : Fit) (t u : Ty) : ReadOnly 
   · split
     · intro s t a bad; contradiction
     · exact readonly_expect fit t u
-
-/-- An accepted argument `r` passed `mut`, where `r` is bound with `ref`
-to the variable `y`. -/
-theorem checkArg_refMut {prog : Program} {fit : Fit} {callee n : Name} {t : Ty} {load : ArgLoad}
-    {rest : Option (CheckError → CheckM Unit)} {s out : State} {r y : Name} {v : VarState} {ss : List Shape} {m tmp : Bool} {res : List Place × Nat}
-    (found : s.vars.find? (·.name == r) = some v) (access : v.access = .alias [.var y] ss m tmp)
-    (kept : v.assignableView = false) (noView : isView t = false) (plain : holdsPointer t = false) (noStruct : ∀ u, t ≠ .struct u)
-    (ok : (checkArg prog fit callee ⟨.mutable, n, t⟩ load (.place (.var r)) rest).run s = .ok (res, out)) :
-    m = true ∧ out = s ∧ res = ([.var r], s.changes.length) ∧
-      (s.live = true → s.phase = .flow →
-        s.stale.contains r = false ∧
-        ∃ w, s.vars.find? (·.name == y) = some w ∧ initialized w.uninit [] = true) := by
-  rw [checkArg_placeNow _ _ _ _ _ (.var r) _ (.inr nofun), var_indices prog r, pure_bind] at ok
-  replace ok := deferMatch?_ok ok
-  rw [passPlaceArg_bound _ _ _ _ _ rfl, intElemBool_var] at ok
-  simp only [pure_bind, Bool.false_eq_true, ite_false] at ok
-  obtain ⟨_, s2, pass, ok⟩ := bind_success ok
-  rw [passPlace_mutable _ _ _ noView plain] at pass
-  replace pass := readPassed_ok (fun u s r h ok => by
-    obtain ⟨_, _, _, fits⟩ := bind_success ok
-    exact expectBound_pointer h plain noStruct _ _ fits) pass
-  obtain ⟨ty, s3, read, pass⟩ := bind_success pass
-  have same : s3 = s := read_readonly prog (.var r) s s3 ty read
-  rw [same] at pass
-  obtain ⟨_, s4, req, fits⟩ := bind_success pass
-  replace req : (requireMutableArg prog (.var r) fit).run s = .ok ((), s4) := by
-    unfold requirePassedMut at req
-    obtain ⟨w, s5, look, req⟩ := bind_success req
-    rw [splitPlace_var, lookup_run, found] at look
-    cases look
-    by_cases view : (isView ty && true && !callee.startsWith "$swap[") = true
-    · simp only [view, kept, ite_true, Bool.false_eq_true, ite_false] at req
-      cases req
-    · rw [ite_eq_right view] at req
-      exact req
-  have direct : (requireMutableArg prog (.var r) fit).run s = (requireMutable (.var r) fit : CheckM Unit).run s := by
-    unfold requireMutableArg requireLane
-    rfl
-  rw [direct] at req
-  rw [requireMutable_alias fit found access] at req
-  cases m with
-  | false => cases req
-  | true =>
-    cases req
-    have kept : s2 = s := expectBound_readonly prog fit t ty s s2 _ fits
-    rw [kept] at ok
-    cases ok
-    exact ⟨rfl, rfl, rfl, readAlias_refVar read found access⟩
 
 /-- A variable is located at its own shape, whole. -/
 theorem placeShape_var (prog : Program) (x : Name) : placeShape prog (.var x) = pure (some (x, [])) := rfl

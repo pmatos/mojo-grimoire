@@ -99,9 +99,10 @@ def listLiteralElems : Option Expr → List Expr
 mutual
 /-- The statements of the fragment, in a function of the program `prog`
 whose list variables are `L` and whose struct parameters are `P`: those
-of the fragment of list locals, with expressions of this fragment, none
-of which names a list variable but as the argument of `len`, and no
-declaration or assignment of a variable named like a struct parameter.
+of the first version of the fragment of list locals, `ListFunctions.v1`,
+with expressions of this fragment, none of which names a list variable
+but as the argument of `len`, and no declaration or assignment of a
+variable named like a struct parameter.
 List literal elements retain the grammar of the list-local fragment. -/
 def structStmt (prog : Program) (L : List Name) (P : List (Name × Ty)) : Stmt → Bool
   | .pass => true

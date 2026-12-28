@@ -92,8 +92,8 @@ theorem checkedListElementAssignPresent {prog : Program} {fd : FunDecl} {s s' : 
     {L R : List Name} {P : List (Name × Ty)} {x : Name} {i e : Expr} {v : VarState} {u : Ty}
     (mode : ScalarMode s) (fragment : OpFunctions prog) (locals : ScalarVars L R P s.vars)
     (found : s.vars.find? (·.name == x) = some v) (list : v.ty = .list u)
-    (index : opExpr prog P i = true) (indexUses : opListUses prog L R i = true)
-    (rhs : opExpr prog P e = true) (rhsUses : opListUses prog L R e = true)
+    (index : opExpr prog P i = true) (indexUses : opListUses prog L i = true)
+    (rhs : opExpr prog P e = true) (rhsUses : opListUses prog L e = true)
     (ok : (checkSimple prog fd (.assign (.index (.var x) i) e)).run s = .ok ((), s')) :
     s' = {s with changes := s'.changes} ∧
       ScalarTypedAs prog (Strict s) s.vars i .int ∧ ScalarTypedAs prog (Strict s) s.vars e u ∧
@@ -161,8 +161,8 @@ theorem checkedListElementAssign {prog : Program} {fd : FunDecl} {s s' : Check.S
     {L R : List Name} {P : List (Name × Ty)} {x : Name} {i e : Expr} {res : Ty}
     (mode : ScalarMode s) (fragment : OpFunctions prog) (locals : ScalarVars L R P s.vars)
     (inL : x ∈ L) (notP : P.lookup x = none)
-    (index : opExpr prog P i = true) (indexUses : opListUses prog L R i = true)
-    (rhs : opExpr prog P e = true) (rhsUses : opListUses prog L R e = true)
+    (index : opExpr prog P i = true) (indexUses : opListUses prog L i = true)
+    (rhs : opExpr prog P e = true) (rhsUses : opListUses prog L e = true)
     (ok : (checkSimple prog fd (.assign (.index (.var x) i) e)).run s = .ok ((), s')) :
     CheckedScalarStmt prog L R P res (.assign (.index (.var x) i) e) s s' := by
   cases found : s.vars.find? (·.name == x) with

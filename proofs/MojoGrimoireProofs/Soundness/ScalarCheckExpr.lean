@@ -217,10 +217,10 @@ ownership. This holds in both reference modes, at every stage and
 irrespective of which implicit copies it checks. -/
 theorem checkedFieldArg {prog : Program} {s : Check.State} {L R : List Name} {P : List (Name × Ty)}
     (mode : ScalarMode s) (fragment : OpFunctions prog) (noTemps : s.vars.any (isTempName ·.name) = false)
-    (locals : LocalVars L R P s.vars) : ∀ (e : Expr), opArg prog P e = true → opListUses prog L R e = true →
+    (locals : LocalVars L R P s.vars) : ∀ (e : Expr), opArg prog P e = true → opListUses prog L e = true →
       ∀ asRef, CheckReads (checkExprAs prog asRef e) s (ScalarTypedAs prog (Strict s) s.vars e) := by
   suffices bounded : ∀ n (s : Check.State), ScalarMode s → s.vars.any (isTempName ·.name) = false →
-      LocalVars L R P s.vars → ∀ (e : Expr), sizeOf e < n → opArg prog P e = true → opListUses prog L R e = true →
+      LocalVars L R P s.vars → ∀ (e : Expr), sizeOf e < n → opArg prog P e = true → opListUses prog L e = true →
       ∀ asRef, CheckReads (checkExprAs prog asRef e) s (ScalarTypedAs prog (Strict s) s.vars e) from
     fun e => bounded _ s mode noTemps locals e (Nat.lt_succ_self _)
   intro n
@@ -287,7 +287,7 @@ of the fragment at its returned type and preserves the whole frame. -/
 theorem checkedScalarExpr {prog : Program} {s : Check.State} {e : Expr} {L R : List Name} {P : List (Name × Ty)}
     (mode : ScalarMode s) (fragment : OpFunctions prog) (noTemps : s.vars.any (isTempName ·.name) = false)
     (locals : LocalVars L R P s.vars) (h : opExpr prog P e = true)
-    (avoid : opListUses prog L R e = true) (asRef : Bool) :
+    (avoid : opListUses prog L e = true) (asRef : Bool) :
     CheckReads (checkExprAs prog asRef e) s (ScalarTypedAs prog (Strict s) s.vars e) :=
   checkedFieldArg mode fragment noTemps locals e (opArg_of_expr h) avoid asRef
 
