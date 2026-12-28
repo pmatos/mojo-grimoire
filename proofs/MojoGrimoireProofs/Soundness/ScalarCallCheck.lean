@@ -69,7 +69,7 @@ types the expression. -/
 theorem checkedScalarExprStmt {prog : Program} {sig : FunDecl} {s : Check.State} {e : Expr}
     {L R : List Name} {P : List (Name × Ty)} (mode : ScalarMode s) (fragment : OpFunctions prog)
     (noTemps : s.vars.any (isTempName ·.name) = false) (locals : LocalVars L R P s.vars)
-    (h : opExpr prog P e = true) (avoid : opListUses prog L R e = true)
+    (h : opExpr prog P e = true) (avoid : opListUses prog L e = true)
     (place : ∀ p, e ≠ .place p) :
     CheckReads (checkSimple prog sig (.expr e)) s
       (fun _ => ∃ t, ScalarTypedAs prog (Strict s) s.vars e t) := by
@@ -118,7 +118,7 @@ locates it. It does not require the variable, or the field of one, to be
 initialized. -/
 theorem checkedPlaceExprStmt {prog : Program} {sig : FunDecl} {s : Check.State} {p : Place}
     {L R : List Name} {P : List (Name × Ty)} (locals : LocalVars L R P s.vars)
-    (h : opExpr prog P (.place p) = true) (avoid : opListUses prog L R (.place p) = true)
+    (h : opExpr prog P (.place p) = true) (avoid : opListUses prog L (.place p) = true)
     (notElem : ∀ q i, p ≠ .index q i) :
     CheckReads (checkSimple prog sig (.expr (.place p))) s
       (fun _ => ∃ t, ScalarTypedAs prog False s.vars (.place p) t) := by
@@ -169,7 +169,7 @@ theorem checkedElemExprStmt {prog : Program} {sig : FunDecl} {s : Check.State} {
     {L R : List Name} {P : List (Name × Ty)} (mode : ScalarMode s) (fragment : OpFunctions prog)
     (noTemps : s.vars.any (isTempName ·.name) = false) (locals : LocalVars L R P s.vars)
     (h : opExpr prog P (.place (.index (.var x) i)) = true)
-    (avoid : opListUses prog L R (.place (.index (.var x) i)) = true) :
+    (avoid : opListUses prog L (.place (.index (.var x) i)) = true) :
     CheckReads (checkSimple prog sig (.expr (.place (.index (.var x) i)))) s
       (fun _ => ∃ t, ScalarTypedAs prog (Strict s) s.vars (.place (.index (.var x) i)) t) := by
   simp only [opExpr, Bool.and_eq_true, Option.isNone_iff_eq_none] at h
@@ -207,7 +207,7 @@ theorem checkedElemExprStmt {prog : Program} {sig : FunDecl} {s : Check.State} {
 /-- A checked expression statement keeps the frame and every variable's state. -/
 theorem checkedExprStmt {L R : List Name} {P : List (Name × Ty)} {prog sig res s s' e} (mode : ScalarMode s)
     (locals : ScalarVars L R P s.vars) (fragment : OpFunctions prog) (h : opExpr prog P e = true)
-    (avoid : opListUses prog L R e = true) (check : (checkSimple prog sig (.expr e)).run s = .ok ((),s')) :
+    (avoid : opListUses prog L e = true) (check : (checkSimple prog sig (.expr e)).run s = .ok ((),s')) :
     CheckedScalarStmt prog L R P res (.expr e) s s' := by
   by_cases place : ∃ p, e = .place p
   · obtain ⟨p, rfl⟩ := place

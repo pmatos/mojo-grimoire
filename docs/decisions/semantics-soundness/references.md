@@ -160,7 +160,7 @@ and records when `r`, bound with `ref` to an `Int` or a `Bool` variable
   (`VarOrigins`), as in step 2's fragment, the change invalidates no
   reference: a second reference `q` to `y` stays valid.
 - **`y` is initialized where ownership is validated.** A `mut` argument
-  `r` reads `r` before the call (`checkArg_refMut`). `r = e` reads `r`
+  `r` reads `r` before the call (`variableUse`). `r = e` reads `r`
   after it records the change (`checkAssign_refVar`), so `y` is found
   initialized in the state that checking `e` leaves. The run reads `y`
   before it evaluates `e` (`assignRef_eq`). `refAssign_entry` (step 2,
@@ -177,11 +177,11 @@ and records when `r`, bound with `ref` to an `Int` or a `Bool` variable
   of `two(x, r)` with `r` bound to `x` (`checkExclusive_refVar_origin`),
   and of `two(r, q)` with both bound to `x` (`checkExclusive_same`).
   These facts are about the parts of a call: the location of each
-  argument (`locationArgs_mutVar`), its check, the check of exclusivity
-  and the change recorded. The writes PR of step 2 composes the location,
+  argument (`locationArgs_mutVar`), the check of exclusivity and the
+  change recorded. The writes PR of step 2 composes the location,
   the change and exclusivity over the whole call, with exclusivity stated
-  over the variables the arguments reach (`exclusiveMut`), and needs
-  neither `checkArg_refMut` nor `checkExclusive_apart`
+  over the variables the arguments reach (`exclusiveMut`), and does not
+  need `checkExclusive_apart`
   ([reference grammar](reference-grammar.md#writes-and-mut-passing)).
 
 They admit no new program. `refAssign_entry` uses `checkAssign_refVar`,

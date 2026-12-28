@@ -40,7 +40,7 @@ this fragment in a function with no struct parameters and no
 references. -/
 theorem expr_shared {prog : Program} {L : List Name} :
     ∀ e : Expr, expr prog L e = true → sourceExpr prog e = true →
-      opExpr prog [] e = true ∧ opListUses prog L [] e = true
+      opExpr prog [] e = true ∧ opListUses prog L e = true
   | .int _, _, _ | .bool _, _, _ => by simp [opExpr, opListUses]
   | .place (.var _), h, _ => ⟨by simp [opExpr, List.lookup], by simpa [opListUses, expr] using h⟩
   | .place (.index (.var x) i), h, source => by
@@ -82,7 +82,7 @@ termination_by structural e => e
 with no struct parameters and no references. -/
 theorem exprs_shared {prog : Program} {L : List Name} :
     ∀ es : List Expr, exprs prog L es = true → sourceExprs prog es = true →
-      opArgs prog [] es = true ∧ opListUsesArgs prog L [] es = true
+      opArgs prog [] es = true ∧ opListUsesArgs prog L es = true
   | [], _, _ => ⟨by simp [opArgs], rfl⟩
   | a :: rest, h, source => by
     obtain ⟨one, tail⟩ := Bool.and_eq_true_iff.mp h
@@ -98,14 +98,14 @@ end
 whose list uses it allows. -/
 theorem operand_shared {prog : Program} {L : List Name} {e : Expr} (source : sourceExpr prog e = true)
     (h : expr prog L e = true) :
-    (opExpr prog [] e && opListUses prog L [] e) = true :=
+    (opExpr prog [] e && opListUses prog L e) = true :=
   Bool.and_eq_true_iff.mpr (expr_shared e h source)
 
 /-- Each expression of a list of the fragment is an operand of the shared
 grammar whose list uses it allows. -/
 theorem exprs_shared_all {prog : Program} {L : List Name} {es : List Expr}
     (source : sourceExprs prog es = true) (h : exprs prog L es = true) :
-    (es.all fun e => opExpr prog [] e && opListUses prog L [] e) = true := by
+    (es.all fun e => opExpr prog [] e && opListUses prog L e) = true := by
   rw [exprs_eq_all, List.all_eq_true] at h
   rw [sourceExprs_eq_all, List.all_eq_true] at source
   rw [List.all_eq_true]
@@ -114,7 +114,7 @@ theorem exprs_shared_all {prog : Program} {L : List Name} {es : List Expr}
 /-- A `pop` of the fragment is one of the shared grammar. -/
 theorem pop_shared {prog : Program} {L : List Name} {e : Expr} (source : sourceExpr prog e = true)
     (h : pop prog L e = true) :
-    opListPop prog L [] [] e = true := by
+    opListPop prog L [] e = true := by
   unfold pop at h
   split at h
   · simpa [opListPop, List.lookup] using h
@@ -128,7 +128,7 @@ theorem pop_shared {prog : Program} {L : List Name} {e : Expr} (source : sourceE
 the shared grammar. -/
 theorem change_shared {prog : Program} {L : List Name} {e : Expr} (source : sourceExpr prog e = true)
     (h : change prog L e = true) :
-    opListMutation prog L [] [] e = true := by
+    opListMutation prog L [] e = true := by
   unfold change at h
   split at h
   · rename_i x a
@@ -143,7 +143,7 @@ theorem change_shared {prog : Program} {L : List Name} {e : Expr} (source : sour
 /-- A list literal of the fragment is one of the shared grammar. -/
 theorem literal_shared {prog : Program} {L : List Name} {e : Expr} (source : sourceExpr prog e = true)
     (h : literal prog L e = true) :
-    opListLiteralValue prog L [] [] e = true := by
+    opListLiteralValue prog L [] e = true := by
   unfold literal at h
   split at h
   · simp only [Bool.and_eq_true] at h
@@ -154,7 +154,7 @@ theorem literal_shared {prog : Program} {L : List Name} {e : Expr} (source : sou
 is one of the shared grammar. -/
 theorem listDecl_shared {prog : Program} {L : List Name} {t : Ty} {init : Option Expr}
     (source : init.all (sourceExpr prog) = true) (h : listDecl prog L t init = true) :
-    (opListInit prog L [] [] t init || opBlankListDecl t init) = true := by
+    (opListInit prog L [] t init || opBlankListDecl t init) = true := by
   unfold listDecl at h
   split at h
   · simpa [opListInit, opBlankListDecl] using h

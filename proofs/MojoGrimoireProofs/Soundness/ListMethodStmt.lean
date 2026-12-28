@@ -178,8 +178,8 @@ theorem checkedPopDeclStmt {prog : Program} {fd : FunDecl} {s s' : Check.State}
 
 /-- The list that a mutation of the fragment changes is no parameter of a
 struct type. -/
-theorem opListMutation_notParam {prog : Program} {L R : List Name} {P : List (Name × Ty)} {x name : Name}
-    {args : List Expr} (h : opListMutation prog L R P (.method (.var x) name args) = true) : P.lookup x = none := by
+theorem opListMutation_notParam {prog : Program} {L : List Name} {P : List (Name × Ty)} {x name : Name}
+    {args : List Expr} (h : opListMutation prog L P (.method (.var x) name args) = true) : P.lookup x = none := by
   unfold opListMutation at h
   split at h
   · next eq =>
@@ -203,7 +203,7 @@ on a live path, and updates no checker binding. -/
 theorem checkedOpListMutationStmt {prog : Program} {fd : FunDecl} {s s' : Check.State}
     {L R : List Name} {P : List (Name × Ty)} {e : Expr} {res : Ty}
     (mode : ScalarMode s) (fragment : OpFunctions prog) (locals : ScalarVars L R P s.vars)
-    (h : opListMutation prog L R P e = true) (check : (checkStmt prog fd (.expr e)).run s = .ok ((), s')) :
+    (h : opListMutation prog L P e = true) (check : (checkStmt prog fd (.expr e)).run s = .ok ((), s')) :
     CheckedScalarStmt prog L R P res (.expr e) s s' := by
   obtain ⟨x, name, args, rfl, inL, kind, -⟩ := opListMutation_args h
   have notP := opListMutation_notParam h

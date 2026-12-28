@@ -69,15 +69,12 @@ theorem mutNames_root {prog : Program} {vars : List VarState} {env : Env} {store
     exact ⟨_, loc, _, found, name, ⟨_, name ▸ lookup⟩, name ▸ lookup, rfl,
       canChange_readOnly (argsRun.changeable x mem _ found)⟩
   | @refVar _ _ y m sub found access scalar _ =>
-    obtain ⟨b, w, bound, origin, root, plain, ty⟩ := frame.refRoot found access
-    have nameW : w.name = y := eq_of_beq (List.find?_some (p := fun u : VarState => u.name == y) root)
-    obtain ⟨loc, -, ⟨_, held⟩, -⟩ := frame.lookup (List.mem_of_find?_eq_some root) plain (ty ▸ scalar)
-    rw [nameW] at held
+    obtain ⟨b, w, loc, -, bound, -, -, at_, -, root, nameW, held, -⟩ := frame.refCell found access scalar
     have changes := argsRun.changeable x mem _ found
     rw [access, Access.canChange] at changes
     subst changes
     rw [varRoot_alias found access rfl]
-    exact ⟨w, loc, b, root, nameW, ⟨_, held⟩, bound, by rw [origin.var_ref held]; rfl,
+    exact ⟨w, loc, b, root, nameW, held, bound, by rw [at_],
       canChange_readOnly (frame.positional.rootMutable frame.distinct found access root)⟩
   | field _ _ _ notVar => exact absurd rfl (notVar x)
 

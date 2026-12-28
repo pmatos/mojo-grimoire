@@ -90,7 +90,7 @@ end
 
 mutual
 theorem argument_uses {prog L P} (source : ShapeAt prog P) :
-    (e : Expr) → argument prog P e = true → avoids prog L e = true → opListUses prog L [] e = true
+    (e : Expr) → argument prog P e = true → avoids prog L e = true → opListUses prog L e = true
   | .int _, _, _ | .bool _, _, _ | .place (.field ..), _, _ => by simp [opListUses]
   | .place (.var _), _, avoid => by simpa [opListUses, avoids] using avoid
   | .call f args, h, avoid => by
@@ -111,7 +111,7 @@ theorem argument_uses {prog L P} (source : ShapeAt prog P) :
 
 theorem arguments_uses {prog L P} (source : ShapeAt prog P) :
     (args : List Expr) → (ps : List Param) → arguments prog P args ps = true → avoidsList prog L args = true →
-      opListUsesArgs prog L [] args = true
+      opListUsesArgs prog L args = true
   | [], _, _, _ => by simp [opListUsesArgs]
   | a :: rest, ps, h, avoid => by
     simp only [arguments, avoidsList, Bool.and_eq_true, Bool.or_eq_true] at h avoid
@@ -125,7 +125,7 @@ theorem arguments_uses {prog L P} (source : ShapeAt prog P) :
 end
 
 theorem operand {prog L P e} (source : ShapeAt prog P) (h : expr prog P e = true) (avoid : avoids prog L e = true)
-    (calls : sourceExpr prog e = true) : opExpr prog P e = true ∧ opListUses prog L [] e = true :=
+    (calls : sourceExpr prog e = true) : opExpr prog P e = true ∧ opListUses prog L e = true :=
   ⟨expr_ops source e h calls, argument_uses source e (argument_of_expr h) avoid⟩
 
 mutual
