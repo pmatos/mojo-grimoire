@@ -313,9 +313,11 @@ The struct-parameter proofs use `Check/EnvCases.lean`, `Check/PlaceCases.lean`,
 `Check/ArgCases.lean` and `Check/CallCases.lean` (#34). The destruction
 proofs use the program-table lookups in `Check/EnvCases.lean` (#35).
 Element-read proofs also use `Check/ElementRead.lean` (#36).
-The lemmas for `checkSimple` are in `lean/MojoGrimoire/Check/StmtEquations.lean`
-and in `Check/StmtCases.lean`, `Check/DeclCases.lean` and `Check/PrintCases.lean`
-of the proofs (#527).
+Lemmas for `checkSimple` are in `lean/MojoGrimoire/Check/StmtEquations.lean`
+and, in the proofs, in `Check/StmtCases.lean`, `Check/PrintCases.lean`,
+`Check/ListElementWrite.lean`, `Check/ListMethods.lean` and
+`Check/RefFacts.lean`. Those for `checkDecl` and `checkDeclInput` are in
+`Check/DeclCases.lean` (#527).
 The hook `no-generated-matchers` rejects `.match_` followed by digits in
 `lean/` and `proofs/`, except in `MojoGrimoireTest/AxiomsBans.lean`, which
 tests the axiom check on a matcher of Lean's own. The human ruled this on
