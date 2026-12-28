@@ -245,13 +245,17 @@ reference once, and the copy of its result is part of its match
 (`copiesRef`). So a failing argument is checked once at each level, and a
 chain of failing nested calls costs its depth. Exclusivity is checked after
 the arguments. This holds for calls, methods, initializers and the
-operators' methods. Two cases are not yet linear and are left to #335
-part 3. The elements of a literal argument keep the order of
+operators' methods.
+
+The elements of a literal keep the order of
 [the order inside declarations and literals](#the-order-inside-declarations-and-literals),
-and a failing element is typed again, so a chain of literal arguments
-still doubles at each level. A call of a method on a place that holds an
-index, whose reference is copied, is checked again by reference, so a
-chain such as `l[0].pick(l[0].pick(…p))` still doubles at each level.
+which types them again after a failure, but not for an error that this
+would only find again (`CheckError.settled`, #335). So each element is
+checked once at each level too.
+
+A literal used as an index keeps the same order (`indexOrder`): the own
+errors of its elements come first, whatever the place's type, so
+`l[[True, nope]]` is `unknownVariable` (`order/index_literal_own_*`).
 
 A call of a program's own overloaded name that no declaration fits, or
 that two fit equally well, fails after every argument's own expression
