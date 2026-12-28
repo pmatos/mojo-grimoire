@@ -23,7 +23,7 @@ Tier: direction; area: lean-model
 
 The human ruled this on 2026-12-04, and on 2026-12-07 which changed proofs
 it binds (#527). The ruling on the hook named `lean/`, where the proofs then
-were.
+were. On 2026-12-28 the human extended the hook to `proofs/`.
 
 ## Why
 

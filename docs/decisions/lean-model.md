@@ -322,7 +322,8 @@ The hook `no-generated-matchers` rejects `.match_` followed by digits in
 `lean/` and `proofs/`, except in `MojoGrimoireTest/AxiomsBans.lean`, which
 tests the axiom check on a matcher of Lean's own. The human ruled this on
 2026-12-04, after #476 broke two proofs without changing what the checker
-does; the ruling named `lean/`, where the proofs then were.
+does, for `lean/`, where the proofs then were. On 2026-12-28 the human
+extended the hook to `proofs/`.
 
 Rejected: a convention without the rule and the hook, which lets new
 proofs unfold the checker again.
