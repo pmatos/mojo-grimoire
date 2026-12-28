@@ -97,6 +97,22 @@ class Stated(unittest.TestCase):
         for other in [f"{V1}0", f"{V1}.contains", f"{V1}'", f"Other.{V1}"]:
             self.assertFalse(names_whole(V1, f"({other} prog)"), other)
 
+    def test_a_name_inside_a_string_or_escaped_identifier_is_not_found(self):
+        for other in [
+            f'"{V1}"',
+            f'"a \\" quote and {V1}"',
+            f'"-- {V1}"',
+            f"«part of {V1} here»",
+        ]:
+            statement = stated(CONTAINS, f"theorem {CONTAINS} : {other} = {other}")
+            self.assertFalse(names_whole(V1, statement), other)
+        statement = stated(CONTAINS, f'theorem {CONTAINS} : "--" = "--" ∧ {V1} p')
+        self.assertTrue(names_whole(V1, statement))
+
+    def test_a_name_in_a_comment_is_not_found(self):
+        statement = stated(CONTAINS, f"theorem {CONTAINS} : -- {V1}\nTrue")
+        self.assertFalse(names_whole(V1, statement))
+
 
 class Judge(unittest.TestCase):
     def test_a_change_that_loosens_nothing_needs_no_form(self):
@@ -140,7 +156,11 @@ class Judge(unittest.TestCase):
         self.assertTrue(any("land it before" in e for e in errors), errors)
 
     def test_a_containment_theorem_that_does_not_name_the_version_fails(self):
-        for says in ["True", f"∀ (prog : Program), {F} prog → {V1}0 prog"]:
+        for says in [
+            "True",
+            f"∀ (prog : Program), {F} prog → {V1}0 prog",
+            f'"{V1}" = "{V1}"',
+        ]:
             theorem = [entry("3", f"theorem {CONTAINS} :\n  {says}")]
             base = manifest(**{**BASE["pinned"], CONTAINS: theorem})
             head = manifest(**{**HEAD["pinned"], CONTAINS: theorem})

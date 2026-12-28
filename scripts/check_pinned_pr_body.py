@@ -86,6 +86,9 @@ def widenings(base, head):
 def stated(name, source):
     """What the theorem `name` states: the text after `theorem NAME`, its
     binders and its `:`. Empty when `source` is not that theorem's."""
+    # Lean prints theorem types without comments. Hide quoted text before
+    # normalization so a "--" inside a string cannot hide a real reference.
+    source = re.sub(r'"(?:\\.|[^"\\])*"|«[^»]*»', " ", source)
     head, _, rest = normalize(source).partition(f"theorem {name} ")
     if head:
         return ""
@@ -102,7 +105,7 @@ def stated(name, source):
 
 def names_whole(identifier, text):
     """Whether `text` has `identifier` as a whole Lean identifier: `F.v1` is
-    in neither `F.v10` nor `F.v1.contains`."""
+    in neither `F.v10` nor `F.v1.contains`. `stated` removes quoted text."""
     part = r"\w'!?«»"
     whole = rf"(?<![{part}.]){re.escape(identifier)}(?!\.?[{part}])"
     return re.search(whole, text) is not None
