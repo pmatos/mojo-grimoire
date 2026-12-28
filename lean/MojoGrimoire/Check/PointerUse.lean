@@ -1,5 +1,5 @@
 import MojoGrimoire.Check.Places
-import MojoGrimoire.Check.PointerPlaces
+import MojoGrimoire.Check.Quick.ResultType
 
 /-!
 What the checker knows of the origins of the variables in scope, and the
