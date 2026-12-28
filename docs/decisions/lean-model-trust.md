@@ -268,7 +268,8 @@ the copy is the definition the human approved.
 Agents work under the human's GitHub account, so neither a review nor
 the PR's author can show that the human approved it. Mergify, which reads
 its rules from `main` (`.mergify.yml`), does not queue by itself a PR that
-changes the manifest or what checks it: the check's scripts,
+changes the manifest or what checks it: the check's scripts, the one that
+checks the PR's body (`scripts/check_pinned_pr_body.py`) included,
 `scripts/build-lean.sh`, `scripts/ci-install.sh`, `.pre-commit-config.yaml`,
 `.github/`, `.mergify.yml`, `lean-toolchain`, the lakefile and
 `lake-manifest.json`. The human queues such a PR with `@mergifyio queue`.
