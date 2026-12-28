@@ -27,7 +27,7 @@ and the arguments of `range` as `MojoGrimoire.Check.Range` says.
 Temporary expressions added by the destruction of values fill and
 release hidden variables.
 
-:::readable MojoGrimoire.Check.checkExprAs MojoGrimoire.Check.printArg MojoGrimoire.Check.printArgs MojoGrimoire.Check.typeArg MojoGrimoire.Check.typeArgs MojoGrimoire.Check.ownArgs MojoGrimoire.Check.literalElems MojoGrimoire.Check.lenLiteral MojoGrimoire.Check.lenFirst MojoGrimoire.Check.checkArgs MojoGrimoire.Check.checkArg MojoGrimoire.Check.checkIndices MojoGrimoire.Check.indicesOf MojoGrimoire.Check.checkIndex MojoGrimoire.Check.typePlace (pin := MojoGrimoire.Check.checkConstantIndex) (pin := MojoGrimoire.Check.passIntElem) (pin := MojoGrimoire.Check.subscript) (pin := MojoGrimoire.Check.listIndexOrder) (pin := MojoGrimoire.Check.rejectHiddenIndex) (pin := MojoGrimoire.Check.checkDeref) (pin := MojoGrimoire.Check.lenMisfit) (pin := MojoGrimoire.Check.lenCall)
+:::readable MojoGrimoire.Check.checkExprAs MojoGrimoire.Check.checkLiteral MojoGrimoire.Check.checkFirst MojoGrimoire.Check.printArg MojoGrimoire.Check.printArgs MojoGrimoire.Check.typeArg MojoGrimoire.Check.typeArgs MojoGrimoire.Check.ownArgs MojoGrimoire.Check.literalElems MojoGrimoire.Check.lenLiteral MojoGrimoire.Check.lenFirst MojoGrimoire.Check.checkArgs MojoGrimoire.Check.checkArg MojoGrimoire.Check.checkIndices MojoGrimoire.Check.indicesOf MojoGrimoire.Check.checkIndex MojoGrimoire.Check.typePlace (pin := MojoGrimoire.Check.checkConstantIndex) (pin := MojoGrimoire.Check.passIntElem) (pin := MojoGrimoire.Check.subscript) (pin := MojoGrimoire.Check.indexOrder) (pin := MojoGrimoire.Check.arrayOrder) (pin := MojoGrimoire.Check.rejectHiddenIndex) (pin := MojoGrimoire.Check.checkDeref) (pin := MojoGrimoire.Check.lenMisfit) (pin := MojoGrimoire.Check.lenCall)
 *Rule: expressions.* An expression is checked from left to right, and has a
 type:
 
@@ -93,9 +93,9 @@ type:
   lacks is `missingMethod`: found from the operands' types
   (`operandTy`, `binaryMisfit`, `unaryOperandMisfit`) before they are
   read, once both are typed by `typeArg`, and else from their checked
-  types. When that method is lacking for a unary operator on a literal,
-  the subscripts read late among its elements are read first, the copies
-  of their indices included. A binary operation is checked by `checkBinary`
+  types. A literal that is the operand of a unary operator, or that `and` or
+  `or` takes, is built first, its copies included, so `not [m]`, with `m` not
+  copyable, is `implicitCopy`. A binary operation is checked by `checkBinary`
   (`MojoGrimoire.Check.Binary`), given the checks of its operands that
   this mutual block makes. The operand of `not` and of
   $`\mathsf{truth}`, which `__bool__` borrows, is checked by reference,
@@ -113,12 +113,12 @@ type:
   (`bareLiteral`). A retained
   literal releases the getter's places at load. When
   the literal's check fails in the type phase, its elements' own
-  expressions are typed first, at any depth (`ownArgs`, `typedFirst`), so an element's own error comes before the literal's
+  expressions are typed first, at any depth (`ownArgs`, `openOrder`), so an element's own error comes before the literal's
   element type, as Mojo does; then its elements that are literals
   with no type expected are built in order (`literalElems`): an empty one
   has no type, and one with elements is checked in full, its copies
   included. The copy of any other element comes after the literal's
-  misfit (`copyLast`). An empty literal that writes its list type,
+  misfit. An empty literal that writes its list type,
   $`\mathsf{List}[u]()`, is `valueAsType` of a name $`u` hides, or
   `unknownVariable` of one that names no declaration, before anything
   else about it, so also before its convention rejects it as a temporary
@@ -169,9 +169,9 @@ type:
   `m` takes `xs` `mut`.
   A length request on a String gives `ambiguousStringLength`.
   A literal argument has the type that inference gives it
-  (`inferLenLiteral`), the array it initializes, so a misfit inside it
+  (`inferLenForms`), the array it initializes, so a misfit inside it
   is `noMatchingInit`, reported after its elements' own errors and before
-  its copies (`tierLast`). As for a bare literal, `lenLiteral` takes the
+  its copies (`lenOrder`). As for a bare literal, `lenLiteral` takes the
   first element's type recursively (`lenFirst`), a `String` for a quoted
 literal, converts the others
   to that type and checks late reads before releasing getter operands. An empty literal or an empty first
@@ -199,15 +199,15 @@ located operand, are checked again once every operand is, by
 `recheckLocs`; then the call records what it changes.
 A lane of an $`\mathsf{Int}` passed `mut` or `ref` supplies a temporary.
 A `mut` temporary must permit writing back to the original place.
-Every index in a place is checked first, and must be an $`\mathsf{Int}`:
-an index of a list or an array is an argument of `__getitem__`, which has
-several overloads, so that a misfit is
-`noMatchingMethod` (`checkIndex`). For an $`\mathsf{Int}` or a
-range a wrong index type gives `typeMismatch`, but a floating-point index
-of a range `violatedConstraint` (`callFit`). For a list, array or
+Each index in a place must be an $`\mathsf{Int}`. A list or array has
+several `__getitem__` overloads, so a misfit gives `noMatchingMethod`
+(`checkIndex`). On an $`\mathsf{Int}` or a range it gives `typeMismatch`,
+except that a floating-point index on a range gives `violatedConstraint`
+(`callFit`). For a list, array or
 range, a place, a list literal or a quoted literal is checked by
-`checkArg`. A list literal used to index a list or range has its misfit reported
-before its elements' copies (`listIndexOrder`). Any other argument is
+`checkArg`. For a list or range, a literal's misfit precedes its copies
+(`indexOrder`). An array builds the literal first (`arrayOrder`).
+Any other argument is
 checked in full before its misfit, including implicit copies. Only
 the copy of a value that a call returns a reference to comes after it
 (`resultCopyLast`).
@@ -296,9 +296,9 @@ MojoGrimoire.Check.printArg 11770421566979853182
 
 MojoGrimoire.Check.printArgs 14149327328592731096
 
-MojoGrimoire.Check.checkExprAs 4867289561195164825
+MojoGrimoire.Check.checkExprAs 9771696443204834586
 
-MojoGrimoire.Check.typeArg 17489551163915643227
+MojoGrimoire.Check.typeArg 3976565073912577885
 
 MojoGrimoire.Check.typeArgs 16147768432778857190
 
@@ -306,19 +306,19 @@ MojoGrimoire.Check.ownArgs 11240872170893191321
 
 MojoGrimoire.Check.literalElems 16158283624695979215
 
-MojoGrimoire.Check.lenLiteral 16023921649547851785
+MojoGrimoire.Check.lenLiteral 12654193964352826071
 
-MojoGrimoire.Check.lenFirst 14104811645905632594
+MojoGrimoire.Check.lenFirst 3123863582364607158
 
-MojoGrimoire.Check.checkArgs 11395804432002306688
+MojoGrimoire.Check.checkArgs 12417989240834024621
 
-MojoGrimoire.Check.checkArg 2441982901078744723
+MojoGrimoire.Check.checkArg 4531306112540179152
 
 MojoGrimoire.Check.checkIndices 2125378023014145011
 
 MojoGrimoire.Check.indicesOf 7894253649112696970
 
-MojoGrimoire.Check.checkIndex 3834054768297192151
+MojoGrimoire.Check.checkIndex 15322042399124375810
 
 MojoGrimoire.Check.typePlace 3743329997347851291
 
@@ -328,7 +328,13 @@ MojoGrimoire.Check.passIntElem 11343079909468088520
 
 MojoGrimoire.Check.subscript 7881735359008697743
 
-MojoGrimoire.Check.listIndexOrder 9184315583228339266
+MojoGrimoire.Check.indexOrder 8174864294259111702
+
+MojoGrimoire.Check.arrayOrder 8494152251215757238
+
+MojoGrimoire.Check.checkLiteral 17404177634741106266
+
+MojoGrimoire.Check.checkFirst 13975546952032440967
 
 MojoGrimoire.Check.rejectHiddenIndex 14552154963137795440
 

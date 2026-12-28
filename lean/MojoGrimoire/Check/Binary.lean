@@ -255,7 +255,8 @@ def failedOperands (prog : Program) (op : BinOp) (a b : Expr) (typeA : CheckM Ty
 /-- Checks the binary operation `op` of the operands `a` and `b`, given the
 checks that `checkExprAs` makes of them: `typeA` and `typeB` type each
 (`typeArg`), `checkA` and `checkB` check each, by reference when they are
-passed `true`, `ownA` types the own expressions of the elements of `a`
+passed `true`, but a literal is built, its copies included, before `and` or `or`
+looks up its `__bool__`, `ownA` types the own expressions of the elements of `a`
 when it is a literal (`ownArgs`), read at once when it is passed `true`,
 as the literal is built before the operator is found, and `argB` checks `b` as an argument of
 the operator's method (`checkArg`). Once the left operand of a same-type
@@ -286,7 +287,7 @@ def checkBinary (prog : Program) (op : BinOp) (a b : Expr) (typeA typeB : CheckM
         let s ← get
         let ta ← ownLeft
         leftTest prog op a ta false s (← get)
-        let _ ← typeB
+        let _ ← if logic && lhs.isNone && b matches .list .. then checkB false else typeB
         ownA true)
     let right ← rightParamOf prog op a b
     let litB := !logic && b matches .list ..

@@ -18,11 +18,9 @@ and its error comes at once. Its match is checked there too, but when it
 fails with an error of the type pass, the error waits for what comes after
 the argument: the own expressions of the later arguments, and, for an
 implicit copy or an error of its tier, their matches without copies. So every argument is checked
-once at each level of a nesting of calls, except the elements of a literal
-argument, and a call of a method on a place that holds an index, which may
-be checked again by reference at each level.
+once at each level of a nesting of calls.
 
-:::readable MojoGrimoire.Check.deferredError MojoGrimoire.Check.deferMatch MojoGrimoire.Check.deferMatch? MojoGrimoire.Check.retryCopies MojoGrimoire.Check.tierLast MojoGrimoire.Check.misfitBeforeCopies MojoGrimoire.Check.listIndexOrder MojoGrimoire.Check.elementCallee MojoGrimoire.Check.asElement MojoGrimoire.Check.deferList?
+:::readable MojoGrimoire.Check.deferredError MojoGrimoire.Check.deferMatch MojoGrimoire.Check.deferMatch? MojoGrimoire.Check.retryCopies MojoGrimoire.Check.tierLast MojoGrimoire.Check.misfitBeforeCopies MojoGrimoire.Check.elementCallee MojoGrimoire.Check.asElement
 *Rule: a failed match waits.* When the match of an argument fails with an
 error of a later pass, that error is reported. When it fails in the type
 pass, the argument's own expression is first typed, if it was not yet,
@@ -32,20 +30,12 @@ misfit found so takes its place; then the arguments after it are
 checked, and an error found so is reported first. A match tried again
 so does not try its own inner matches again. An argument with nothing
 after it, such as an index, an operand or an element of a literal,
-reports its match's error at once, except an operand that is a literal
-initializing a $`\mathsf{Bool}` that no initializer of it takes, which is
-matched again with copies off as above, so that `bs == [[1], [x]]` is a
-`typeMismatch`. A copy, or an error of its tier, in a literal on the
-right of an operator comes once all its elements are typed, so
-`xs == [r[p], nope]` reports the unknown name. An element of a literal is not matched again:
-the literal that holds it is, as a whole. Of the elements of a literal
-that stands, only a literal stands too (`asElement`). The elements of a literal passed
-to $`\mathsf{len}` are all matched before an error of the tier of copies is
-reported (`tierLast`). A literal as the index of a list or range fits no
-`__getitem__`, and that misfit comes before the copies that its match
-makes, but after an error in an element's own expression, such as a copy
-that a call inside it makes (`listIndexOrder`, `misfitBeforeCopies`). An index of an array, or
-of another type, keeps its elements' copies first.
+reports its match's error at once, or, for a literal, in the order of the
+literal's errors (`deferList?`). Of the elements of a literal
+that stands, only a literal stands too (`asElement`). The misfit of the
+source of a new list may come before the copies that its match makes, but
+after an error in its own expression (`misfitBeforeCopies`), and any error of
+a match may come before those of the tier of copies (`tierLast`).
 :::
 
 :::readable MojoGrimoire.Check.lateCheck MojoGrimoire.Check.lateArg MojoGrimoire.Check.withoutCopies
@@ -80,23 +70,23 @@ function value requiring a conversion available only to a name, which come in th
 tier, the later
 arguments are also matched with the checks of copies off, so that a
 later misfit comes before it. The elements of
-a literal are checked in their own order, with nothing after them.
+a literal have an order of their own.
 Arguments that have turns are matched in the order of the parameters
 (`misfitsInTurn`): first by their types, then by the copies that they need.
 :::
 
-:::readable MojoGrimoire.Check.resultError MojoGrimoire.Check.unindexed MojoGrimoire.Check.methodRef MojoGrimoire.Check.copiesRef MojoGrimoire.Check.resultArg MojoGrimoire.Check.valueArg
+:::readable MojoGrimoire.Check.resultError MojoGrimoire.Check.methodRef MojoGrimoire.Check.copiesRef MojoGrimoire.Check.resultArg MojoGrimoire.Check.valueArg
 *Rule: the copy of a returned reference, as an argument.* A call that
 returns a reference, passed as a value, has the copy of the value it
 returns as part of its match: its type's misfit comes before its copy,
-and both wait as a failed match does. A call of a function, or of a
-method on a place that holds no index, whose signature returns a
-reference that stays live, is checked by reference once and its result
+and both wait as a failed match does. A call whose signature returns a
+reference that stays live is checked by reference once and its result
 is then copied.
 Any other call is checked as a value, and when the copy of the value it
 returns fails and its callee may return a reference, it is checked again
-by reference. With nothing after it, the argument is checked as
-`resultCopyLast` says.
+by reference. With nothing after it, such a call is checked as
+`resultCopyLast` says. The value that `T(copy=x)` copies explicitly needs no
+implicit copy, so `T(copy=f(x))` takes what $`f` returns a reference to.
 :::
 
 :::readable MojoGrimoire.Check.lateMutArg
@@ -156,11 +146,7 @@ MojoGrimoire.Check.retryCopies 4098398614648045023
 
 MojoGrimoire.Check.misfitBeforeCopies 1756574267190778381
 
-MojoGrimoire.Check.listIndexOrder 9184315583228339266
-
 MojoGrimoire.Check.tierLast 5098890739497840375
-
-MojoGrimoire.Check.deferList? 10518887661903442553
 
 MojoGrimoire.Check.elementCallee 2344616767401427606
 
@@ -180,15 +166,13 @@ MojoGrimoire.Check.resultError 16375756102398648283
 
 MojoGrimoire.Check.resultArg 11532856226306515431
 
-MojoGrimoire.Check.valueArg 16815613488020204733
+MojoGrimoire.Check.valueArg 11023393883285021052
 
-MojoGrimoire.Check.passExprArg 14342400638973935302
+MojoGrimoire.Check.passExprArg 7689149836791069112
 
 MojoGrimoire.Check.passTransferArg 14089963989806505051
 
-MojoGrimoire.Check.unindexed 2168672732103228774
-
-MojoGrimoire.Check.methodRef 1250395780676771356
+MojoGrimoire.Check.methodRef 8876033841887238916
 
 MojoGrimoire.Check.copiesRef 4422925285859447451
 
