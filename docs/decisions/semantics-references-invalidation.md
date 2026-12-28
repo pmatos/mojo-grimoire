@@ -129,8 +129,30 @@ are compiler simplifications for `checkExprAs` and `elabExpr`.
 through one origin, on their own, as operands of a sum and in an
 assignment. The plans descend through ordinary function calls and unary
 and binary operators. Other forms, such as a method or a list literal,
-retain their ordinary walks. The separate cases in the discussion of
-#305 where the number of origins or live slots grows with the depth
-remain to be optimized. A `pick` chain adding a distinct variable at
-each call enlarges the lists of possible places. Temporary arguments can
-also enlarge the lists that `opDrops`, `diff` and `union` visit.
+retain their ordinary walks.
+
+Three shapes of #305 make a list longer at each level: a `pick` chain
+through distinct variables, `same(…) + v_i` with a variable for each level,
+and `same(…) + P(1)` with a temporary for each. The checker asks of the
+places of an argument only what can have changed, by theorems that also are
+compiler simplifications:
+
+- `Check.recheckArgs_eq_quick`: an argument whose places are parts of whole
+  variables passes its second check when no change was recorded since its
+  first. One table of the variables settles all its places.
+- `Check.exprTyAt_eq_quickExprTyAt`: the type of what a call gives needs the
+  origins of its arguments only when it holds a pointer.
+- `Check.union_eq_quickUnion`: a list joined with an empty one is itself.
+
+A `pick` chain of depth `n` still costs more than linear time to check. The
+rules give each call the list of the places that its argument may point to,
+`k` of them at level `k`, so the lists hold `n * (n - 1) / 2` places in all.
+A call must check each, since the evaluation of a later argument may have
+changed any one, so the checker grows with the square of the depth. The
+other two shapes pass one place on at each level: checking `same(…) + P(1)`
+is linear, and in `same(…) + v_i` only the lookups of a variable, which go
+through those in scope, grow faster. `MojoGrimoireTest.Check.NestedOrigins`
+measures the checker on the three.
+
+Elaborating the three still takes more than linear time, most of it in
+`opDrops`, which looks up each owned slot in the lists of live slots (#971).

@@ -1,18 +1,25 @@
 import MojoGrimoireCheckImports
+import MojoGrimoireProofsCheckImports
 
 /-!
-A read-only audit of what the declarations of `lean/` trust
+A read-only audit of what the declarations of `lean/` and `proofs/` trust
 (`docs/decisions/lean-model-trust.md`). It is not part of the build and
-enforces nothing:
-`#check_axioms` in `lean/MojoGrimoireCheck.lean` is the check that fails
-the build (ADR-2026-11-15-1906). Run it after `scripts/build-lean.sh`, from
-`lean/`:
+enforces nothing: `#check_axioms`, in `lean/MojoGrimoireCheck.lean` and
+`proofs/MojoGrimoireProofsCheck.lean`, is the check that fails the builds
+(ADR-2026-11-15-1906). Run it after `scripts/build-lean.sh` and
+`scripts/build-proofs.sh`, from `proofs/`, whose Lake environment holds the
+modules of both packages:
 
     lake env lean ../scripts/proof_trust_audit.lean
 
-It imports every module of every library through the generated
-`MojoGrimoireCheckImports`, asks `Lean.collectAxioms` for the axioms of each
-declaration whose module is under one of the package's roots, and prints:
+It needs both imports: `MojoGrimoireCheckImports` imports every module of
+`lean/`, and `MojoGrimoireProofsCheckImports` every module of `proofs/`, but
+of `lean/` only what those use. While `proofs/` does not build, delete the
+second import and run the script from `lean/`: it then reports the headline
+results of `proofs/` as not found.
+
+It asks `Lean.collectAxioms` for the axioms of each declaration whose module
+is under one of the two packages' roots, and prints:
 
 * how many theorems and definitions use only Lean's three standard axioms,
   how many use none, and how many use `Classical.choice`;
@@ -27,9 +34,15 @@ open Lean Elab Command
 
 namespace ProofTrustAudit
 
-/-- The package's module roots, as the axiom check names them. -/
-def roots : List Name :=
+/-- The module roots of `lean/`, as its axiom check names them. -/
+def leanRoots : List Name :=
   [`MojoGrimoire, `MojoGrimoireTest, `MojoGrimoireCli, `MojoGrimoireSuite, `MojoGrimoireGen]
+
+/-- The module roots of `proofs/`. -/
+def proofsRoots : List Name := [`MojoGrimoireProofs, `MojoGrimoireProofsTest]
+
+/-- The module roots of both packages. -/
+def roots : List Name := leanRoots ++ proofsRoots
 
 /-- Lean's three standard axioms. -/
 def standard : List Name := [``propext, ``Classical.choice, ``Quot.sound]
@@ -46,12 +59,15 @@ def flagged : List Name :=
 def isNative (ax : Name) : Bool :=
   ax.components.contains `_native
 
-/-- The headline results (docs/decisions/lean-model-trust.md). -/
+/-- The headline results: the theorems in the first item of the section
+"Pinned statements" of `docs/decisions/lean-model-trust.md`. -/
 def headline : List Name := [
   `MojoGrimoire.Soundness.soundScalarMain,
   `MojoGrimoire.Soundness.soundScalarFunctions,
   `MojoGrimoire.Soundness.soundListFunctions,
   `MojoGrimoire.Soundness.soundListFunctionsV2,
+  `MojoGrimoire.Soundness.soundStructFunctions,
+  `MojoGrimoire.Soundness.soundStructFunctionsV1,
   `MojoGrimoire.Soundness.soundEmptyMain,
   `MojoGrimoire.Soundness.soundOnSource_iff,
   `MojoGrimoire.Soundness.run_of_accepted,
@@ -59,7 +75,7 @@ def headline : List Name := [
   `MojoGrimoire.Elab.stripProgram_elaborateSource,
   `MojoGrimoire.Check.checkElaborated_of_fixed]
 
-/-- The module that declares `n`, when it is one of the package's. -/
+/-- The module that declares `n`, when it is one of the two packages'. -/
 def ownModule? (env : Environment) (n : Name) : Option Name := do
   let idx ← env.getModuleIdxFor? n
   let mod ← env.header.moduleNames[idx.toNat]?
@@ -67,7 +83,8 @@ def ownModule? (env : Environment) (n : Name) : Option Name := do
 
 /-- `file:line` of `n`, with the path from the repository's root. -/
 def location (env : Environment) (mod n : Name) : CommandElabM String := do
-  let path := "lean/" ++ "/".intercalate (mod.components.map (·.toString)) ++ ".lean"
+  let package := if proofsRoots.contains mod.getRoot then "proofs/" else "lean/"
+  let path := package ++ "/".intercalate (mod.components.map (·.toString)) ++ ".lean"
   let line := match ← findDeclarationRanges? n with
     | some r => toString r.selectionRange.pos.line
     | none => "?"
@@ -107,7 +124,7 @@ open ProofTrustAudit in
   let isTheorem (r : Row) := r.kind == "theorem"
   let isDefinition (r : Row) := r.kind == "def" || r.kind == "opaque"
   let clean (r : Row) := r.axioms.all standard.contains
-  logInfo m!"declarations of the package: {rows.size} \
+  logInfo m!"declarations of lean/ and proofs/: {rows.size} \
     ({count isTheorem} theorems, {count isDefinition} definitions, \
     {count (fun r => r.kind == "axiom")} axioms)"
   for lib in roots do

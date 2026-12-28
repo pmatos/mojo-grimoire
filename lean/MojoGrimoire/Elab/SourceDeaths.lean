@@ -1,3 +1,4 @@
+import MojoGrimoire.Elab.Counted
 import MojoGrimoire.Elab.Return
 import MojoGrimoire.Elab.Strip
 
@@ -70,6 +71,92 @@ def refersFrom (env : TyEnv) (r : Name) (e : Expr) : TyEnv :=
   | some p => [("&&" ++ pathName p, .struct r)]
   | none => env.filterMap fun (x, _) =>
     if !x.startsWith "&" && (x :: refsInto env (.var x)).any (exprMentions · e != 0) then some ("&&" ++ x, .struct r) else none
+
+/-- Whether the entry `y` of `env` lists a `ref` variable for `path`, for a part of it or for what
+holds it (`refsInto`). -/
+def meetsPath (path y : Name) : Bool :=
+  y == path || y.startsWith (path ++ ".") || y.startsWith "&&" && path.startsWith (y ++ ".")
+
+/-- The entries of `env` for the `ref` variables that `e` names. -/
+def namedRefs (env : TyEnv) (e : Expr) : Counted TyEnv :=
+  Counted.filter (fun b => ⟨match b.2 with | .struct q => exprMentions q e != 0 | _ => false, 0⟩) env
+
+/-- What `env` lists for `ref r = e` where `refersFrom` does not give the field `e` alone, with the work of
+finding it. The entries for the `ref` variables that `e` names are found first, in one pass over `env`, so
+that each variable is tested against those alone and not against all of `env` (#971). -/
+def refersToAll (env : TyEnv) (r : Name) (e : Expr) : Counted TyEnv :=
+  let named := namedRefs env e
+  let into := Counted.filter (fun b =>
+    if b.1.startsWith "&" then ⟨false, 0⟩
+    else if exprMentions b.1 e != 0 then ⟨true, 0⟩
+    else
+      let path := "&&" ++ b.1
+      Counted.any (fun y => ⟨meetsPath path y.1, 0⟩) named.value) env
+  ⟨into.value.map fun b => ("&&" ++ b.1, .struct r), named.work + into.work⟩
+
+/-- `refersFrom`, with the work of finding it (`refersToAll`). -/
+def refersFromCounted (env : TyEnv) (r : Name) (e : Expr) : Counted TyEnv :=
+  match e with
+  | .place (.field q f) =>
+    let p := Place.field q f
+    let held := Counted.any (fun b => ⟨b.1 == "&" ++ rootOf p, 0⟩) env
+    if p.isPath && !held.value then ⟨[("&&" ++ pathName p, .struct r)], held.work⟩
+    else
+      let all := refersToAll env r e
+      ⟨all.value, held.work + all.work⟩
+  | e => refersToAll env r e
+
+/-- A `ref` variable that may refer into `x` is named by `e` exactly when an entry for one that `e` names
+is for `x`. -/
+theorem refsInto_any (env : TyEnv) (x : Name) (e : Expr) :
+    (refsInto env (.var x)).any (exprMentions · e != 0) =
+      (namedRefs env e).value.any fun y => meetsPath ("&&" ++ x) y.1 := by
+  have h : refsInto env (.var x) = env.filterMap fun (y, t) => match t with
+      | .struct r => if meetsPath ("&&" ++ x) y then some r else none
+      | _ => none := rfl
+  rw [h, namedRefs, Counted.filter_value]
+  generalize meetsPath ("&&" ++ x) = g
+  clear h
+  induction env with
+  | nil => rfl
+  | cons b env ih =>
+    obtain ⟨y, t⟩ := b
+    cases t with
+    | struct q =>
+      simp only [List.filterMap_cons, List.filter_cons]
+      rcases Bool.eq_false_or_eq_true (g y) with hg | hg <;>
+        rcases Bool.eq_false_or_eq_true (exprMentions q e != 0) with hq | hq <;>
+        simp only [hg, hq, List.any_cons, Bool.false_eq_true, ↓reduceIte, Bool.true_or, Bool.false_or, ih]
+    | _ => simpa only [List.filterMap_cons, List.filter_cons, Bool.false_eq_true, ↓reduceIte] using ih
+
+/-- *Theorem: finding the named references first changes nothing.* -/
+theorem refersToAll_value (env : TyEnv) (r : Name) (e : Expr) :
+    (refersToAll env r e).value = env.filterMap fun (x, _) =>
+      if !x.startsWith "&" && (x :: refsInto env (.var x)).any (exprMentions · e != 0)
+      then some ("&&" ++ x, .struct r) else none := by
+  have kept (test : Name × Ty → Bool) (f : Name × Ty → Name × Ty) :
+      (env.filter test).map f = env.filterMap fun b => if test b then some (f b) else none := by
+    induction env with
+    | nil => rfl
+    | cons b env ih => cases h : test b <;> simp only [List.filter_cons, List.filterMap_cons, h, ← ih] <;> rfl
+  simp only [refersToAll, Counted.filter_value, List.any_cons, refsInto_any, kept]
+  congr 1
+  funext b
+  cases b.1.startsWith "&" <;> cases exprMentions b.1 e != 0 <;>
+    simp only [Counted.any_value, Bool.false_eq_true, ↓reduceIte, Bool.not_false, Bool.not_true, Bool.true_and,
+      Bool.false_and, Bool.true_or, Bool.false_or]
+
+/-- *Theorem: the counted search is the search.* -/
+theorem refersFromCounted_value (env : TyEnv) (r : Name) (e : Expr) :
+    (refersFromCounted env r e).value = refersFrom env r e := by
+  unfold refersFromCounted refersFrom
+  split
+  · next q f =>
+    simp only [Counted.any_value]
+    cases (Place.field q f).isPath <;> cases env.any (·.1 == "&" ++ rootOf (.field q f)) <;>
+      simp [refersToAll_value]
+  · next h =>
+    simp only [refersToAll_value]
 
 /-- Whether the parameter `prm` owns what it is given. -/
 def owns (prm : Param) : Bool := prm.conv == .owned || prm.conv == .deinit

@@ -38,7 +38,7 @@ certificate for each successful check of its body. A body that always
 returns leaves the incoming state. -/
 theorem checkedWhileStmt {L R : List Name} {P : List (Name × Ty)} {prog sig res s s' c body} (mode : ScalarMode s)
     (fragment : OpFunctions prog) (locals : ScalarVars L R P s.vars)
-    (h : opExpr prog P c = true) (avoid : opListUses prog L R c = true)
+    (h : opExpr prog P c = true) (avoid : opListUses prog L c = true)
     (free : blockOwnExits body = false)
     (bodyStep : ∀ before after : Check.State, ScalarMode before → ScalarVars L R P before.vars →
       (checkScope prog sig body).run before = .ok ((),after) → CheckedScalarScope prog L R P res body before after)

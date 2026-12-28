@@ -47,35 +47,35 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Elab
 
 /-- A list literal of the declared type. Its elements are expressions of
 this fragment that use list locals only where the grammar allows them. -/
-def opListInit (prog : Program) (L R : List Name) (P : List (Name × Ty)) : Ty → Option Expr → Bool
+def opListInit (prog : Program) (L : List Name) (P : List (Name × Ty)) : Ty → Option Expr → Bool
   | .list u, some (.list (.list u') es) =>
-    (u == .int || u == .bool) && u' == u && es.all fun e => opExpr prog P e && opListUses prog L R e
+    (u == .int || u == .bool) && u' == u && es.all fun e => opExpr prog P e && opListUses prog L e
   | _, _ => false
 
 /-- A scalar list mutation may use one scalar argument from the shared
 operand grammar, including an index read. -/
-def opListPop (prog : Program) (L R : List Name) (P : List (Name × Ty)) : Expr → Bool
+def opListPop (prog : Program) (L : List Name) (P : List (Name × Ty)) : Expr → Bool
   | .method (.var x) "pop" [] => L.contains x && (P.lookup x).isNone
   | .method (.var x) "pop" [i] =>
-      L.contains x && (P.lookup x).isNone && opExpr prog P i && opListUses prog L R i
+      L.contains x && (P.lookup x).isNone && opExpr prog P i && opListUses prog L i
   | _ => false
 
 /-- A list mutation that can appear as a statement: appending one
 element, or either pop overload. -/
-def opListMutation (prog : Program) (L R : List Name) (P : List (Name × Ty)) : Expr → Bool
+def opListMutation (prog : Program) (L : List Name) (P : List (Name × Ty)) : Expr → Bool
   | .method (.var x) "append" [e] =>
-      L.contains x && (P.lookup x).isNone && opExpr prog P e && opListUses prog L R e
-  | e => opListPop prog L R P e
+      L.contains x && (P.lookup x).isNone && opExpr prog P e && opListUses prog L e
+  | e => opListPop prog L P e
 
 /-- A whole list value admitted as an assignment to an ordinary list local. -/
-def opListLiteralValue (prog : Program) (L R : List Name) (P : List (Name × Ty)) : Expr → Bool
-  | .list (.list u) es => (u == .int || u == .bool) && es.all fun e => opExpr prog P e && opListUses prog L R e
+def opListLiteralValue (prog : Program) (L : List Name) (P : List (Name × Ty)) : Expr → Bool
+  | .list (.list u) es => (u == .int || u == .bool) && es.all fun e => opExpr prog P e && opListUses prog L e
   | _ => false
 
-theorem opListLiteralValue_parts {prog : Program} {L R : List Name} {P : List (Name × Ty)} {e : Expr}
-    (h : opListLiteralValue prog L R P e = true) :
+theorem opListLiteralValue_parts {prog : Program} {L : List Name} {P : List (Name × Ty)} {e : Expr}
+    (h : opListLiteralValue prog L P e = true) :
     ∃ u es, e = .list (.list u) es ∧ (u = .int ∨ u = .bool) ∧
-      (∀ a ∈ es, opListUses prog L R a = true) ∧ ∀ a ∈ es, opExpr prog P a = true := by
+      (∀ a ∈ es, opListUses prog L a = true) ∧ ∀ a ∈ es, opExpr prog P a = true := by
   match e, h with
   | .list (.list u) es, h =>
     simp only [opListLiteralValue, Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq, List.all_eq_true] at h
@@ -101,26 +101,26 @@ nor a struct parameter; operands may read it and pass it `mut`
 statement declares it. -/
 def opStmt (prog : Program) (L R : List Name) (P : List (Name × Ty)) : Stmt → Bool
   | .pass => true
-  | .expr e => (opExpr prog P e && opListUses prog L R e) || opListMutation prog L R P e
+  | .expr e => (opExpr prog P e && opListUses prog L e) || opListMutation prog L P e
   | .ret none => true
-  | .ret (some e) => opExpr prog P e && opListUses prog L R e
+  | .ret (some e) => opExpr prog P e && opListUses prog L e
   | .decl x t init =>
     (P.lookup x).isNone && !R.contains x && if L.contains x then
-      opListInit prog L R P t init || opBlankListDecl t init
+      opListInit prog L P t init || opBlankListDecl t init
     else (t == .int || t == .bool) && init.all fun e =>
-      (opExpr prog P e && opListUses prog L R e) || opListPop prog L R P e
+      (opExpr prog P e && opListUses prog L e) || opListPop prog L P e
   | .refDecl x (.place (.var y)) =>
     R.contains x && !L.contains x && (P.lookup x).isNone && !L.contains y && (P.lookup y).isNone
   | .assign (.var x) e =>
-    (P.lookup x).isNone && ((opExpr prog P e && opListUses prog L R e) ||
-      !R.contains x && if L.contains x then opListLiteralValue prog L R P e else opListPop prog L R P e)
+    (P.lookup x).isNone && ((opExpr prog P e && opListUses prog L e) ||
+      !R.contains x && if L.contains x then opListLiteralValue prog L P e else opListPop prog L P e)
   | .assign (.index (.var x) i) e =>
-    L.contains x && (P.lookup x).isNone && opExpr prog P i && opListUses prog L R i &&
-      opExpr prog P e && opListUses prog L R e
-  | .print args => args.all fun e => opPrintExpr prog P e && opListUses prog L R e
+    L.contains x && (P.lookup x).isNone && opExpr prog P i && opListUses prog L i &&
+      opExpr prog P e && opListUses prog L e
+  | .print args => args.all fun e => opPrintExpr prog P e && opListUses prog L e
   | .ifElse c yes no =>
-    opExpr prog P c && opListUses prog L R c && opBlock prog L R P yes && opBlock prog L R P no
-  | .whileLoop c body => opExpr prog P c && opListUses prog L R c && opBlock prog L R P body
+    opExpr prog P c && opListUses prog L c && opBlock prog L R P yes && opBlock prog L R P no
+  | .whileLoop c body => opExpr prog P c && opListUses prog L c && opBlock prog L R P body
   | _ => false
 
 /-- All the statements of a shared block. -/
@@ -148,10 +148,10 @@ def OpFunctions (prog : Program) : Prop :=
 
 /-- The initializer of a list declaration has the declared list type and
 its elements pass the operand grammar and list-use checks. -/
-theorem opListInit_parts {prog : Program} {L R : List Name} {P : List (Name × Ty)} {t : Ty} {init : Option Expr}
-    (h : opListInit prog L R P t init = true) :
+theorem opListInit_parts {prog : Program} {L : List Name} {P : List (Name × Ty)} {t : Ty} {init : Option Expr}
+    (h : opListInit prog L P t init = true) :
     ∃ u es, t = .list u ∧ init = some (.list (.list u) es) ∧ (u = .int ∨ u = .bool) ∧
-      (∀ e ∈ es, opListUses prog L R e = true) ∧ ∀ e ∈ es, opExpr prog P e = true := by
+      (∀ e ∈ es, opListUses prog L e = true) ∧ ∀ e ∈ es, opExpr prog P e = true := by
   match t, init, h with
   | .list u, some (.list (.list u') es), h =>
     simp only [opListInit, Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq, List.all_eq_true] at h
@@ -161,9 +161,9 @@ theorem opListInit_parts {prog : Program} {L R : List Name} {P : List (Name × T
 theorem opStmt_decl {prog : Program} {L R : List Name} {P : List (Name × Ty)} {x : Name} {t : Ty}
     {init : Option Expr} (h : opStmt prog L R P (.decl x t init) = true) :
     (P.lookup x).isNone = true ∧
-    ((x ∈ L ∧ (opListInit prog L R P t init = true ∨ opBlankListDecl t init = true)) ∨
+    ((x ∈ L ∧ (opListInit prog L P t init = true ∨ opBlankListDecl t init = true)) ∨
     (x ∉ L ∧ (t = .int ∨ t = .bool) ∧ ∀ e, init = some e →
-      (opExpr prog P e = true ∧ opListUses prog L R e = true) ∨ opListPop prog L R P e = true)) := by
+      (opExpr prog P e = true ∧ opListUses prog L e = true) ∨ opListPop prog L P e = true)) := by
   simp only [opStmt, Bool.and_eq_true] at h
   refine ⟨h.1.1, ?_⟩
   have hl := h.2
@@ -196,13 +196,13 @@ theorem opStmt_refDecl {prog : Program} {L R : List Name} {P : List (Name × Ty)
 
 theorem opStmt_expr {prog : Program} {L R : List Name} {P : List (Name × Ty)} {e : Expr}
     (h : opStmt prog L R P (.expr e) = true) :
-    (opExpr prog P e = true ∧ opListUses prog L R e = true) ∨ opListMutation prog L R P e = true := by
+    (opExpr prog P e = true ∧ opListUses prog L e = true) ∨ opListMutation prog L P e = true := by
   simpa only [opStmt, Bool.or_eq_true, Bool.and_eq_true] using h
 
 /-- Every recognized mutation has a known list receiver, a mutation
 name, and ordinary scalar arguments that need no temporary borrow. -/
-theorem opListPop_args {prog : Program} {L R : List Name} {P : List (Name × Ty)} {e : Expr}
-    (h : opListPop prog L R P e = true) :
+theorem opListPop_args {prog : Program} {L : List Name} {P : List (Name × Ty)} {e : Expr}
+    (h : opListPop prog L P e = true) :
     ∃ x args, e = .method (.var x) "pop" args ∧ x ∈ L ∧ opArgs prog P args = true := by
   unfold opListPop at h
   split at h
@@ -213,8 +213,8 @@ theorem opListPop_args {prog : Program} {L R : List Name} {P : List (Name × Ty)
     exact ⟨x, [i], rfl, h.1.1.1, by simp [opArgs, opArg_of_expr h.1.2]⟩
   · cases h
 
-theorem opListMutation_args {prog : Program} {L R : List Name} {P : List (Name × Ty)} {e : Expr}
-    (h : opListMutation prog L R P e = true) :
+theorem opListMutation_args {prog : Program} {L : List Name} {P : List (Name × Ty)} {e : Expr}
+    (h : opListMutation prog L P e = true) :
     ∃ x name args, e = .method (.var x) name args ∧ x ∈ L ∧
       (name = "append" ∨ name = "pop") ∧ opArgs prog P args = true := by
   unfold opListMutation at h
