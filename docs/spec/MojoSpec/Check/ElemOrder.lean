@@ -62,9 +62,11 @@ errors of its own indices in this order already, and the first of them stands,
 unless a getter gives the place.
 :::
 
-:::readable MojoGrimoire.Check.arrayOrder MojoGrimoire.Check.opened (pin := MojoGrimoire.Check.sizeOf_opened)
-*Rule: the index of an array.* The index of an array is built first, a
-literal as one with no type expected (`opened`). Then a call in it that may
+:::readable MojoGrimoire.Check.arrayOrder MojoGrimoire.Check.opened MojoGrimoire.Check.sizeOf_opened
+*Rule: the index of an array.* An array builds its index before
+matching it. A literal loses the expected `Int` type, including in its nested
+literals (`opened`). This does not increase the size of the expression
+(`sizeOf_opened`). Then a call in it that may
 raise is rejected where nothing may raise, and the match with
 `__getitem__` comes last. With `a` an array, `a[[True, 1]]` is a
 $`\mathsf{typeMismatch}` of the elements, and so is `a[[True, r(1)]]`, where
