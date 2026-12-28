@@ -102,12 +102,8 @@
     ],
     "MojoGrimoire.Soundness.scalarExpr": [
       {
-        "fingerprint": "6894805557888094025",
-        "source": "/-- The expressions over integer and Boolean literals, simple variables and\ncalls whose arguments are themselves such expressions, in the scalar\nfragment. A call may run a function of the program, whatever its name,\nor the standard library's `len`. The checker determines operand types. -/\ndef scalarExpr : Expr → Bool\n  | .int _ | .bool _ | .place (.var _) => true\n  | .call _ args => scalarArgs args\n  | .unary _ a => scalarExpr a\n  | .binary _ a b => scalarExpr a && scalarExpr b\n  | _ => false"
-      },
-      {
-        "fingerprint": "10676733234029811035",
-        "source": "/-- The expressions over integer and Boolean literals, simple variables and\ncalls whose arguments are themselves such expressions, in the scalar\nfragment. A call may run a function of the program, whatever its name,\nor the standard library's `len`. The checker determines operand types. -/\ndef scalarExpr : Expr → Bool\n  | .int _ | .bool _ | .place (.var _) => true\n  | .call _ args => scalarArgs args\n  | .unary _ a => scalarExpr a\n  | .binary _ a b => scalarExpr a && scalarExpr b\n  | _ => false"
+        "fingerprint": "2578970871618024801",
+        "source": "/-- The expressions over integer and Boolean literals, simple variables and\ncalls whose arguments are themselves such expressions, in the scalar\nfragment. Its operators are `-`, `not`, `~`, the truth test, `+`, `-`, `*`,\n`//`, `%`, the comparisons, `and` and `or`. A call may run a function of the program, whatever its name,\nor the standard library's `len`. The checker determines operand types. -/\ndef scalarExpr : Expr → Bool\n  | .int _ | .bool _ | .place (.var _) => true\n  | .call _ args => scalarArgs args\n  | .unary .pos _ | .unary (.cast _) _ => false\n  | .unary _ a => scalarExpr a\n  | .binary op a b => !(op matches .div | .pow | .shiftLeft | .shiftRight) && !op.isBitwise &&\n    scalarExpr a && scalarExpr b\n  | _ => false"
       }
     ],
     "MojoGrimoire.Soundness.scalarFun": [
@@ -176,8 +172,8 @@
     ],
     "MojoGrimoire.Soundness.structFree": [
       {
-        "fingerprint": "1141698911753671752",
-        "source": "/-- Whether a call of `f` runs no code of a struct of the program: no\nstruct has the name `f`, and no struct has the name `S` when `f` is the\ncallee `S.m` of a method (`calleeMethod`). -/\ndef structFree (prog : Program) (f : Name) : Bool :=\n  (findStruct prog f).isNone && (calleeMethod f).all fun (s, _, _) => (findStruct prog s).isNone"
+        "fingerprint": "9850957253871154530",
+        "source": "/-- Whether a call of `f` runs no code of a struct of the program: no\nstruct has the name `f`, and no struct has the name `S` when `f` is the\ncallee `S.m` of a method (`calleeMethod`). -/\ndef structFree (prog : Program) (f : Name) : Bool :=\n  (calleeStruct prog f).isNone && (calleeMethod f).all fun (s, _, _) => (findStruct prog s).isNone"
       }
     ]
   },

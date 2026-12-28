@@ -69,7 +69,7 @@ theorem checkedListLiteralAssign {prog : Program} {fd : FunDecl} {s s' : Check.S
     {L R : List Name} {P : List (Name × Ty)} {x : Name} {u res : Ty} {es : List Expr}
     (mode : ScalarMode s) (fragment : OpFunctions prog) (locals : ScalarVars L R P s.vars) (notR : x ∉ R)
     (elem : u = .int ∨ u = .bool)
-    (exprs : ∀ e ∈ es, opExpr prog P e = true) (uses : ∀ e ∈ es, opListUses prog L R e = true)
+    (exprs : ∀ e ∈ es, opExpr prog P e = true) (uses : ∀ e ∈ es, opListUses prog L e = true)
     (ok : (checkSimple prog fd (.assign (.var x) (.list (.list u) es))).run s = .ok ((), s')) :
     CheckedScalarStmt prog L R P res (.assign (.var x) (.list (.list u) es)) s s' := by
   have valueMode : checkExprAs prog false (.list (.list u) es) false (some (.var x)) =

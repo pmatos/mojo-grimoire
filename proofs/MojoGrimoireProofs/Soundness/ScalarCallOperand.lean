@@ -144,12 +144,12 @@ theorem lenAnyOperand {prog : Program} {s : Check.State} {e : Expr}
     {L R : List Name} {P : List (Name × Ty)} (mode : ScalarMode s) (fragment : OpFunctions prog) (locals : LocalVars L R P s.vars)
     (lenFree : structFree prog "len" = true) (builtin : findCallee prog "len" = none)
     (unbound : s.vars.find? (·.name == "len") = none) (h : opArg prog P e = true)
-    (avoid : opListUses prog L R (.call "len" [e]) = true)
-    (check : opListUses prog L R e = true → ∀ k ref,
+    (avoid : opListUses prog L (.call "len" [e]) = true)
+    (check : opListUses prog L e = true → ∀ k ref,
       CheckReads (checkExprAs prog ref e) (booked s k) (ScalarTypedAs prog (Strict s) s.vars e)) (hidden : Name) :
     CheckReads (missingCall prog "len" [e] (.unknownVariable hidden)) s
       (ScalarTypedAs prog (Strict s) s.vars (.call "len" [e])) := by
-  by_cases ok : opListUses prog L R e = true
+  by_cases ok : opListUses prog L e = true
   · refine (lenReads fragment h (fun k ref _ => check ok k ref)
       (fun _ typed fits => by cases lenMisfit_typed typed fits; rfl) hidden).weaken ?_
     rintro _ ⟨rfl, u, typed, fits⟩
@@ -235,10 +235,10 @@ and types the call at the function's result type, or at the struct. -/
 theorem checkedCallOperand {prog : Program} {s : Check.State} {f : Name} {args : List Expr}
     {L R : List Name} {P : List (Name × Ty)} (mode : ScalarMode s) (fragment : OpFunctions prog)
     (locals : LocalVars L R P s.vars) (h : opArg prog P (.call f args) = true)
-    (avoid : opListUses prog L R (.call f args) = true)
-    (argChecks : ∀ a ∈ args, opArg prog P a = true → opListUses prog L R a = true → ∀ k ref,
+    (avoid : opListUses prog L (.call f args) = true)
+    (argChecks : ∀ a ∈ args, opArg prog P a = true → opListUses prog L a = true → ∀ k ref,
       CheckReads (checkExprAs prog ref a) (booked s k) (ScalarTypedAs prog (Strict s) s.vars a))
-    (indexed : ∀ a ∈ args, opArg prog P a = true → opListUses prog L R a = true → ∀ q i, a = .place (.index q i) → ∀ k,
+    (indexed : ∀ a ∈ args, opArg prog P a = true → opListUses prog L a = true → ∀ q i, a = .place (.index q i) → ∀ k,
       ScalarCheck.PlainPlace prog (booked s k) (.index q i))
     (asRef late : Bool) (target : Option Place) (arg : Bool) :
     CheckReads (checkExprAs prog asRef (.call f args) late target arg) s
@@ -249,7 +249,7 @@ theorem checkedCallOperand {prog : Program} {s : Check.State} {f : Name} {args :
     simpa [noParams, opActuals_nil, opArgs_eq_all, List.all_eq_true] using fields
   have notP : P.lookup f = none := by simpa using unnamed
   have callUses (named : f = "len" → (findCallee prog "len").isSome) :
-      opNoElemMut prog f args = true ∧ ∀ a ∈ args, opListUses prog L R a = true := by
+      opNoElemMut prog f args = true ∧ ∀ a ∈ args, opListUses prog L a = true := by
     rcases opListUses_call avoid with len | uses
     · simp only [opBuiltinLen, Bool.and_eq_true, beq_iff_eq] at len
       obtain ⟨⟨rfl, builtin⟩, -⟩ := len

@@ -32,7 +32,7 @@ open ScalarStmtCheck ScalarCheck
 frames. A branch that never finishes takes no part in the join. -/
 theorem checkedBranchStmt {L R : List Name} {P : List (Name × Ty)} {prog sig res s s' c yes no} (mode : ScalarMode s)
     (fragment : OpFunctions prog) (locals : ScalarVars L R P s.vars) (cond : opExpr prog P c = true)
-    (avoid : opListUses prog L R c = true)
+    (avoid : opListUses prog L c = true)
     (thenStep : ∀ a b : Check.State, ScalarMode a → ScalarVars L R P a.vars →
       (checkScope prog sig yes).run a = .ok ((),b) → CheckedScalarScope prog L R P res yes a b)
     (elseStep : ∀ a b : Check.State, ScalarMode a → ScalarVars L R P a.vars →

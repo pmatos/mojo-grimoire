@@ -72,10 +72,18 @@ with the body, after the receiver. No struct has a method `__new__`: once the ty
 parameters are found, it is `invalidSelf`.
 :::
 
+:::readable MojoGrimoire.Check.resolveDecl
+*Definition: the resolution of one declaration.* At its place among the
+declarations, a free function resolves its signature (`resolveSignature`),
+and a struct resolves its own declaration (`resolveReached`). Either starts
+from the structs that the declarations before it have resolved, and adds
+those that it resolves itself.
+:::
+
 :::readable MojoGrimoire.Check.resolvedFrom MojoGrimoire.Check.startedInOrder
 *Definition: the structs resolved in declaration order.* Taking the
-declarations in type order (`typeOrder`), each free function's signature and each
-struct's declaration resolve the structs they reach, up to the first
+declarations in type order (`typeOrder`), each resolves the structs that it
+reaches (`resolveDecl`), up to the first
 declaration whose resolution fails, if one does. Those structs are resolved before a
 body that uses one: a cycle closes where the resolution that met it
 started, so of `struct B: var as_: Array[A, 1]` and a later `A` that
@@ -195,7 +203,9 @@ MojoGrimoire.Check.lateResolution 6329207480241094220
 
 MojoGrimoire.Check.structMisfit 12562530857008509920
 
-MojoGrimoire.Check.resolvedFrom 17493921905047500253
+MojoGrimoire.Check.resolveDecl 4794472729827627153
+
+MojoGrimoire.Check.resolvedFrom 2898415284145144944
 
 MojoGrimoire.Check.resolvedInOrder 17568543334166311120
 

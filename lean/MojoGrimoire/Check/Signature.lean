@@ -148,24 +148,31 @@ def methodSignature (prog : Program) (s : Name) (fd : FunDecl) (byValue : Thunk 
   methodHead prog s fd byValue
   unknownDecorators prog .method (s ++ "." ++ fd.name)
 
+/-- Resolves the declaration `d` at its place among the declarations, from
+the structs `started` resolved before it: a free function's signature
+(`resolveSignature`), or a struct's own declaration (`resolveReached`).
+The type phase (`checkTypes`) and `resolvedFrom` both take this step, so
+the structs that they resolve cannot drift apart (#956). -/
+def resolveDecl (prog : Program) (started : List Name) : Decl → Except Rejection (List Name)
+  | .func i => match prog.funs[i]? with
+    | some fd => resolveSignature prog started fd
+    | none => pure started
+  | .struct i _ => match prog.structs[i]? with
+    | some sd => resolveReached prog started (some sd.name)
+    | none => pure started
+
 /-- The structs whose declarations the declarations resolve in their order
-(`resolveSignature`, `resolveRoot`), from `started`, up to the first
+(`resolveDecl`), from `started`, up to the first
 declaration whose resolution fails, and whether none fails: what Mojo has resolved, as far as the
 declarations tell, before a body that uses a struct declared later. A
 declaration after that body may be counted too, which the body does not
 see resolved (#231). -/
 def resolvedFrom (prog : Program) : List Decl → List Name → List Name × Bool
   | [], started => (started, true)
-  | .func i :: ds, started =>
-    match prog.funs[i]?.map (resolveSignature prog started) with
-    | some (.ok next) => resolvedFrom prog ds next
-    | some (.error _) => (started, false)
-    | none => resolvedFrom prog ds started
-  | .struct i _ :: ds, started =>
-    match prog.structs[i]?.map fun sd => resolveReached prog started (some sd.name) with
-    | some (.ok next) => resolvedFrom prog ds next
-    | some (.error _) => (started, false)
-    | none => resolvedFrom prog ds started
+  | d :: ds, started =>
+    match resolveDecl prog started d with
+    | .ok next => resolvedFrom prog ds next
+    | .error _ => (started, false)
 
 /-- The structs that the declarations resolve in their order, up to the
 first that fails (`resolvedFrom`). A use resolves no struct among them

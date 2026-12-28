@@ -13,7 +13,7 @@ open CheckReads ScalarCheck
 theorem checkedScalarCond {prog : Program} {s : Check.State} {e : Expr} {L R : List Name} {P : List (Name × Ty)}
     (mode : ScalarMode s) (fragment : OpFunctions prog) (noTemps : s.vars.any (isTempName ·.name) = false)
     (locals : LocalVars L R P s.vars)
-    (h : opExpr prog P e = true) (avoid : opListUses prog L R e = true) :
+    (h : opExpr prog P e = true) (avoid : opListUses prog L e = true) :
     CheckReads (checkCond prog e) s (fun _ => ScalarTypedAs prog (Strict s) s.vars e .bool) := by
   unfold checkCond
   apply CheckReads.bind (checkedScalarExpr mode fragment noTemps locals h avoid false)
@@ -31,7 +31,7 @@ theorem checkedScalarCond {prog : Program} {s : Check.State} {e : Expr} {L R : L
 theorem checkedScalarPrintArg {prog : Program} {s : Check.State} {e : Expr} {L R : List Name} {P : List (Name × Ty)}
     (mode : ScalarMode s) (fragment : OpFunctions prog) (noTemps : s.vars.any (isTempName ·.name) = false)
     (locals : LocalVars L R P s.vars)
-    (h : opExpr prog P e = true) (avoid : opListUses prog L R e = true) :
+    (h : opExpr prog P e = true) (avoid : opListUses prog L e = true) :
     CheckReads (checkPrintArg prog e) s
       (fun _ => ∃ t, ScalarTypedAs prog (Strict s) s.vars e t ∧ (t = .int ∨ t = .bool)) := by
   have check := checkedScalarExpr mode fragment noTemps locals h avoid true
@@ -93,7 +93,7 @@ declared target type. -/
 theorem checkedScalarInitValue {prog : Program} {s : Check.State} {e : Expr} {L R : List Name} {P : List (Name × Ty)}
     (target : Ty) (mode : ScalarMode s) (fragment : OpFunctions prog)
     (noTemps : s.vars.any (isTempName ·.name) = false) (locals : LocalVars L R P s.vars)
-    (h : opExpr prog P e = true) (avoid : opListUses prog L R e = true) (asRef : Bool := false) :
+    (h : opExpr prog P e = true) (avoid : opListUses prog L e = true) (asRef : Bool := false) :
     CheckReads (checkInitValue prog target e (checkExprAs prog asRef e)) s
       (fun _ => ScalarTypedAs prog (Strict s) s.vars e target) :=
   checkedInitValueOf target h (checkedScalarExpr (s := booked s ⟨s.slotted, s.slotFrom, standingLiteral e, s.owed⟩)

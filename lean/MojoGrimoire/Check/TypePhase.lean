@@ -51,12 +51,12 @@ decorators of the constants.
 Then visit declarations in the order of the names first declared
 (`typeOrder`). For each free function check its name, that it has at most
 one `out` parameter, and its signature, each parameter's convention with
-its type (`resolveSignature`). Resolve `main`'s signature before checking
+its type (`resolveDecl`). Resolve `main`'s signature before checking
 that it takes nothing and returns nothing. Then check its body, and then reject
 a decorator that the language does not know (`unknownDecorators`), before the
 next overload or a redefinition (`laterDecls`). At a struct resolve its
 own declaration unless a struct before it resolved it already
-(`resolveRoot`). Last visit each struct in declaration order
+(`resolveDecl`). Last visit each struct in declaration order
 (`checkStruct`), which rejects a method that redefines an earlier one of
 its name with the struct's members, and last reject one of the library that
 holds what it may not (`unprovenName?`), as a body names it. Every body is checked from the structs
@@ -89,7 +89,7 @@ def checkTypes (prog : Program) (strict : Bool) (resolved : Resolutions := resol
       seen := fd.name :: seen
       (checkFunctionName fd).mapError (⟨fd.name, ·⟩)
       (checkOuts fd.name fd.params).mapError (⟨fd.name, ·⟩)
-      started ← resolveSignature prog started fd
+      started ← resolveDecl prog started d
       if fd.name == "main" then
         (checkSignature prog fd).mapError (⟨"main", ·⟩)
         unless fd.params.isEmpty && fd.result == .noneType && fd.raises.type == errorType do throw ⟨"main", .noMain⟩
@@ -98,7 +98,7 @@ def checkTypes (prog : Program) (strict : Bool) (resolved : Resolutions := resol
       laterDecls prog started fd.name
     | .struct i ms =>
       let some sd := prog.structs[i]? | continue
-      started ← resolveRoot prog (prog.structs.length + 1) started sd.name
+      started ← resolveDecl prog started d
       declared := (sd, ms) :: declared
   let (late, now) := declared.reverse.partition fun (sd, _) => (unprovenName? prog 8 sd.name).isSome
   for (sd, ms) in now do

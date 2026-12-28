@@ -235,18 +235,18 @@ types them, checks and marks them, rechecks their places and literals, and
 finishes their getter loads. Success types the call at `None`, each
 argument at a printable scalar. -/
 theorem printValueReads {prog : Program} {P : List (Name × Ty)} {s : Check.State} {args : List Expr}
-    {L R : List Name} (mode : ScalarMode s)
+    {L : List Name} (mode : ScalarMode s)
     (free : structFree prog "print" = true) (builtin : findCallee prog "print" = none)
-    (h : opArg prog P (.call "print" args) = true) (avoid : opListUses prog L R (.call "print" args) = true)
+    (h : opArg prog P (.call "print" args) = true) (avoid : opListUses prog L (.call "print" args) = true)
     (unbound : s.vars.find? (·.name == "print") = none)
-    (argChecks : ∀ a ∈ args, opListUses prog L R a = true → ∀ k ref,
+    (argChecks : ∀ a ∈ args, opListUses prog L a = true → ∀ k ref,
       CheckReads (checkExprAs prog ref a) (booked s k) (ScalarTypedAs prog (Strict s) s.vars a)) :
     CheckReads (checkWriting prog "print" args (ownArgs prog args) (printArgs prog args)) s
       (ScalarTypedAs prog (Strict s) s.vars (.call "print" args)) := by
   obtain ⟨-, fields, -⟩ := opArg_call h
   have fieldsAll : ∀ a ∈ args, opArg prog P a = true := by
     simpa [borrowParams, findStruct_free (opArg_ordinary h) free, builtin, opActuals_nil, opArgs_eq_all, List.all_eq_true] using fields
-  have eachAvoid : ∀ a ∈ args, opListUses prog L R a = true := by
+  have eachAvoid : ∀ a ∈ args, opListUses prog L a = true := by
     rcases opListUses_call avoid with len | ⟨-, all⟩
     · simp [opBuiltinLen] at len
     · exact all

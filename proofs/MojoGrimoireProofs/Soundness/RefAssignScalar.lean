@@ -23,7 +23,7 @@ theorem refAssign_scalar {L R : List Name} {P : List (Name × Ty)} {prog : Progr
     {r y : Name} {v : VarState} {ss : List Shape} {m tmp : Bool} {e : Expr} (mode : ScalarMode s)
     (fragment : OpFunctions prog) (locals : ScalarVars L R P s.vars)
     (found : s.vars.find? (·.name == r) = some v) (access : v.access = .alias [.var y] ss m tmp)
-    (h : opExpr prog P e = true) (avoid : opListUses prog L R e = true)
+    (h : opExpr prog P e = true) (avoid : opListUses prog L e = true)
     (ok : (checkAssign prog (.var r) e).run s = .ok ((), out)) :
     out = {s with changes := out.changes} ∧ ScalarTypedAs prog (Strict s) s.vars e v.ty ∧
       (out.live = true → out.phase = .flow →
