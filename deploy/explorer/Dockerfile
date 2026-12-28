@@ -26,8 +26,10 @@ COPY tests/conformance/ tests/conformance/
 COPY docs/conformance/ docs/conformance/
 
 # Runs as nobody, who can write only to /tmp; the driver's home is
-# read-only to it.
-ENV MOJO=/opt/mojo-ref/mojo HOME=/tmp PORT=8080
+# read-only to it. So the compiler's cache goes to a path relative to the
+# directory that a build runs in, which each run has to itself and which is
+# removed after it: no visitor's program can change what another's build reads.
+ENV MOJO=/opt/mojo-ref/mojo MOJO_GRIMOIRE_CACHE_DIR=.mojo-cache HOME=/tmp PORT=8080
 USER 65534:65534
 EXPOSE 8080
 CMD ["python3", "scripts/explorer_service.py"]
