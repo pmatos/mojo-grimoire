@@ -313,9 +313,17 @@ The struct-parameter proofs use `Check/EnvCases.lean`, `Check/PlaceCases.lean`,
 `Check/ArgCases.lean` and `Check/CallCases.lean` (#34). The destruction
 proofs use the program-table lookups in `Check/EnvCases.lean` (#35).
 Element-read proofs also use `Check/ElementRead.lean` (#36).
-The lemmas for `checkSimple` and the hook that rejects generated matcher
-names come in later PRs of #527. The human ruled this on 2026-12-04, after
-#476 broke two proofs without changing what the checker does.
+Lemmas for `checkSimple` are in `lean/MojoGrimoire/Check/StmtEquations.lean`
+and, in the proofs, in `Check/StmtCases.lean`, `Check/PrintCases.lean`,
+`Check/ListElementWrite.lean`, `Check/ListMethods.lean` and
+`Check/RefFacts.lean`. Those for `checkDecl` and `checkDeclInput` are in
+`Check/DeclCases.lean` (#527).
+The hook `no-generated-matchers` rejects `.match_` followed by digits in
+`lean/` and `proofs/`, except in `MojoGrimoireTest/AxiomsBans.lean`, which
+tests the axiom check on a matcher of Lean's own. The human ruled this on
+2026-12-04, after #476 broke two proofs without changing what the checker
+does, for `lean/`, where the proofs then were. On 2026-12-28 the human
+extended the hook to `proofs/`.
 
 Rejected: a convention without the rule and the hook, which lets new
 proofs unfold the checker again.

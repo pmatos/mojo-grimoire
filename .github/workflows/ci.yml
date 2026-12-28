@@ -82,6 +82,10 @@ jobs:
       - if: ${{ !cancelled() }}
         run: uvx pre-commit@4.6.2 run adr-citations-test --all-files --verbose --show-diff-on-failure
       - if: ${{ !cancelled() }}
+        run: uvx pre-commit@4.6.2 run no-generated-matchers --all-files --verbose --show-diff-on-failure
+      - if: ${{ !cancelled() }}
+        run: uvx pre-commit@4.6.2 run no-generated-matchers-test --all-files --verbose --show-diff-on-failure
+      - if: ${{ !cancelled() }}
         run: uvx pre-commit@4.6.2 run ci-hooks --all-files --verbose --show-diff-on-failure
       - if: ${{ !cancelled() }}
         run: uvx pre-commit@4.6.2 run ci-hooks-test --all-files --verbose --show-diff-on-failure
