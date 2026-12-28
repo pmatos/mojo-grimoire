@@ -80,7 +80,7 @@ from the structs that the declarations before it have resolved, and adds
 those that it resolves itself.
 :::
 
-:::readable MojoGrimoire.Check.resolvedFrom MojoGrimoire.Check.resolvedInOrder
+:::readable MojoGrimoire.Check.resolvedFrom MojoGrimoire.Check.startedInOrder
 *Definition: the structs resolved in declaration order.* Taking the
 declarations in type order (`typeOrder`), each resolves the structs that it
 reaches (`resolveDecl`), up to the first
@@ -92,10 +92,25 @@ declares a destructor and goes on only through `Array[Array[B, 1], 1]`,
 structs, so they are the same at every use.
 :::
 
+:::readable MojoGrimoire.Check.resolvedInOrder MojoGrimoire.Check.declaredMethods MojoGrimoire.Check.declaredCallees MojoGrimoire.Check.Resolutions.callee MojoGrimoire.Check.Resolutions.method
+*Definition: what the callees of a program resolve to.* Each function and each
+method that the program declares has one answer: its resolution from the structs
+resolved in declaration order (`startedInOrder`). A use of a callee takes the
+answer for its name, and a use of a method the answer for that method of that
+struct, if there is one. Any other callee is resolved at the use, from the
+same structs.
+:::
+
+:::readable MojoGrimoire.Check.Resolutions.callee_inOrder MojoGrimoire.Check.Resolutions.method_inOrder
+*Theorem: an answer is the resolution at the use.* For every name, and for
+every method, what a use takes from the answers of a program is what resolving
+the callee there gives.
+:::
+
 :::readable MojoGrimoire.Check.methodResolution_inOrder MojoGrimoire.Check.funResolution_inOrder
 *Theorem: resolution from the structs resolved in declaration order.*
 Resolving a method or a free function from the structs that the
-declarations resolve in their order (`resolvedInOrder`) is resolving it
+declarations resolve in their order (`startedInOrder`) is resolving it
 from the structs that the declarations resolve when they are taken in
 their order from the first, with none resolved yet (`resolvedFrom`): the
 two give the same result at every use.
@@ -142,6 +157,20 @@ other type has none.
 :::
 
 ```pins
+MojoGrimoire.Check.startedInOrder 18243092622550512695
+
+MojoGrimoire.Check.declaredMethods 13827408530524303375
+
+MojoGrimoire.Check.declaredCallees 17553758223362710809
+
+MojoGrimoire.Check.Resolutions.callee 791482578707931861
+
+MojoGrimoire.Check.Resolutions.method 15484495337832784956
+
+MojoGrimoire.Check.Resolutions.callee_inOrder 2654826389518401319
+
+MojoGrimoire.Check.Resolutions.method_inOrder 292081426441734366
+
 MojoGrimoire.Check.resolveReached 3205681743779236478
 
 MojoGrimoire.Check.resolveConformances 4925080503002273990
@@ -168,23 +197,23 @@ MojoGrimoire.Check.calleeResolution 6553936047178799157
 
 MojoGrimoire.Check.resolvedEarly 18276516948261472475
 
-MojoGrimoire.Check.resolveCallee 14883029663511309471
+MojoGrimoire.Check.resolveCallee 6865294905570786131
 
-MojoGrimoire.Check.lateResolution 8492879482256260199
+MojoGrimoire.Check.lateResolution 6329207480241094220
 
-MojoGrimoire.Check.structMisfit 8485405786209112542
+MojoGrimoire.Check.structMisfit 12562530857008509920
 
 MojoGrimoire.Check.resolveDecl 4794472729827627153
 
 MojoGrimoire.Check.resolvedFrom 2898415284145144944
 
-MojoGrimoire.Check.resolvedInOrder 1540137869547856007
+MojoGrimoire.Check.resolvedInOrder 17568543334166311120
 
 MojoGrimoire.Check.subscriptCallee 5835345224169826306
 
-MojoGrimoire.Check.methodResolution_inOrder 13151916040960571581
+MojoGrimoire.Check.methodResolution_inOrder 7015357595859963283
 
-MojoGrimoire.Check.funResolution_inOrder 14485705748490096167
+MojoGrimoire.Check.funResolution_inOrder 7152164227609996714
 
 MojoGrimoire.Check.inferredOperatorArity 11698376067999675064
 

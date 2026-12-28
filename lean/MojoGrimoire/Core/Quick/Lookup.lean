@@ -45,6 +45,10 @@ deriving instance DecidableEq for Raising
 deriving instance DecidableEq for FunDecl
 deriving instance DecidableEq for StructDecl
 
+/-- Whether two functions are equal, known at once when they are one object. -/
+def sameFun (a b : FunDecl) : Decidable (a = b) :=
+  withPtrEqDecEq withPtrEq (fun _ _ _ _ => rfl) a b fun _ => inferInstance
+
 /-- Whether two lists of functions are equal, known at once when they are one
 object. -/
 def sameFuns (a b : List FunDecl) : Decidable (a = b) :=

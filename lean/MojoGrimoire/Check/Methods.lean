@@ -5,7 +5,7 @@ import MojoGrimoire.Check.ArgOrder
 import MojoGrimoire.Check.Ownership
 import MojoGrimoire.Check.Operation
 import MojoGrimoire.Check.Operators
-import MojoGrimoire.Check.Signature
+import MojoGrimoire.Check.Quick.Resolutions
 import MojoGrimoire.Check.GenericIndex
 import MojoGrimoire.Check.OperandTy
 import MojoGrimoire.Check.ShownSteps
@@ -278,7 +278,7 @@ def rejectCalledVar (prog : Program) (f : Name) (typing : CheckM Unit) : CheckM 
 Mojo reports it once it has typed the receiver (#298), after the setter's
 resolution, whose error comes first (`structMisfit`, #231). A type with all of
 its parameters, `List[Int]`, takes no more of them (#1597). -/
-def missingGetter (prog : Program) (i : Expr) (resolved : List Name) (t : Option Ty) : Option CheckError :=
+def missingGetter (prog : Program) (i : Expr) (resolved : Resolutions) (t : Option Ty) : Option CheckError :=
   let (getter, setter) := if (attribute? i).isSome then ("__getattr__", "__setattr__") else ("__getitem__", "__setitem__")
   match t with
   | some t =>

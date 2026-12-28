@@ -64,7 +64,7 @@ that the declarations resolve in their order (`resolved`), found once for
 them all (#880). In a program of several files the main file comes first,
 whole: the members of its structs before any declaration of another file
 (#1817). -/
-def checkTypes (prog : Program) (strict : Bool) (resolved : List Name := resolvedInOrder prog) :
+def checkTypes (prog : Program) (strict : Bool) (resolved : Resolutions := resolvedInOrder prog) :
     Except Rejection (List Rejection) := do
   (checkFileNames prog).mapError (⟨"", ·⟩)
   (constantDecorators prog).mapError (⟨"", ·⟩)

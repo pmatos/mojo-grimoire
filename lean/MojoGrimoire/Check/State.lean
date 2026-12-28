@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.Phase
+import MojoGrimoire.Check.Resolutions
 import MojoGrimoire.Core.Way
 
 /-!
@@ -182,8 +183,8 @@ in its turn (`standing`, #1397), whether the operand
 checked is one of an operation that runs its late getters last (`slotted`), whether such a getter raises where nothing may
 (`owed`), what those that wait do (`deferred`),
 innermost last, and where those of this operation start (`slotFrom`), what the
-instantiation phase records (`InstEvent`), and the structs that the
-declarations resolve in order (`resolved`, `resolvedInOrder`, #880). Inside a loop's body, `loop`
+instantiation phase records (`InstEvent`), and what the
+callees resolve to (`resolved`, `resolvedInOrder`, #880). Inside a loop's body, `loop`
 holds how many variables are in scope outside it, and `breaks` and
 `continues` what its `break` and `continue` statements leave so far,
 joined (#276). `next` and `failures` do the same for a case of a `match`
@@ -208,7 +209,7 @@ structure State where
   deferred : Array Waiting := #[]
   slotFrom : Nat := 0
   events : List InstEvent := []
-  resolved : List Name
+  resolved : Resolutions
   raises : Bool := false
   handling : Bool := false
   loop : Option Nat := none

@@ -215,7 +215,7 @@ any, and the types of the parameters, of which those taken `read` or
 their order, `resolved` (`TyEnv.resolved`). A function that returns a
 reference expects its result type of the value it returns: Mojo checks a
 literal against that type before checking its memory origin (#1016). -/
-def FunDecl.inferStart (prog : Program) (resolved : List Name) (fd : FunDecl) : Ty × Option Name × TyEnv :=
+def FunDecl.inferStart (prog : Program) (resolved : MojoGrimoire.Check.Resolutions) (fd : FunDecl) : Ty × Option Name × TyEnv :=
   let result := fd.resultOut.map (·.ty) |>.getD fd.result
   let fixed := fd.params.filter fun p => match p.ty with
     | .listIter _ (.view a) => a != .changing
@@ -232,14 +232,14 @@ A function that returns a reference borrows the `p^` it returns
 (`borrowReturned`), found once inference has made the `^` of a value
 passed by register the place itself. The hidden variables of what views
 show are numbered last (`numberedViews`). -/
-def inferFun (prog : Program) (resolved : List Name) (fd : FunDecl) : FunDecl :=
+def inferFun (prog : Program) (resolved : MojoGrimoire.Check.Resolutions) (fd : FunDecl) : FunDecl :=
   let fd := FunDecl.collectionTypes prog fd
   let (result, out, env) := FunDecl.inferStart prog resolved fd
   let body := inferBlock prog result out env fd.body
   { fd with body := withWholeDeaths prog fd.params (numberedViews (if fd.origin.isSome then borrowReturnedIn body else body)) }
 
 /-- Infers inside a struct's initializer, destructor and methods. -/
-def inferStruct (prog : Program) (resolved : List Name) (sd : StructDecl) : StructDecl :=
+def inferStruct (prog : Program) (resolved : MojoGrimoire.Check.Resolutions) (sd : StructDecl) : StructDecl :=
   { sd with
     init := sd.init.map (inferFun prog resolved)
     deinit := sd.deinit.map (fun b => withWholeDeaths prog [⟨.deinit, "self", .struct sd.name⟩] <|
@@ -257,7 +257,7 @@ def supplied (prog : Program) : Program :=
 
 /-- Infers inside every declaration of a program (`supplied`), so that
 each call of an overloaded name names the declaration it runs. The structs that the declarations
-resolve in their order are found once for the program (#880). A program
+resolve in their order, and what its callees resolve to, are found once for the program (#880). A program
 with generic functions has the instances its calls name declared too
 (`inferInstances`, #1333). The transfers that a call borrows become
 borrowed places (`borrowProgram`, #1594). The functions that convert the errors that

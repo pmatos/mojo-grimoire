@@ -91,11 +91,11 @@ MojoGrimoire.Check.methodBinaryTy 15178519124028037069
 
 MojoGrimoire.Parse.IndexOperand.computed 12956459388644167300
 
-MojoGrimoire.Parse.TyEnv.indexOperand 6211418399831669260
+MojoGrimoire.Parse.TyEnv.indexOperand 16994712313950274449
 
-MojoGrimoire.Parse.TyEnv.indexBinary 6812928927969450435
+MojoGrimoire.Parse.TyEnv.indexBinary 14814453259318543693
 
-MojoGrimoire.Parse.chooseBinary 2536118881008998199
+MojoGrimoire.Parse.chooseBinary 16708164223281695231
 
 MojoGrimoire.Parse.TyEnv.canPass 571017362342945999
 

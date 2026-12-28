@@ -1,5 +1,6 @@
 import MojoGrimoire.Check.Block
 import MojoGrimoire.Core.Equality
+import MojoGrimoire.Core.Quick.Lookup
 
 /-!
 Checking nested loops (#914). A loop may need a second visit to its
@@ -23,7 +24,15 @@ namespace MojoGrimoire.Check.LoopReplay
 open MojoGrimoire.Core
 
 local instance : DecidableEq Place := fun a b => decidable_of_iff _ (Place.beq_iff a b)
-deriving instance DecidableEq for Access, VarState, Clause, ShapeStep, ChangeLog, Phase, Waiting, Stage, CheckError, InstEvent, State
+deriving instance DecidableEq for Access, VarState, Clause, ShapeStep, ChangeLog, Phase, Waiting, Stage, CheckError, InstEvent
+
+/-- Whether two passes know the same of their callees, known at once when they
+share it, as the bodies of a pass do. -/
+instance : DecidableEq Resolutions := fun a b =>
+  withPtrEqDecEq withPtrEq (fun _ _ _ _ => rfl) a b fun _ => match a, b with
+    | ⟨r, cs, ms⟩, ⟨r', cs', ms'⟩ => decidable_of_iff (r = r' ∧ cs = cs' ∧ ms = ms') (by simp)
+
+deriving instance DecidableEq for State
 
 /-- Run a check now and, on success, return an equivalent check for a
 later visit to the same code. -/

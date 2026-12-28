@@ -336,6 +336,6 @@ def explicitFunction (prog : Program) (c : Expr) (infer : List Param → List Ex
   let t := if f == "alloc" then layoutTy t else if f == "dealloc" then allocationTy t else t
   let conv : Conv := if f == "swap" then .mutable else if f == "dealloc" then .owned else .read
   let args := infer (List.replicate (infer []).length ⟨conv, "x", t⟩)
-  (TyEnv.fittingCall prog { vars := [], resolved := [] } f t (args.map (·, some t))) <|> unfit
+  (TyEnv.fittingCall prog { vars := [], resolved := {} } f t (args.map (·, some t))) <|> unfit
 
 end MojoGrimoire.Parse

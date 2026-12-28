@@ -95,7 +95,7 @@ MojoGrimoire.Parse.restError 369004672767199685
 
 MojoGrimoire.Parse.conversionDecl? 1832662293419711434
 
-MojoGrimoire.Parse.leavingConversions 15641396436114671238
+MojoGrimoire.Parse.leavingConversions 17841237246856419082
 
 MojoGrimoire.Parse.withConversions 9630032189024629221
 

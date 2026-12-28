@@ -90,10 +90,9 @@ end
 /-- Checks the body of the function `fd`: its parameters and result must
 have declarable types, its origin must name parameters passed as locations,
 and the body must be accepted. It is checked in the phase `phase`, and in
-the flow phase up to the stage `stage`, from the structs that the
-declarations resolve in their order (`resolved`, `State.resolved`), which
-a caller that checks many bodies finds once (#880).
-When the body has a
+the flow phase up to the stage `stage`, with what the callees resolve to
+(`resolved`), found once for all bodies (#880).
+When it has a
 `break` or a `continue` outside any loop that can be reached, it gives
 that error (`notInLoop`, #276); otherwise, when it can reach its end and
 the function returns a result, it gives the missing return, and then `raisingCall` for
@@ -104,7 +103,7 @@ An `@unavailable` function has no body to check. `held` is as for `checkSignatur
 at the end is checked as at a return. -/
 def checkBody (prog : Program) (_strict : Bool) (phase : Phase) (stage : Stage) (fd : FunDecl)
     (owner : Option (Option Name) := none)
-    (resolved : List Name := resolvedInOrder prog) (place : Name := fd.name) (held := false) :
+    (resolved : Resolutions := resolvedInOrder prog) (place : Name := fd.name) (held := false) :
     Except CheckError BodyResult := do
   checkSignature prog fd held
   checkOrigin prog fd (Thunk.mk fun _ => owner.any fun s => resolvesBefore prog (s, fd.name))
@@ -130,7 +129,7 @@ def checkBody (prog : Program) (_strict : Bool) (phase : Phase) (stage : Stage) 
 again: its function was checked against its bounds, which its type
 arguments meet (#1333). -/
 def checkFun (prog : Program) (strict : Bool) (phase : Phase) (stage : Stage) (fd : FunDecl)
-    (resolved : List Name := resolvedInOrder prog) :
+    (resolved : Resolutions := resolvedInOrder prog) :
     Except CheckError BodyResult := do
   if isInstance prog fd.name then return (none, [])
   checkFunctionName fd
@@ -150,7 +149,7 @@ accepted, its first input has the struct's type, with the convention
 many operands as its operator and meets its result requirement.
 Then its body, and then that the language knows its decorators (`unknownDecorators`). -/
 def checkMethod (prog : Program) (strict : Bool) (phase : Phase) (stage : Stage) (s : Name)
-    (fd : FunDecl) (resolved : List Name := resolvedInOrder prog) :
+    (fd : FunDecl) (resolved : Resolutions := resolvedInOrder prog) :
     Except CheckError BodyResult := do
   methodHead prog s fd (Thunk.mk fun _ => resolvesBefore prog (some s, fd.name))
   let result ← checkBody prog strict phase stage fd (owner := some (some s)) (resolved := resolved)
@@ -161,7 +160,7 @@ def checkMethod (prog : Program) (strict : Bool) (phase : Phase) (stage : Stage)
 /-- Checks the initializer of the struct `s`: its first parameter is
 `out self`, and it returns nothing. -/
 def checkInit (prog : Program) (strict : Bool) (phase : Phase) (stage : Stage) (s : Name)
-    (fd : FunDecl) (resolved : List Name := resolvedInOrder prog) :
+    (fd : FunDecl) (resolved : Resolutions := resolvedInOrder prog) :
     Except CheckError BodyResult := do
   checkInitShape s fd
   checkBody prog strict phase stage fd (resolved := resolved) (place := methodCallee s fd.name) (held := isAppliedName s)
@@ -174,7 +173,7 @@ signature checked alone (#1333), as is every method of an archetype; the
 instance of a generic method is not checked again, as an instance of a
 generic function is not (`isInstance`). A method that is an
 initializer (`initName`) is checked as one. -/
-def memberCheck (prog : Program) (strict : Bool) (sd : StructDecl) (resolved : List Name) :
+def memberCheck (prog : Program) (strict : Bool) (sd : StructDecl) (resolved : Resolutions) :
     Member → Option (Name × (Phase → Stage → Except CheckError BodyResult))
   | .init => sd.init.map fun fd =>
       (sd.name ++ ".__init__", fun ph st => checkInit prog strict ph st sd.name fd resolved)
@@ -289,7 +288,7 @@ the search for trivial moves finds (`cycleThrough`, #1401), and then a field
 that a move of the struct cannot move (`checkFieldMoves`, #2051). A Comparable
 struct with no supplied comparison has its strict order checked last. -/
 def checkStruct (prog : Program) (strict : Bool) (sd : StructDecl) (ms : List Member)
-    (resolved : List Name := resolvedInOrder prog) :
+    (resolved : Resolutions := resolvedInOrder prog) :
     Except Rejection (List Rejection) := do
   let atStruct (c : Except CheckError Unit) : Except Rejection Unit := c.mapError (⟨sd.name, ·⟩)
   if sd.trait then
@@ -320,7 +319,7 @@ the source, the free functions and the members of the structs
 interleaved, as the compiler's pass manager visits them, each with where
 it is and its check in the phase `ph`, up to a stage. -/
 def declBodies (prog : Program) (strict : Bool) (ph : Phase)
-    (resolved : List Name := resolvedInOrder prog) :
+    (resolved : Resolutions := resolvedInOrder prog) :
     List (Name × (Stage → Except CheckError BodyResult)) :=
   prog.declOrder.flatMap fun
     | .func i =>
@@ -343,8 +342,9 @@ call and is not, which `abandoned` gives for the body (`abandonedValue`,
 #2051). A missing `main` comes after every error of the flow
 phase. -/
 def checkFlow (prog : Program) (strict : Bool) (missing : List Rejection)
-    (abandoned : Name → Option Name := fun _ => none) : Except Rejection Unit := do
-  let bodies := declBodies prog strict .flow
+    (abandoned : Name → Option Name := fun _ => none)
+    (resolved : Resolutions := resolvedInOrder prog) : Except Rejection Unit := do
+  let bodies := declBodies prog strict .flow resolved
   for (w, _) in bodies do
     if let some r := missing.find? (·.decl == w) then throw r
   for (w, check) in bodies do
