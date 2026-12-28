@@ -77,7 +77,7 @@ theorem checkedRefAssignStmt {L R : List Name} {P : List (Name × Ty)} {prog : P
     (h : opExpr prog P e = true) (avoid : opListUses prog L R e = true)
     (ok : (checkSimple prog sig (.assign (.var x) e)).run s = .ok ((), s')) :
     CheckedScalarStmt prog L R P res (.assign (.var x) e) s s' := by
-  unfold checkSimple at ok
+  rw [checkSimple_assign] at ok
   obtain ⟨v, found⟩ := assignVar_found (aloneReads mode fragment locals.noTemps locals.access h avoid) ok
   have name : v.name = x := eq_of_beq (List.find?_some (p := fun u : VarState => u.name == x) found)
   rcases locals.access v (List.mem_of_find?_eq_some found) with ⟨-, notR, -⟩ | ⟨-, -, -, scalar, y, m, ss, access, -⟩
