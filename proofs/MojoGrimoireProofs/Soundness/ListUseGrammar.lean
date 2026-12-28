@@ -53,32 +53,31 @@ def opBuiltinLen (prog : Program) (f : Name) (args : List Expr) : Bool :=
 mutual
 /-- Where an expression of the shared operand grammar can name a list:
 only as the base of an element or as the argument of the standard
-library's `len`. Elements are not passed `mut`. A reference among `R`
-is used as a variable is. -/
-def opListUses (prog : Program) (L R : List Name) : Expr → Bool
+library's `len`. Elements are not passed `mut`. -/
+def opListUses (prog : Program) (L : List Name) : Expr → Bool
   | .place (.var x) => !L.contains x
-  | .place (.index (.var x) i) => L.contains x && opListUses prog L R i
+  | .place (.index (.var x) i) => L.contains x && opListUses prog L i
   | .call f args => opBuiltinLen prog f args ||
-      opNoElemMut prog f args && opListUsesArgs prog L R args
-  | .unary _ a => opListUses prog L R a
-  | .binary _ a b => opListUses prog L R a && opListUses prog L R b
+      opNoElemMut prog f args && opListUsesArgs prog L args
+  | .unary _ a => opListUses prog L a
+  | .binary _ a b => opListUses prog L a && opListUses prog L b
   | _ => true
 
 /-- Each argument uses list variables where the shared operand grammar
 allows them. -/
-def opListUsesArgs (prog : Program) (L R : List Name) : List Expr → Bool
+def opListUsesArgs (prog : Program) (L : List Name) : List Expr → Bool
   | [] => true
-  | e :: es => opListUses prog L R e && opListUsesArgs prog L R es
+  | e :: es => opListUses prog L e && opListUsesArgs prog L es
 end
 
 /-- A variable read as an operand is no list variable. -/
-theorem opListUses_var {prog : Program} {L R : List Name} {x : Name}
-    (h : opListUses prog L R (.place (.var x)) = true) : x ∉ L := by
+theorem opListUses_var {prog : Program} {L : List Name} {x : Name}
+    (h : opListUses prog L (.place (.var x)) = true) : x ∉ L := by
   simpa [opListUses] using h
 
 /-- Each argument has the right list uses when all arguments do. -/
-theorem opListUsesArgs_eq_all (prog : Program) (L R : List Name) (es : List Expr) :
-    opListUsesArgs prog L R es = es.all (opListUses prog L R) := by
+theorem opListUsesArgs_eq_all (prog : Program) (L : List Name) (es : List Expr) :
+    opListUsesArgs prog L es = es.all (opListUses prog L) := by
   induction es with
   | nil => rfl
   | cons e rest ih => simp [opListUsesArgs, ih]
@@ -86,14 +85,14 @@ theorem opListUsesArgs_eq_all (prog : Program) (L R : List Name) (es : List Expr
 /-- A call of the shared operand grammar is the standard library's `len`
 of a variable, or passes no element to a `mut` parameter and has
 arguments of the grammar. -/
-theorem opListUses_call {prog : Program} {L R : List Name} {f : Name} {args : List Expr}
-    (h : opListUses prog L R (.call f args) = true) :
+theorem opListUses_call {prog : Program} {L : List Name} {f : Name} {args : List Expr}
+    (h : opListUses prog L (.call f args) = true) :
     opBuiltinLen prog f args = true ∨
-      (opNoElemMut prog f args = true ∧ ∀ a ∈ args, opListUses prog L R a = true) := by
+      (opNoElemMut prog f args = true ∧ ∀ a ∈ args, opListUses prog L a = true) := by
   simp only [opListUses, Bool.or_eq_true, Bool.and_eq_true] at h
   rcases h with len | ⟨noElem, all⟩
   · exact .inl len
-  · exact .inr ⟨noElem, List.all_eq_true.mp ((opListUsesArgs_eq_all prog L R args).symm.trans all)⟩
+  · exact .inr ⟨noElem, List.all_eq_true.mp ((opListUsesArgs_eq_all prog L args).symm.trans all)⟩
 
 /-- Arguments of which none is an element pass no element to a `mut`
 parameter. -/

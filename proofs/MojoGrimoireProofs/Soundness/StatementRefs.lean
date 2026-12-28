@@ -27,7 +27,7 @@ theorem refCallsIn_none {es : List Expr} (each : ∀ e ∈ es, ∀ tail, e.refCa
     exact each e (.head _) tail
 
 /-- A list change locates its list by name. -/
-theorem opListPop_refs {e : Expr} (h : opListPop prog L R P e = true) (tail : List (Name × Expr)) :
+theorem opListPop_refs {e : Expr} (h : opListPop prog L P e = true) (tail : List (Name × Expr)) :
     e.refCalls tail = tail := by
   unfold opListPop at h
   split at h
@@ -37,7 +37,7 @@ theorem opListPop_refs {e : Expr} (h : opListPop prog L R P e = true) (tail : Li
   · cases h
 
 /-- Appending to a list locates the list by name, too. -/
-theorem opListMutation_refs {e : Expr} (h : opListMutation prog L R P e = true) (tail : List (Name × Expr)) :
+theorem opListMutation_refs {e : Expr} (h : opListMutation prog L P e = true) (tail : List (Name × Expr)) :
     e.refCalls tail = tail := by
   unfold opListMutation at h
   split at h

@@ -197,7 +197,7 @@ construction. -/
 theorem assignedSource {L R : List Name} {P : List (Name × Ty)}
     {prog : Program} {sig : FunDecl} {s s' : Check.State} {x : Name} {e : Expr}
     (mode : ScalarMode s) (fragment : OpFunctions prog) (locals : ScalarVars L R P s.vars) (notR : x ∉ R)
-    (h : opExpr prog P e = true) (uses : opListUses prog L R e = true)
+    (h : opExpr prog P e = true) (uses : opListUses prog L e = true)
     (ok : (checkSimple prog sig (.assign (.var x) e)).run s = .ok ((), s')) :
     ∃ old new : VarState, s.vars.find? (·.name == x) = some old ∧
       (old.access = .owned ∨ old.access = .mutable) ∧ old.name = x ∧ new.name = x ∧
@@ -218,7 +218,7 @@ reachability, the phase and which checks are on. -/
 theorem checkedScalarAssign {L R : List Name} {P : List (Name × Ty)} {prog : Program} {sig : FunDecl} {res : Ty} {s s' : Check.State}
     {x : Name} {e : Expr} (mode : ScalarMode s) (fragment : OpFunctions prog)
     (locals : ScalarVars L R P s.vars) (notR : x ∉ R) (h : opExpr prog P e = true)
-    (avoid : opListUses prog L R e = true) (ok : (checkSimple prog sig (.assign (.var x) e)).run s = .ok ((),s')) :
+    (avoid : opListUses prog L e = true) (ok : (checkSimple prog sig (.assign (.var x) e)).run s = .ok ((),s')) :
     (Strict s → RunsStmt prog res s.vars s'.vars true (.assign (.var x) e)) ∧
       ScalarChanges (· == x) s.vars s'.vars ∧
       s'.live = s.live ∧ s'.phase = s.phase ∧ errorEdges s' = errorEdges s := by

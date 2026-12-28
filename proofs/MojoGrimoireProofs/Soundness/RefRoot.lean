@@ -8,9 +8,10 @@ variable's own reference (`At.var_ref`). A reference into a whole variable
 reference, of the reference's type (`ScalarFrameAt.refRoot`), and a variable
 that may change when the reference may be changed through
 (`PositionalRooted.rootMutable`). So `y` has a cell of that type, which
-holds a scalar where `y` is initialized (`ScalarFrame.refCell`), and the
-reference is bound at its root. Reads (`RefRead`), writes (`RefWrite`) and
-the arguments of a call passed `mut` (`ScalarArgs`) use these facts.
+holds a scalar where `y` is initialized, and `y` and the reference are
+both bound at its root (`ScalarFrame.refCell`). Reads (`RefRead`), writes
+(`RefWrite`) and the arguments of a call passed `mut` (`ScalarArgs`) use
+these facts.
 -/
 
 namespace MojoGrimoire.Soundness
@@ -49,14 +50,16 @@ theorem ScalarFrameAt.refRoot {parts} {prog : Program} {store : Array Value} {va
   exact notAlias (by rw [alias])
 
 /-- In a frame, a reference to an `Int` or a `Bool` into a whole variable
-`y` has a binding that it does not own, at the root of `y`'s cell, which
-holds a scalar of the reference's type where `y` is initialized. -/
+`y` has a binding that it does not own and writes through, at the root of
+`y`'s cell. `y` is bound there too, and the cell holds a scalar of the
+reference's type where `y` is initialized. -/
 theorem ScalarFrame.refCell {prog : Program} {store : Array Value} {vars : List VarState} {env : Env}
     (frame : ScalarFrame prog store vars env building) {x y : Name} {v : VarState} {ss : List Shape} {m : Bool}
     (found : vars.find? (·.name == x) = some v) (access : v.access = .alias [.var y] ss m false)
     (scalar : v.ty = .int ∨ v.ty = .bool) :
-    ∃ b w loc cell, env.lookup x = some b ∧ b.owned = false ∧ b.ref = ⟨loc, []⟩ ∧
-      store[loc]? = some cell ∧ vars.find? (·.name == y) = some w ∧
+    ∃ b w loc cell, env.lookup x = some b ∧ b.owned = false ∧ b.alias = true ∧ b.ref = ⟨loc, []⟩ ∧
+      store[loc]? = some cell ∧ vars.find? (·.name == y) = some w ∧ w.name = y ∧
+      (∃ conv, env.lookup y = some (varBinding loc w conv)) ∧
       (initialized w.uninit [] = true → ScalarValue v.ty cell) := by
   obtain ⟨b, w, bound, origin, root, plain, ty⟩ := frame.refRoot found access
   have nameW : w.name = y := eq_of_beq (List.find?_some (p := fun u : VarState => u.name == y) root)
@@ -65,13 +68,13 @@ theorem ScalarFrame.refCell {prog : Program} {store : Array Value} {vars : List 
   rw [nameW] at held
   have notPlain : ¬ ScalarAccess v.access := fun h => h.notAlias _ _ _ _ access
   obtain ⟨b', bound', extra⟩ := frame.refBindings v (List.mem_of_find?_eq_some found) notPlain
-  have owned : b'.owned = false := by
+  have through : b'.owned = false ∧ b'.alias = true := by
     cases building with
-    | false => exact extra.2.1
+    | false => exact extra.2
     | true => have h := extra.1; rw [access] at h; cases h
   rw [nameV, bound] at bound'
   cases bound'
-  exact ⟨b, w, loc, cell, bound, owned, origin.var_ref held, slot, root,
+  exact ⟨b, w, loc, cell, bound, through.1, through.2, origin.var_ref held, slot, root, nameW, ⟨_, held⟩,
     fun init => ty ▸ (ok.full init).toScalar (ty ▸ scalar)⟩
 
 end MojoGrimoire.Soundness

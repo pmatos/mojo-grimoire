@@ -175,7 +175,7 @@ theorem checkedListMethodLocal {prog : Program} {s : Check.State} {x name : Name
     (plainResult : ∀ u, (u = .int ∨ u = .bool) → holdsPointer (result u) = false)
     (parameter : ∀ u, (u = .int ∨ u = .bool) → ∀ prm ∈ params u, ArgParam prog prm ∧ ∀ u, prm.ty ≠ .struct u)
     (convention : ∀ u, ∀ prm ∈ params u, prm.conv = .read ∨ prm.conv = .owned)
-    (fields : ∀ e ∈ args, opExpr prog P e = true ∧ opListUses prog L R e = true)
+    (fields : ∀ e ∈ args, opExpr prog P e = true ∧ opListUses prog L e = true)
     (ordinary : OrdinaryCallee name) (plain : Check.PlainListMethod name) :
     CheckReads (checkExprAs prog ref (.method (.var x) name args)) s
       (fun t => ∃ u, t = result u ∧ ListReceiver (Strict s) s.vars x u ∧ args.length = (params u).length ∧
@@ -202,7 +202,7 @@ theorem checkedAppend {prog : Program} {s : Check.State} {x : Name} {e : Expr}
     {ref : Bool} {L R : List Name} {P : List (Name × Ty)}
     (mode : ScalarMode s) (fragment : OpFunctions prog) (locals : LocalVars L R P s.vars)
     (noTemps : s.vars.any (isTempName ·.name) = false)
-    (inL : x ∈ L) (notP : P.lookup x = none) (expr : opExpr prog P e = true) (uses : opListUses prog L R e = true) :
+    (inL : x ∈ L) (notP : P.lookup x = none) (expr : opExpr prog P e = true) (uses : opListUses prog L e = true) :
     CheckReads (checkExprAs prog ref (.method (.var x) "append" [e])) s
       (fun t => t = .noneType ∧ ∃ u, ListReceiver (Strict s) s.vars x u ∧ ScalarTypedAs prog (Strict s) s.vars e u) := by
   refine (checkedListMethodLocal (name := "append") (args := [e]) (fun u => [⟨.owned, "value", u⟩])
@@ -240,7 +240,7 @@ theorem checkedPopIndex {prog : Program} {s : Check.State} {x : Name} {e : Expr}
     {ref : Bool} {L R : List Name} {P : List (Name × Ty)}
     (mode : ScalarMode s) (fragment : OpFunctions prog) (locals : LocalVars L R P s.vars)
     (noTemps : s.vars.any (isTempName ·.name) = false)
-    (inL : x ∈ L) (notP : P.lookup x = none) (expr : opExpr prog P e = true) (uses : opListUses prog L R e = true) :
+    (inL : x ∈ L) (notP : P.lookup x = none) (expr : opExpr prog P e = true) (uses : opListUses prog L e = true) :
     CheckReads (checkExprAs prog ref (.method (.var x) "pop" [e])) s
       (fun t => ListReceiver (Strict s) s.vars x t ∧ ScalarTypedAs prog (Strict s) s.vars e .int) := by
   refine (checkedListMethodLocal (name := "pop") (args := [e]) (fun _ => [⟨.read, "i", .int⟩])
@@ -262,7 +262,7 @@ theorem checkedPopIndex {prog : Program} {s : Check.State} {x : Name} {e : Expr}
 scalar element type. -/
 theorem checkedOpListPop {prog : Program} {s : Check.State} {L R : List Name} {P : List (Name × Ty)} {e : Expr}
     (mode : ScalarMode s) (fragment : OpFunctions prog) (locals : ScalarVars L R P s.vars)
-    (h : opListPop prog L R P e = true) (ref : Bool) :
+    (h : opListPop prog L P e = true) (ref : Bool) :
     CheckReads (checkExprAs prog ref e) s (ListMutation prog (Strict s) s.vars e) := by
   unfold opListPop at h
   split at h
@@ -279,7 +279,7 @@ theorem checkedOpListPop {prog : Program} {s : Check.State} {L R : List Name} {P
 appropriate type and initialized list receiver on a live path. -/
 theorem checkedOpListMutation {prog : Program} {s : Check.State} {L R : List Name} {P : List (Name × Ty)} {e : Expr}
     (mode : ScalarMode s) (fragment : OpFunctions prog) (locals : ScalarVars L R P s.vars)
-    (h : opListMutation prog L R P e = true) (ref : Bool) :
+    (h : opListMutation prog L P e = true) (ref : Bool) :
     CheckReads (checkExprAs prog ref e) s (ListMutation prog (Strict s) s.vars e) := by
   unfold opListMutation at h
   split at h

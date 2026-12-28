@@ -162,16 +162,15 @@ parameter, `bump(r)`. `runOpFunctions` covers both.
   does not count `r = e` for `r ∈ R` (`ScalarChanges.assignVar`), since a
   reference's checker state has nothing to mark full.
 
-Where it departs from the plan: `checkArg_refMut` and
-`checkExclusive_apart` are not needed. The `mut` branch of the check of
-an argument was already generic over references (`variableUse`,
-`ScalarCheck.requireMutableReads`), and exclusivity comes from the check's own
-rejection of clashing shapes, as for variables. Both lemmas stay in
-`Check/RefPassing`, which this PR does not change; `checkArg_refMut` is
-now used nowhere, and `checkExclusive_apart` only by
-`checkExclusive_same` in the same module. The parameter `R` of `opListUses` no longer changes what it
-admits; it stays so that this PR does not touch every user of the
-grammar, the list fragments' included.
+Where it departs from the plan: it needs no lemma about the check of a
+reference passed `mut`, nor `checkExclusive_apart`. The `mut` branch of
+the check of an argument was already generic over references
+(`variableUse`, `ScalarCheck.requireMutableReads`), and exclusivity comes
+from the check's own rejection of clashing shapes, as for variables.
+`checkExclusive_apart` stays in `Check/RefPassing`: `checkExclusive_same`
+uses it there, and `checkExclusive_direct` in `Check/FieldPassing`.
+`opListUses` takes the list names only, since an operand uses a reference
+as it uses a variable.
 
 `MojoGrimoireTest/Soundness/RefWrites.lean` pins seven programs with the
 reference compiler's outcomes: writes from a constant, from the

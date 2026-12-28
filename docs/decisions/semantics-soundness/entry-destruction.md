@@ -14,11 +14,14 @@ arguments and fields (`elabFun_empty_accepts`, #38).
 The preamble that `elabBody` writes may also drop an assigned part of a
 parameter that the body replaces before any use (#396), a part inside a
 field of a `deinit` parameter among them (#916). Those drops are not among
-the slots a function owns, and `entry_accepts` does not cover them
-(#1003).
+the slots a function owns, and `entry_accepts` does not cover them. No
+theorem does, and none is planned (#1003): the recheck test covers them.
+Every build checks that `checkElaborated` accepts the elaboration of each
+accepted program under `tests/`, and some of those have such drops, as
+`tests/conformance/ownership/out_entry_deinit_part.mojo` does
+(ADR-2026-12-07-0953).
 
 For a function with an `out` result, `elabFun` applies `skipEntry` to the
 ordered body. The result cell starts empty, so the entry drops omit the
 result even when a parameter field dies first (#1193). The remaining
-drops keep their order. The proof for the full preamble (#1003) must
-account for this step as well as the assigned parts above.
+drops keep their order. The same test covers this step, and no theorem.

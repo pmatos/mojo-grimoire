@@ -137,7 +137,7 @@ theorem prepareArg_scalar {prog : Program} {vars : List VarState} {env : Env} {p
         Overwrites.refl _ _, ?_⟩
       simp [placeLocs, mutNames, conv, cell']
     | refVar found access scalar init =>
-      obtain ⟨b, w, loc, cell, lookup, -, at_, slot, root, value⟩ := frame.refCell found access scalar
+      obtain ⟨b, w, loc, cell, lookup, -, -, at_, slot, root, -, -, value⟩ := frame.refCell found access scalar
       have cell' : cellOf env x = loc := by simp [cellOf, lookup, at_]
       have read := prepareVar (prog := prog) (n := n) (m := m) (copyResult := fun a =>
         match (generalizing := false) n with
