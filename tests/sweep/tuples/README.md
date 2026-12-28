@@ -42,7 +42,9 @@ an element of a list does, and unpacking has rules of its own.
      parameter: `f((1, 2))` is `typeMismatch` for a
      `Tuple[Int, Float64]` (`g_param_tuple_conv`, `a_param_list`,
      `a_append_ctx`; `noMatchingInit` for an initializer,
-     `a_struct_ctx`).
+     `a_struct_ctx`). The initializer of `Optional` is no exception:
+     `Optional[Tuple[Int128, Int128]]((1, 2))` is `noMatchingInit`
+     (`ol_*`).
    - A tuple that is a value already never converts to another tuple type
      (`a_typed_swapped_var`, `a_typed_optional_var`). Another count of
      elements, or an element that does not fit, is `typeMismatch`
@@ -238,6 +240,7 @@ nor moved.
 - `tm_*`, `tn_*`, `tp_*`: `reverse`, `concat`, `in`, indices, targets and tuples in generic code.
 - `lp_*`: a call that returns a reference as a target in a pattern.
 - `ci_*`: an index that is a call.
+- `ol_*`: a literal given to the initializer of `Optional`.
 - `x_*`: small programs that mix the rules without unpacking, written with
   the first change to the model.
 
@@ -248,7 +251,8 @@ a name never declared, `a, b = (1, 2)`
 ## Status
 
 The model has tuple types, literals, elements, comparisons, printing,
-unpacking and the methods. It agrees on 717 of the 722 probes, all but the ones that
-`behind.json` lists, and on 2,200 more random functions, whose
+unpacking and the methods. It agrees on 724 of the 738 probes, all but the ones that
+`behind.json` lists (nine of them `ol_*`, where the model converts the
+elements of the literal), and on 2,200 more random functions, whose
 output the rules here predict, and on 2,000 programs that mix tuples with
 [Optional](../optional/README.md).
