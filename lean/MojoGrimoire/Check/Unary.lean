@@ -15,14 +15,17 @@ namespace MojoGrimoire.Check
 open MojoGrimoire.Core
 
 /-- The error of the operator `op` on the operand `a` of type `ta`, found
-from the type alone: a method that the type lacks. Both `~x` and the
+from the type alone: a method that the type lacks. That of a literal comes once
+the literal is built, its copies included (`methodUnaryTy`): `not [m]` copies `m`. Both `~x` and the
 inversion of a struct test's result (#420) need `__invert__`. A number
 type has an initializer from another number and from a `Bool` alone, but a
 floating-point one also has one from an `Intable` struct, whose constraint
 it does not meet. Other
 operators use `unaryMisfit`. -/
-def unaryOperandMisfit (prog : Program) (op : UnOp) (_a : Expr) (ta : Option Ty) :
+def unaryOperandMisfit (prog : Program) (op : UnOp) (a : Expr) (ta : Option Ty) :
     Option CheckError :=
+  let built := (a matches .list .. | .withDrops (.list ..) ..) && !(op matches .cast _)
+  if built then none else
   match op with
   | .invert =>
     match ta with

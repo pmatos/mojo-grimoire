@@ -245,13 +245,18 @@ reference once, and the copy of its result is part of its match
 (`copiesRef`). So a failing argument is checked once at each level, and a
 chain of failing nested calls costs its depth. Exclusivity is checked after
 the arguments. This holds for calls, methods, initializers and the
-operators' methods. Two cases are not yet linear and are left to #335
-part 3. The elements of a literal argument keep the order of
-[the order inside declarations and literals](#the-order-inside-declarations-and-literals),
-and a failing element is typed again, so a chain of literal arguments
-still doubles at each level. A call of a method on a place that holds an
-index, whose reference is copied, is checked again by reference, so a
-chain such as `l[0].pick(l[0].pick(…p))` still doubles at each level.
+operators' methods.
+
+The elements of a literal
+[are typed again](#the-order-inside-declarations-and-literals) after a
+failure, but not for an error that this would find again
+(`CheckError.settled`, #335). Some shapes still double
+(#2474): `S(S(…))` for a struct or a `String`, also in a literal;
+`len([1, len([1, …])])`; a getter around such a chain;
+`a[[lm[0].me()]]` on an `Int`, also in `==` or a getter;
+`l[[1, l[[1, 1]]]]`; `t[[t[[0, 1]], 1]]`.
+[An index](semantics-error-order-place.md#a-literal-as-an-index) orders
+its own.
 
 A call of a program's own overloaded name that no declaration fits, or
 that two fit equally well, fails after every argument's own expression

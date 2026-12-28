@@ -1,9 +1,8 @@
 import MojoGrimoire.Parse.MethodReferences
 import MojoGrimoire.Parse.TemplateValues
 import MojoGrimoire.Parse.ValueTransfer
-import MojoGrimoire.Parse.Counters
 import MojoGrimoire.Parse.HiddenTypes
-import MojoGrimoire.Parse.ConditionalTypes
+import MojoGrimoire.Parse.LiteralForms
 import MojoGrimoire.Parse.BoundCalls
 import MojoGrimoire.Parse.WriterCalls
 import MojoGrimoire.Parse.ExpectedMembers
@@ -140,7 +139,9 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
   | .call "$turned" [e, _] => inferExpr prog env exp e
   | .call "$dead" [e] => deadText (inferExpr prog env exp e)
   | .call f args =>
-    let typed := Thunk.mk fun _ => inferList prog env (sameTypeMembers prog f args (inferList prog env [] args)) args
+    let forLen := Thunk.mk fun _ => inferLenArgs prog env args
+    let typed := Thunk.mk fun _ => if f == "len" then forLen.get.1 else
+      inferList prog env (sameTypeMembers prog f args (inferList prog env [] args)) args
     let argsFor := fun ps => inferArgsWith prog env ps args (env.besideLiterals prog args typed)
     if f == typeCall then writtenTypeValue prog f args else
     if let some g := boundName? f then
@@ -174,7 +175,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
       let params := sig.elim (if builtinRange prog f && !hidden then
         rangeParams args.length (rangeElement prog env (typed.get.map (·.1))) else []) (·.params)
       let xs := if cands.length ≥ 2 then reused params
-        else if f == "len" && !hidden && sig.isNone then inferLenArgs prog env args
+        else if f == "len" && !hidden && sig.isNone then forLen.get.2.get
         else if f == "print" && !hidden && builtinPrint prog then env.printArgs prog typed.get
         else if params.isEmpty then typed.get.map (textArg prog f)
         else argsFor params
@@ -248,10 +249,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
     let x := operandBeside prog op true (inferExpr prog env .unknown b).2 a (inferExpr prog env · a)
     env.binary prog op a b x (env.rightOperand prog op x.2 b (inferExpr prog env · b))
   | .list t es =>
-    let t := if t == .unknown && isSequenceTy exp then exp else resolveOrigins prog env.located (env.collectionType prog true t)
-    if let some r := libraryCreation? prog env t es.length (inferList prog env · es) <|> appliedCreation prog t es.length (inferList prog env · es) (inferArgs prog env · es) <|>
-      functionList? prog t exp es (inferList prog env · es) then r else
-    literalResult t exp (fun u => (mergedValues prog u (inferList prog env (List.replicate es.length u) es)).map (env.heldTexts prog))
+    env.literalForm prog t exp es (inferList prog env · es) (inferArgs prog env · es)
   | .listInit u args =>
     let u := env.collectionType prog false u
     env.listMade prog u (inferList prog env [] args)
@@ -317,24 +315,23 @@ def inferArg (prog : Program) (env : TyEnv) (prm : Param) : Expr → Expr
   | a => indexArg (some prm) a (env.inferPassed prog prm a fun exp => inferExpr prog env exp a).1
   termination_by a => (sizeOf a, 2)
 
-/-- Infers the arguments `args` of the built-in `len`: one literal
-with no type expected is converted as `inferLenLiteral` says (#341). -/
-def inferLenArgs (prog : Program) (env : TyEnv) : List Expr → List Expr
-  | [a] => [borrowedTransfer (inferLenLiteral prog env a).1]
-  | args => inferArgs prog env [] args
+/-- Infers the arguments `args` of `len` once, with no type expected, and
+for the built-in one, where one literal is converted as `inferLenForms` says (#341). -/
+def inferLenArgs (prog : Program) (env : TyEnv) : List Expr → List (Expr × Option Ty) × Thunk (List Expr)
+  | [a] => let r := inferLenForms prog env a; ([r.1], r.2.map fun e => [borrowedTransfer e.1])
+  | args => let typed := inferList prog env [] args; (typed, .pure (typed.map (·.1)))
   termination_by args => (sizeOf args, 4)
 
-/-- Infers inside the literal `[e₁, …, eₙ]` with no type expected that is
-passed to `len`, and gives its type, converted to
-`len`'s parameter (#341): `e₁` is inferred once, by this rule when it
-is such a literal, and the others are expected to have its type
-(`lenConverted`). Any other argument is inferred with no type expected. -/
-def inferLenLiteral (prog : Program) (env : TyEnv) : Expr → Expr × Option Ty
-  | .list .unknown (e@(.list .unknown (_ :: _)) :: es) =>
-    lenConverted (inferLenLiteral prog env e) es.length (inferList prog env · es)
+/-- Infers `e` with no type expected, and as the argument of `len`: a literal
+`[e₁, …, eₙ]` there has the type `Array[t, n]` of the type `t` of
+`e₁`, given by this rule when `e₁` is such a literal, and the others
+are expected to have it (`lenConverted`). `e₁` is inferred once for both. -/
+def inferLenForms (prog : Program) (env : TyEnv) : Expr → (Expr × Option Ty) × Thunk (Expr × Option Ty)
   | .list .unknown (e :: es) =>
-    lenConverted (inferExpr prog env .unknown e) es.length (inferList prog env · es)
-  | a => inferExpr prog env .unknown a
+    let first := inferLenForms prog env e
+    (env.openLiteral prog (e :: es) (first.1 :: inferList prog env [] es) (inferList prog env · (e :: es)) (inferArgs prog env · (e :: es)),
+      first.2.map (lenConverted · es.length (inferList prog env · es)))
+  | a => let r := inferExpr prog env .unknown a; (r, .pure r)
   termination_by e => (sizeOf e, 2)
 
 /-- Infers inside each of the expressions `es`, expected to have the types

@@ -17,10 +17,9 @@ reference is checked by reference once, and the copy of its result is a
 match (`copiesRef`). So a failing argument is checked once, and a chain of
 failing nested calls is checked once at each level. An argument checked
 on its own, such as an index or an operand, or an element of a literal,
-has no arguments after it, and its match does not wait (`deferMatch?`).
-Not yet checked once are the elements of a literal argument (#335 part 3) and a
-call of a method whose receiver holds an index (`resultCopyLast`): a
-chain of them doubles at each level.
+has no arguments after it, and its match does not wait (`deferMatch?`). The
+elements of a literal have an order of their own
+(`MojoGrimoire.Check.ElemOrder`).
 -/
 
 namespace MojoGrimoire.Check
@@ -70,18 +69,6 @@ def misfitBeforeCopies {α : Type} (typing : CheckM Unit) (check : CheckM α) : 
   tryCatch check fun err => do
     if copyTier err then inTypePhase typing
     throw (← retryCopies check err)
-
-/-- Runs `check`, the match of an index of a place of type `base`. For a
-list or range, whose `__getitem__` takes no literal, its misfit comes before
-the copies that its match makes, but after an error that `typing` finds in
-the own expressions of its elements. An index of an array, or of another
-type, keeps its elements' copies first, since the compiler converts the
-literal to the element type there (#386). -/
-def listIndexOrder {α : Type} (base : Option Ty) (typing : CheckM Unit) (check : CheckM α) :
-    CheckM α :=
-  if (base matches some (.list _)) || (base.bind rangeType?).isSome then
-    misfitBeforeCopies typing check
-  else check
 
 /-- The error that `x`, the match of an argument with its parameter, reports
 once it failed with `err`. An error of a later phase than the type phase
@@ -163,23 +150,6 @@ literal among the elements of a literal that stands also stands. -/
 def asElement {α : Type} (callee : Name) (e : Expr) (x : CheckM α) : CheckM α := do
   withStanding ((← get).standing && elementCallee callee && builtInTurn e) x
 
-/-- Runs `x`, the match of a literal argument, deferred as `deferMatch?`
-says. With nothing after it, a literal that initializes a `Bool` that no
-initializer of it takes (`expectLiteralArg`) still lets its later
-elements' misfits come first when `retry` holds, as for an operand
-(`retryCopies`): `bs == [[1], [x]]` is a type mismatch. An error of the
-tier of copies in such an operand comes once `typing` has typed all its
-elements: `xs == [r[p], nope]` is an unknown variable. An element of a
-literal does not try again: the literal that holds it is tried again as a
-whole. -/
-def deferList? {α : Type} (retry : Bool) :
-    Option (CheckError → CheckM Unit) → CheckM Unit → CheckM α → CheckM α
-  | none, typing, x => if retry then tryCatch x fun err => do
-      if copyTier err then inTypePhase typing
-      throw (← if err matches .noMatchingInit .bool then retryCopies x err else pure err)
-    else x
-  | some rest, typing, x => deferMatch? (some rest) typing x
-
 /-- What comes after an argument whose match failed with `err`: the own
 expressions of the arguments after it, which `typing` types in the type
 phase, and when `err` is an implicit copy or of its tier (`copyTier`),
@@ -207,7 +177,7 @@ def resultError (e : Expr) (fit : Fit) (t : Ty) (check : Bool → CheckM Ty) (re
 
 /-- What comes after an argument loaded as `load`, when its match waits:
 `rest` for an argument of a call, and nothing for an element of a literal,
-whose order is kept as it was (#335 part 3). -/
+which has an order of its own (`MojoGrimoire.Check.ElemOrder`). -/
 def argRest (load : ArgLoad) (rest : CheckError → CheckM Unit) : Option (CheckError → CheckM Unit) :=
   match load with
   | .operand => none
@@ -228,24 +198,16 @@ def misfitsInTurn (f : Name) (params : List Param) (checks : List (Param → Che
     for (check, p) in inTurn ts (checks.zip params) do check p
     set s
 
-/-- Whether the place `p` is a variable or a field of one: it holds no
-index, so checking its indices changes nothing. -/
-def unindexed : Place → Bool
-  | .var _ => true
-  | .field p _ => unindexed p
-  | _ => false
-
 /-- Whether the method `m`, called with `n` arguments on the place `p`
-that holds no index, returns a reference that stays live
-(`Signature.liveRef`), as its signature says, in the state `s`. -/
+returns a reference that stays live (`Signature.liveRef`), as its signature
+says, in the state `s`. The type of `p` needs no check of its indices. -/
 def methodRef (prog : Program) (p : Place) (m : Name) (n : Nat) (s : State) : Bool :=
-  unindexed p && match (placeTy prog p).run s with
+  match (placeTy prog p).run s with
     | .ok (t, _) => (methodSig prog t m n).toOption.any Signature.liveRef
     | .error _ => false
 
-/-- Whether `e` is a call, or a call of a method on a place that holds no
-index, that returns a reference that stays live (`Signature.liveRef`), as
-its signature says, leaving the state as it was. Then checking `e` as a value is checking it by reference and
+/-- Whether `e` is a call that returns a reference that stays live
+(`Signature.liveRef`), as its signature says, leaving the state as it was. Then checking `e` as a value is checking it by reference and
 then copying its result (`refResult`), and both are known before `e` is
 checked. -/
 def copiesRef (prog : Program) (e : Expr) : CheckM Bool := do
@@ -273,11 +235,19 @@ def resultArg (prog : Program) (e : Expr) (fit : Fit) (t : Ty) (check : Bool →
     deferMatch rest (expectArg fit t u)
 
 /-- Checks the value `e`, an argument, as `resultArg` does when `rest`
-checks what comes after it, and as `resultCopyLast` does otherwise. -/
-def valueArg (prog : Program) (rest : Option (CheckError → CheckM Unit)) (e : Expr) (fit : Fit) (t : Ty)
-    (check : Bool → CheckM Ty) (retry : CheckM Bool) : CheckM Unit :=
+checks what comes after it. Otherwise it is checked as `resultCopyLast` does,
+but once where `copiesRef` says that it returns a reference. One that the
+callee copies explicitly (`isCopyMaker`), if `explicit`, needs no implicit copy. -/
+def valueArg (prog : Program) (explicit : Bool) (rest : Option (CheckError → CheckM Unit)) (e : Expr) (fit : Fit)
+    (t : Ty) (check : Bool → CheckM Ty) (retry : CheckM Bool) : CheckM Unit :=
+  if explicit then resultCopyLast e fit t check retry else
   match rest with
-  | none => resultCopyLast e fit t check retry
+  | none => do
+    if ← copiesRef prog e then
+      let u ← check true
+      expectArg fit t u
+      requireImplicitCopy prog u
+    else resultCopyLast e fit t check retry
   | some rest => resultArg prog e fit t check retry rest
 
 /-- Runs `x`, the check of the argument `e` of `callee` for `prm`, as
@@ -334,7 +304,7 @@ def passExprArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (e : 
       mutableTransfer
       deferMatch? rest typing (throw (if built then fit.misfit (temporaryPassedMut callee)
         else notPlaceError prog fit callee e))
-    valueArg prog (if isCopyMaker callee then none else rest) e fit prm.ty (fun r => argumentAt prog callee prm.ty e (check r)) (returnsRef prog e)
+    valueArg prog (isCopyMaker callee) rest e fit prm.ty (fun r => argumentAt prog callee prm.ty e (check r)) (returnsRef prog e)
     let k ← mark
     pure (← if built then pure [] else lateLocs prog e, k)
 

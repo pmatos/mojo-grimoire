@@ -94,10 +94,13 @@ it, with arguments that it does not take, or beside one that contradicts it,
 and `inlinedRecursion` is the function `callee`, which is always inlined and
 calls itself. `unavailableFunction` is a use of the function `callee`, which is
 `@unavailable` (#1819).
-The last two are errors of what a function inside another uses (#937). `invalidCapture`
+Two are errors of what a function inside another uses (#937). `invalidCapture`
 is an entry of a capture list that names no variable, or says `^` without
 `var`, and `notCaptured` is a use of `name`, a variable of the function around
-it that it does not capture, or the function itself. -/
+it that it does not capture, or the function itself.
+`settled` is no class of its own: while a literal is checked, it marks the error
+`error` of an element, which typing the elements again would only find again
+(`MojoGrimoire.Check.ElemOrder`, #335). The check of the literal takes the mark off. -/
 inductive CheckError where
   | unknownVariable (name : Name)
   | unknownStruct (name : Name)
@@ -168,6 +171,7 @@ inductive CheckError where
   | unavailableFunction (callee : Name)
   | invalidCapture (entry : String)
   | notCaptured (name : Name)
+  | settled (built : Bool) (error : CheckError)
   deriving BEq
 
 /-- A rejection: the error, and the declaration it was found in, a function,
