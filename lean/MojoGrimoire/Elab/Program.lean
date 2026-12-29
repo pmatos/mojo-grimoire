@@ -1,6 +1,6 @@
 import MojoGrimoire.Elab.Elaborate
 import MojoGrimoire.Elab.FinallyAssigns
-import MojoGrimoire.Elab.LastMoves
+import MojoGrimoire.Elab.Quick.LastMoves
 
 /-!
 Elaborating a program: every function, initializer, method and

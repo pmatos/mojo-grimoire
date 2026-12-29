@@ -238,14 +238,15 @@ choices (#18):
   `pz(same(T(1)))` for a `T` that cannot be copied (#80); passed `mut`,
   it is `immutablePlace`. The temporary dies once the call it is passed to
   is done.
-- Elaboration counts each use of a reference as a use of its origins, so
-  their values live until the reference's last use. A reference bound to a
-  place with no subscript, such as `ref r = self`, is the exception: a use
-  of `r.a` is a use of `self.a` alone (#917). Binding a reference is
-  not a use of the place it binds (#523): a `ref` binding that no later
-  statement uses leaves the place to die at its previous last use, as the
-  compiler does, and a chain of unused bindings, `ref r = v` then `ref s =
-  r`, uses neither. A place reached through an element of a list or an
+- Using a reference keeps its origins alive until that use. For a place
+  without subscripts, only the part used stays live. After `ref r = self`,
+  `r.a` uses only `self.a` (#917). Binding alone leaves a place to die at
+  its previous last use (#523). Even `ref r = v` then `ref s = r`, with
+  `s` unused, uses neither. For moves at last use, a persistent index
+  records the first type and occurrence count of each name. Each UTF-8
+  byte gives two steps of at most sixteen choices each. Indirect origins
+  still use the ordered search (#971, `MoveIndex.moveBlock_eq_moved`).
+  A place reached through an element of a list or an
   array is read by the subscript that locates it, and a place reached
   through `p^` reads `p`, so the value the place starts from dies after the
   binding, and the binding's other expressions use their
