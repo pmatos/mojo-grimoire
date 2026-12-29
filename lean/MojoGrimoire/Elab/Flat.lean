@@ -174,18 +174,28 @@ theorem select_value {idx : Option Roots} {sl : Slots} (h : Valid idx sl.parts)
     | decl x ty e => cases e <;> simp only [select, candidates, below_name, Counted.filter_value]
     | _ => rfl
 
+/-- Reuse the target path for both the terminal test and the strict
+descendants. Equal paths suffice here even for distinct places. -/
+def slot (t : Roots) (sl : Slots) (p : Place) (k : Path) : Counted Bool :=
+  OpenMust.slotWith p (Counted.bound sl.fieldwise (splitPlace p).1) fun _ => present t k
+
+theorem slot_value (sl : Slots) (p : Place) :
+    (slot (build sl.parts).value sl p (path p).value).value = (OpenMust.slot sl p).value := by
+  simp only [slot, OpenMust.slot, OpenMust.slotWith, apply_ite Counted.value,
+    present_value, Counted.any_value]
+
 /-- A write includes the target itself once, then every strict
 descendant in the order of the parts list. -/
 def assignment (idx : Option Roots) (sl : Slots) (p : Place) : Counted (List Place) :=
   match idx with
   | none => OpenMust.assignment sl p
   | some t =>
-    let ok := OpenMust.slot sl p
+    let k := path p
+    let ok := slot t sl p k.value
     if ok.value then
-      let k := path p
       let parts := below t k.value
       ⟨p :: parts.value, k.work + ok.work + parts.work⟩
-    else ⟨[], ok.work⟩
+    else ⟨[], k.work + ok.work⟩
 
 theorem assignment_value {idx : Option Roots} {sl : Slots} (h : Valid idx sl.parts) (p : Place) :
     (assignment idx sl p).value = (OpenMust.assignment sl p).value := by
@@ -193,7 +203,7 @@ theorem assignment_value {idx : Option Roots} {sl : Slots} (h : Valid idx sl.par
   | none => rfl
   | some t =>
     rw [h t rfl]
-    simp only [assignment, OpenMust.assignment]
+    simp only [assignment, slot_value, OpenMust.assignment]
     split <;> simp only [below_value, path_below, Counted.filter_value]
 
 end MojoGrimoire.Elab.Flat

@@ -121,13 +121,22 @@ bindings. `LaterWrites.block` prepares one path index and shares it
 with both arms, loop bodies and the separate searches for ways out.
 With at most two parts or at most two simple statements, direct searches
 suffice. An initialized declaration reads all entries for its name.
-A store to a slot reads the entries strictly below its path. Every
-bucket keeps input order, including duplicates (`Flat.select_value`,
-`Flat.assignment_value`). Equal paths can still denote different places.
+
+`OpenMust.slotWith` settles whole variables and direct fields of a
+fieldwise parameter first, then excludes indexed places. Only the
+remaining places ask whether an assigned part has the same path.
+`Flat.slot_value` equates a nonempty terminal with that search in
+the slot rule (#2485). Equal paths can still denote different places.
+A store to a slot writes its target once and uses the same path to read
+all strict descendants. Every bucket keeps input order, including
+duplicates (`Flat.select_value`, `Flat.assignment_value`).
 
 `MojoGrimoireTest.Elab.AssignedSelection` counts the traversal, including
 construction, on distinct declarations followed by stores in both arms
 and on sibling fields of a fieldwise parameter with repeated children.
-The ordinary slot test for other fields still searches the assigned
-parts. The measurements do not cover the separate cost of statement
-elaboration or bound the number of matching parts a statement can read.
+For two stores to each of n ordinary sibling fields, the former
+membership searches alone visited n(n+1) parts. A second test forces
+case and loop summaries for fields with children but no terminal.
+The compiled callers connect these selections to `BlockPlan.body`.
+The measurements do not cover the separate cost of statement elaboration
+or bound the number of matching parts a statement can read.
