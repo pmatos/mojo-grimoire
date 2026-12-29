@@ -189,7 +189,7 @@ of its own, [iterator-values](../iterator-values/README.md). Left, in
 `behind.json`:
 
 - `iter(a^)` of an array whose elements are of a type of the program
-  (`dl_iterv`, #1329).
+  (`dl_iterv`, #2501).
 
 `enumerate(xs)` ends the references into `xs`, as a change of the list does.
 So it does in a comprehension beside an element that the same statement read

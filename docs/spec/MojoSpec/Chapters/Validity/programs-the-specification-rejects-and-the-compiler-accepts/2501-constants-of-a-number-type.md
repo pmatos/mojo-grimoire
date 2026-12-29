@@ -12,4 +12,4 @@ compiler leaves out the operand that such a constant rules out, and prints `0` o
 `False`. The specification takes only plain literals as constants, so the
 wrong-length literal gives `noMatchingInit`, and a variable that has a value only
 behind `if Int(1):` gives `uninitializedUse`
-([#1329](https://github.com/pmatos/mojo-grimoire/issues/1329)).
+([#2501](https://github.com/pmatos/mojo-grimoire/issues/2501)).

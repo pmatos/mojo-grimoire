@@ -248,6 +248,6 @@ The messages of names used as values are in
 
 Steps 1 to 5 of the loop are done
 ([design](../../../docs/decisions/semantics-names.md)). Of the 1,131 probes here
-the model agrees with 1,130. The other, `lib_name_v`, waits for #1329. On 1,400 random programs with imports
+the model agrees with 1,130. The other, `lib_name_v`, waits for #2501. On 1,400 random programs with imports
 (`lib_random_*` are 60 of the kind) the model gives the compiler's output, or its first error at the same
 line, in each of the 1,140 that it reads.

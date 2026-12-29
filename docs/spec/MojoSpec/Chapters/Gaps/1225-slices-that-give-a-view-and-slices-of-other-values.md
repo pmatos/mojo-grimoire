@@ -13,11 +13,11 @@ a program that holds one of these as outside the subset:
 
 - A conditional expression with a list beside a view, when the type of the view does not say
   which variable it shows, as with a slice of a slice or a view that a function returns: it may show that list
-  ([#1329](https://github.com/pmatos/mojo-grimoire/issues/1329)).
+  ([#2501](https://github.com/pmatos/mojo-grimoire/issues/2501)).
 - The members `apply` and `count` of a view, `as_ref` of an empty one, and its private members other than
   `_len` and `_data`
   ([#1813](https://github.com/pmatos/mojo-grimoire/issues/1813),
-  [#1329](https://github.com/pmatos/mojo-grimoire/issues/1329)).
+  [#2501](https://github.com/pmatos/mojo-grimoire/issues/2501)).
 - The representation, `repr(s)`, of a parameter `s: Span[T, _]`, which tells
   whether the view that the caller gives may change its elements
   ([#1225](https://github.com/pmatos/mojo-grimoire/issues/1225)).

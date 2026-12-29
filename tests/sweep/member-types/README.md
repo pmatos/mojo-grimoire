@@ -58,10 +58,10 @@ holds the first probes on it. These ask in which places a type is expected.
 
 ## Where the model is behind
 
-- `.c()` where the member is no call (`na_18`, #1329).
+- `.c()` where the member is no call (`na_18`, #2501).
 - A method of `Dict`, `Set`, `Deque`, `Counter` or `Variant` named on its type (rule 11): the program is rejected, but
-  often as `unknownAttribute` or `unknownVariable`. So is one of their private fields (`mv_*`, 48 probes, #1329).
+  often as `unknownAttribute` or `unknownVariable`. So is one of their private fields (`mv_*`, 48 probes, #2501).
 - A store into what a method that is not called would give, `T.o[0] = 3`, is `immutablePlace`, and the model finds another
-  error (`mo_*`, 9 probes, and `bm_v2_26`, #1329).
+  error (`mo_*`, 9 probes, and `bm_v2_26`, #2501).
 - What nothing uses is not looked at: a default value or a constant that is a constant of another type
-  (`dm_g`, `dm_t`, `dm_r`), or a default `.mk()` for a type parameter (`dm_m`; #1329).
+  (`dm_g`, `dm_t`, `dm_r`), or a default `.mk()` for a type parameter (`dm_m`; #2501).

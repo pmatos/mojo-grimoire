@@ -277,9 +277,9 @@ Steps 1 to 3 of #1917 are done, and rules 1 to 17 are modelled
 ([design](../../../docs/decisions/semantics-variadics.md)). [behind.json](behind.json)
 lists the probes on which the model disagrees, by cause:
 
-- the class of an error (`fu_i`, `pv_ad`, #1329);
-- writing all of `*a: Int` in a function with a type parameter (`pw_f`, #1329), and the name of
-  the type of a pack (`pw_c`, #1329).
+- the class of an error (`fu_i`, `pv_ad`, #2501);
+- writing all of `*a: Int` in a function with a type parameter (`pw_f`, #2501), and the name of
+  the type of a pack (`pw_c`, #2501).
 
 `for mut x in xs` in a comprehension is an error of syntax, so its program is in `tests/parse/`.
 

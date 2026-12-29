@@ -247,7 +247,7 @@ message of rule 9 on the new value have a class of their own,
 
 The model agrees with 1,280 of the 1,282 probes. This folder's own `behind.json`
 lists the others under the issues that they wait for: a member of a `String` that it lacks
-(`lb_string_more`, #1329) and the class of an error (`kn_n`, #1329).
+(`lb_string_more`, #2501) and the class of an error (`kn_n`, #2501).
 
 A call of a value, `g(b=e1, a=e2)`, follows the rules for a function's name: the arguments run in
 the order of the text (`kv_*`). The names come from the type of the value, so one

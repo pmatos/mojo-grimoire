@@ -17,10 +17,10 @@ def main():
   the initial count was larger.
 - The type of a range as an argument of another type, as in
   `Optional[type_of(range(3))]`
-  ([#1329](https://github.com/pmatos/mojo-grimoire/issues/1329)).
+  ([#2501](https://github.com/pmatos/mojo-grimoire/issues/2501)).
 - A range of floating-point numbers whose number of elements no `Int`
   holds, once an element is asked for
-  ([#1329](https://github.com/pmatos/mojo-grimoire/issues/1329)).
+  ([#2501](https://github.com/pmatos/mojo-grimoire/issues/2501)).
 - On a function of the program: a transfer `f^` or a subscript `f[…]` of
   its name ([#932](https://github.com/pmatos/mojo-grimoire/issues/932)), and a
   field or a method of its name
@@ -35,7 +35,7 @@ def main():
   `List[Int].append(xs, 3)`
   ([#1891](https://github.com/pmatos/mojo-grimoire/issues/1891)), or of any method through a
   variable that keeps it, as in `f(1)` after `var f = Int.copy`
-  ([#1329](https://github.com/pmatos/mojo-grimoire/issues/1329)).
+  ([#2501](https://github.com/pmatos/mojo-grimoire/issues/2501)).
 - A member of an array that takes or gives a type the specification does
   not define yet, such as `__iter__`, `repeat`
   or `get_type_name`, and the private members of an array,
@@ -48,25 +48,25 @@ def main():
   `String` lacks, such as `s.nosuch()`, is `unknownAttribute`. The same
   holds for a member of a quoted literal, such as `"ab".as_string_slice()`; a name
   that the literal lacks, such as `"ab".replace(…)`, is `unknownAttribute`
-  ([#1329](https://github.com/pmatos/mojo-grimoire/issues/1329)).
+  ([#2501](https://github.com/pmatos/mojo-grimoire/issues/2501)).
 - A `raise` of a t-string in a `try`
   ([#1918](https://github.com/pmatos/mojo-grimoire/issues/1918)).
 - Of the views of a text: one of bytes that are not UTF-8 or that change while it is in use.
   Of a pointer from `v.unsafe_ptr()` for such a view `v`: its address, and a comparison
-  ([#1329](https://github.com/pmatos/mojo-grimoire/issues/1329)).
+  ([#2501](https://github.com/pmatos/mojo-grimoire/issues/2501)).
 - The private fields `s._ptr_or_data`, `s._len_or_data` and `s._capacity_or_data` of a `String`, which
-  depend on where its bytes lie ([#1329](https://github.com/pmatos/mojo-grimoire/issues/1329)).
+  depend on where its bytes lie ([#2501](https://github.com/pmatos/mojo-grimoire/issues/2501)).
 - Padding, such as `s.ascii_rjust(5, "é")`, with a fill that starts
   with a byte past ASCII, however the fill is written. It would pad with
   that byte alone, giving text that is not UTF-8. When no padding is
   needed, the fill is unused
-  ([#1329](https://github.com/pmatos/mojo-grimoire/issues/1329)).
+  ([#2501](https://github.com/pmatos/mojo-grimoire/issues/2501)).
 - A method `__contains__` with parameters in brackets that `in` calls
-  ([#1329](https://github.com/pmatos/mojo-grimoire/issues/1329)).
+  ([#2501](https://github.com/pmatos/mojo-grimoire/issues/2501)).
 - A use of a member of `List` whose types the specification does not
   define yet: `xs.unsafe_take_allocation()`, or a private member such as
   `xs._storage`
-  ([#1329](https://github.com/pmatos/mojo-grimoire/issues/1329)).
+  ([#2501](https://github.com/pmatos/mojo-grimoire/issues/2501)).
 - A call of the method `byte_length` on a list whose element type
   has no known layout. In particular `List[String]` has a known
   layout of 24 bytes per element
@@ -76,6 +76,6 @@ def main():
   zero divisor, and, as the program runs, a division of the least value of a
   signed type by -1 at the widths that `IntDivision.settled` names. In code
   that never runs it has no effect
-  ([#1329](https://github.com/pmatos/mojo-grimoire/issues/1329)).
+  ([#2501](https://github.com/pmatos/mojo-grimoire/issues/2501)).
 - A number made of several values, such as `Int8(1, 2)`
-  ([#1329](https://github.com/pmatos/mojo-grimoire/issues/1329)).
+  ([#2501](https://github.com/pmatos/mojo-grimoire/issues/2501)).

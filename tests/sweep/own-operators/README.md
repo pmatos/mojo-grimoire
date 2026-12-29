@@ -158,5 +158,5 @@ The `ct_*` probes are programs with compile-time code, which resolves such
 operators in another pass. A method whose `where` does not hold fits no
 operands there (`ct_where`). [behind.json](behind.json) lists the other: a
 subscript with an unknown name after an argument of the wrong type
-(`er_sub_order2`, #1329). `a += 1` as an argument is a syntax error (`ia_expr` in
+(`er_sub_order2`, #2501). `a += 1` as an argument is a syntax error (`ia_expr` in
 `tests/parse`).

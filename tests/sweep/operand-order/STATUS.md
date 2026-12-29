@@ -6,13 +6,13 @@ The probes on which the model is behind the compiler, for the rule in
 The model agrees on 1089 of the 1112 probes. It is behind on 23, listed under
 the issue that each waits for:
 
-- `ri_list_r`, `ri_dies_lit` and `ri_part_lit` (#1329): `f(g[D(1)])` with a `mut` parameter, where the getter of `g`
+- `ri_list_r`, `ri_dies_lit` and `ri_part_lit` (#2501): `f(g[D(1)])` with a `mut` parameter, where the getter of `g`
   returns a reference to its index, which may not change. The compiler copies the element into the temporary
   that the setter stores, so a list is `implicitCopy`; the model copies nothing.
-- `t_again_elem_val`, `t_again_same_arg`, `t_again_same_read` and `t_again_three_places` (#1329): `n[I][J] = V` where
+- `t_again_elem_val`, `t_again_same_arg`, `t_again_same_read` and `t_again_three_places` (#2501): `n[I][J] = V` where
   what a getter in `I` reads is read by `V` or `J` too, where `I` is itself an element of an `Int`, or with three
   indices. What dies between the two runs of the getter dies earlier or later in the model.
-- `t_in_14` and 15 programs of `t_tuple_*` (#1329): a tuple literal copies its elements where the literals are built, in
+- `t_in_14` and 15 programs of `t_tuple_*` (#2501): a tuple literal copies its elements where the literals are built, in
   their order, so `(i, k[i])` holds the `i` from before the getter of `k` changes it. A tuple that is the
   whole value of a `return`, of an assignment or of a `var` with a type reads them after the getters
   instead, as the model does for every tuple.

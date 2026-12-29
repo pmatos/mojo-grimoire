@@ -2,12 +2,12 @@
   "note": "Probes of tests/sweep/loop-else/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
     "loop-else/tf_call_T_lit": 177,
-    "loop-else/tf_call_T_same": 1329,
-    "loop-else/tf_raise": 1329,
-    "loop-else/tf_raise_2": 1329,
-    "loop-else/tf_raise_not": 1329,
+    "loop-else/tf_call_T_same": 2501,
+    "loop-else/tf_raise": 2501,
+    "loop-else/tf_raise_2": 2501,
+    "loop-else/tf_raise_not": 2501,
     "loop-else/tf_ref_fn_T_copyvar": 177,
-    "loop-else/tp_T": 1329,
-    "loop-else/tp_enum_place": 1329
+    "loop-else/tp_T": 2501,
+    "loop-else/tp_enum_place": 2501
   }
 }
