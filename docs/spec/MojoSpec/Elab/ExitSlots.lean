@@ -33,39 +33,39 @@ an error or a `return` goes, unchanged to the rest of the block.
 :::
 
 ```pins
-MojoGrimoire.Elab.openedBy_exits 17358891310716548906
+MojoGrimoire.Elab.openedBy_exits 9727962790630034335
 
 MojoGrimoire.Elab.scopeAfter_keeps_raising 17734268362844363435
 
-MojoGrimoire.Elab.indexUses_exits 3461005416136527000
+MojoGrimoire.Elab.indexUses_exits 12329472226440303124
 
-MojoGrimoire.Elab.uses_exits 15469482886620348626
+MojoGrimoire.Elab.uses_exits 5827459904951475282
 
-MojoGrimoire.Elab.usesList_exits 10825360157169436691
+MojoGrimoire.Elab.usesList_exits 2445785839252668296
 
-MojoGrimoire.Elab.locSlots_exits 4706597354270762693
+MojoGrimoire.Elab.locSlots_exits 17818297925346831385
 
-MojoGrimoire.Elab.originArgs_exits 327726572105396382
+MojoGrimoire.Elab.originArgs_exits 10484718894434030252
 
-MojoGrimoire.Elab.expandPlace_exits 2104003474552938315
+MojoGrimoire.Elab.expandPlace_exits 5229990068067375292
 
-MojoGrimoire.Elab.refPlaces_exits 5018899153196811707
+MojoGrimoire.Elab.refPlaces_exits 6257208557408483983
 
-MojoGrimoire.Elab.originPlaces_exits 15859688907153200637
+MojoGrimoire.Elab.originPlaces_exits 6794358648629116353
 
-MojoGrimoire.Elab.refSlots_exits 2656947021619570149
+MojoGrimoire.Elab.refSlots_exits 11216060135841016237
 
-MojoGrimoire.Elab.scopeAfter_exits 15759732360926538961
+MojoGrimoire.Elab.scopeAfter_exits 6774209418645592038
 
 MojoGrimoire.Elab.scopeAfter_keeps_exits 2803247940083462848
 
 MojoGrimoire.Elab.scopeAfter_keeps_returning 7555157470999986256
 
-MojoGrimoire.Elab.pointeeOrigins_exits 3166316562891899995
+MojoGrimoire.Elab.pointeeOrigins_exits 10283998614963305171
 
-MojoGrimoire.Elab.namedList_exits 9122406299176992796
+MojoGrimoire.Elab.namedList_exits 1403356995148054286
 
-MojoGrimoire.Elab.passed_exits 17633515554039914724
+MojoGrimoire.Elab.passed_exits 7297039737467543229
 
-MojoGrimoire.Elab.discardUses_exits 112369372225243461
+MojoGrimoire.Elab.discardUses_exits 13557147995063165615
 ```

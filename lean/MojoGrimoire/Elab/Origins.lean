@@ -1,3 +1,4 @@
+import MojoGrimoire.Elab.BlockBindings
 import MojoGrimoire.Elab.LentParams
 import MojoGrimoire.Elab.Live
 import MojoGrimoire.Elab.PointerSlots
@@ -32,9 +33,6 @@ body that the checker accepts gives.
 namespace MojoGrimoire.Elab
 
 open MojoGrimoire.Core MojoGrimoire.Check
-
-/-- The types of the variables declared so far, by name. -/
-abbrev TyEnv := List (Name × Ty)
 
 mutual
 /-- The type of the place `p`, if the variables `env` give it one. A value
@@ -137,6 +135,16 @@ def refSlots (prog : Program) (sl : Slots) (env : TyEnv) (e : Expr) :
     -- The type of a pointer names the places of the call, not those of the callee (#1225).
     (locSlots prog sl env e, if t.any holdsPointer then exprTyAt prog (originEnv sl env) e <|> t else t)
 
+/-- A direct reference needs only its first type and its location. -/
+def boundSlots (prog : Program) (sl : Slots) (env : TyEnv) : Expr → List Place × Option Ty
+  | .place (.var x) => (sl.of (.var x), sl.typeAt env x)
+  | e => refSlots prog sl env e
+
+@[csimp] theorem refSlots_eq_bound : refSlots = boundSlots := by
+  funext prog sl env e
+  unfold boundSlots
+  split <;> rfl
+
 /-- The place `p` as origins, with each reference variable in it replaced by
 what that reference may point into (`Slots.binds`). A part of a reference has
 the same path in its origin, unless a call returned the reference: then the
@@ -145,7 +153,7 @@ place (#1589). Its steps are those the program writes all the same, which
 order the origins of one reference (`compareOrigins`). -/
 def expandPlace (prog : Program) (sl : Slots) (env : TyEnv) : Place → List Origin
   | .var x | .deref x _ =>
-    match sl.binds.lookup x with
+    match BlockTable.read BlockTable.sameBinds sl.scope.binds sl.binds x with
     | some os => os
     | none => [{ place := .var x, steps := [] }]
   | .field p f => (expandPlace prog sl env p).map fun o =>
@@ -252,31 +260,6 @@ are apart; otherwise their paths decide (`apartSteps`). -/
 def apartPlaces (prog : Program) (env : TyEnv) (p q : Place) : Bool :=
   rootOf p != rootOf q || apartSteps (placeSteps prog env p) (placeSteps prog env q)
 
-/-- The place that a reference bound to `e` is bound to (`Slots.targets`):
-a direct target (`directTarget`), with a reference it
-starts from replaced by its own target; none when it starts from a
-reference that may point into several places. -/
-def refTarget (sl : Slots) : Expr → Option Place
-  | .place p => do
-    let q ← directTarget p
-    let (x, path) := splitPlace q
-    match sl.aliases.lookup x, sl.targets.lookup x with
-    | none, _ => some q
-    | some _, some o => some (graftPlace o path)
-    | some _, none => none
-  | _ => none
-
-/-- The slots that a variable of the type `t`, which holds iterators or
-pointers, keeps alive: those of the lists that its value `init` goes
-through, and what the pointers may point to (#1822). -/
-def heldSlots (sl : Slots) (t : Ty) (init : Option Expr) : List Place :=
-  if iteratorArray t then (init.toList.flatMap iteratorSources).flatMap sl.of else sl.pointed t
-
-/-- The slots `sl` after the statement `s`, which declares the variables `new`, with the variables that hold no
-value then. -/
-def Slots.past (prog : Program) (env new : TyEnv) (sl : Slots) (s : Stmt) : Slots :=
-  { sl with anywhere := anyHolders new ++ sl.anywhere, looked := anyPointers new ++ sl.looked, unvalued := .mk fun _ => ((unvaluedAfter prog env sl.unvalued.get s).1).getD [] }
-
 /-- The slots and types in scope after a statement. A declaration enters
 only the remainder of its own block. Each branch inherits the incoming
 scope and can bind a reference to its own origins. A pointer to any origin may point to each
@@ -296,6 +279,13 @@ def scopeAfter (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt) : Slots ×
         aliases := (x, os) :: sl.aliases, binds := (x, refPlaces prog sl env e) :: sl.binds, targets } s).reach types, types)
   | .pass => (sl, env)
   | s => ((Slots.past prog env [] sl s).reach env, env)
+
+def indexedAfter (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt) : Slots × TyEnv :=
+  refreshed (scopeAfter prog sl env s)
+
+@[csimp] theorem scopeAfter_eq_indexed : scopeAfter = indexedAfter := by
+  funext prog sl env s
+  exact (refreshed_eq _).symm
 
 mutual
 /-- Collect the slots of each call-rooted place in its lexical scope,
@@ -335,6 +325,13 @@ def slotsOf (fieldwise : List (Name × List Name)) (parts : List Place) (params 
     looked := anyPointers types
     unvalued := .pure ((params.filter (·.conv == .out)).map (·.name))
     kept := paramSlots [.mutable] params ++ paramParts [.mutable] params parts } : Slots).reach types
+
+def indexedSlots (fields : List (Name × List Name)) (parts : List Place) (ps : List Param) : Slots :=
+  (slotsOf fields parts ps).indexed (ps.map fun p => (p.name, p.ty))
+
+@[csimp] theorem slotsOf_eq_indexed : slotsOf = indexedSlots := by
+  funext fields parts ps
+  exact (Slots.indexed_eq _ _).symm
 
 /-- The parameters of a call of `f`, as its signature says, those of the
 standard library's `range` for it, and none for another callee with no

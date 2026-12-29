@@ -11,13 +11,14 @@ at each statement walks the rest of the block each time, which costs time
 cubic in the length of the block. `mustStep` finds what a suffix assigns
 from what the suffix after its first statement assigns: that statement's
 slots joined to it (`unionInto`), or nothing after a `return`. A `ref`
-binding or an array of borrowed list iterators changes the scope, since a place of the reference is no slot once
-it is bound; what the rest of the block assigns is the same in both scopes
-unless the rest assigns a place of that reference that was no reference
-before (`assignsTo`), and only then is the rest walked again
-(`mustWriteBlock_refDecl`). That walk, and the walk of the branches of an
-`if`, join with `unionInto` (`mustWriteBlockJoin`). `mustStep_eq` proves
-that the pass finds what `mustWriteBlock` finds.
+binding adds an alias, as does a declaration of an array of borrowed list
+iterators or a value that holds pointers. What the rest of the block
+assigns is the same in both scopes unless the alias name is new and the
+rest assigns a place of that name (`assignsToBlock`). Only then does
+`mustStep` walk the rest again (`mustWriteBlock_refDecl`). That walk and
+the walk of the branches of an `if` join with `unionInto`
+(`mustWriteBlockJoin`). `mustStep_eq` proves that the pass finds what
+`mustWriteBlock` finds.
 -/
 
 namespace MojoGrimoire.Elab

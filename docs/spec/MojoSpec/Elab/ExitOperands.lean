@@ -17,51 +17,54 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::
 
 :::readable MojoGrimoire.Elab.indexMoves_exits MojoGrimoire.Elab.moves_exits MojoGrimoire.Elab.movesList_exits MojoGrimoire.Elab.movesStmt_exits MojoGrimoire.Elab.dying_exits MojoGrimoire.Elab.mustWrite_exits MojoGrimoire.Elab.mustWriteBlock_exits
-*Theorem.* A move transfers the same slots under any choice of loop
-destinations. For fixed slots live after a simple statement, the same
-slots die there. The slots a statement or block assigns on every path
-are independent of the destinations as well.
+*Theorem.* A move transfers the same slots under any choice of exit
+destinations. The same slots die at a simple statement if the slots
+live after it and the values already destroyed or consumed by its
+expressions are fixed. The slots a statement or block assigns on every
+path are independent of the destinations as well.
 :::
 
 :::readable MojoGrimoire.Elab.Ctx.withExits MojoGrimoire.Elab.withExits_sl MojoGrimoire.Elab.withExits_prog MojoGrimoire.Elab.inTurn_exits MojoGrimoire.Elab.valueOf_exits MojoGrimoire.Elab.plain_exits MojoGrimoire.Elab.slots_exits MojoGrimoire.Elab.placeSlots_exits MojoGrimoire.Elab.argSlots_exits MojoGrimoire.Elab.transferredArgs_exits MojoGrimoire.Elab.literalMoved_exits MojoGrimoire.Elab.consumedIn_exits MojoGrimoire.Elab.consumedList_exits MojoGrimoire.Elab.consumedIndex_exits MojoGrimoire.Elab.transferredIn_exits MojoGrimoire.Elab.partlyMoved_exits
-*Definition.* Changing the destinations of `break` and `continue`
-keeps the same program and changes only the two lists of live slots in
-scope, so the same literals are built in their turn. A receiver or argument passed by transfer consumes the same slots.
-The same variables may have a part moved out.
+*Definition.* Changing which slots are live at each exit destination
+leaves the rest of the scope and the program unchanged. The same literals
+are built in their turn, and the arguments of a subscript read late name
+the same slots. A receiver or argument passed by transfer consumes the
+same slots. The same variables may have a part moved out.
 :::
 
 :::readable MojoGrimoire.Elab.locOperand_exits MojoGrimoire.Elab.loadPlaces_exits MojoGrimoire.Elab.literalReads_exits MojoGrimoire.Elab.lateUses_exits MojoGrimoire.Elab.directOf_exits MojoGrimoire.Elab.directArgs_exits MojoGrimoire.Elab.comparedArgs_exits MojoGrimoire.Elab.methodArgs_exits MojoGrimoire.Elab.placeUses_exits MojoGrimoire.Elab.opKeep_exits MojoGrimoire.Elab.getterKeeps_exits MojoGrimoire.Elab.loadUses_exits MojoGrimoire.Elab.mutHeld_exits MojoGrimoire.Elab.rereads_exits MojoGrimoire.Elab.rereadIndices_exits MojoGrimoire.Elab.rereadsList_exits MojoGrimoire.Elab.backReads_exits
 *Theorem.* The places an operand names, the slots it reads directly,
-and the slots it keeps until it is read are independent of both loop
+and the slots it keeps until it is read are independent of the exit
 destinations. This includes the element places of a literal, the
-arguments of a subscript read late, those of a comparison or a method of a pointer, and what one
-passed `mut` reads.
+arguments of a subscript read late, those of a comparison or a method
+of a pointer, and what a subscript passed `mut` reads, including what
+its indices read again when the argument is stored back.
 :::
 
 ```pins
-MojoGrimoire.Elab.indexMoves_exits 13879128532358881049
+MojoGrimoire.Elab.indexMoves_exits 11938555202822482911
 
-MojoGrimoire.Elab.moves_exits 6675539751495781988
+MojoGrimoire.Elab.moves_exits 2918778727791191337
 
-MojoGrimoire.Elab.movesList_exits 13721267825127464269
+MojoGrimoire.Elab.movesList_exits 8797369859507653391
 
-MojoGrimoire.Elab.movesStmt_exits 13132145658359010294
+MojoGrimoire.Elab.movesStmt_exits 13485266026898562519
 
-MojoGrimoire.Elab.dying_exits 8838271342126815470
+MojoGrimoire.Elab.dying_exits 6501463607348868083
 
-MojoGrimoire.Elab.mustWrite_exits 8031618337413230249
+MojoGrimoire.Elab.mustWrite_exits 2202426130198309317
 
-MojoGrimoire.Elab.mustWriteBlock_exits 1066921203869957171
+MojoGrimoire.Elab.mustWriteBlock_exits 8349358756082210717
 
 MojoGrimoire.Elab.Ctx.withExits 15866949680796037010
 
-MojoGrimoire.Elab.withExits_sl 7327525083626029333
+MojoGrimoire.Elab.withExits_sl 7630949539305630469
 
 MojoGrimoire.Elab.withExits_prog 12401831574830711625
 
-MojoGrimoire.Elab.placeSlots_exits 1841185650630689290
+MojoGrimoire.Elab.placeSlots_exits 17951555711794863197
 
-MojoGrimoire.Elab.transferredArgs_exits 3787450322358917129
+MojoGrimoire.Elab.transferredArgs_exits 6808227259644979312
 
 MojoGrimoire.Elab.consumedIn_exits 2384613397899046263
 
@@ -99,17 +102,17 @@ MojoGrimoire.Elab.lateUses_exits 16946595504506636028
 
 MojoGrimoire.Elab.getterKeeps_exits 43301417635194292
 
-MojoGrimoire.Elab.slots_exits 11118184781331666342
+MojoGrimoire.Elab.slots_exits 5805063212858395645
 
-MojoGrimoire.Elab.argSlots_exits 10709743262380730188
+MojoGrimoire.Elab.argSlots_exits 17065787633400793821
 
 MojoGrimoire.Elab.mutHeld_exits 11410244157064045206
 
-MojoGrimoire.Elab.rereads_exits 11690843936996733850
+MojoGrimoire.Elab.rereads_exits 8195745272148977958
 
-MojoGrimoire.Elab.rereadIndices_exits 9123501249940883850
+MojoGrimoire.Elab.rereadIndices_exits 10316686120873731234
 
-MojoGrimoire.Elab.rereadsList_exits 13943889107035760199
+MojoGrimoire.Elab.rereadsList_exits 3740850060417978765
 
 MojoGrimoire.Elab.backReads_exits 17899474761267594423
 

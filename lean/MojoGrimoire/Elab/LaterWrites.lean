@@ -25,6 +25,7 @@ and charge it only at the use, including case and loop paths
 namespace MojoGrimoire.Elab.LaterWrites
 
 open MojoGrimoire.Core MojoGrimoire.Check
+open OwnedIndex (Roots)
 
 local instance : LawfulBEq Place :=
   { eq_of_beq := (Place.beq_iff _ _).mp, rfl := (Place.beq_iff _ _).mpr rfl }
@@ -177,14 +178,15 @@ def OfBlock.sum (b : OfBlock) := b.summary.get.value
 
 /-- Only the blocks whose summaries contribute to the branch are
 charged. A case uses its own continuations instead. -/
-def branch (sl : Slots) (c : Expr) (a b : List Stmt) (yes no : OfBlock) : Counted (List Place) :=
+def branch (sl : Slots) (c : Expr) (a b : List Stmt) (yes no : OfBlock)
+    (idx : Option Roots := none) : Counted (List Place) :=
   if c == .call "$try" [] || c == .bool true then ⟨yes.sum.writes, yes.summary.get.work⟩
   else if c == .call "$finally" [] || c == .call "$success" [] || c == .call "$leaving" [] then
     let joined := Counted.prepend no.sum.writes yes.sum.writes
     ⟨joined.value, yes.summary.get.work + no.summary.get.work + joined.work⟩
   else if c == casesHead then
-    let failed := PathWork.block sl b (some []) (some []) (some [])
-    let first := PathWork.block sl a (some []) failed.value (some [])
+    let failed := PathWork.walk (Flat.assignment idx sl) b (some []) (some []) (some [])
+    let first := PathWork.walk (Flat.assignment idx sl) a (some []) failed.value (some [])
     ⟨first.value.getD [], failed.work + first.work⟩
   else
     let both := PathWork.common yes.sum.writes no.sum.writes
@@ -192,12 +194,14 @@ def branch (sl : Slots) (c : Expr) (a b : List Stmt) (yes no : OfBlock) : Counte
 
 /-- Compound statements define no candidates. Avoid even forcing their
 writes to pass them as an unused argument. -/
-def answers (sl : Slots) (s : Stmt) (later : Place → Counted Bool) (here : OfStmt) :=
-  if Flat.simple s then known later (Flat.candidates sl s here.own) else ⟨[], 0⟩
+def answers (sl : Slots) (s : Stmt) (later : Place → Counted Bool) (here : OfStmt)
+    (idx : Option Roots := none) :=
+  if Flat.simple s then known later (Flat.select idx sl s here.own) else ⟨[], 0⟩
 
-theorem answers_eq (sl : Slots) (s : Stmt) (later : Place → Counted Bool) (here : OfStmt) :
-    answers sl s later here = known later (Flat.candidates sl s here.own) := by
-  cases s <;> rfl
+theorem answers_eq (sl : Slots) (s : Stmt) (later : Place → Counted Bool) (here : OfStmt)
+    (idx : Option Roots := none) :
+    answers sl s later here idx = known later (Flat.select idx sl s here.own) := by
+  cases s <;> cases idx <;> rfl
 
 /-- Charge the statement visit now. Simple statements already supply
 their writes for candidate selection. For a branch or loop, defer the
@@ -225,34 +229,45 @@ theorem cons_sum (outer : Place → Counted Bool) (s : Stmt) (here : OfStmt) (ta
 mutual
 /-- The writes of the statement `s` and the trees of its blocks, given what is
 assigned `later`, after it. -/
-def stmt (sl : Slots) (later : Place → Counted Bool) : Stmt → OfStmt
+def visit (idx : Option Roots) (sl : Slots) (later : Place → Counted Bool) : Stmt → OfStmt
   | .ifElse c a b =>
-    let yes := block sl later a
-    let no := block sl later b
-    ⟨.mk fun _ => branch sl c a b yes no, yes.trees, no.trees, yes.work + no.work⟩
+    let yes := walk idx sl later a
+    let no := walk idx sl later b
+    ⟨.mk fun _ => branch sl c a b yes no idx, yes.trees, no.trees, yes.work + no.work⟩
   | .whileLoop c a =>
-    let body := block sl later a
+    let body := walk idx sl later a
     let writes := Thunk.mk fun _ =>
       if c == .bool true then
-        let paths := PathWork.block sl a none (some []) none
+        let paths := PathWork.walk (Flat.assignment idx sl) a none (some []) none
         ⟨paths.value.getD [], paths.work⟩
       else ⟨[], 0⟩
     ⟨writes, body.trees, [], body.work⟩
   | s =>
-    let own := OpenMust.stmt sl s
+    let own := match s with
+      | .assign p _ => Flat.assignment idx sl p
+      | _ => Counted.mk [] 0
     ⟨.pure ⟨own.value, 0⟩, [], [], own.work⟩
 
 /-- The trees of the statements of a block, given what is assigned past its
 end, `outer`. -/
-def block (sl : Slots) (outer : Place → Counted Bool) : List Stmt → OfBlock
+def walk (idx : Option Roots) (sl : Slots) (outer : Place → Counted Bool) : List Stmt → OfBlock
   | [] => ⟨[], .pure ⟨⟨[], .empty, true⟩, 0⟩, 0⟩
   | s :: rest =>
     let next := names sl s
-    let tail := block next outer rest
+    let tail := walk idx next outer rest
     let later := indexed tail.sum next outer
-    let here := stmt sl later.run s
-    cons outer s here tail (answers sl s later.run here)
+    let here := visit idx sl later.run s
+    cons outer s here tail (answers sl s later.run here idx)
 end
+
+/-- Seed the traversal once. Child blocks and path searches share
+the same index through every binding. -/
+def block (sl : Slots) (outer : Place → Counted Bool) (b : List Stmt) : OfBlock :=
+  let idx := Flat.prepare sl.parts b
+  let r := walk idx.value sl outer b
+  { r with work := idx.work + r.work }
+
+def stmt (sl : Slots) := visit none sl
 
 theorem names_parts (sl : Slots) (s : Stmt) : (names sl s).parts = sl.parts := by
   cases s <;> simp only [names] <;> split <;> rfl
@@ -267,46 +282,49 @@ theorem filter_mem (xs ys : List Place) (q : Place) :
 
 mutual
 /-- Each statement writes the same slots as its open summary. -/
-theorem stmt_own (sl : Slots) (later : Place → Counted Bool) (s : Stmt) (q : Place) :
-    (stmt sl later s).own.contains q = (OpenMust.stmt sl s).value.contains q := by
+theorem stmt_own {idx : Option Roots} (sl : Slots) (ok : Flat.Valid idx sl.parts) (later : Place → Counted Bool) (s : Stmt) (q : Place) :
+    (visit idx sl later s).own.contains q = (OpenMust.stmt sl s).value.contains q := by
   match s with
   | .ifElse c a b =>
-    change (branch sl c a b (block sl later a) (block sl later b)).value.contains q = _
-    have ha := (block_sum sl later a q).1
-    have hb := (block_sum sl later b q).1
+    change (branch sl c a b (walk idx sl later a) (walk idx sl later b) idx).value.contains q = _
+    have ha := (block_sum sl ok later a q).1
+    have hb := (block_sum sl ok later b q).1
     simp only [branch, OpenMust.stmt]
     split
     · exact ha
     · split
       · simp only [Counted.prepend_value, List.contains_append, ha, hb]
       · split
-        · simp only [caseWrites, PathWork.block_value]
+        · simp only [caseWrites, PathWork.walk_value, Flat.assignment_value ok]
         · simp only [PathWork.common_value, Counted.filter_value, Counted.contains_value,
             filter_mem, ha, hb]
   | .whileLoop c a =>
     change (if c == .bool true then
-        let paths := PathWork.block sl a none (some []) none
+        let paths := PathWork.walk (Flat.assignment idx sl) a none (some []) none
         Counted.mk (paths.value.getD []) paths.work
       else ⟨[], 0⟩).value.contains q = _
     rw [OpenMust.stmt]
     split
-    · simp only [loopWrites, PathWork.block_value]
+    · simp only [loopWrites, PathWork.walk_value, Flat.assignment_value ok]
     · rfl
-  | .pass | .decl .. | .refDecl .. | .assign .. | .expr _ | .discard _ | .print _ | .ret _
+  | .assign p _ =>
+    change (Flat.assignment idx sl p).value.contains q = (OpenMust.assignment sl p).value.contains q
+    rw [Flat.assignment_value ok]
+  | .pass | .decl .. | .refDecl .. | .expr _ | .discard _ | .print _ | .ret _
   | .drop _ | .dropIfPresent _ | .loopExit _ => rfl
 termination_by structural s
 
 /-- The branch and query views both represent the open summary. -/
-theorem block_sum (sl : Slots) (outer : Place → Counted Bool) (b : List Stmt) (q : Place) :
-    PathWork.Represents outer (block sl outer b).sum (OpenMust.block sl b).value q := by
+theorem block_sum {idx : Option Roots} (sl : Slots) (ok : Flat.Valid idx sl.parts) (outer : Place → Counted Bool) (b : List Stmt) (q : Place) :
+    PathWork.Represents outer (walk idx sl outer b).sum (OpenMust.block sl b).value q := by
   match b with
   | [] => exact ⟨rfl, rfl, fun _ => rfl⟩
   | s :: rest =>
-    rw [OpenMust.block, block, cons_sum,
+    rw [OpenMust.block, walk, cons_sum,
       ← OpenMust.block_scope (names_parts sl s) (names_fieldwise sl s) rest]
     apply PathWork.step_mem
-    · exact stmt_own sl _ s q
-    · exact block_sum (names sl s) outer rest q
+    · exact stmt_own sl ok _ s q
+    · exact block_sum (idx := idx) (names sl s) (by rw [names_parts]; exact ok) outer rest q
 termination_by structural b
 end
 
@@ -344,11 +362,11 @@ theorem indexed_value {outer : Place → Counted Bool} {sum : PathWork.Summary} 
     split <;> grind
 
 /-- A proper part has exactly the answer from all the writes of the suffix. -/
-theorem ask_block {sl sl' : Slots} (h : Alike sl sl') {outer : Place → Counted Bool} {w : List Place}
+theorem ask_block {idx : Option Roots} {sl sl' : Slots} (ok : Flat.Valid idx sl.parts) (h : Alike sl sl') {outer : Place → Counted Bool} {w : List Place}
     (agree : ∀ q, (splitPlace q).2.isEmpty = false → (outer q).value = w.contains q)
     (b : List Stmt) (q : Place) (proper : (splitPlace q).2.isEmpty = false) :
-    ((indexed (block sl outer b).sum sl outer).run q).value = (mustWriteBlock sl' b w).contains q := by
-  rw [indexed_value (block_sum sl outer b q) sl proper, h.bound, agree q proper,
+    ((indexed (walk idx sl outer b).sum sl outer).run q).value = (mustWriteBlock sl' b w).contains q := by
+  rw [indexed_value (block_sum sl ok outer b q) sl proper, h.bound, agree q proper,
       OpenMust.block_scope h.parts h.fieldwise b, OpenMust.block_mem]
 
 /-- The candidates of a statement depend on the scope only as `Alike` says. -/
@@ -365,19 +383,26 @@ theorem candidates_alike {sl sl' : Slots} (h : Alike sl sl') (s : Stmt) (own : L
 
 /-- The answers kept for a statement retain the same parts as all the writes
 after it. -/
-theorem retained_known {sl sl' : Slots} (h : Alike sl sl') (s : Stmt) (later : Place → Counted Bool)
+theorem retained_known {idx : Option Roots} {sl sl' : Slots} (ok : Flat.Valid idx sl.parts) (h : Alike sl sl') (s : Stmt) (later : Place → Counted Bool)
     {w : List Place} (agree : ∀ q, (splitPlace q).2.isEmpty = false → (later q).value = w.contains q) (after : List Place) :
-    retained sl' (known later (Flat.candidates sl s (stmt sl later s).own)).value after s =
+    retained sl' (known later (Flat.select idx sl s (visit idx sl later s).own)).value after s =
       retained sl' w after s := by
   unfold retained
   refine List.filter_congr fun q hq => ?_
   cases hp : (splitPlace q).2.isEmpty
   · have mem := Flat.candidates_cover sl' s q hq hp
-    have own : (Flat.candidates sl s (stmt sl later s).own).value =
-        (Flat.candidates sl s (OpenMust.stmt sl s).value).value := by cases s <;> rfl
+    have own : (Flat.select idx sl s (visit idx sl later s).own).value =
+        (Flat.candidates sl s (OpenMust.stmt sl s).value).value := by
+      rw [Flat.select_value ok]
+      cases s with
+      | assign p e =>
+        change (Flat.candidates sl (.assign p e) (Flat.assignment idx sl p).value).value = _
+        rw [Flat.assignment_value ok]
+        rfl
+      | _ => rfl
     rw [← candidates_alike h, ← OpenMust.stmt_scope h.parts h.fieldwise, ← own] at mem
     have ne : (splitPlace q).2 ≠ [] := by simpa using hp
-    have : (known later (Flat.candidates sl s (stmt sl later s).own)).value.contains q = w.contains q := by
+    have : (known later (Flat.select idx sl s (visit idx sl later s).own)).value.contains q = w.contains q := by
       rw [← agree q hp]
       apply Bool.eq_iff_iff.mpr
       simp [known, Counted.filter_value, List.mem_filter, mem, ne]

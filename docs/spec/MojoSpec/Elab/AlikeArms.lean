@@ -30,10 +30,12 @@ an `if` and the body of a loop keep agreeing destinations.
 :::
 
 :::readable MojoGrimoire.Elab.liveStmt_exits MojoGrimoire.Elab.blockSum_exits MojoGrimoire.Elab.raiseDest_same MojoGrimoire.Elab.wayDest_same MojoGrimoire.Elab.atReturn_same MojoGrimoire.Elab.armExits_same
-*Theorem.* For agreeing destinations, the slots live before a statement have
-the same members, those found from the summaries of a block included. An
-error, a `return`, and a way that goes on after a cleanup reach the same
-slots.
+*Theorem.* When the destinations agree and the same slots are live after
+a statement or block, the same slots are live before it. This also holds
+for the slots found from a block's summaries. An error, a `return` and
+each way out through a cleanup reach the same slots. The destinations
+of a protected body agree when its handler or cleanup preserves this
+agreement.
 :::
 
 :::readable MojoGrimoire.Elab.elabReturn_same MojoGrimoire.Elab.elabAssign_same MojoGrimoire.Elab.simple_out_exits MojoGrimoire.Elab.simple_out_congr
@@ -60,11 +62,11 @@ MojoGrimoire.Elab.AlikeExits 10909910581168811625
 
 MojoGrimoire.Elab.SameExits 11576598461118345487
 
-MojoGrimoire.Elab.SameExits.atLoop 5639925786697613770
+MojoGrimoire.Elab.SameExits.atLoop 17977821334186271344
 
 MojoGrimoire.Elab.SameExits.noArm 3571043564263242364
 
-MojoGrimoire.Elab.SameExits.yesArm 788382530959849862
+MojoGrimoire.Elab.SameExits.yesArm 2353586603335573947
 
 MojoGrimoire.Elab.withExits_atLoop 14424908973682773951
 
@@ -74,17 +76,17 @@ MojoGrimoire.Elab.withExits_yesArm 16727312138235528079
 
 MojoGrimoire.Elab.withExits_env 15942753250859515480
 
-MojoGrimoire.Elab.liveStmt_exits 11242513284395104459
+MojoGrimoire.Elab.liveStmt_exits 9758181148612427184
 
-MojoGrimoire.Elab.blockSum_exits 1463164519615237406
+MojoGrimoire.Elab.blockSum_exits 17310566592873284058
 
-MojoGrimoire.Elab.raiseDest_same 13458260631786646733
+MojoGrimoire.Elab.raiseDest_same 5096451264468027342
 
-MojoGrimoire.Elab.wayDest_same 12171182407539971139
+MojoGrimoire.Elab.wayDest_same 742706474168676769
 
-MojoGrimoire.Elab.atReturn_same 7490299117195744899
+MojoGrimoire.Elab.atReturn_same 4317382693637450110
 
-MojoGrimoire.Elab.armExits_same 16789626337630319344
+MojoGrimoire.Elab.armExits_same 15311085758492934788
 
 MojoGrimoire.Elab.elabReturn_same 11217925530174668204
 
@@ -98,11 +100,11 @@ MojoGrimoire.Elab.AlikeBlocks 13442534816368779815
 
 MojoGrimoire.Elab.elabIfWith_same 12076804885543896734
 
-MojoGrimoire.Elab.heldBy_armParts 11875909655001389399
+MojoGrimoire.Elab.heldBy_armParts 13921881590087796925
 
-MojoGrimoire.Elab.edgesLive_armParts 3972558884025200699
+MojoGrimoire.Elab.edgesLive_armParts 12929953607661296757
 
-MojoGrimoire.Elab.edgesLive_exits 1885765946756494795
+MojoGrimoire.Elab.edgesLive_exits 6149765245418542084
 
 MojoGrimoire.Elab.edgesLive_same 1652124701950659973
 

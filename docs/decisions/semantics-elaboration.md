@@ -107,8 +107,8 @@ where its temporaries were never filled.
   parts the second pass has the same head and can be omitted. An `if`
   without exits shares its continuation, and two branches that only add
   slots with no assigned parts can share the longer summary. This avoids
-  repeated walks of nested loop bodies. The work of handling a growing
-  number of distinct live slots still depends on the sizes of those lists.
+  repeated walks of nested loop bodies. Summary costs still depend on
+  the number of distinct slots.
   Theorem `MojoGrimoire.Elab.elabBody_live` gives equality of the complete
   explicit body, including the order of destruction.
 - A `var` parameter that the body never uses dies before the body runs.
@@ -155,15 +155,10 @@ where its temporaries were never filled.
   that a statement's call returns keeps the variable alive past the
   statement's other values (#422), a field of it that dies there dies
   with the variable, not before it.
-- `LaterWrites` finds later replacements from each block's end
-  (#1004, #971). Reference bindings leave summaries open. Queries keep
-  distinct proper parts in a hash set after the first, omitting
-  inherited writes on fallthrough. A masked hit therefore answers
-  false without asking the enclosing block again. Branches index
-  only the prefix needed and pass on distinct writes.
-  Leading branches and loops defer summaries, including path searches
-  for cases and `while True` (`PathWork`). Theorem `elabBlockTree_eq_pass`
-  preserves the ordered live slots, statements and full list of writes.
+- `LaterWrites` finds later replacements from the end of each block.
+  Reference bindings leave summaries open. Theorem `elabBlockTree_eq_pass`
+  preserves live slots, statements and writes in order
+  ([later writes](semantics-elaboration-blocks.md#later-writes), #1004, #971).
 - Only operand slots can die at an operation (`opDrops_eq_found`, #971).
 - An `out` result starts empty. Before running the body, skip its drop
   even if other parameters or their fields die first (#1193). For example,
@@ -178,9 +173,9 @@ where its temporaries were never filled.
   just those uses avoids comparing every live slot with the entire list
   at every statement of a block of declarations followed by reads (#993).
   Theorems `liveStmt_eq_liveHeld` and `liveBlock_eq_blockHeld` in
-  `MojoGrimoire.Elab` preserve the complete ordered lists. Removing a
-  declaration and placing drops can still take time linear in the number
-  of live slots at a statement.
+  `MojoGrimoire.Elab` preserve the complete ordered lists. A body can
+  defer removals and select only the owned occurrences that die
+  ([indexed blocks](semantics-elaboration-blocks.md), #971).
 - Inside `__deinit__`, each field of `self` dies on its own, after its own
   last use, and a field never used dies before the body runs. The human
   ruled on 2026-11-15 that the model gets this right from the start. So
@@ -275,6 +270,9 @@ where its temporaries were never filled.
   earlier statement, for a `ref` binding, is a local variable: it dies
   after the call's temporaries. `_ = e` keeps its value until the call's
   temporaries are gone (#250).
+  A call with no view of a literal keeps the order of all previous
+  temporaries without searching them (`shownLast_eq_keepShownOrder`,
+  #305). `MojoGrimoireTest.Elab.ShownLast` counts this work.
 - A `return` gets no drops of its own: its value is elaborated, and the
   interpreter destroys what remains after evaluating it. In an `__init__`,
   `return e` initializes `self` (#437): when `e` does not read `self`, the

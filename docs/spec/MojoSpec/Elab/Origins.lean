@@ -35,7 +35,7 @@ To find the signature of the method a call names, the destruction of values need
 type of the receiver. It follows the types of the variables declared so far, which a
 body that validation accepts gives.
 
-:::readable MojoGrimoire.Elab.TyEnv MojoGrimoire.Elab.placeTyOf MojoGrimoire.Elab.refCallee MojoGrimoire.Elab.returnsRef MojoGrimoire.Elab.givesView
+:::readable MojoGrimoire.Elab.placeTyOf MojoGrimoire.Elab.refCallee MojoGrimoire.Elab.returnsRef MojoGrimoire.Elab.givesView
 *Definition: callees.* The destruction of values follows the types of the variables
 declared so far, to find the type of a place, $`p\,\hat{}` having the
 type of $`p` and a value that a temporary holds the type of the call,
@@ -66,7 +66,7 @@ points where the view does, and `a and b` or `a or b` of two views where either
 of them does.
 :::
 
-:::readable MojoGrimoire.Elab.expandPlace MojoGrimoire.Elab.isListPlace MojoGrimoire.Elab.wholeOrigins MojoGrimoire.Elab.refPlaces MojoGrimoire.Elab.originPlaces
+:::readable MojoGrimoire.Elab.expandPlace MojoGrimoire.Elab.isListPlace MojoGrimoire.Elab.wholeOrigins MojoGrimoire.Elab.refPlaces MojoGrimoire.Elab.originPlaces (pin := MojoGrimoire.Elab.pointeeOrigins) (pin := MojoGrimoire.Elab.partOrigin)
 *Definition: what a reference points into, as places.* A place that a
 reference is bound to, or one reached through the origin arguments of a
 call or a method that returns a reference, may itself go through a
@@ -81,19 +81,20 @@ parameter contributes no place from its source. A view passed to a `var`
 parameter contributes what it shows, since a copy of a view shows the same
 elements.
 
-A part of a reference bound to a place, such as `r.n` after `ref r = p`,
-has the same path in each place that the reference may point into: it is
-`p.n`. A reference that a call or a method returns may point to any part of
-the places that its origin names, whatever part the callee returns, so each
-of them is whole (`wholeOrigins`), and a part of the reference is the whole
-place. So when `wv(ref self) -> ref [self] V` returns `self.v`, the part
+A part of a reference to a variable follows the same path in that
+variable. After `ref r = p`, for example, `r.n` denotes `p.n`.
+When a function or method returns a reference through its declared
+origins, the reference may point to any part of the places they name.
+Each origin is whole (`wholeOrigins`), so a part of the reference denotes
+the whole place. When `wv(ref self) -> ref [self] V` returns `self.v`, the part
 `self.wv().b` may lie anywhere in `self`: it keeps all of `self` alive, it
 is read where all of `self` is read, and building a value in place in
 `self` from it, as in `s.ws[0] = mk(s.wv().b)`, is rejected
 (`argumentExclusivity`). Its steps are still the ones the program
 writes, `.field b`, which order the origins of one reference among
 themselves.
-The target of a pointer is each place that the pointer may point to.
+An operation that yields a pointer's target takes the places the
+pointer may point to without making those origins whole.
 :::
 
 :::readable MojoGrimoire.Elab.rootOf MojoGrimoire.Elab.placeSteps MojoGrimoire.Elab.apartSteps MojoGrimoire.Elab.apartPlaces
@@ -110,7 +111,7 @@ while `p.a` and `p.a`, and `p.a` and `p`, are not. A value is built in place
 only from places that are apart.
 :::
 
-:::readable MojoGrimoire.Elab.refTarget MojoGrimoire.Elab.heldSlots MojoGrimoire.Elab.Slots.past MojoGrimoire.Elab.scopeAfter MojoGrimoire.Elab.slotsOf
+:::readable MojoGrimoire.Elab.scopeAfter MojoGrimoire.Elab.slotsOf MojoGrimoire.Elab.indexedAfter MojoGrimoire.Elab.scopeAfter_eq_indexed MojoGrimoire.Elab.indexedSlots MojoGrimoire.Elab.slotsOf_eq_indexed (pin := MojoGrimoire.Elab.heldSlots) (pin := MojoGrimoire.Elab.refTarget) (pin := MojoGrimoire.Elab.Slots.past) (pin := MojoGrimoire.Elab.directTarget) (pin := MojoGrimoire.Elab.Slots.of) (pin := MojoGrimoire.Check.iteratorArray)
 A function starts with its parameter types, the mutable parameters the
 caller keeps live, and the parameters that die field by field, each with
 the names of its fields. Each declaration extends the scope of the statements
@@ -120,10 +121,13 @@ pointer keeps the slots that it may point to live (`heldSlots`). Each reference 
 its expression can reach through the bindings already in scope. A
 reference bound to a direct target (`directTarget`), possibly through
 another such reference, also records that place. After `ref r = x^`,
-a use of a part of `r` uses that part of `x` alone. Sibling
+a use of `r.f` touches the same slots as a use of `x.f`. Sibling
 branches start from the same incoming bindings and can use the same
-name for references into different slots. After each statement, the scope also knows which variables hold
-no value and which hold a pointer to any origin (`Slots.past`).
+name for references into different slots. After each statement, the scope
+records which variables may lack a value on some path and which hold a
+pointer to any origin (`Slots.past`). Keeping the first binding of each
+name at entry and after each statement preserves the slots and types in
+scope.
 :::
 
 :::readable MojoGrimoire.Elab.readsOnce MojoGrimoire.Elab.callParams MojoGrimoire.Elab.callModes MojoGrimoire.Elab.methodSigOn MojoGrimoire.Elab.methodModes MojoGrimoire.Elab.valueModes MojoGrimoire.Elab.valueParams
@@ -154,9 +158,14 @@ temporaries. Each branch starts from the same enclosing scope. A use of
 the result keeps the slots it can denote alive.
 :::
 
-```pins
-MojoGrimoire.Elab.TyEnv 16700108291627664362
+:::readable MojoGrimoire.Elab.boundSlots MojoGrimoire.Elab.refSlots_eq_bound
+*Theorem.* A reference to a variable has the type of the first
+binding of its name and the slots reached through that binding.
+For example, after `ref r = x`, another reference to `r` names
+the slots of `x`.
+:::
 
+```pins
 MojoGrimoire.Elab.placeTyOf 9430147291210163756
 
 MojoGrimoire.Elab.refCallee 2838935187779579922
@@ -167,7 +176,7 @@ MojoGrimoire.Elab.originArgs 4830623306323580066
 
 MojoGrimoire.Elab.refSlots 10997034448375003080
 
-MojoGrimoire.Elab.expandPlace 490745897993903942
+MojoGrimoire.Elab.expandPlace 9957823431042351118
 
 MojoGrimoire.Elab.isListPlace 1897012950780344559
 
@@ -193,8 +202,6 @@ MojoGrimoire.Elab.readsOnce 8581066645727324733
 
 MojoGrimoire.Elab.methodModes 7031386486872644267
 
-MojoGrimoire.Elab.refTarget 7641839869182420985
-
 MojoGrimoire.Elab.valueModes 3556855020215191689
 
 MojoGrimoire.Elab.valueParams 8856899343527992562
@@ -211,9 +218,33 @@ MojoGrimoire.Elab.methodSigOn 4413961290988164323
 
 MojoGrimoire.Elab.givesView 5332538554143268102
 
-MojoGrimoire.Elab.heldSlots 4167505036860902023
-
 MojoGrimoire.Elab.returnsRef 10705801054979845871
 
+MojoGrimoire.Elab.pointeeOrigins 13129636970041221122
+
+MojoGrimoire.Elab.partOrigin 9152887431437697268
+
+MojoGrimoire.Elab.heldSlots 4167505036860902023
+
+MojoGrimoire.Elab.refTarget 5306944935354179029
+
 MojoGrimoire.Elab.Slots.past 16302647016275492937
+
+MojoGrimoire.Elab.directTarget 28848439169078167
+
+MojoGrimoire.Elab.Slots.of 10846107171371709886
+
+MojoGrimoire.Check.iteratorArray 17575490714977334107
+
+MojoGrimoire.Elab.indexedAfter 6220833651003422942
+
+MojoGrimoire.Elab.scopeAfter_eq_indexed 7630579421928078510
+
+MojoGrimoire.Elab.indexedSlots 2721266889216054992
+
+MojoGrimoire.Elab.slotsOf_eq_indexed 10626881440429894505
+
+MojoGrimoire.Elab.boundSlots 10153642589126228114
+
+MojoGrimoire.Elab.refSlots_eq_bound 7364144741059195745
 ```
