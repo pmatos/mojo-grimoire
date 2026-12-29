@@ -14,24 +14,6 @@ namespace MojoGrimoire.Elab
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
-/-- *Theorem: a block finds what it assigns in one pass.* What `elabBlockTree` gives, when
-asked, as what its block assigns on every path is `mustWriteBlock` (`mustStep_eq`). -/
-theorem elabBlockTree_must (ctx : Ctx) (b : List Stmt) (ts : List LiveTree) (after : List Place) :
-    (elabBlockTree ctx b ts after).2.2.get = mustWriteBlock ctx.sl b ctx.mustWrite := by
-  match b with
-  | [] => simp only [elabBlockTree, mustWriteBlock]; rfl
-  | s :: rest =>
-    have step := mustStep_eq ctx.prog ctx.sl ctx.env s rest ctx.mustWrite
-    simp only [elabBlockTree]
-    rcases hs : scopeAfter ctx.prog ctx.sl ctx.env s with ⟨sl', env'⟩
-    rw [hs] at step
-    have ih := elabBlockTree_must { ctx with sl := sl', env := env', owned := ctx.ownedAfter s } rest ts.tail after
-    show mustStep ctx.sl s rest (elabBlockTree { ctx with sl := sl', env := env', owned := ctx.ownedAfter s } rest ts.tail after).2.2.get
-      ctx.mustWrite = _
-    rw [ih]
-    exact step
-termination_by structural b
-
 mutual
 /-- Elaboration agrees for any ordering of the live slots at the ways out
 and after the statement. -/

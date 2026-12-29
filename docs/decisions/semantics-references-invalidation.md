@@ -176,3 +176,15 @@ chain through one place beside a mutable argument in either position.
 in either argument. Heartbeats miss searches that allocate nothing,
 such as the remaining direct lookups of individual operands of a sum.
 See #305 and #971 for the costs of these programs across the passes.
+
+Elaboration now looks for last uses among the operands of each operation
+(`opDrops_eq_found`, #305, #971). For each slot they use, the search checks
+whether it is live afterwards. If none dies, it returns the live list
+unchanged and skips the owned list. A reference operand that contributes
+no new slots reuses the slots gathered so far. When a slot dies, the search still
+scans owned slots for its assigned parts and, for deaths after the
+operation, for destruction order. Preparing operands can also filter the
+owned list in `locOperand`, `directOf` and `CallPlan.cons`.
+`MojoGrimoireTest.Elab.OperandDeaths` measures one operation. Repeating
+these scans and joining growing live lists at successive levels can still
+cost more than linear time over a chain.
