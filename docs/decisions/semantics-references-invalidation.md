@@ -122,8 +122,10 @@ keeps alive can likewise be found before determining their last uses.
 `Check.CallPlan` and `Elab.CallPlan` prove their prepared computations
 equal to the original rules on every input. When changing argument
 checking, operand order, origins or drops in the original rules, update
-the corresponding plan and its equality in the same PR. The equalities
-are compiler simplifications for `checkExprAs` and `elabExpr`.
+the corresponding plan and its equality in the same PR. The compiler
+simplifications are `checkExprAs_eq_prepared` and
+`Quick.elabExpr_eq_indexed`. The latter uses `elabExpr_eq_prepared`
+for expressions that stay on the ordinary plan.
 
 `MojoGrimoireTest.Elab.Scaling` measures each pass for chains of calls
 through one origin, on their own, as operands of a sum and in an
@@ -196,14 +198,47 @@ so a separate test pins the indexed action for a `read` argument.
 The cost of updating variables at their destruction is separate.
 See #305 and #971 for the costs of these programs across the passes.
 
-Elaboration now looks for last uses among the operands of each operation
+The ordinary expression rules look for last uses among the operands
 (`opDrops_eq_found`, #305, #971). For each slot they use, the search checks
 whether it is live afterwards. If none dies, it returns the live list
-unchanged and skips the owned list. A reference operand that contributes
-no new slots reuses the slots gathered so far. When a slot dies, the search still
+unchanged and skips the owned list. When a slot dies, the search still
 scans owned slots for its assigned parts and, for deaths after the
 operation, for destruction order. Preparing operands can also filter the
 owned list in `locOperand`, `directOf` and `CallPlan.cons`.
-`MojoGrimoireTest.Elab.OperandDeaths` measures one operation. Repeating
-these scans and joining growing live lists at successive levels can still
-cost more than linear time over a chain.
+`MojoGrimoireTest.Elab.OperandDeaths` measures one operation.
+
+For a chain through the first operand, `Elab.Quick.Expression` shares
+an owned index, a table of the variables in scope and a live index
+across calls, operators and temporary bindings (#305, #971). Each new
+group of slots adds only occurrences absent from earlier groups,
+preserving repetitions within the group. A reference argument keeps
+all its origins live. When the result names that parameter and borrows
+the argument, the next operation can skip that entire group
+(`Quick.Trim.drops`). A by-value load retains only owned slots, so
+the first borrow inside it still checks the full group. Copy ordering
+selects the owned occurrences at their last load. Uses and temporary
+bindings are collected in order, and drops concatenate without copying
+the inner releases at every level. An empty contribution leaves the
+other sequence unchanged, so reading a fixed live list at every field
+operand takes constant work per read. Before a left operand runs, the
+plan collects the uses to its right. It passes those uses on as a
+single group, preserving the occurrences in the first contributing
+group for each slot. This bounds the work for repeated reads of the
+same slots on the right. A growing set of distinct slots on the right
+can still require a growing traversal.
+
+At the top of a declaration, `Quick.temporaryDrops` collects the hidden
+variables once if any local releases need testing. It searches that
+list for a single candidate and indexes it for several candidates.
+`Quick.operationDrops_value` preserves the full operation, including
+the order of releases and which ones wait for the statement.
+
+`MojoGrimoireTest.Elab.IndexedExpression` doubles the depth of all
+three expressions after the temporary bindings are named. It counts
+index construction, operand searches and ordered results and measures
+allocations through `elabExpr`. It also runs both sums at the top of a
+declaration, counting the temporary walk, and exercises fixed live
+slots and empty or repeated uses on the right. These checks cover
+expressions. They do not measure the enclosing block or the ordinary walks retained for
+late reads, short-circuiting operators and other evaluation orders.
+`Quick.indexed_value` allows a statement to supply the indexes directly.

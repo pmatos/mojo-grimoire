@@ -1,4 +1,5 @@
 import MojoGrimoire.Core.Slice
+import MojoGrimoire.Elab.Counted
 import MojoGrimoire.Elab.Operations
 
 /-!
@@ -188,15 +189,40 @@ theorem wrapLateGetters_nil (prog : Program) (env : TyEnv) :
     have ih := wrapLateGetters_nil prog env acc as es' (by simpa using same)
     split <;> simp [wrapTemp, ih]
 
+/-- Move the lists made late to the front, last parameter first. -/
+def orderShown (late : List Name) (acc : Temps) : Temps :=
+  let isLate := fun x (d : Nat × Ty) => tempName d.1 == x
+  (acc.1, late.reverse.flatMap (fun x => acc.2.filter (isLate x)) ++
+    acc.2.filter fun d => !late.any (isLate · d))
+
 /-- The temporaries `acc` once a call with the elaborated arguments `args`,
 whose turns are `turns`, is made: the list that a view of a literal shows is
 made after every argument is evaluated, parameter by parameter, so it is the
 last made (#1225). -/
 def shownLast (turns : List Nat) (args : List Expr) (acc : Temps) : Temps :=
-  let late := (Core.inTurn turns args).filterMap literalShown
-  let isLate := fun x (d : Nat × Ty) => tempName d.1 == x
-  (acc.1, late.reverse.flatMap (fun x => acc.2.filter (isLate x)) ++
-    acc.2.filter fun d => !late.any (isLate · d))
+  orderShown ((Core.inTurn turns args).filterMap literalShown) acc
+
+/-- Count the tests for literal views after permutation and the searches
+of the accumulated temporaries (#305). Charge a full search for each
+membership test even when it stops early. With no view, no search runs. -/
+def countedShownLast (turns : List Nat) (args : List Expr) (acc : Temps) : Counted Temps :=
+  let ordered := Core.inTurn turns args
+  let late := ordered.filterMap literalShown
+  if late.isEmpty then ⟨acc, ordered.length + 1⟩ else
+    ⟨orderShown late acc, ordered.length + 1 + acc.2.length * (2 * late.length + 1)⟩
+
+def keepShownOrder (turns : List Nat) (args : List Expr) (acc : Temps) : Temps :=
+  (countedShownLast turns args acc).value
+
+@[csimp] theorem shownLast_eq_keepShownOrder : shownLast = keepShownOrder := by
+  funext turns args acc
+  simp only [shownLast, keepShownOrder, countedShownLast]
+  split
+  · next h =>
+    have all : acc.2.filter (fun _ => true) = acc.2 := List.filter_eq_self.mpr fun _ _ => rfl
+    rw [List.isEmpty_iff.mp h]
+    simp [orderShown, all]
+  · rfl
 
 mutual
 /-- Names the temporary origin arguments in the expression `e`, in the
