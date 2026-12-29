@@ -19,12 +19,19 @@ An assignment to `x.a` replaces a part of `x` when `x` owns that part.
 When `x` is a reference, the assignment writes through it. A summary of
 a block can leave this distinction open until it is read in a given scope.
 
-:::readable MojoGrimoire.Elab.OpenMust MojoGrimoire.Elab.OpenMust.slot MojoGrimoire.Elab.OpenMust.slot_value MojoGrimoire.Elab.OpenMust.assignment MojoGrimoire.Elab.OpenMust.assignment_mem
+:::readable MojoGrimoire.Elab.OpenMust MojoGrimoire.Elab.OpenMust.slotWith MojoGrimoire.Elab.OpenMust.slot MojoGrimoire.Elab.OpenMust.slot_value MojoGrimoire.Elab.OpenMust.assignment MojoGrimoire.Elab.OpenMust.assignment_mem
 *Definition.* A summary records the slots assigned on every path as if
 no root named a reference. It also records whether to include writes
-inherited from after the block. Each assignment to a slot writes that
-slot and its assigned parts. All of them have the same root. If that
-root names a reference, none of those writes is a write to its own slot.
+inherited from after the block.
+
+A whole variable is a slot unless it dies field by field. In that case
+each direct field is a slot in its own right. These rules apply first.
+Of the remaining places, one that goes through an element is excluded.
+Any other place is a slot exactly when an assigned part has its path.
+
+Each assignment to a slot writes that slot and its assigned parts.
+All of them have the same root. If that root names a reference, none
+of those writes is a write to its own slot.
 :::
 
 :::readable MojoGrimoire.Elab.OpenMust.step MojoGrimoire.Elab.OpenMust.stmt MojoGrimoire.Elab.OpenMust.block
@@ -61,7 +68,9 @@ including its order and any repeated entries.
 ```pins
 MojoGrimoire.Elab.OpenMust 15873138390398410131
 
-MojoGrimoire.Elab.OpenMust.slot 914719179518417813
+MojoGrimoire.Elab.OpenMust.slotWith 9667065127361809122
+
+MojoGrimoire.Elab.OpenMust.slot 6185224322071669534
 
 MojoGrimoire.Elab.OpenMust.slot_value 13475067088813067441
 
