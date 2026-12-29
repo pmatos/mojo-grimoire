@@ -6,7 +6,9 @@ What a program reads and changes outside its own values is one value of the
 machine, `MojoGrimoire.Core.System`, with which a run starts
 (ADR-2026-12-23-0720). The human ruled on 2026-12-23 that the model reads
 files, `input()` and arguments. Rejected: asking the real system during a run,
-which would make a result depend on the machine.
+which would make a result depend on the machine. The human revised this on
+2026-12-29: Python and other programs that a run calls are the real ones
+(ADR-2026-12-29-1407).
 
 - **What it holds:** the arguments, the variables of the environment, the bytes
   of standard input, a clock, and the files and directories below the directory where the

@@ -51,6 +51,23 @@ semantics, and a soundness theorem: accepted programs never fail with an
 ownership or type error. Compile-time parameters and `comptime` evaluation,
 Python interop, async, GPU kernels and codegen correctness are out of v1.
 
+## Beyond v1
+
+The human ruled on 2026-12-29 that v1 is complete (gate GM, #1329) and that
+work goes on with language beyond it (#2502).
+
+**What is not Mojo.** A program that calls Python or starts another program runs
+with the real ones, which the model does not describe. It guarantees nothing
+about them (ADR-2026-12-29-1407; the human's ruling of 2026-12-29, #2518,
+#2519). This revises the ruling of 2026-12-23 that a run never asks the real
+system (ADR-2026-12-23-0720). The model does not do this yet. Rejected:
+modelling Python's basic values, a second language to keep right that would
+leave out every program that imports a module.
+
+**Async.** The model follows the pinned compiler's `async def` and `await` now,
+and changes when Modular changes them (the human's ruling of 2026-12-29,
+#2520). Rejected: waiting for Modular's final design.
+
 ## Soundness
 
 The soundness theorem is stated once, for the whole language, with a
