@@ -332,7 +332,8 @@ the session's token and the explorer's Host; a POST also needs its
 Origin, and any Origin sent must be its own. The page keeps the token in
 the tab's session storage. The spec, whose pages run outside scripts, is
 served sandboxed on a port of its own, with no API, so that no link into
-it can reach the API. Each run gets a fresh temporary directory, a
+it can reach the API. Each run gets a
+[sandbox](conformance-explorer.md#the-sandbox), a fresh temporary directory, a
 timeout, an output cap and resource limits, and a
 [gate](conformance-explorer.md#the-gate-and-the-reaper) lets a few run at once. Its
 process group, its descendants and every process that carries its marker

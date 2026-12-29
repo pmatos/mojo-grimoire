@@ -6,7 +6,7 @@ The suite's own runners, `conformance_compiler.run_compiler` and
 output with no limit. The explorer runs arbitrary programs, and shows more
 than the `Result`: exit codes, timings, and where the compiler's error lies.
 So it starts the processes itself, each in a fresh temporary directory, with a
-timeout and a cap on its output, and builds the `Result` with the suite's
+timeout and a cap on its output, in the sandbox of explorer_sandbox.py, and builds the `Result` with the suite's
 own helpers, branch for branch as `run_compiler` and `run_model` do; the
 tests check that the two give the same `Result`. The verdict is the suite's
 `compare`, with `known.json` read as `scripts/conformance.py check` reads it.
@@ -35,6 +35,7 @@ from conformance_compiler import (
     target_flags,
 )
 from explorer_proc import Proc, rlimits, run_capped
+from explorer_sandbox import compiler_reads
 
 PROGRAM = "program.mojo"
 SWEEP_LEVELS = ("-O0", "-O1", "-O2", "-O3", "ASSERT=all")
@@ -59,8 +60,11 @@ class Limits:
         return rlimits(timeout, self.memory, self.fsize, self.tasks)
 
 
-def _run(argv: list[str], cwd: Path, timeout: float, limits: Limits) -> Proc:
-    return run_capped(argv, cwd, timeout, limits.output, limits.of(timeout))
+def _run(
+    argv: list[str], cwd: Path, timeout: float, limits: Limits, reads: list[Path]
+) -> Proc:
+    """Runs `argv` in the sandbox, where it can read `reads`."""
+    return run_capped(argv, cwd, timeout, limits.output, limits.of(timeout), reads)
 
 
 def _stopped(proc: Proc, step: str, cmd: str, limits: Limits) -> Result | None:
@@ -148,13 +152,14 @@ def run_on_compiler(
                 tmp,
                 limits.build,
                 limits,
+                compiler_reads(mojo),
             )
             report["build"] = _step(build, tmp)
             report["diagnostics"] = diagnostics(build.stderr, program)
             result = _stopped(build, "the build", mojo, limits)
             run = None
             if result is None and build.code == 0:
-                run = _run([str(binary)], tmp, limits.run, limits)
+                run = _run([str(binary)], tmp, limits.run, limits, compiler_reads(mojo))
                 report["run"] = _step(run, tmp)
                 result = _stopped(run, "the program", str(binary), limits)
             if result is None:
@@ -200,7 +205,7 @@ def run_on_model(source: str, model: Path, fuel: int | None, limits: Limits) -> 
         if fuel is not None:
             argv += ["--fuel", str(fuel)]
         try:
-            proc = _run(argv, tmp, limits.model, limits)
+            proc = _run(argv, tmp, limits.model, limits, [model.absolute()])
         except OSError as e:
             proc = None
             result = Result("error", (), None, f"cannot run: {e}")

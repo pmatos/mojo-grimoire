@@ -81,7 +81,8 @@ Conventional Commit title. [AGENTS.md](AGENTS.md) has the working rules.
 
 To try a program on the compiler and the model side by side, build the
 model and the spec, then start the explorer with the compiler's wrapper,
-which `scripts/install-mojo.sh DIR` prints:
+which `scripts/install-mojo.sh DIR` prints. It runs programs in a sandbox, so
+it needs Linux and [bubblewrap](https://github.com/containers/bubblewrap):
 
 ```sh
 scripts/build-lean.sh && scripts/build-spec.sh
