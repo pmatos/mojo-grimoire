@@ -296,3 +296,18 @@ Two other errors concern how much of a value has been initialized.
 
 [Names and types](diagnostics-names.md) and the messages of tuples,
 keyword arguments and `Dict` are on a page of their own.
+
+## Inline MLIR
+
+[`diagnostics-mlir.json`](diagnostics-mlir.json) maps the messages about `__mlir_op`,
+`__mlir_attr` and `__mlir_type` (#2505):
+
+- A wrong type of an operand or of the result, and a constant that is no index, give
+  `typeMismatch`. So does `cannot load non-register passable type into SSA register`, which
+  the compiler says of an operand such as a `String` or a list.
+- A wrong number of operands and a missing attribute give `arityMismatch`.
+- An operand by name and an attribute that the operation lacks give `unexpectedKeyword`.
+- A `_type` that is no type gives `valueAsType`, and a call of an MLIR type `noMatchingInit`.
+
+A text that MLIR cannot read, an operation that does not exist and a parameter as the
+attribute `value` have no class.

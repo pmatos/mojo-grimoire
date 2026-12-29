@@ -1,0 +1,33 @@
+{
+  "issue": 2505,
+  "title": "`index.floordivs` and `index.ceildivs` stop the program on operands whose result fits",
+  "ruled": "2026-12-29",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "@no_inline\ndef floor(a: __mlir_type.index, b: __mlir_type.index) -> __mlir_type.index:\n    return __mlir_op.`index.floordivs`(a, b)\n\n\ndef main():\n    var a = __mlir_attr.`-9223372036854775807:index`\n    print(Int(mlir_value=floor(a, __mlir_attr.`-1:index`)))\n",
+  "compiler": "builds, and the program ends with SIGFPE at -O0 and at -O3. Where the operands are known while building, it prints 9223372036854775807",
+  "fixed": "proposed, not ruled: prints 9223372036854775807",
+  "model": "not covered yet: #2505 adds the operation. No probe records the program, since how it ends depends on the machine",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] `index.floordivs` crashes with SIGFPE for `Int.min + 1` divided by -1\n\n### Bug description\n\n`index.floordivs` of `-9223372036854775807` by `-1` is `9223372036854775807`, which fits in an index. The compiled program stops with SIGFPE instead. `index.ceildivs` of `9223372036854775807` by `-1` stops in the same way, though its result, `-9223372036854775807`, fits too.\n\n### Steps to reproduce\n\n```mojo\n@no_inline\ndef floor(a: __mlir_type.index, b: __mlir_type.index) -> __mlir_type.index:\n    return __mlir_op.`index.floordivs`(a, b)\n\n\ndef main():\n    var a = __mlir_attr.`-9223372036854775807:index`\n    print(Int(mlir_value=floor(a, __mlir_attr.`-1:index`)))\n```\n\nRun `mojo build repro.mojo && ./repro`.\n\n### Expected behavior\n\nIt prints `9223372036854775807`. The same function does so when it runs at compile time.\n\n### Actual behavior\n\nThe program ends with SIGFPE at `-O0` and at `-O3`.\n\n### Possible cause\n\nThe lowering of both operations computes two quotients and then selects one. The one that is not selected adds or subtracts 1 first, which gives the smallest index here, and divides it by -1. That overflows, and the processor traps. llvm/llvm-project#235168 reports the same bug for `index.floordivs`.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [
+      "https://github.com/llvm/llvm-project/issues/235168"
+    ],
+    "notes": "2026-12-29: the draft is proposed, not yet reviewed by the human, who files it or decides not to. Checked read-only that day: llvm/llvm-project#235168, open, reports it for `index.floordivs`, and does not name `index.ceildivs`. Searches of modular/modular for `index.floordivs` find nothing on it."
+  },
+  "notes": [
+    "2026-12-29: found by probing every operation of the `index` dialect on a table of edge values (#2505). The two pairs of operands are left out of the recorded tables `op_floordivs` and `op_ceildivs`."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "proposed as a bug, not ruled"
+  }
+}

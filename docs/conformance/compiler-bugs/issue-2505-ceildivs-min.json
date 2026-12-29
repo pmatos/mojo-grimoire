@@ -1,0 +1,34 @@
+{
+  "issue": 2505,
+  "title": "`index.ceildivs` of the smallest index by a positive number has the wrong sign",
+  "ruled": "2026-12-29",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "def main():\n    var a = __mlir_attr.`-9223372036854775808:index`\n    print(Int(mlir_value=__mlir_op.`index.ceildivs`(a, __mlir_attr.`2:index`)))\n",
+  "compiler": "prints 4611686018427387904 at every level, for constants and for values known only at run time. A function that runs at compile time gives the right result, -4611686018427387904",
+  "fixed": "proposed, not ruled: prints -4611686018427387904, as LLVM does since its pull request 215696",
+  "model": "not covered yet: #2505 adds the operation (`op_ceildivs_min` in tests/sweep/inline-mlir records the bug, `ct_ceil` the right result at compile time)",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] `index.ceildivs` of `Int.min` by a positive number gives a positive result\n\n### Bug description\n\n`index.ceildivs` divides two signed index values and rounds towards positive infinity. When the dividend is the smallest index and the divisor is positive, the result has the wrong sign. `-O0` and `-O3` agree. The same function gives the right result when it runs at compile time, so the two disagree.\n\n### Steps to reproduce\n\n```mojo\ndef main():\n    var a = __mlir_attr.`-9223372036854775808:index`\n    print(Int(mlir_value=__mlir_op.`index.ceildivs`(a, __mlir_attr.`2:index`)))\n```\n\nRun `mojo build repro.mojo && ./repro`.\n\n### Expected behavior\n\nIt prints `-4611686018427387904`, the exact quotient.\n\n### Actual behavior\n\nIt prints `4611686018427387904`. The divisors 7, 63 and 9223372036854775807 also give the exact result with the wrong sign.\n\n### Possible cause\n\nWhen the signs differ, MLIR computes the quotient as `-(-n / m)`, and `-n` wraps for the smallest index. LLVM fixed it in llvm/llvm-project#215696, merged on 2026-12-11, for the folder and both lowerings of the operation. llvm/llvm-project#243614 reports the same bug. An update of LLVM past that commit should fix it here.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [
+      "https://github.com/llvm/llvm-project/pull/215696",
+      "https://github.com/llvm/llvm-project/issues/243614"
+    ],
+    "notes": "2026-12-29: the draft is proposed, not yet reviewed by the human, who files it or decides not to. Checked read-only that day: llvm/llvm-project#215696, merged on 2026-12-11, fixes this bug in the folder and the lowerings. llvm/llvm-project#243614, open, reports it. Searches of modular/modular for `ceildivs` find nothing. The report may be needless, since the next update of LLVM brings the fix."
+  },
+  "notes": [
+    "2026-12-29: found by probing every operation of the `index` dialect on a table of edge values (#2505)."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "proposed as a bug, not ruled"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "note": "Patterns for operations, attributes and types written with `__mlir_op`, `__mlir_attr` and `__mlir_type` (#2505). They match whole messages and come before those of diagnostics.json.",
+  "patterns": [
+    {"pattern": "^MLIR verification error: '.*' op (operand|result) #\\d+ must be .*, but got '.*'$", "class": "typeMismatch"},
+    {"pattern": "^MLIR verification error: '.*' op operand type '.*' and result type '.*' are cast incompatible$", "class": "typeMismatch"},
+    {"pattern": "^MLIR verification error: '.*' op attribute '.*' failed to satisfy constraint: .*$", "class": "typeMismatch"},
+    {"pattern": "^MLIR verification error: '.*' op requires one result$", "class": "typeMismatch"},
+    {"pattern": "^cannot load non-register passable type into SSA register \\(compiler bug, please report!\\)$", "class": "typeMismatch"},
+    {"pattern": "^MLIR verification error: '.*' op (expected \\d+ operands?, but found \\d+|requires zero operands|requires attribute '.*')$", "class": "arityMismatch"},
+    {"pattern": "^MLIR operators only support positional arguments$", "class": "unexpectedKeyword"},
+    {"pattern": "^attribute '.*' is not an inherent attribute of '.*'$", "class": "unexpectedKeyword"},
+    {"pattern": "^failed properties conversion while building .* in property conversion: #lit\\..*$", "class": "typeMismatch"},
+    {"pattern": "^cannot implicitly convert '.*' value to '__mlir_type\\..*' in comptime initializer$", "class": "typeMismatch"},
+    {"pattern": "^_type value is not a type$", "class": "valueAsType"},
+    {"pattern": "^cannot construct type '__mlir_type\\..*'$", "class": "noMatchingInit"}
+  ]
+}

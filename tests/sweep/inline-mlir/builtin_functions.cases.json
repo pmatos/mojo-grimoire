@@ -1,0 +1,9 @@
+{"template": "index.template", "cases": [
+{"name": "bi_add", "statements": ["@always_inline(\"builtin\")\ndef f(x: __mlir_type.index) -> __mlir_type.index: return __mlir_op.`index.add`(x, x)\ndef main():\n    print(I(f(__mlir_attr.`3:index`)))"], "outcome": "finished", "stdout": ["6"]},
+{"name": "bi_divs", "statements": ["@always_inline(\"builtin\")\ndef f(x: __mlir_type.index) -> __mlir_type.index: return __mlir_op.`index.divs`(x, x)\ndef main():\n    print(I(f(__mlir_attr.`3:index`)))"], "outcome": "finished", "stdout": ["1"]},
+{"name": "bi_mlirindex", "statements": ["@always_inline(\"builtin\")\ndef f(x: Int) -> __mlir_type.index: return x.__mlir_index__()\ndef main():\n    print(I(f(3)))"], "outcome": "finished", "stdout": ["3"]},
+{"name": "bi_const", "statements": ["@always_inline(\"builtin\")\ndef f() -> __mlir_type.index: return __mlir_op.`index.constant`[value=__mlir_attr.`3:index`]()\ndef main():\n    print(I(f()))"], "outcome": "finished", "stdout": ["3"]},
+{"name": "bi_attr", "statements": ["@always_inline(\"builtin\")\ndef f() -> __mlir_type.index: return __mlir_attr.`3:index`\ndef main():\n    print(I(f()))"], "outcome": "finished", "stdout": ["3"]},
+{"name": "bi_nodebug", "statements": ["@always_inline(\"nodebug\")\ndef f(x: __mlir_type.index) -> __mlir_type.index: return __mlir_op.`index.divs`(x, x)\ndef main():\n    print(I(f(__mlir_attr.`3:index`)))"], "outcome": "finished", "stdout": ["1"]},
+{"name": "bi_mval", "statements": ["@always_inline(\"builtin\")\ndef f(x: __mlir_type.index) -> Int: return Int(mlir_value=x)\ndef main():\n    print(f(__mlir_attr.`3:index`))"], "outcome": "finished", "stdout": ["3"]}
+]}
