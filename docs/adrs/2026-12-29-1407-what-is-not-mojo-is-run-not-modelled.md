@@ -17,7 +17,7 @@ to be installed. No theorem says anything about the answers.
 
 A Mojo program can therefore change real files and start real commands when the
 model runs it. The explorer, which runs programs that people send it, runs them
-in a sandbox.
+in a sandbox (#2521).
 
 The human ruled this on 2026-12-29 (#2518, #2519). It revises the ruling of
 2026-12-23 that a run never asks the real system (ADR-2026-12-23-0720): the
@@ -43,3 +43,6 @@ other programs would follow two rules.
 
 Leaving both outside the subset: Python is the feature the model lacks that
 public programs use most.
+
+Turning Python and other programs off in the explorer: the sandbox already
+keeps a program from the machine it runs on.
