@@ -1,7 +1,7 @@
 import MojoGrimoire.Core.MadeCopies
 import MojoGrimoire.Check.BitCopies
 import MojoGrimoire.Core.Unmade
-import MojoGrimoire.Elab.CallPlan
+import MojoGrimoire.Elab.Quick.Expression
 import MojoGrimoire.Elab.LentParams
 import MojoGrimoire.Elab.LoadUses
 import MojoGrimoire.Elab.Operations

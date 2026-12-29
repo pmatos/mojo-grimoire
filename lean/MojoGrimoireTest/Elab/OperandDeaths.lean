@@ -1,4 +1,4 @@
-import MojoGrimoire.Elab.CallPlan
+import MojoGrimoire.Elab.Quick.Expression
 
 /-!
 The work of finding what dies among the operands (#971, #305), compared

@@ -33,7 +33,7 @@ def implementationModules : Array String := #[
   "MojoGrimoire.Check.Quick",
   "MojoGrimoire.Core.Quick",
   "MojoGrimoire.Driver",
-  "MojoGrimoire.Elab.Quick.LastMoves",
+  "MojoGrimoire.Elab.Quick",
   "MojoGrimoire.Interp.BlockTree",
   "MojoGrimoire.Interp.Storage",
   "MojoGrimoire.Parse.Growth",
