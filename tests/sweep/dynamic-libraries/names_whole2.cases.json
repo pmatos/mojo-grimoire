@@ -1,0 +1,4 @@
+{"template": "whole.template", "cases": [
+{"name": "ct_open", "statements": ["from std.ffi import OwnedDLHandle\ndef there() -> Bool:\n    try:\n        var h = OwnedDLHandle(\"libm.so.6\")\n        return h.check_symbol(\"floor\")\n    except:\n        return False\ncomptime T = there()\ndef main():\n    print(T)"], "outcome": "rejected", "class": "failedEvaluation", "diagnostic": "function instantiation failed: failed to compile-time evaluate function call"},
+{"name": "ct_value", "statements": ["from std.ffi import OwnedDLHandle\ndef main() raises:\n    comptime h = OwnedDLHandle(\"libm.so.6\")\n    print(h.check_symbol(\"floor\"))"], "outcome": "rejected", "class": "raisingCall", "diagnostic": "cannot call raising function in comptime initializer"}
+]}

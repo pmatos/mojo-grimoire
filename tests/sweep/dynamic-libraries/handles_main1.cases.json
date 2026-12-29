@@ -1,0 +1,11 @@
+{"template": "main.template", "cases": [
+{"name": "mo_flag_now_int32", "statements": ["var x: Int32 = RTLD.NOW\nvar y: Int32 = RTLD.LAZY\nprint(x, y)"], "outcome": "finished", "stdout": ["2 1"]},
+{"name": "mo_flag_local_int32", "statements": ["var x: Int32 = RTLD.LOCAL\nprint(x)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'Int' value to 'Int32'"},
+{"name": "mo_flag_global_int32", "statements": ["var x: Int32 = RTLD.GLOBAL\nprint(x)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'Int' value to 'Int32'"},
+{"name": "mo_flag_nodelete_float", "statements": ["var x: Float64 = RTLD.NODELETE\nprint(x)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'Int' value to 'Float64'"},
+{"name": "mo_flag_now_float", "statements": ["var x: Float64 = RTLD.NOW\nprint(x)"], "outcome": "finished", "stdout": ["2.0"]},
+{"name": "mo_flag_var", "statements": ["var x = RTLD.NOW\nvar y = RTLD.GLOBAL\nx = 7\nvar h = OwnedDLHandle(\"libm.so.6\", (x & 2) | y)\nprint(x, h.check_symbol(\"floor\"))"], "outcome": "finished", "stdout": ["7 True"]},
+{"name": "mo_while_retry", "statements": ["var n = 0\nwhile True:\n    try:\n        var h = OwnedDLHandle(\"libnosuch.so\" if n < 2 else \"libm.so.6\")\n        print(\"open\", n, h.check_symbol(\"floor\"))\n        break\n    except e:\n        print(\"again\")\n        n += 1"], "outcome": "finished", "stdout": ["again", "again", "open 2 True"]},
+{"name": "mo_consumed_in_branch", "statements": ["var h = OwnedDLHandle(\"libm.so.6\")\nif h.check_symbol(\"floor\"):\n    var g = h^\n    print(g.check_symbol(\"ceil\"))\nprint(h.check_symbol(\"floor\"))"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 'h'"},
+{"name": "mo_set_member", "statements": ["var h = OwnedDLHandle(\"libm.so.6\")\nh.check_symbol = 3"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable in assignment"}
+]}

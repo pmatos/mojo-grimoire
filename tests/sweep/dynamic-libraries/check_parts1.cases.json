@@ -1,0 +1,5 @@
+{"template": "parts.template", "cases": [
+{"name": "ck_string_read", "statements": ["def f(h: OwnedDLHandle, s: String) -> Bool:\n    return h.check_symbol(s)\n\ndef main() raises:\n    print(f(OwnedDLHandle(\"libm.so.6\"), \"floor\"))"], "outcome": "finished", "stdout": ["True"]},
+{"name": "ck_noraise", "statements": ["def f(h: OwnedDLHandle) -> Bool:\n    return h.check_symbol(\"floor\")\n\ndef main() raises:\n    var h = OwnedDLHandle(\"libm.so.6\")\n    print(f(h))"], "outcome": "finished", "stdout": ["True"]},
+{"name": "ck_order", "statements": ["def name(s: String) -> String:\n    print(\"name\", s)\n    return s\n\ndef main() raises:\n    var h = OwnedDLHandle(\"libm.so.6\")\n    print(h.check_symbol(name(\"floor\")), h.check_symbol(name(\"x\")))"], "outcome": "finished", "stdout": ["name floor", "name x", "True False"]}
+]}

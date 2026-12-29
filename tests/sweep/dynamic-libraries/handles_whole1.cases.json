@@ -1,0 +1,3 @@
+{"template": "whole.template", "cases": [
+{"name": "mo_flag_default_int32", "statements": ["from std.ffi import default_rtld\ndef main():\n    var x: Int32 = default_rtld\n    print(x)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'Int' value to 'Int32'"}
+]}

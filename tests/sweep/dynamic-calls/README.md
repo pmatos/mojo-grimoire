@@ -1,0 +1,75 @@
+# Feature: calls of the functions of a loaded C library
+
+The other half of the feature of #2506
+([process-rule-loop.md](../../../docs/decisions/process-rule-loop.md)): how a
+program calls a C function by its name in a library that it opened, with
+`h.call` and with `h.get_function`. How `h`, an `OwnedDLHandle`, opens a library and how long
+it lasts is in [dynamic-libraries](../dynamic-libraries/README.md). It combines
+with settled rules: calls of C functions ([c-calls](../c-calls/README.md)), what
+those functions do ([c-library](../c-library/README.md)), and calls with any
+number of `read` arguments.
+
+In one sentence: such a call is one of `external_call`, but its name is looked up
+when it runs, and nothing compares it with another call.
+
+## Rule
+
+1. **`h.call[NAME, R](arguments)`** does what
+   `external_call[NAME, R](arguments)` does ([c-calls](../c-calls/README.md),
+   points 2, 3 and 5): the name must be known when the program is compiled, `R`
+   must be `RegisterPassable`, the arguments are borrowed, a pointer argument is an
+   access of what it points to, and the bits that C does not define are not
+   defined here (`ca_*`, `cb_family_*`). It differs in this:
+   - The brackets have names, `name` and `ReturnType`, and `R` may be left out:
+     it is then `NoneType` (`ca_name_kw`, `ca_ret_kw`, `ca_ret_default*`). Next may
+     come the types of the arguments, to which those convert, one for each, or
+     `arityMismatch` (`ca_types*`). There is no `num_fixed_args`
+     (`mo_fixed_args`), so a `Float64` for `snprintf` is not defined.
+   - **A `String` is an argument like any other.** It crosses in memory, as every
+     value of more than 16 bytes does, and takes no register: `labs(s, -5)` is 5
+     (`cb_string_first`, `ca_arg_string_extra`). A text literal and a struct with no fields
+     pass nothing at all, and a `StaticString` passes its address and its
+     length (`cb_empty_*`, `mo_static_first`).
+   - **No two calls have to agree** on the kinds of what they pass, neither with
+     each other nor with an `external_call` of the same function
+     (`ca_two_kinds*`, `gf_fn_kinds`, `ex_floor_other`).
+   - **The name is looked up when the call runs**, after the arguments
+     (`ca_missing_order`). When it is not there the program ends at once, in a
+     `try` too, and raises nothing: it writes
+     `ABORT: Mojo/stdlib/std/ffi/__init__.mojo:798:18: symbol not found: NAME`
+     (`ca_missing*`, `ca_atexit`). A call that does not run does no harm
+     (`ca_missing_dead`, `ck_guard_call`).
+   - `h` is an argument that is borrowed. So it may stand among the others too, and a pointer
+     that can change `h` may not: `argumentExclusivity` (`ca_arg_handle`,
+     `bw_pointer_arg`).
+2. **`h.get_function[R](name)`** gives the function as a value, `f`, and raises
+   `symbol not found: NAME` when it is not there, before the arguments of a
+   call that follows run (`gf_missing*`, `gf_name_order*`). `name` is a `String` as
+   `check_symbol` takes it, so it may be computed while the program runs (`gf_name_computed`).
+   - `R` is as in point 1. A type `def(…) abi("C") -> …` for it, the form of
+     older versions, is `violatedConstraint` once a function that runs asks for it, and one
+     without `abi("C")` is allowed (`gf_ret_cabi`, `gf_ret_thin`, `mo_cabi_*`).
+   - `f(arguments)` is a call as in point 1. The types of the arguments may
+     stand in brackets, `f[Int](-3)` (`gf_fn_*`).
+   - `f` copies without a call and fits in registers. It has no other use: it does not
+     print, compare or convert to a function type, and has no `Bool` (`gf_fn_print`,
+     `gf_fn_eq`, `gf_fn_as_*`, `gf_fn_bool`).
+
+## Not recorded
+
+- What C does not define: a text literal or a `None` where C reads a register,
+  a `String` given to a function that takes a text, and a floating-point argument
+  of `printf` and the like. Two such programs gave another number at `-O0`.
+
+## Probes
+
+`NAME.cases.json` lists the body of each probe, and the templates of
+[dynamic-libraries](../dynamic-libraries/README.md) what they share. `ca_` and
+`cb_` use `call`, of which `cb_family_*` has a sample of each kind of C function
+that the model has. `gf_` uses `get_function`, and `mo_` is about both. The `ck_`, `bw_`
+and `ex_` probes are in the other folder.
+
+## Status
+
+Steps 1 to 3 of the loop are done. The model does not have the feature yet, so
+every probe is in `behind.json`.

@@ -1,0 +1,5 @@
+from std.ffi import OwnedDLHandle, RTLD, external_call, c_char, c_int, c_uint, c_size_t, _DLCallable
+
+#each
+$body
+#end
