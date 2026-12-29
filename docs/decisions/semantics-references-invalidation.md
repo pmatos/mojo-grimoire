@@ -155,8 +155,21 @@ several parts still uses `namedParts`. A read by value uses a separate
 batch of places as written, before resolving aliases (`written_eq`).
 Both preserve order and duplicates. The tree shares a table of the
 innermost bindings for its origin probes, callee names and checks of
-whole variables passed by reference (`readBinding_eq`). A flat call
-uses direct searches.
+whole variables passed to `ref` and `read` parameters (`readBinding_eq`,
+`checkLeaf_eq`). The latter keep their argument conversion, literal
+restriction and late read. A flat call uses direct searches unless its
+declaration supplies the table.
+
+Consecutive declarations in a straight-line block share a table for
+duplicate names and initializer calls (`Probe.straight_eq`). The
+instantiation walk does the same for declarations of the enclosing
+body (`instBlock_eq_indexed`). If the full list of variables is unchanged,
+`Locals.enter` reuses the table. This happens after a typed discard
+or when instantiation skips a hidden temporary declaration. A new
+binding enters the table when the next statement sees it. If an
+earlier binding changed, for example because an initializer moved a
+value, the table is rebuilt from the current variables. Other
+statements end the run.
 
 - `stillWhole_valid` and `recheck_eq` let each argument carry one bit
   saying that all its places belong to whole variables. The bit suffices
@@ -173,6 +186,12 @@ uses direct searches.
 chain through one place beside a mutable argument in either position.
 `MojoGrimoireTest.Check.CallCompletion` checks both empty branches of
 `Batch.join` directly and isolates a growing choice with the nested call
-in either argument. Heartbeats miss searches that allocate nothing,
-such as the remaining direct lookups of individual operands of a sum.
+in either argument. `MojoGrimoireTest.Check.LocalReads` doubles runs of
+declarations with flat calls, alone and followed by a sum through each
+variable, in both walks. It also doubles the number of named variables
+and the run of typed discards that follows them. At instantiation it
+does the same with the hidden declarations of a nested sum.
+Heartbeats miss searches that allocate nothing,
+so a separate test pins the indexed action for a `read` argument.
+The cost of updating variables at their destruction is separate.
 See #305 and #971 for the costs of these programs across the passes.

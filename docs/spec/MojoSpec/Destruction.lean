@@ -17,6 +17,7 @@ import MojoSpec.Elab.LiveTree
 import MojoSpec.Elab.ExitInputs
 import MojoSpec.Elab.LiveTreeInputs
 import MojoSpec.Elab.Temps
+import MojoSpec.Check.InstTemps
 import MojoSpec.Elab.KeepTemps
 import MojoSpec.Elab.Late
 import MojoSpec.Elab.GivenLast
@@ -125,6 +126,8 @@ explicit as a `drop` of the value, so that execution destroys only what a
 {includeReadable "." MojoGrimoire.Elab.LiveTreeInputs "The summaries with their destinations" MojoSpec.Elab.LiveTreeInputs (level := 1)}
 
 {includeReadable "." MojoGrimoire.Elab.Temps "Temporaries of returned references" MojoSpec.Elab.Temps (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.InstTemps "Destruction of unnamed results" MojoSpec.Check.InstTemps (level := 1)}
 
 {includeReadable "." MojoGrimoire.Elab.KeepTemps "Temporaries that stay" MojoSpec.Elab.KeepTemps (level := 1)}
 

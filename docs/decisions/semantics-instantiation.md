@@ -44,6 +44,17 @@ only after its own operands have been considered. The frame destroys
 any owned values it still holds, such as `d` in `return d.n`. A slot
 declared but never filled holds nothing to destroy.
 
+At instantiation, `stmtDrops` collects the drops of each operand before
+those of its enclosing operation (#305). The three equalities in
+`Check.Quick.Drops` for `placeDrops`, `exprDrops` and `exprsDrops` let each
+walk take the later drops as a suffix, preserving order and repetitions
+before `keptDrops` removes the hidden names. `MojoGrimoireTest.Check.DropOrder`
+measures allocations on declarations with nested calls. Repeated append
+can reuse list cells while traversing them many times, so the test also
+follows the compiled calls from `withDropStmt` through `stmtDrops` to all
+three suffix walks. The original walks in `Check.Change` serve as negative
+controls.
+
 A destructor can also be reached without a named value to drop.
 Discarding `D(1)`, passing it
 to a borrowing parameter or discarding `List[D]()` instantiates the
