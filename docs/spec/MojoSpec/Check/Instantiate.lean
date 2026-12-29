@@ -49,6 +49,16 @@ So are the targets that the pointers among the parameters leave open
 (`openStates`).
 :::
 
+:::readable MojoGrimoire.Check.instLocal MojoGrimoire.Check.instLocal_eq MojoGrimoire.Check.instLocals MojoGrimoire.Check.instLocals_eq MojoGrimoire.Check.instIndexed MojoGrimoire.Check.instBlock_eq_indexed
+Successive declarations see the same bindings as they would if each
+name were resolved afresh. A typed discard introduces no binding, and
+the hidden variables for borrowed temporaries add no names to the
+scope at instantiation. Every initializer keeps its destruction
+sites, including the temporary arguments it borrows. Reusing the
+bindings preserves the first error, the reached calls and the exits of
+the block.
+:::
+
 :::readable MojoGrimoire.Check.stmtDrops MojoGrimoire.Check.keptDrops MojoGrimoire.Check.withDropStmt MojoGrimoire.Check.instReturnDrops MojoGrimoire.Check.synthesizedDestructors
 *Where named values are destroyed.* Instantiation includes the strict
 and conditional drops of named values at their last use. The drops of
@@ -62,27 +72,6 @@ separate drop statement here. A struct that declares no `__deinit__`
 has a destructor that destroys its fields, the last first.
 A function that a statement only names, `f` or `_ = f`, is not instantiated,
 but one that a variable takes is.
-:::
-
-:::readable MojoGrimoire.Check.instTemporary MojoGrimoire.Check.instConversion MojoGrimoire.Check.instBorrowed MojoGrimoire.Check.instExprTemps MojoGrimoire.Check.instArgTemps MojoGrimoire.Check.instPlaceTemps MojoGrimoire.Check.instStmtTemps
-*Where unnamed values are destroyed.* Discarding a value instantiates
-its destructor. For example, `_ = D(1)` destroys the newly constructed
-value. Locating a place or a reference result creates no such value.
-A call destroys the temporaries that it borrows, the last made first,
-including those in a nested argument or a subscript. A parameter
-passed by ownership leaves destruction to the called body.
-
-The same rules apply to a call through a function value. Evaluating
-the callee can itself borrow temporaries. Discarding the result or
-lending it to another call destroys it according to the result type
-of the function value. When a function name converts to a type that
-takes an argument by ownership where the function only reads it,
-the conversion supplies the destruction of that argument after the
-call. The last such argument is destroyed first.
-
-A search compares elements for equality and then destroys its borrowed
-temporary, if any. The last-call-first rule below visits this
-destruction before the element comparison.
 :::
 
 :::readable MojoGrimoire.Check.instantiate MojoGrimoire.Check.checkInstBodies MojoGrimoire.Check.checkInst MojoGrimoire.Check.checkTiers MojoGrimoire.Check.checkProgramAs MojoGrimoire.Check.checkProgram
@@ -148,17 +137,9 @@ MojoGrimoire.Check.instBody 7539725269249179753
 
 MojoGrimoire.Check.instReturnDrops 11357475521225222628
 
-MojoGrimoire.Check.instTemporary 4894044266756937562
 
-MojoGrimoire.Check.instBorrowed 16741735388862614485
 
-MojoGrimoire.Check.instExprTemps 14064370945956568071
 
-MojoGrimoire.Check.instArgTemps 2377073295192140632
-
-MojoGrimoire.Check.instPlaceTemps 11041083754047100470
-
-MojoGrimoire.Check.instStmtTemps 8852060856737418769
 
 MojoGrimoire.Check.synthesizedDestructors 11406849214701187321
 
@@ -182,5 +163,15 @@ MojoGrimoire.Check.checkedElaboration 9412906138241079015
 
 MojoGrimoire.Check.checkedElaboration_eq 18354378147460950666
 
-MojoGrimoire.Check.instConversion 12071888790840635210
+MojoGrimoire.Check.instLocal 14826449088978764395
+
+MojoGrimoire.Check.instLocal_eq 15311445795699010609
+
+MojoGrimoire.Check.instLocals 10223646057134421269
+
+MojoGrimoire.Check.instLocals_eq 11966968125713637737
+
+MojoGrimoire.Check.instIndexed 17274789327371819181
+
+MojoGrimoire.Check.instBlock_eq_indexed 18001264214618080261
 ```

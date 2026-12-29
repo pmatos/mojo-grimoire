@@ -40,6 +40,10 @@ statement, scope and block, including those containing further loops.
 :::
 
 :::readable MojoGrimoire.Check.LoopReplay.run MojoGrimoire.Check.LoopReplay.run_eq
+In a sequence of declarations, the initializer sees every preceding
+binding in scope. Its own variable enters only after the initializer.
+If an initializer moves a value, the following declaration sees the
+earlier variable in its new state.
 Consequently the two ways of considering a block agree on its first
 error or, if there is none, on its entire final state.
 :::
@@ -73,7 +77,7 @@ MojoGrimoire.Check.LoopReplay.scope_eq 15217192597993516982
 
 MojoGrimoire.Check.LoopReplay.block_eq 14263985246206051190
 
-MojoGrimoire.Check.LoopReplay.run 8863589391938760284
+MojoGrimoire.Check.LoopReplay.run 16354292356963850855
 
 MojoGrimoire.Check.LoopReplay.run_eq 16851783992063257710
 ```

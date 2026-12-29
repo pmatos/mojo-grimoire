@@ -68,7 +68,13 @@ stays valid across later subscripts of `v`.
 :::
 
 :::readable MojoGrimoire.Check.placeDrops MojoGrimoire.Check.exprDrops MojoGrimoire.Check.exprsDrops
-The destruction sites inside an expression include the sites in indexed places, nested operators and operands, including the callee of an indirect call. They identify the ordinary variables that can end on just one path of a logical expression.
+The destruction sites inside an expression include those in a receiver
+or the callee of an indirect call before those in the arguments, and
+those in the base of a subscript before those in the index. The sites
+in the operands precede the enclosing operation's own drops. Each
+occurrence keeps its position, even when a place occurs again. These
+sites identify the ordinary variables that can end on just one path
+of a logical expression.
 :::
 
 :::readable MojoGrimoire.Check.requireUnchanged MojoGrimoire.Check.shapesInvalidated MojoGrimoire.Check.recheckLocs MojoGrimoire.Check.dropCovered MojoGrimoire.Check.lateLocs MojoGrimoire.Check.calleeParams MojoGrimoire.Check.getterArgLocs MojoGrimoire.Check.locsOf MojoGrimoire.Check.nestedLocs MojoGrimoire.Check.elemLocs MojoGrimoire.Check.elemLocsList MojoGrimoire.Check.literalLocs MojoGrimoire.Check.literalElemLocs MojoGrimoire.Check.standingLocs MojoGrimoire.Check.recheckBuilt MojoGrimoire.Check.literalPlaceLocs MojoGrimoire.Check.literalTransfers MojoGrimoire.Check.operandTransfers MojoGrimoire.Check.transfersIn MojoGrimoire.Check.transfersInList MojoGrimoire.Check.placeTransfers MojoGrimoire.Check.recheckPlaces MojoGrimoire.Check.recheckLiterals MojoGrimoire.Check.recheckArgs MojoGrimoire.Check.viewedLocs

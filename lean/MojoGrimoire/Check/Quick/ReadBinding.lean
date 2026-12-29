@@ -1,7 +1,7 @@
 import MojoGrimoire.Check.Quick.OriginBatch
 
 /-!
-A named argument passed by reference normally looks up its variable
+A named argument passed by `read` or `ref` normally looks up its variable
 three times, for the parameter, the place type and the read. The table
 for the surrounding calls gives all three when the variable is whole.
 -/
@@ -47,6 +47,13 @@ def checkLeaf (ns : Names) (prog : Program) (fit : Fit) (f : Name) (prm : Param)
     deferMatch? rest (discard (typeArg prog (.place p))) do
       expectBound prog fit prm.ty (← shownAs prog prm.ty (← readBinding ns prog f x) p)
       pure ([p], ← mark)
+  | .read, .place (.var x) => do
+    let p := Place.var x
+    elementOwn f load rest (checkIndices prog p (← lateLane prog prm p))
+    deferMatch? rest (discard (typeArg prog (.place p))) do
+      expectArg fit prm.ty (← readBinding ns prog f x)
+      if literalOnly f prm then discard (staticArg f prm (← placeTy prog p))
+      pure (← lateLocs prog (.place p), ← mark)
   | _, _ => checkArg prog fit f prm load e rest
 
 theorem checkLeaf_eq (ns : Names) (prog : Program) (fit : Fit) (f : Name) (prm : Param)
@@ -54,6 +61,9 @@ theorem checkLeaf_eq (ns : Names) (prog : Program) (fit : Fit) (f : Name) (prm :
     checkLeaf ns prog fit f prm load e rest = checkArg prog fit f prm load e rest := by
   unfold checkLeaf
   split
+  · rename_i x h
+    simp only [readBinding_eq, checkArg, passPlaceArg, h, passPlace, bind_assoc]
+    rfl
   · rename_i x h
     simp only [readBinding_eq, checkArg, passPlaceArg, h, passPlace, bind_assoc]
     rfl
