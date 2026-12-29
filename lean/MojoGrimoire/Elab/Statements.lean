@@ -4,6 +4,7 @@ import MojoGrimoire.Elab.Arms
 import MojoGrimoire.Elab.LiveHeld
 import MojoGrimoire.Elab.LiveTreeInputs
 import MojoGrimoire.Elab.MustWrite
+import MojoGrimoire.Elab.Quick.Statement
 
 /-!
 The elaboration of statements and blocks: what dies at each statement, on

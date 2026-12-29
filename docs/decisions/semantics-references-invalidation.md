@@ -242,3 +242,27 @@ slots and empty or repeated uses on the right. These checks cover
 expressions. They do not measure the enclosing block or the ordinary walks retained for
 late reads, short-circuiting operators and other evaluation orders.
 `Quick.indexed_value` allows a statement to supply the indexes directly.
+
+The enclosing statement also shares the ordered uses (#305).
+A declaration adds pointees to the uses returned by its initializer
+(`elabExpr_uses`). A print takes its uses from all the original arguments,
+including the pointees passed by each one, even when a nested operation
+needs the full continuation. Entry liveness and destruction use the same
+list (`BlockPlan.straight_eq`). `Quick.statement_value` preserves the
+different rules for locating a place, binding a reference and discarding
+a value.
+
+A move rules out the exact slot. Destruction inside the statement
+also rules out parts below a released slot. Index the released places
+once for both queries, separately from moves. This distinguishes even
+two places that have the same field path. Only then add the new values
+and exclude slots live afterwards (`Quick.surviving_value`,
+`Quick.dying_eq_deathsAt`, `BlockPlan.ending_eq`).
+
+`IndexedExpression` also runs the print of the choice and the two
+declarations with a following use of the result. It counts the indexed
+work of each statement including reading the live layer, and compares
+growth with just the old search through the inner releases. The
+expression counts above cover evaluation separately. These measurements
+exclude the cost of constructing the scope and the ordinary walks for
+moves, consuming methods and collecting releases from printed arguments.

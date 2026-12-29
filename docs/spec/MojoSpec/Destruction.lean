@@ -1,7 +1,10 @@
 import VersoManual
 import MojoSpecSite.ReadableElab
+import MojoSpec.Elab.BlockTable
+import MojoSpec.Elab.BlockScope
 import MojoSpec.Elab.Slots
 import MojoSpec.Elab.Live
+import MojoSpec.Elab.BlockBindings
 import MojoSpec.Elab.Origins
 import MojoSpec.Elab.PointerSlots
 import MojoSpec.Elab.Valued
@@ -51,6 +54,14 @@ import MojoSpec.Elab.PathWork
 import MojoSpec.Elab.LaterWrites
 import MojoSpec.Elab.Statements
 import MojoSpec.Elab.BlockPass
+import MojoSpec.Elab.LiveLayers
+import MojoSpec.Elab.BlockNames
+import MojoSpec.Elab.BlockOperands
+import MojoSpec.Elab.BlockStores
+import MojoSpec.Elab.BlockSteps
+import MojoSpec.Elab.BlockEdges
+import MojoSpec.Elab.BlockPreparation
+import MojoSpec.Elab.IndexedBlock
 import MojoSpec.Elab.OperandDeaths
 import MojoSpec.Elab.LiveHeld
 import MojoSpec.Elab.TryEarly
@@ -98,9 +109,15 @@ This chapter says where that is. It makes each point of destruction
 explicit as a `drop` of the value, so that execution destroys only what a
 `drop` names and what remains when a function returns.
 
+{includeReadable "." MojoGrimoire.Elab.BlockTable "First bindings of names" MojoSpec.Elab.BlockTable (level := 1)}
+
+{includeReadable "." MojoGrimoire.Elab.BlockScope "Reference bindings in scope" MojoSpec.Elab.BlockScope (level := 1)}
+
 {includeReadable "." MojoGrimoire.Elab.Slots "Slots" MojoSpec.Elab.Slots (level := 1)}
 
 {includeReadable "." MojoGrimoire.Elab.Live "Uses, moves and liveness" MojoSpec.Elab.Live (level := 1)}
+
+{includeReadable "." MojoGrimoire.Elab.BlockBindings "Extending a lexical scope" MojoSpec.Elab.BlockBindings (level := 1)}
 
 {includeReadable "." MojoGrimoire.Elab.Origins "The origins of references" MojoSpec.Elab.Origins (level := 1)}
 
@@ -212,6 +229,22 @@ explicit as a `drop` of the value, so that execution destroys only what a
 {includeReadable "." MojoGrimoire.Elab.Statements "Statements and blocks" MojoSpec.Elab.Statements (level := 1)}
 
 {includeReadable "." MojoGrimoire.Elab.BlockPass "One pass over a body" MojoSpec.Elab.BlockPass (level := 1)}
+
+{includeReadable "." MojoGrimoire.Elab.LiveLayers "Ordered live slots" MojoSpec.Elab.LiveLayers (level := 1)}
+
+{includeReadable "." MojoGrimoire.Elab.BlockNames "Order of local slots" MojoSpec.Elab.BlockNames (level := 1)}
+
+{includeReadable "." MojoGrimoire.Elab.BlockOperands "Immediate operands" MojoSpec.Elab.BlockOperands (level := 1)}
+
+{includeReadable "." MojoGrimoire.Elab.BlockStores "Deaths at a store" MojoSpec.Elab.BlockStores (level := 1)}
+
+{includeReadable "." MojoGrimoire.Elab.BlockSteps "Live slots at simple statements" MojoSpec.Elab.BlockSteps (level := 1)}
+
+{includeReadable "." MojoGrimoire.Elab.BlockEdges "Ordered deaths on control edges" MojoSpec.Elab.BlockEdges (level := 1)}
+
+{includeReadable "." MojoGrimoire.Elab.BlockPreparation "Types before destruction" MojoSpec.Elab.BlockPreparation (level := 1)}
+
+{includeReadable "." MojoGrimoire.Elab.IndexedBlock "Ownership and liveness through a block" MojoSpec.Elab.IndexedBlock (level := 1)}
 
 {includeReadable "." MojoGrimoire.Elab.Elaborate "Points of destruction" MojoSpec.Elab.Elaborate (level := 1)}
 

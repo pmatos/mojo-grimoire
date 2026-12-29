@@ -29,6 +29,20 @@ namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core MojoGrimoire.Elab
 
+/-- These walks retain just the types. Building a new slot index at each
+statement would traverse the growing environment and discard the result. -/
+def edgeEnv (prog : Program) (env : TyEnv) : Stmt → TyEnv
+  | .decl x t _ => (x, t) :: env
+  | .refDecl x e =>
+    let t := (refSlots prog (slotsOf [] [] []) env e).2
+    (t.map (x, ·)).toList ++ env
+  | _ => env
+
+theorem edgeEnv_eq (prog : Program) (env : TyEnv) (s : Stmt) :
+    edgeEnv prog env s = (scopeAfter prog (slotsOf [] [] []) env s).2 := by
+  cases s <;> rfl
+
+
 /-- Whether some value of the program may lack `Deinitable`: only then does a
 body need this check. -/
 def anyExplicit (prog : Program) : Bool :=
@@ -96,7 +110,7 @@ def openBlock (prog : Program) (env : TyEnv) (dying : List Stmt) (last : Stmt) (
   | s :: rest =>
     if (dropOf s).isSome && endsUnread rest then openBlock prog env dying last rest else
     (if s matches .expr (.call "$raise" _) | .expr (.withDrops (.call "$raise" _) ..) then dying else []) ++
-      openEdges prog env dying s :: openBlock prog (scopeAfter prog (slotsOf [] [] []) env s).2 dying
+      openEdges prog env dying s :: openBlock prog (edgeEnv prog env s) dying
         (if (dropOf s).isSome then last else s) rest
 end
 
@@ -270,7 +284,7 @@ def abandonedBlock (prog : Program) (env : TyEnv) (borrowed : List Name) (b : Li
     abandonedStmt prog env borrowed s <|>
       if leavesStmt s then none else
         let borrowed := if let .refDecl x _ := s then x :: borrowed else borrowed
-        abandonedBlock prog (scopeAfter prog (slotsOf [] [] []) env s).2 borrowed rest
+        abandonedBlock prog (edgeEnv prog env s) borrowed rest
 end
 
 /-- Whether `e` is a call of a method that takes the variable `x` as its

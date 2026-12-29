@@ -227,25 +227,25 @@ theorem both_value (a b : Option (List Place)) : (both a b).value = bothWays a b
 mutual
 /-- Count a path search with separate destinations for restarting the
 loop, failing a case and falling through. -/
-def stmt (sl : Slots) : Stmt → (around failed after : Option (List Place)) → Counted (Option (List Place))
-  | .assign p _, _, _, after => add (fun _ => OpenMust.assignment sl p) after
+def visit (assign : Place → Counted (List Place)) : Stmt → (around failed after : Option (List Place)) → Counted (Option (List Place))
+  | .assign p _, _, _, after => add (fun _ => assign p) after
   | .ifElse c a b, around, failed, after =>
-    if c == .call "$try" [] || c == .bool true then block sl a around failed after else
-    let no := block sl b around failed after
+    if c == .call "$try" [] || c == .bool true then walk assign a around failed after else
+    let no := walk assign b around failed after
     if c == .call "$finally" [] || c == .call "$success" [] || c == .call "$leaving" [] then
-      let yes := block sl a around failed no.value
+      let yes := walk assign a around failed no.value
       ⟨yes.value, yes.work + no.work⟩
     else if c == casesHead then
-      let yes := block sl a around no.value after
+      let yes := walk assign a around no.value after
       ⟨yes.value, yes.work + no.work⟩
     else
-      let yes := block sl a around failed after
+      let yes := walk assign a around failed after
       let joined := both yes.value no.value
       ⟨joined.value, yes.work + no.work + joined.work⟩
   | .whileLoop c a, _, _, after =>
     if c == .bool true then
       add (fun _ =>
-        let body := block sl a none (some []) none
+        let body := walk assign a none (some []) none
         ⟨body.value.getD [], body.work⟩) after
     else ⟨after, 0⟩
   | .ret _, _, _, _ => ⟨some [], 0⟩
@@ -256,44 +256,58 @@ def stmt (sl : Slots) : Stmt → (around failed after : Option (List Place)) →
   | _, _, _, after => ⟨after, 0⟩
 
 /-- Each visited statement costs one in addition to its searches. -/
-def block (sl : Slots) : List Stmt → (around failed after : Option (List Place)) → Counted (Option (List Place))
+def walk (assign : Place → Counted (List Place)) : List Stmt → (around failed after : Option (List Place)) → Counted (Option (List Place))
   | [], _, _, after => ⟨after, 0⟩
   | s :: rest, around, failed, after =>
-    let tail := block sl rest around failed after
-    let here := stmt sl s around failed tail.value
+    let tail := walk assign rest around failed after
+    let here := visit assign s around failed tail.value
     ⟨here.value, 1 + here.work + tail.work⟩
 end
 
 mutual
-theorem stmt_value (sl : Slots) (s : Stmt) (r f l : Option (List Place)) :
-    (stmt sl s r f l).value = pathWrites (fun p => (OpenMust.assignment sl p).value) s r f l := by
+theorem visit_value (assign : Place → Counted (List Place)) (s : Stmt) (r f l : Option (List Place)) :
+    (visit assign s r f l).value = pathWrites (fun p => (assign p).value) s r f l := by
   match s with
-  | .assign .. => simp only [stmt, pathWrites, add_value]
+  | .assign .. => simp only [visit, pathWrites, add_value]
   | .ifElse _ a b =>
-    simp only [stmt, pathWrites]
+    simp only [visit, pathWrites]
     split
-    · exact block_value sl a _ _ _
+    · exact walk_value assign a _ _ _
     · split
-      · simp only [block_value sl a, block_value sl b]
+      · simp only [walk_value assign a, walk_value assign b]
       · split
-        · simp only [block_value sl a, block_value sl b]
-        · simp only [both_value, block_value sl a, block_value sl b]
+        · simp only [walk_value assign a, walk_value assign b]
+        · simp only [both_value, walk_value assign a, walk_value assign b]
   | .whileLoop _ a =>
-    simp only [stmt, pathWrites]
+    simp only [visit, pathWrites]
     split
-    · simp only [add_value, block_value sl a]
+    · simp only [add_value, walk_value assign a]
     · rfl
   | .loopExit k => cases k <;> rfl
   | .ret _ | .pass | .decl .. | .refDecl .. | .expr _ | .discard _ | .print _
   | .drop _ | .dropIfPresent _ => rfl
 termination_by structural s
 
-theorem block_value (sl : Slots) (b : List Stmt) (r f l : Option (List Place)) :
-    (block sl b r f l).value = pathWritesBlock (fun p => (OpenMust.assignment sl p).value) b r f l := by
+theorem walk_value (assign : Place → Counted (List Place)) (b : List Stmt) (r f l : Option (List Place)) :
+    (walk assign b r f l).value = pathWritesBlock (fun p => (assign p).value) b r f l := by
   match b with
   | [] => rfl
-  | s :: rest => simp only [block, pathWritesBlock, stmt_value sl s, block_value sl rest]
+  | s :: rest => simp only [walk, pathWritesBlock, visit_value assign s, walk_value assign rest]
 termination_by structural b
 end
+
+/-- The standalone questions use the ordinary assignment rule. A
+traversal can instead supply its shared selection to both walks. -/
+def stmt (sl : Slots) := visit (OpenMust.assignment sl)
+
+def block (sl : Slots) := walk (OpenMust.assignment sl)
+
+theorem stmt_value (sl : Slots) (s : Stmt) (r f l : Option (List Place)) :
+    (stmt sl s r f l).value = pathWrites (fun p => (OpenMust.assignment sl p).value) s r f l :=
+  visit_value _ s r f l
+
+theorem block_value (sl : Slots) (b : List Stmt) (r f l : Option (List Place)) :
+    (block sl b r f l).value = pathWritesBlock (fun p => (OpenMust.assignment sl p).value) b r f l :=
+  walk_value _ b r f l
 
 end MojoGrimoire.Elab.PathWork
