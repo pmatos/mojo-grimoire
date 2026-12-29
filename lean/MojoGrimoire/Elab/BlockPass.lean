@@ -82,27 +82,28 @@ theorem Alike.noArm {sl sl' : Slots} (h : LaterWrites.Alike sl sl') (c : Expr) :
 mutual
 /-- The pass gives the statement that `elabStmtTree` gives with all the writes
 after it, `w`, when `later` tells the same slots from others. -/
-theorem passStmt_eq (ctx : Ctx) (s : Stmt) (t : LiveTree) (after : List Place) {sl : Slots}
+theorem passVisit_eq (ctx : Ctx) (s : Stmt) (t : LiveTree) (after : List Place) {sl : Slots}
+    {idx : Option OwnedIndex.Roots} (ok : Flat.Valid idx sl.parts)
     (h : LaterWrites.Alike sl ctx.sl) {later : Place → Counted Bool} {w : List Place}
     (agree : ∀ q, (splitPlace q).2.isEmpty = false → (later q).value = w.contains q) (k : List Place)
     (hk : retained ctx.sl k after s = retained ctx.sl w after s) :
     passStmt { ctx with mustWrite := k } s t
-        (.node k (LaterWrites.stmt sl later s).yes (LaterWrites.stmt sl later s).no) after =
+        (.node k (LaterWrites.visit idx sl later s).yes (LaterWrites.visit idx sl later s).no) after =
       elabStmtTree { ctx with mustWrite := w } s t after := by
   match s with
   | .ifElse c a b =>
-    have ha (x : Exits) (B : List Place) := passBlock_eq { ctx with sl := ctx.sl.yesArm c x } a t.kids.1 B
-      (Alike.yesArm h c x) agree k
-    have hb (B : List Place) := passBlock_eq { ctx with sl := ctx.sl.noArm c } b t.kids.2 B
-      (Alike.noArm h c) agree k
-    simp only [passStmt, elabStmtTree, LaterWrites.stmt, LaterWrites.Tree.yes, LaterWrites.Tree.no]
+    have ha (x : Exits) (B : List Place) := passWalk_eq { ctx with sl := ctx.sl.yesArm c x } a t.kids.1 B
+      ok (Alike.yesArm h c x) agree k
+    have hb (B : List Place) := passWalk_eq { ctx with sl := ctx.sl.noArm c } b t.kids.2 B
+      ok (Alike.noArm h c) agree k
+    simp only [passStmt, elabStmtTree, LaterWrites.visit, LaterWrites.Tree.yes, LaterWrites.Tree.no]
     rw [elabIfWith_must ctx k, elabIfWith_must ctx w]
     simp only at ha hb
     simp only [ha, hb]
   | .whileLoop c body =>
-    have hb (x : Exits) (B : List Place) := passBlock_eq { ctx with sl := { ctx.sl with exits := x } } body
-      t.kids.1 B (sl := sl) ⟨h.parts, h.fieldwise, h.bound⟩ agree k
-    simp only [passStmt, elabStmtTree, LaterWrites.stmt, LaterWrites.Tree.yes, elabLoopWith, Slots.atLoop]
+    have hb (x : Exits) (B : List Place) := passWalk_eq { ctx with sl := { ctx.sl with exits := x } } body
+      t.kids.1 B (sl := sl) ok ⟨h.parts, h.fieldwise, h.bound⟩ agree k
+    simp only [passStmt, elabStmtTree, LaterWrites.visit, LaterWrites.Tree.yes, elabLoopWith, Slots.atLoop]
     simp only at hb
     simp only [hb, MustCtx.expr k ctx, MustCtx.expr w ctx, MustCtx.consumed ctx k, MustCtx.consumed ctx w]
     rfl
@@ -114,10 +115,11 @@ termination_by structural s
 
 /-- *Theorem: one pass over a body.* The pass gives the slots and the statements
 that `elabBlockTree` gives, in the same order. -/
-theorem passBlock_eq (ctx : Ctx) (b : List Stmt) (ts : List LiveTree) (after : List Place) {sl : Slots}
+theorem passWalk_eq (ctx : Ctx) (b : List Stmt) (ts : List LiveTree) (after : List Place) {sl : Slots}
+    {idx : Option OwnedIndex.Roots} (ok : Flat.Valid idx sl.parts)
     (h : LaterWrites.Alike sl ctx.sl) {outer : Place → Counted Bool} {w : List Place}
     (agree : ∀ q, (splitPlace q).2.isEmpty = false → (outer q).value = w.contains q) (k : List Place) :
-    passBlock { ctx with mustWrite := k } b ts (LaterWrites.block sl outer b).trees after =
+    passBlock { ctx with mustWrite := k } b ts (LaterWrites.walk idx sl outer b).trees after =
       ((elabBlockTree { ctx with mustWrite := w } b ts after).1,
         (elabBlockTree { ctx with mustWrite := w } b ts after).2.1) := by
   match b with
@@ -125,21 +127,43 @@ theorem passBlock_eq (ctx : Ctx) (b : List Stmt) (ts : List LiveTree) (after : L
   | s :: rest =>
     have hn := h.after ctx.prog ctx.env s
     have must := elabBlockTree_must
-    simp only [passBlock, elabBlockTree, LaterWrites.block, LaterWrites.cons_trees,
+    simp only [passBlock, elabBlockTree, LaterWrites.walk, LaterWrites.cons_trees,
       LaterWrites.answers_eq, List.tail_cons, List.headD_cons, LaterWrites.Tree.known]
     rcases hs : scopeAfter ctx.prog ctx.sl ctx.env s with ⟨sl', env'⟩
     rw [hs] at hn
-    have ih := passBlock_eq { ctx with sl := sl', env := env', owned := ctx.ownedAfter s } rest ts.tail after
-      hn agree k
-    have later := LaterWrites.ask_block hn agree rest
+    have next : Flat.Valid idx (LaterWrites.names sl s).parts := by
+      rw [LaterWrites.names_parts]
+      exact ok
+    have ih := passWalk_eq { ctx with sl := sl', env := env', owned := ctx.ownedAfter s } rest ts.tail after
+      next hn agree k
+    have later := LaterWrites.ask_block next hn agree rest
     have own : ({ ctx with mustWrite := k } : Ctx).ownedAfter s = ctx.ownedAfter s := by cases s <;> rfl
     have own' : ({ ctx with mustWrite := w } : Ctx).ownedAfter s = ctx.ownedAfter s := by cases s <;> rfl
     simp only [own, own', must]
     simp only at ih
     rw [ih]
-    rw [passStmt_eq ctx s _ _ h later _ (LaterWrites.retained_known h s _ later _)]
+    rw [passVisit_eq ctx s _ _ ok h later _ (LaterWrites.retained_known ok h s _ later _)]
 termination_by structural b
 end
+
+/-- The standalone statement uses the direct searches. -/
+theorem passStmt_eq (ctx : Ctx) (s : Stmt) (t : LiveTree) (after : List Place) {sl : Slots}
+    (h : LaterWrites.Alike sl ctx.sl) {later : Place → Counted Bool} {w : List Place}
+    (agree : ∀ q, (splitPlace q).2.isEmpty = false → (later q).value = w.contains q) (k : List Place)
+    (hk : retained ctx.sl k after s = retained ctx.sl w after s) :
+    passStmt { ctx with mustWrite := k } s t
+        (.node k (LaterWrites.stmt sl later s).yes (LaterWrites.stmt sl later s).no) after =
+      elabStmtTree { ctx with mustWrite := w } s t after := by
+  exact passVisit_eq ctx s t after (idx := none) (by simp [Flat.Valid]) h agree k hk
+
+/-- The index prepared for the body is valid for the entire pass. -/
+theorem passBlock_eq (ctx : Ctx) (b : List Stmt) (ts : List LiveTree) (after : List Place) {sl : Slots}
+    (h : LaterWrites.Alike sl ctx.sl) {outer : Place → Counted Bool} {w : List Place}
+    (agree : ∀ q, (splitPlace q).2.isEmpty = false → (outer q).value = w.contains q) (k : List Place) :
+    passBlock { ctx with mustWrite := k } b ts (LaterWrites.block sl outer b).trees after =
+      ((elabBlockTree { ctx with mustWrite := w } b ts after).1,
+        (elabBlockTree { ctx with mustWrite := w } b ts after).2.1) := by
+  exact passWalk_eq ctx b ts after (Flat.prepare_valid sl.parts b) h agree k
 
 /-- `elabBlockTree` by the pass. The trees of the writes after each statement
 are found first, once for the whole block. -/

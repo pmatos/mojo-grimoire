@@ -1,4 +1,4 @@
-import MojoGrimoire.Elab.OperandDeaths
+import MojoGrimoire.Elab.BlockSteps
 import MojoGrimoire.Elab.Quick.Expression
 import MojoGrimoire.Elab.Temps
 
@@ -215,5 +215,62 @@ private def series (n : Nat) : Nat × Nat :=
   let (b, d) := series 256
   unless a > 0 && b ≥ 3 * a && c > 0 && d < 3 * c && d < b do
     throw (IO.userError s!"owned slots and their parts: scan {a} → {b}, indexed {c} → {d}")
+
+-- A move excludes exactly its slot, a release also excludes descendants.
+-- Distinct places with equal field paths remain distinct at the terminal.
+private def x := Place.var "x"
+private def y := Place.var "y"
+private def field := Place.field x "f"
+private def sub := Place.index x (.int 0)
+
+#guard (Quick.surviving [x, field, y, y, sub] [x] [sub]).value == [y, y]
+#guard (Quick.surviving [x, field, y, y, sub] [] [x]).value == [y, y, sub]
+#guard (Quick.surviving [x, field, y, y, sub] [x] []).value == [field, y, y, sub]
+#guard (Quick.plus [x, x] [x, y, y]).value == [x, x, y, y]
+#guard Quick.deathsAt (slotsOf [] [] []) (.decl "x" .int (some (place "x"))) [x] [] == [x]
+#guard (Quick.statement repeated.1.sl (.refDecl "r" (place (v 0)))).value == []
+#guard (Quick.statement repeated.1.sl (.print [repeated.2, place (v 1)])).value ==
+  [.var "u", .var "u", .var (v 1), .var (v 2), .var (v 3), .var (v 4)]
+
+/-- Exercise the entire statement. The two declarations have a following
+read of the result, the print has no continuation. Count the traversal
+and realization of the live layer separately from the expression test
+above. The old lower bound counts only filtering the uses against the
+actual inner destructions. No operand moves in these three programs. -/
+private def statementCost (fixture : Ctx × Expr) (decl : Bool) : IO (Nat × Nat × Nat) := do
+  let (base, e) := fixture
+  let after := if decl then [Place.var "r"] else []
+  let ctx := { base with owned := after ++ base.owned }
+  let s := if decl then Stmt.decl "r" point (some e) else .print [e]
+  let expr := Quick.evaluate (if decl then ctx.valueOf e else ctx) decl e after
+  let used := Quick.statement ctx.sl s
+  let gone := expr.value.dropped
+  let old := Counted.outside gone used.value
+  let remaining := Quick.surviving used.value [] gone
+  let owned := OwnedIndex.build ctx.owned
+  let live := LiveLayers.start after
+  let start ← IO.getNumHeartbeats
+  let step := BlockPlan.straight ctx owned.value live.value s
+  let entry := step.value.1.read
+  let stop ← IO.getNumHeartbeats
+  let out := if decl then Stmt.decl "r" point (some expr.value.out) else .print [expr.value.out]
+  unless used.value == expr.value.uses && used.value == entry.value &&
+      used.value.length == base.owned.length && (movesStmt ctx.sl s).isEmpty &&
+      remaining.value == old.value && gone.length + 1 ≥ used.value.length &&
+      step.value.2 == out :: old.value.map Stmt.drop && step.work ≥ remaining.work do
+    throw (IO.userError s!"statement uses {used.value.length}, inner deaths {gone.length}, releases {old.value.length}")
+  return (old.work, owned.work + live.work + step.work + entry.work, stop - start)
+
+private def statementScaling (name : String) (make : Nat → Ctx × Expr) (decl : Bool) : IO Unit := do
+  let (a, c, u) ← statementCost (make 64) decl
+  let (b, d, v) ← statementCost (make 128) decl
+  IO.println s!"{name}: old filter {a} → {b}, statement work {c} → {d}, allocations {u} → {v}"
+  unless a > 0 && b ≥ 3 * a && c > 0 && d > c && d < 3 * c && u > 0 && v > u && v < 3 * u do
+    throw (IO.userError s!"{name}: unexpected growth")
+
+#eval do
+  statementScaling "print of returned origins" (fun n => picks (n - 1)) false
+  statementScaling "declaration with named operands" (sums true false) true
+  statementScaling "declaration with temporary operands" (sums false false) true
 
 end MojoGrimoireTest.Elab.IndexedExpression

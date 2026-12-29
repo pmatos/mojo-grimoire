@@ -27,12 +27,14 @@ writes after it, and the scopes of its blocks are alike with its own.
 is assigned after it from the answers found for the whole body.
 :::
 
-:::readable MojoGrimoire.Elab.passStmt_eq MojoGrimoire.Elab.passBlock_eq MojoGrimoire.Elab.elabBlockPass MojoGrimoire.Elab.elabBlockTree_eq_pass
+:::readable MojoGrimoire.Elab.passVisit_eq MojoGrimoire.Elab.passWalk_eq MojoGrimoire.Elab.passStmt_eq MojoGrimoire.Elab.passBlock_eq MojoGrimoire.Elab.elabBlockPass MojoGrimoire.Elab.elabBlockTree_eq_pass
 *Theorem: the pass changes nothing.* With the answers for a body, the pass gives
 the explicit statements and the slots live on entry that `elabBlockTree`
 gives, in the same order, for straight-line blocks, branches and loops
 alike. Agreement on proper parts suffices for the questions inherited
-by a child block. The ordered list of all the writes of the block
+by a child block. The assigned paths prepared on entry stay valid
+through every binding and in every child. This gives the same result
+as direct selection for a standalone statement. The ordered list of all the writes of the block
 remains available on demand.
 :::
 
@@ -56,4 +58,8 @@ MojoGrimoire.Elab.passBlock_eq 2814389281551351886
 MojoGrimoire.Elab.elabBlockPass 5551241314238319187
 
 MojoGrimoire.Elab.elabBlockTree_eq_pass 13660133386722254997
+
+MojoGrimoire.Elab.passVisit_eq 5689991039008827851
+
+MojoGrimoire.Elab.passWalk_eq 1465603093033710628
 ```

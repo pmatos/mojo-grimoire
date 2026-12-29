@@ -1,4 +1,5 @@
 import MojoGrimoire.Elab.BlockPass
+import MojoGrimoire.Elab.IndexedBlock
 import MojoGrimoire.Elab.ReadOrder
 import MojoGrimoire.Elab.LiveHeld
 import MojoGrimoire.Elab.Mark
@@ -22,9 +23,10 @@ value in place ends the old value once its operands are read
 destroys it with the values it last uses (`storeSplit`, #252). A temporary
 origin of a returned reference is a hidden local declared where it is made
 (`namedTemps`, #80, #199). A moved value is not destroyed. A reference's
-use is a use of every value it may point into; binding one is no use. The
-destruction order is the compiler's: parameters, then a call's temporaries
-the last made first, then locals the last declared first (#199, #407). A
+use is a use of every value it may point into. Binding a reference to a bare
+variable or a field merely locates it, but a subscript or transfer on the
+way is a use. Parameters die first, then a call's temporaries the last
+made first, then locals the last declared first (#199, #407). A
 slot that a reference returned by the operation at the top of a statement
 may point into dies after the statement's other values, since the
 statement reads the reference (#422).
@@ -67,6 +69,34 @@ def elabBody (prog : Program) (sl : Slots) (env : TyEnv) (params : List Place)
   let ctx : Ctx := ⟨prog, sl, owned, env, paramsAndParts, false, [], false, declaredAgain body, false⟩
   let block := elabBlockTree ctx body (treeBlock prog sl env body) sl.kept
   drops owned (diff (params ++ entry) block.1) ++ block.2.1
+
+/-- Seed the full body scope, including the result, before building
+the trees. A leading loop inherits the incoming scope. The traversal
+shares that seed with the summaries.
+Only ownership and live work are counted here. -/
+def BlockPlan.body (prog : Program) (sl : Slots) (env : TyEnv) (params : List Place)
+    (b : List Stmt) (entry : List Place) : Counted (List Stmt) :=
+  let sl := sl.indexed env
+  let slots := BlockPlan.order sl params b
+  let ctx : Ctx := ⟨prog, sl, slots.value.1, env, slots.value.2.1, false, [], false, slots.value.2.2, false⟩
+  let ts := treeBlock prog sl env b
+  let ws := LaterWrites.block sl (Counted.contains ctx.mustWrite) b
+  let r := BlockPlan.prepared ctx b ts ws.trees sl.kept
+  ⟨drops ctx.owned (diff (params ++ entry) r.value.1) ++ r.value.2, slots.work + r.work⟩
+
+theorem BlockPlan.body_eq (prog : Program) (sl : Slots) (env : TyEnv) (params : List Place)
+    (b : List Stmt) (entry : List Place) :
+    (BlockPlan.body prog sl env params b entry).value = elabBody prog sl env params b entry := by
+  simp only [BlockPlan.body, Slots.indexed_eq, BlockPlan.order_eq, BlockPlan.prepared_eq, elabBody,
+    elabBlockTree_eq_pass, elabBlockPass]
+
+def elabBodyIndexed (prog : Program) (sl : Slots) (env : TyEnv) (params : List Place)
+    (body : List Stmt) (entry : List Place) : List Stmt :=
+  (BlockPlan.body prog sl env params body entry).value
+
+@[csimp] theorem elabBody_eq_indexed : @elabBody = @elabBodyIndexed := by
+  funext prog sl env params body entry
+  exact (BlockPlan.body_eq prog sl env params body entry).symm
 
 /-- The slots of the `var` and `mut` parameters among `params` whose values
 are dropped. A `mut` parameter is the caller's, which it reads once the
@@ -143,7 +173,9 @@ def elabFun (prog : Program) (fd : FunDecl) (init : Bool := false) : FunDecl :=
   let dying := dyingParams prog fd.params
   let parts := keptParts dying (assignedParts prog env fd.params fd.body)
   let body := namedTemps prog env (markBlock prog env fd.body)
-  let base := slotsOf dying parts fd.params
+  -- The parameter types in slotsOf and bodyEnv are separate lists.
+  -- Share the actual environment before descending into leading loops.
+  let base := (refreshed (slotsOf dying parts fd.params, env)).1
   let slots := callSlots prog base env base body
   let body := wholeDrops prog slots env dying body
   let out := outResult fd ++ (if init then paramSlots [.out] fd.params else [])

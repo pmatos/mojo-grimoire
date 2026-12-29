@@ -1,5 +1,6 @@
 import VersoManual
 import MojoGrimoire.Elab.Slots
+import MojoGrimoire.Elab.Elaborate
 import MojoSpecSite.ReadableElab
 
 open Verso.Genre Manual
@@ -20,33 +21,33 @@ The slots of a function, the units that the destruction of values destroys
 on their own, and the slots that a use, an assignment or a transfer of a
 place touches.
 
-:::readable MojoGrimoire.Elab.Slots MojoGrimoire.Elab.Slots.within MojoGrimoire.Elab.graftPlace MojoGrimoire.Elab.heldAlias MojoGrimoire.Elab.Slots.held MojoGrimoire.Elab.Slots.of MojoGrimoire.Elab.Slots.isSlot MojoGrimoire.Elab.Slots.defines MojoGrimoire.Elab.Slots.above MojoGrimoire.Elab.Slots.movesOf MojoGrimoire.Elab.transferSlots MojoGrimoire.Elab.Slots.atReturn MojoGrimoire.Elab.Slots.retDest
-*Definition: slots.* A slot is what the destruction of values destroys on its own. It is
-a variable, except in `__deinit__`, where each field $`f` of `self` is
-the slot $`\mathit{self}.f`, and so is each field of a `deinit` parameter
-of another method. A field that a statement assigns is a slot of
-its own too, and so is a field inside a field of a variable that dies
-field by field: the value an assignment replaces dies at its last use,
-which may lie before the assignment. A use of a place touches the slot of its
-variable, through any $`p\,\hat{}` on the way, and every assigned part
-that holds the place or lies in it; in `__deinit__`, a use of $`\mathit{self}.f.\ldots` touches
-$`\mathit{self}.f` and the assigned parts that hold the place or lie in
-it, and a use of `self` itself touches every field and every assigned
-part. A
-place is a slot when transferring it or assigning to it moves or defines
-it: a variable, other than `self` in `__deinit__`, a field of `self`
-there, or an assigned part. An assignment defines the slot and the parts
+:::readable MojoGrimoire.Elab.Slots MojoGrimoire.Elab.Slots.within MojoGrimoire.Elab.graftPlace MojoGrimoire.Elab.heldAlias MojoGrimoire.Elab.Slots.held MojoGrimoire.Elab.Slots.of MojoGrimoire.Elab.Slots.isSlot MojoGrimoire.Elab.Slots.defines MojoGrimoire.Elab.Slots.above MojoGrimoire.Elab.Slots.movesOf MojoGrimoire.Elab.transferSlots MojoGrimoire.Elab.Slots.atReturn MojoGrimoire.Elab.Slots.retDest (pin := MojoGrimoire.Elab.resultSlot) (pin := MojoGrimoire.Elab.Slots.keptBy)
+*Definition: slots.* A slot is a unit of destruction. A place rooted at
+an alias is never a slot. Otherwise a slot is a whole variable that
+does not die field by field, an immediate field of a parameter that dies
+field by field, or an assigned part reached without indexing. The value
+an assignment replaces dies at its last use, which may lie before the
+assignment.
+
+A use of a place touches the slot of its variable, through any
+$`p\,\hat{}` on the way, and every assigned part that holds the place or
+lies in it. For a `deinit` parameter, including `self` in `__deinit__`,
+the slot is that of the field containing the place. Using the whole
+parameter touches every field and every assigned part.
+
+An assignment defines the slot and the parts
 below it, and, while it writes a proper part, the slot of the variable and
 the parts above the part stay live; for a part inside a field of a
 variable that dies field by field, the slot of the field and the parts
 above the part stay live, and the field itself has no slot above it. A
-transfer of a slot moves the slot and the parts below it away. A
-reference is no slot: a use of it touches every slot it may point into, so
-that their values live as long as it is used. A reference bound to a
-place with no subscript on the way is used through its parts: a use of
-$`r.p` touches the slots that a use of that part of the place touches, so
-that a part never used through the reference dies at its own last use. A
-reference also records the
+transfer of a slot moves the slot and the parts below it away.
+
+Through a reference `r` with a direct target, a use of `r.p` touches the
+slots of the corresponding part of that target. Without a direct target,
+a use of the reference touches every slot it may point into. A use of a
+struct that holds pointers also touches their possible targets. These
+targets stay live during a write to a proper part of a variable that
+does not die field by field. A reference also records the
 places it may point into, with each reference among them replaced by its
 own, so that a value built in place can be told apart from them. The `mut`
 parameters whose
@@ -58,9 +59,11 @@ where the case goes when it fails. A `return` with a value gives a new value to 
 an initializer and its assigned parts, so they are not live at it
 (`atReturn`): the old value dies at its last use, as the value an
 assignment replaces does. In a function that returns a reference,
-`return x` only locates the variable $`x`. While a cleanup runs, the value of
-a pending `return` is a slot too, which the caller reads unless the cleanup
-leaves another way. The slots also tell which variables may hold no value and which hold a pointer to any origin.
+`return x` only locates the variable $`x`. While a cleanup runs, a pending
+return by value has a result slot when its type needs destruction and
+the result is not supplied through an `out` parameter. The caller reads
+that slot unless the cleanup leaves another way. The slots also tell
+which variables may hold no value and which hold a pointer to any origin.
 :::
 
 :::readable MojoGrimoire.Elab.looksAtAny MojoGrimoire.Elab.Slots.looksAt MojoGrimoire.Elab.Slots.named MojoGrimoire.Elab.Slots.discarded
@@ -110,18 +113,6 @@ and leaves the others as they are, and a case of a `match` gives one to its
 failure.
 :::
 
-:::readable MojoGrimoire.Elab.OriginStep MojoGrimoire.Elab.Origin
-*Definition: origins.* An origin of a reference has a place that the
-reference points to, or to something inside, and the steps that the program
-writes to get there: a field, or an element of a list. An element of an array
-is no step. With `ref r = self.a`, the origin `r.n` has the place `self.a.n`
-and the steps `a` and `n`. The two differ when a call returns a reference: it
-may point to any part of the places that its origin names, so its origins
-are whole, and a part of it has the whole place. If
-`wv(ref self) -> ref [self] V` returns `self.v`, then `self.wv().b` has the
-place `self` and the step `b`.
-:::
-
 :::readable MojoGrimoire.Elab.placeOverlaps MojoGrimoire.Elab.belowPlace MojoGrimoire.Elab.belowPlace_self MojoGrimoire.Elab.Slots.partsUnder MojoGrimoire.Elab.Slots.partsIn MojoGrimoire.Elab.Slots.isPart MojoGrimoire.Elab.slotPlace
 *Definition: parts and overlaps.* Two places overlap when
 their roots are the same and one path is a prefix of the other; a place
@@ -131,6 +122,13 @@ assigned parts under a variable are those whose root is the variable, and
 those in a slot are those strictly below it; a place is one of the
 assigned parts when transferring or assigning to it can make it a slot of
 its own.
+:::
+
+:::readable MojoGrimoire.Elab.Slots.alias MojoGrimoire.Elab.Slots.target MojoGrimoire.Elab.Slots.alias_eq MojoGrimoire.Elab.Slots.target_eq MojoGrimoire.Elab.Slots.indexedSlot MojoGrimoire.Elab.Slots.isSlot_eq_indexed
+*Theorem.* A name with several bindings denotes the first one in
+the current scope. This applies both to the slots of a reference
+and to its direct target. A name with an alias cannot itself be
+a slot, even if a variable by that name also has assigned parts.
 :::
 
 ```pins
@@ -146,13 +144,13 @@ MojoGrimoire.Elab.Raising 2394944232087128838
 
 MojoGrimoire.Elab.Exits 16320590101041568838
 
-MojoGrimoire.Elab.Slots 12414673818298921622
+MojoGrimoire.Elab.Slots 4448503033928763188
 
 MojoGrimoire.Elab.Slots.within 4008739346679049866
 
 MojoGrimoire.Elab.graftPlace 1068863186513290898
 
-MojoGrimoire.Elab.Slots.of 15567705548614629185
+MojoGrimoire.Elab.Slots.of 10846107171371709886
 
 MojoGrimoire.Elab.Slots.isSlot 744540327128398368
 
@@ -177,10 +175,6 @@ MojoGrimoire.Elab.Slots.partsIn 7117381328934185968
 MojoGrimoire.Elab.Slots.isPart 17624416003301150712
 
 MojoGrimoire.Elab.slotPlace 3182349224633420629
-
-MojoGrimoire.Elab.OriginStep 13585085015584802815
-
-MojoGrimoire.Elab.Origin 10138257175113876608
 
 MojoGrimoire.Elab.Slots.atReturn 17552865223684376140
 
@@ -208,7 +202,7 @@ MojoGrimoire.Elab.head_ne 9089732536780691563
 
 MojoGrimoire.Elab.heldAlias 2678218642654207799
 
-MojoGrimoire.Elab.Slots.held 11749656946749412027
+MojoGrimoire.Elab.Slots.held 15036859358750596449
 
 
 MojoGrimoire.Elab.looksAtAny 2776114450355802674
@@ -218,4 +212,18 @@ MojoGrimoire.Elab.Slots.looksAt 13592295969720237571
 MojoGrimoire.Elab.Slots.named 11508870558347262889
 
 MojoGrimoire.Elab.Slots.discarded 11649253419396900662
+
+MojoGrimoire.Elab.resultSlot 10289592127695868891
+
+MojoGrimoire.Elab.Slots.alias 13547274715018026898
+
+MojoGrimoire.Elab.Slots.target 16016729020468003956
+
+MojoGrimoire.Elab.Slots.alias_eq 9924344648306904513
+
+MojoGrimoire.Elab.Slots.target_eq 12597731377452398477
+
+MojoGrimoire.Elab.Slots.indexedSlot 1941814260438222949
+
+MojoGrimoire.Elab.Slots.isSlot_eq_indexed 11851964563458445578
 ```

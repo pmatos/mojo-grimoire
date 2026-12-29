@@ -117,7 +117,7 @@ at once die in the order of the text, the last one first: `f(1, 2, 3)` for
 `def f(var a: T, var *xs: T)` destroys 3, 2 and then 1.
 :::
 
-:::readable MojoGrimoire.Elab.elabBody MojoGrimoire.Elab.ownedParams MojoGrimoire.Elab.paramEnv MojoGrimoire.Elab.outResult MojoGrimoire.Elab.outResult_nil MojoGrimoire.Elab.resultSlot MojoGrimoire.Elab.skipEntry MojoGrimoire.Elab.skipEntry_drops MojoGrimoire.Elab.elabFun
+:::readable MojoGrimoire.Elab.elabBody MojoGrimoire.Elab.ownedParams MojoGrimoire.Elab.paramEnv MojoGrimoire.Elab.outResult MojoGrimoire.Elab.outResult_nil MojoGrimoire.Elab.resultSlot MojoGrimoire.Elab.skipEntry MojoGrimoire.Elab.skipEntry_drops MojoGrimoire.Elab.elabFun (pin := MojoGrimoire.Elab.wholeDrops) (pin := MojoGrimoire.Elab.oldWholeDrop) (pin := MojoGrimoire.Elab.originOrder) (pin := MojoGrimoire.Elab.compareOrigins)
 *Definition: function bodies.* A function owns its `var` and `mut`
 parameters, the fields of its `deinit` parameters (`ownedSlots`), and its
 local variables whose values are dropped, and the
@@ -136,14 +136,25 @@ dropped before the body runs, and so is an assigned part of a `var`,
 `mut` or `deinit` parameter that the body replaces before any use; the `out` result is kept for the caller,
 like a `mut` parameter, so only the value an assignment to it replaces
 dies, at its last use (`outResult`), and so is the `self` of an
-initializer, which `return e` replaces too. A method that assigns its
-`deinit` parameter whole destroys the old value whole, its `__deinit__`
-and then its fields, after its last use before the assignment
-(`wholeDrops`). On entry the result is empty.
+initializer, which `return e` replaces too. On entry the `out` result is empty.
 Its drop is skipped even when fields of other parameters die first
 (`skipEntry`). Those fields still die in order (`skipEntry_drops`). If the body assigns
 the result twice, the second assignment destroys the first value.
-The kept slots are live at the end of the body. Each block tracks the references in its own scope. The elements of an `Int` that the
+
+While a cleanup runs, a pending `return` has a slot of its own if the
+result requires destruction and is neither a reference nor an `out`
+result (`resultSlot`). This slot precedes the other owned slots.
+
+If a method assigns a `deinit` parameter whole at the top level of its
+body, the old value dies whole, its `__deinit__` and then its fields
+(`wholeDrops`). It dies after the last statement before the first such
+assignment that uses one of its fields, or before the body runs if none
+does (`oldWholeDrop`).
+
+The kept slots are live at the end of the body. Each block tracks
+the references in its own scope. A call in a leading loop sees
+the bindings on entry to the body, including any references captured
+by a closure. The elements of an `Int` that the
 body reads late are marked first (`markBlock`), then its temporaries are named
 (`namedTemps`): each hidden variable is a local variable declared where
 its temporary is made, so a temporary dies with the values that die
@@ -152,13 +163,35 @@ call in whose arguments it is made, with that call's temporaries, the
 last made first (`Elaborated.opAt`). A `deinit` parameter dies field by
 field, as the `self` of a destructor does, and its fields that die at one
 operation die in the order it reads them (`readBlock`). A read through
-one returned reference orders its origins by path length, then by
-field names (`originOrder`). Every body is made explicit
+one returned reference reads its origins together (`originOrder`).
+Among origins of one parameter, the last step decides. The parameter
+itself comes first, then a list element, then a field. For steps of the
+same kind, compare their starting places in the same way, then the field
+names (`compareOrigins`). Every body is made explicit
 from its summaries of liveness. This gives the body that `elabBlockLive`
 gives (`elabBody_live`), including for loops with `break` and `continue`.
 :::
 
+:::readable MojoGrimoire.Elab.BlockPlan.body MojoGrimoire.Elab.BlockPlan.body_eq MojoGrimoire.Elab.elabBodyIndexed MojoGrimoire.Elab.elabBody_eq_indexed
+The scope on entry to the body includes the result slot's type.
+Each loop body starts with the bindings in scope at the loop,
+even when the first statement of that body is another loop.
+
+*Theorem.* Selecting owned occurrences by position and carrying
+the live slots in layers gives the same explicit body, including
+the drops of parameters before the first statement. No assumption
+of distinct slots or of distinct declarations is needed.
+:::
+
 ```pins
+MojoGrimoire.Elab.BlockPlan.body 7083089999931990615
+
+MojoGrimoire.Elab.BlockPlan.body_eq 16206305027186317756
+
+MojoGrimoire.Elab.elabBodyIndexed 13367049439387139014
+
+MojoGrimoire.Elab.elabBody_eq_indexed 5346398881722860428
+
 MojoGrimoire.Elab.elabBody 10633417022969481817
 
 MojoGrimoire.Elab.ownedParams 17813571617926097473
@@ -173,9 +206,17 @@ MojoGrimoire.Elab.skipEntry 10674952496235926474
 
 MojoGrimoire.Elab.skipEntry_drops 13322695755739525297
 
-MojoGrimoire.Elab.elabFun 8685507089258199810
+MojoGrimoire.Elab.elabFun 14463560491156152053
 
 MojoGrimoire.Elab.resultSlot 10289592127695868891
 
 MojoGrimoire.Elab.writtenParams 15955507081962197717
+
+MojoGrimoire.Elab.wholeDrops 7204127114999024449
+
+MojoGrimoire.Elab.oldWholeDrop 10034949185531355455
+
+MojoGrimoire.Elab.originOrder 8717075488521001256
+
+MojoGrimoire.Elab.compareOrigins 5867852323296343768
 ```

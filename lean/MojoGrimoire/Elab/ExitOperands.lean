@@ -89,7 +89,7 @@ theorem transferredArgs_exits (b : Bool) (ps : List Param) (es : List Expr) :
   | nil => rfl
   | cons p ps ih => cases es <;> simp only [transferredArgs, ih] <;> rfl
 
-/-- Change just the slots live at the two exits. -/
+/-- Change only the slots live at each exit destination. -/
 def Ctx.withExits (ctx : Ctx) (targets : Exits) : Ctx :=
   {ctx with sl := {ctx.sl with exits := targets}}
 
