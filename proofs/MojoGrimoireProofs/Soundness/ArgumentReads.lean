@@ -91,9 +91,25 @@ what the value's check gives of that type. -/
 theorem valueArgReads {prog : Program} {s : Check.State} {e : Expr} {Q : Ty → Prop}
     (rest : Option (CheckError → CheckM Unit)) (fit : Fit) (t : Ty) (check : Bool → CheckM Ty) (retry : CheckM Bool)
     (fixed : ∀ u, Q u → fixedIn fit u = true) (value : ∀ ref, CheckReads (check ref) s Q) :
-    CheckReads (valueArg prog rest e fit t check retry) s (fun _ => Q t) := by
+    CheckReads (valueArg prog false rest e fit t check retry) s (fun _ => Q t) := by
   cases rest with
-  | none => exact resultCopyRetry fit t check retry fixed (value false)
+  | none =>
+    show CheckReads (do
+      if ← copiesRef prog e then
+        let u ← check true
+        expectArg fit t u
+        requireImplicitCopy prog u
+      else resultCopyLast e fit t check retry) s _
+    apply CheckReads.bind (copiesRefReads prog e s)
+    intro b _
+    cases b with
+    | true =>
+      apply CheckReads.bind (value true)
+      intro u typed
+      apply CheckReads.bind (expectSame fit t u (fixed u typed))
+      rintro _ rfl
+      exact (CheckReads.ofReadOnly (CallInput.readonly_implicit prog _) s).weaken fun _ _ => typed
+    | false => exact resultCopyRetry fit t check retry fixed (value false)
   | some rest =>
     show CheckReads (resultArg prog e fit t check retry rest) s _
     unfold resultArg
@@ -134,7 +150,7 @@ theorem takenValueReads {prog : Program} {s : Check.State} {e : Expr} {Q : Ty �
     (rest : Option (CheckError → CheckM Unit)) (fit : Fit) (t : Ty) (check : Bool → CheckM Ty) (retry : CheckM Bool)
     (notFun : ∀ f, e ≠ .funRef f) (fixed : ∀ u, Q u → fixedIn fit u = true) (value : ∀ ref, CheckReads (check ref) s Q) :
     CheckReads (do
-      valueArg prog rest e fit t (fun r => argumentAt prog callee t e (check r)) retry
+      valueArg prog false rest e fit t (fun r => argumentAt prog callee t e (check r)) retry
       let k ← mark
       if (ArgTurn.late == ArgTurn.built) = true then pure ([], k) else do pure (← lateLocs prog e, k)) s
       (fun _ => Q t) := by

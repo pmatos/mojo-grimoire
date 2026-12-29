@@ -37,7 +37,7 @@ def missingCall (prog : Program) (f : Name) (args : List Expr) (err : CheckError
       | .place p => do checkIndices prog p; readPlace prog p
       | e@(.list t es) =>
         if emptyFirst e then rejectAfter (typeArgs prog es) (.noMatchingInit .unknown)
-        else if t matches .array .. then lenLiteral prog false es
+        else if t matches .array .. then plainly (lenLiteral prog false es)
         else checkExprAs prog false e
       | e => do checkExprAs prog (← locOf prog e).isSome e)
       fun t => do settleOperands prog .getters args; pure t)

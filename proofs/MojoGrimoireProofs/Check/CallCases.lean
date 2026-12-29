@@ -85,7 +85,7 @@ theorem checkArgs_long (a : Expr) (args : List Expr) :
 theorem checkArgs_cons (p : Param) (ps : List Param) (a : Expr) (args : List Expr)
     (notSetter : setterCallee callee = false) (kept : load ≠ .assigned) :
     checkArgs prog fit callee load (p :: ps) (a :: args) n m = (do
-      let l ← checkArg prog fit callee p load (argChecked load a)
+      let l ← elementArg load (ownArgs prog args) <| checkArg prog fit callee p load (argChecked load a)
         (argRest load (misfitRest (ownArgs prog args) (checkArgs prog fit callee load ps args n m)))
       pure (l :: (← checkArgs prog fit callee load ps args n m))) := by
   have obtained : argLoadOf load callee args a = load := by simp [argLoadOf, notSetter]

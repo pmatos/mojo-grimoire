@@ -201,15 +201,6 @@ theorem rethrow {α : Type} {x : CheckM α} {s} {P} (error : CheckError → Chec
     (h : CheckReads x s P) : CheckReads (tryCatch x fun err => do throw (← error err)) s P :=
   catchAll h fun _ => afterAny fun _ _ => fail _
 
-/-- Putting a misfit before the copies does not change what a check reads. -/
-theorem misfitBeforeCopies {α : Type} {x : CheckM α} {s} {P} (typing : CheckM Unit)
-    (h : CheckReads x s P) : CheckReads (Check.misfitBeforeCopies typing x) s P := by
-  refine catchAll h fun err => ?_
-  dsimp only
-  split
-  · exact afterAny fun _ _ => afterAny fun _ _ => fail _
-  · exact afterAny fun _ _ => fail _
-
 /-- Deferring the errors of a match does not change what it reads. -/
 theorem deferMatch {α : Type} {x : CheckM α} {s} {P} (rest : CheckError → CheckM Unit)
     (h : CheckReads x s P) : CheckReads (Check.deferMatch rest x) s P :=
