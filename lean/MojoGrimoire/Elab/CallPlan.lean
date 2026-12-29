@@ -6,7 +6,9 @@ are needed before the call assigns drops, while the live slots that
 its elaboration needs are known only after those drops are assigned.
 Compute the first from the leaves upwards and save the second as a
 function of the live slots. Each plan carries equalities to the ordinary
-rules, so the compiler simplification at the end changes no result.
+rules, which also justify using this plan for shallow
+operations in `Quick.Expression`. Nested operations share the indexed
+plan there.
 -/
 
 namespace MojoGrimoire.Elab
@@ -177,7 +179,7 @@ def elabPrepared (ctx : Ctx) (top : Bool) (e : Expr) (after : List Place) : Elab
   | .call .. | .binary .. | .unary .. => (planCall ctx e).run top after
   | _ => elabExpr ctx top e after
 
-@[csimp] theorem elabExpr_eq_prepared : elabExpr = elabPrepared := by
+theorem elabExpr_eq_prepared : elabExpr = elabPrepared := by
   funext ctx top e after
   cases e <;> first | rfl | exact ((planCall ctx _).run_eq top after).symm
 

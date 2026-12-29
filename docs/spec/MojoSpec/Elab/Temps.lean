@@ -103,12 +103,15 @@ declared in the order they are made.
 When that type holds pointers, they point to what the call was passed.
 :::
 
-:::readable MojoGrimoire.Elab.shownLast
+:::readable MojoGrimoire.Elab.orderShown MojoGrimoire.Elab.shownLast MojoGrimoire.Elab.countedShownLast MojoGrimoire.Elab.keepShownOrder MojoGrimoire.Elab.shownLast_eq_keepShownOrder
 *The lists of literals are made last.* In `f([S(1)], mk())`, whose
 parameters are views, the elements of the literal are evaluated before the
 call of `mk`, but the list that holds them is made once every argument is
 evaluated. So it is the last value made, and it is declared last. Several
-such lists are made in the order of the parameters.
+such lists are made in the order of the parameters. The other hidden
+variables keep their relative order. If no argument shows a literal,
+the call leaves the entire order unchanged, including the hidden
+variables of calls inside its arguments.
 :::
 
 :::readable MojoGrimoire.Elab.tempDecls MojoGrimoire.Elab.withTemps MojoGrimoire.Elab.tempStmt MojoGrimoire.Elab.tempBlock
@@ -171,9 +174,17 @@ MojoGrimoire.Elab.wrapLateGetters_nil 4288810768146308062
 
 MojoGrimoire.Check.computedElement 5651054008451001870
 
-MojoGrimoire.Elab.shownLast 4010392979976920042
+MojoGrimoire.Elab.shownLast 17163103474901197780
 
 MojoGrimoire.Elab.givenTy 7836069657024674891
 
 MojoGrimoire.Elab.printTemps 7084049215999331688
+
+MojoGrimoire.Elab.orderShown 77265918305541651
+
+MojoGrimoire.Elab.countedShownLast 12301164158679997018
+
+MojoGrimoire.Elab.keepShownOrder 12174710476439563771
+
+MojoGrimoire.Elab.shownLast_eq_keepShownOrder 13219689574012982184
 ```

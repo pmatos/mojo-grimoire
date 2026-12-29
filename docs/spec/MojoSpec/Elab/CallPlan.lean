@@ -17,9 +17,14 @@ uses that follow the expression and any releases due at a getter. These two ques
 separately.
 :::
 
-:::readable MojoGrimoire.Elab.OperandPlan.call MojoGrimoire.Elab.CallPlan.cons
+:::readable MojoGrimoire.Elab.OperandPlan.call MojoGrimoire.Elab.CallPlan.cons (pin := MojoGrimoire.Elab.locOperand) (pin := MojoGrimoire.Elab.opDrops) (pin := MojoGrimoire.Elab.originArgs)
 A call takes its possible origins from its arguments. An argument
 passed by reference keeps those slots alive through the operation.
+If a nested call borrows such an argument and the enclosing use
+already keeps all its origins alive, none of them dies at the nested
+call. A load through a returned reference keeps only the slots owned
+by the function for that load. It gives no such guarantee for the
+other origins.
 Passing a copy to a `var` parameter leaves its source free to die after
 the copy, even when the result points into the parameter.
 A subscript read late passed `mut` keeps alive what it reads, as
@@ -37,12 +42,19 @@ A call that gives a value with pointers also takes its origins from what they
 may point to.
 :::
 
-:::readable MojoGrimoire.Elab.CallPlan.binary MojoGrimoire.Elab.CallPlan.unary MojoGrimoire.Elab.planCall MojoGrimoire.Elab.planOperands MojoGrimoire.Elab.elabPrepared MojoGrimoire.Elab.elabExpr_eq_prepared
+:::readable MojoGrimoire.Elab.CallPlan.binary MojoGrimoire.Elab.CallPlan.unary MojoGrimoire.Elab.planCall MojoGrimoire.Elab.planOperands MojoGrimoire.Elab.elabPrepared MojoGrimoire.Elab.elabExpr_eq_prepared (pin := MojoGrimoire.Check.union) (pin := MojoGrimoire.Core.tempsIn) (pin := MojoGrimoire.Elab.uses)
 For nested calls, the possible origins can be found from the
 innermost call outwards, then used to determine the destructions at
-each call. The resulting expression, its uses, transfers and
-destructions agree with those of the ordinary rules for any slots
-still live afterwards.
+each call. Joining groups of possible origins or uses keeps each
+slot in its first group, with every occurrence in that group. A later
+argument that reads only those slots keeps them live without adding
+another occurrence. The hidden variable holding a temporary is filled
+after the temporaries of its value. Even at the top of a declaration,
+a hidden variable made in an operand and last used by the call dies
+with the temporaries the call borrows. Each destruction retains its place
+in the order of the operation and its operands. The resulting expression,
+its uses, transfers and destructions agree with those of the ordinary
+rules for any slots still live afterwards.
 :::
 
 ```pins
@@ -65,4 +77,16 @@ MojoGrimoire.Elab.planOperands 16215283489170102477
 MojoGrimoire.Elab.elabPrepared 16177150801863575059
 
 MojoGrimoire.Elab.elabExpr_eq_prepared 13845833746996273864
+
+MojoGrimoire.Elab.locOperand 2673416528267241083
+
+MojoGrimoire.Elab.opDrops 13939496199142467027
+
+MojoGrimoire.Elab.originArgs 4830623306323580066
+
+MojoGrimoire.Check.union 7682555542793989691
+
+MojoGrimoire.Core.tempsIn 5603544769907274333
+
+MojoGrimoire.Elab.uses 14938893690362699674
 ```
