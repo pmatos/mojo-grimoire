@@ -4,12 +4,20 @@
 # Building it runs the proofs' tests and the axiom check of the proofs and
 # the model (ADR-2026-11-15-1906). Pull requests and the merge queue never
 # run it; the nightly workflow proofs.yml does, through the manual hook
-# `proofs`. It applies the guards of scripts/build-lean.sh.
-# Usage: scripts/build-proofs.sh
+# `proofs`. It applies the guards of scripts/build-lean.sh. It ends with the
+# check that the soundness statements still read as the human approved them
+# (docs/decisions/lean-model-trust.md#every-night).
+# Usage: scripts/build-proofs.sh [--build-only]
+# --build-only stops after the build and its axiom check.
 set -euo pipefail
 
+build_only=false
+if [[ "${1:-}" == --build-only ]]; then
+    build_only=true
+    shift
+fi
 if [[ $# -gt 0 ]]; then
-    echo "Usage: $0" >&2
+    echo "Usage: $0 [--build-only]" >&2
     exit 2
 fi
 
@@ -55,5 +63,12 @@ if not any(e.get("level") == "info" and line.match(e.get("message", "")) for e i
     sys.exit("The axiom check in MojoGrimoireProofsCheck.lean did not report that it passed (ADR-2026-11-15-1906)")
 PY
 
+if "$build_only"; then
+    exit
+fi
+
 # Replay every declaration that the check imports into a fresh kernel (#545).
 lake env leanchecker --fresh MojoGrimoireProofsCheck
+
+# Last, so that a changed statement hides no failure above.
+python3 -I "$repo_root/scripts/check_pinned_statements.py" --approved
