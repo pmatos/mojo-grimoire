@@ -9,12 +9,12 @@ namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
 
-theorem missingGetter_none (prog : Program) (i : Expr) (r : List Name) : missingGetter prog i r none = none := rfl
+theorem missingGetter_none (prog : Program) (i : Expr) (r : Resolutions) : missingGetter prog i r none = none := rfl
 
 /-- The missing getter of a read subscript of type `t`, which is not that of a
 type with all of its parameters: the error of the setter's resolution, or else `missingMethod` of its getter, when `t`
 declares a setter and no getter, and none otherwise. -/
-theorem missingGetter_some (prog : Program) (i : Expr) (r : List Name) (t : Ty) :
+theorem missingGetter_some (prog : Program) (i : Expr) (r : Resolutions) (t : Ty) :
     missingGetter prog i r (some t) =
       (let (getter, setter) := if (attribute? i).isSome then ("__getattr__", "__setattr__") else ("__getitem__", "__setitem__")
       if let some x := wholeTypeValue? t then some (.arityMismatch x 0 1) else
@@ -56,7 +56,7 @@ theorem rejectMissingGetter_never (prog : Program) (i : Expr) {t : Option Ty}
 
 /-- A list has no setter, so reading a subscript of a list has no missing
 getter. -/
-theorem missingGetter_list (prog : Program) (i : Expr) (r : List Name) (u : Ty) :
+theorem missingGetter_list (prog : Program) (i : Expr) (r : Resolutions) (u : Ty) :
     missingGetter prog i r (some (.list u)) = none := by
   have item : hasMethod prog (.list u) "__setitem__" = false := by
     simp only [hasMethod]

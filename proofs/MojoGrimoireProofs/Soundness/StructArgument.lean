@@ -1,5 +1,6 @@
 import MojoGrimoireProofs.Soundness.PassedReads
 import MojoGrimoireProofs.Soundness.ArgumentReads
+import MojoGrimoireProofs.Soundness.ElemOrderReads
 import MojoGrimoireProofs.Soundness.ScalarMutCheck
 import MojoGrimoireProofs.Check.ElementRead
 
@@ -24,12 +25,15 @@ open MojoGrimoire.Core MojoGrimoire.Check
 namespace ScalarCheck
 
 /-- An argument of the fragment that is no place is checked as an operand
-passed to its parameter, as the check of any expression is. -/
+passed to its parameter, as the check of any expression is, its error
+marked where it is an element of a literal (`ownValue`). -/
 theorem checkArg_expr {prog : Program} {P : List (Name × Ty)} {b : Expr} (h : opArg prog P b = true)
     (notPlace : ∀ p, b ≠ .place p) (fit : Fit) (callee : Name) (prm : Param) (load : ArgLoad)
     (rest : Option (CheckError → CheckM Unit)) :
     checkArg prog fit callee prm load b rest =
-      passExprArg prog fit callee prm b (checkExprAs prog · b) (pure ()) (discard (typeArg prog b)) rest := by
+      passExprArg prog fit callee prm b
+        (fun r => ownValue prog (isElement callee load rest) b r (checkExprAs prog r b)) (pure ())
+        (discard (typeArg prog b)) rest := by
   obtain ⟨-, -, notList, notTransfer, noDrops, -⟩ := opArg_forms h
   have same : passedArg prm b = b := by
     unfold passedArg
@@ -53,7 +57,7 @@ theorem notPlaceMut {prog : Program} {P : List (Name × Ty)} {s : Check.State} {
   exact passExprMut ordinary fit _ _ rest notStr
     (fun g args eq => (opArg_ordinary (eq ▸ h)).notLate prog) noDrops noTemp isMut noView
     (scalarLocOfGet fragment h notPlace _) (fun _ => typed_fixedIn taken)
-    fun b ref => value ⟨s.slotted, s.slotFrom, b, s.owed⟩ ref
+    fun b ref => (value ⟨s.slotted, s.slotFrom, b, s.owed⟩ ref).sameOk (ownValue_agrees _ _ _ _ _)
 
 /-- An argument of the fragment that is no place, passed to a parameter
 that does not take it `mut`, is typed at the parameter's type. -/
@@ -68,7 +72,7 @@ theorem nonPlaceArgument {prog : Program} {P : List (Name × Ty)} {s : Check.Sta
   obtain ⟨notStr, notFun, -⟩ := opArg_forms h
   rw [checkArg_expr h notPlace]
   exact passExprReads ordinary fit _ _ _ rest notStr notFun conv noView (fun _ => typed_fixedIn taken)
-    fun b ref => value ⟨s.slotted, s.slotFrom, b, s.owed⟩ ref
+    fun b ref => (value ⟨s.slotted, s.slotFrom, b, s.owed⟩ ref).sameOk (ownValue_agrees _ _ _ _ _)
 
 /-- A place passed to a parameter that takes a value or borrows one reads
 the state when its own check does, and has the parameter's type. -/
@@ -81,6 +85,7 @@ theorem placeArgument {prog : Program} {s : Check.State} {p : Place} {Q : Ty →
     CheckReads (checkArg prog fit callee prm load (.place p) rest) s (fun _ => Q prm.ty) := by
   have notBound : (prm.conv == .mutable || prm.conv == .ref) = false := by rcases conv with c | c <;> rw [c] <;> rfl
   rw [Check.checkArg_placeValue _ _ _ _ _ _ _ notBound (literalOnly_ordinary ordinary prm)]
+  apply CheckReads.elementOwn
   apply CheckReads.deferTail
   suffices direct : CheckReads (do
       let t ← checkExprAs prog (prm.conv == .read) (.place p)
@@ -137,6 +142,7 @@ theorem mutableFieldArgument {prog : Program} {P : List (Name × Ty)} {s : Check
     CheckReads (checkArg prog fit callee prm load (.place (.field q f)) rest) s (fun _ => False) := by
   obtain ⟨x, -, -, steps, -, path, -⟩ := fieldRead_parts h
   rw [Check.checkArg_placeNow _ _ _ _ _ (.field q f) _ (.inr nofun)]
+  apply CheckReads.elementOwn
   apply CheckReads.bind (checkIndicesFields prog s path)
   intro _ _
   apply CheckReads.deferMatch?
@@ -219,6 +225,7 @@ theorem scalarArgument {prog : Program} {P : List (Name × Ty)} {s : Check.State
       cases p with
       | var x =>
         rw [Check.checkArg_placeNow _ _ _ _ _ (.var x) _ (.inr nofun)]
+        apply CheckReads.elementOwn
         apply CheckReads.bind (P := fun _ => True) (by rw [Check.checkIndices_var]; exact CheckReads.pure _ trivial)
         intro _ _
         apply CheckReads.deferMatch?
@@ -282,7 +289,7 @@ theorem checkedArguments {prog : Program} {s : Check.State}
   | prm :: prms, a :: rest, bare, each => by
     rw [checkArgs_cons _ _ _ _ _ _ _ _ _ _ ordinary.notSetter kept,
       argChecked_other (load := load) (bare _ (.head _))]
-    apply CheckReads.bind (each a prm (by simp) _)
+    apply CheckReads.bind ((each a prm (by simp) _).sameOk (elementArg_agrees _ _ _))
     intro l typed
     apply CheckReads.bind (checkedArguments accept fit ordinary load kept n m prms rest
       (fun b mem => bare b (.tail _ mem)) (fun b q mem => each b q (by simp [mem])))

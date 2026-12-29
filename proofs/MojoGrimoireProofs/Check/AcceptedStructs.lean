@@ -206,7 +206,7 @@ theorem fileNames_ok (p : Program) : Ok (checkFileNames p) fun _ => (p.structs.m
 
 /-- The structs of a program that passes the type phase have distinct
 names, and each whose name names no origins is resolved. -/
-theorem checkTypes_ok (p : Program) (strict : Bool) (resolved : List Name) :
+theorem checkTypes_ok (p : Program) (strict : Bool) (resolved : Resolutions) :
     Ok (checkTypes p strict resolved) fun _ => (p.structs.map (·.name)).Nodup ∧
       ∀ i ms sd, Decl.struct i ms ∈ typeOrder p → p.structs[i]? = some sd → sd.name.endsWith "}" = false →
         ∃ sd', findStruct p sd.name = some sd' ∧ Fine p sd' := by

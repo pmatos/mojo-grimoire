@@ -73,7 +73,9 @@ theorem checkedListLiteral {prog : Program} {s : Check.State} {u : Ty} {es : Lis
     CheckReads (checkExprAs prog asRef (.list (.list u) es)) s
       (fun t => t = .list u ∧ ∀ e ∈ es, ScalarTypedAs prog (Strict s) s.vars e u) := by
   rw [checkExprAs] <;> try (solve | (intros; contradiction))
-  apply CheckReads.typedFirst
+  apply CheckReads.plainly
+  rw [checkLiteral] <;> try (solve | (intros; contradiction))
+  apply CheckReads.typedOrder
   have literal : CheckReads (literalElem prog (.init (.list u)) (.list u) es.length) s (fun w => w = u) := by
     intro c a s' ok
     rcases elem with rfl | rfl <;> cases ok <;> exact ⟨rfl, rfl⟩

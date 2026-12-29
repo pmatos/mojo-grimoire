@@ -173,7 +173,7 @@ theorem checkArg_placeValue (prog : Program) (fit : Fit) (callee : Name) (prm : 
     (rest : Option (CheckError → CheckM Unit)) (value : (prm.conv == .mutable || prm.conv == .ref) = false)
     (literal : literalOnly callee prm = false) :
     checkArg prog fit callee prm load (.place p) rest = (do
-      checkIndices prog p
+      elementOwn callee load rest (checkIndices prog p)
       deferMatch? rest (discard (typeArg prog (.place p))) (do
         passPlace prog fit callee prm.conv prm.ty p
         pure (← lateLocs prog (.place p), ← mark))) := by
@@ -186,7 +186,7 @@ parameter's type. -/
 theorem checkArg_readPlace (prog : Program) (fit : Fit) (callee x : Name) (t : Ty) (load : ArgLoad) (p : Place)
     (literal : literalOnly callee ⟨.read, x, t⟩ = false) :
     checkArg prog fit callee ⟨.read, x, t⟩ load (.place p) none = (do
-      checkIndices prog p
+      elementOwn callee load none (checkIndices prog p)
       expectArg fit t (← readPassed prog callee p)
       pure (← lateLocs prog (.place p), ← mark)) := by
   have pass : passPlace prog fit callee .read t p = (do expectArg fit t (← readPassed prog callee p)) := rfl
@@ -207,11 +207,17 @@ theorem literalOnly_getitem (prm : Param) : literalOnly "__getitem__" prm = fals
     simp only [stringMethod, notText "$String" (by decide), Bool.not_false, ite_true]
   simp [literalOnly, stringOp, text]
 
+/-- An index is no element of a literal: its errors are not marked. -/
+theorem elementOwn_getitem {α : Type} (load : ArgLoad) (rest : Option (CheckError → CheckM Unit)) (x : CheckM α) :
+    elementOwn "__getitem__" load rest x = x := by
+  have other : elementCallee "__getitem__" = false := by decide
+  simp only [elementOwn, isElement, other, Bool.and_false, Bool.false_and, Bool.false_eq_true, ite_false]
+
 /-- Checking a place as an index of a list checks it as the argument `idx`
-of `__getitem__`, which has several overloads, and puts its misfit before
-its copies. -/
+of `__getitem__`, which has several overloads, and orders its errors
+(`indexOrder`). -/
 theorem checkIndex_place (prog : Program) (u : Ty) (p : Place) :
-    checkIndex prog (some (.list u)) (.place p) = misfitBeforeCopies (pure ()) (do
+    checkIndex prog (some (.list u)) (.place p) = indexOrder prog (some (.list u)) (.place p) (pure ()) (do
       checkIndices prog p
       expectArg (.overload "__getitem__") .int (← readPassed prog "__getitem__" p)
       let _ ← lateLocs prog (.place p)
@@ -220,11 +226,12 @@ theorem checkIndex_place (prog : Program) (u : Ty) (p : Place) :
     rw [literalArgs]
     · rfl
     · intros; contradiction
-  rw [checkIndex]
+  rw [checkIndex.eq_def, literal]
+  unfold indexCheck
   dsimp only [Option.elim]
   rw [callFit_getitem]
-  simp only [Bool.false_eq_true, ite_false, ite_true, bind_pure_unit]
-  rw [literal, checkArg_readPlace _ _ _ _ _ _ _ (literalOnly_getitem _)]
+  simp only [Bool.false_eq_true, ite_false, ite_true]
+  rw [checkArg_readPlace _ _ _ _ _ _ _ (literalOnly_getitem _), elementOwn_getitem]
   simp only [bind_assoc]
   rfl
 
@@ -240,9 +247,10 @@ theorem checkIndex_value (prog : Program) (u : Ty) {i : Expr} (place : ∀ p, i 
   case str t => exact absurd rfl (str t)
   all_goals
     rw [checkIndex.eq_def]
+    unfold indexCheck
     dsimp only [Option.elim]
     rw [callFit_getitem]
-    simp only [Bool.false_eq_true, ite_false, bind_pure_unit]
+    simp only [Bool.false_eq_true, ite_false]
 
 /-- An unknown variable supplies no operand type. -/
 theorem operandTy_var_missing {prog : Program} {s : State} {x : Name}
@@ -255,11 +263,11 @@ theorem operandTy_var_missing {prog : Program} {s : State} {x : Name}
   rw [form]
   rfl
 
-/-- If the indexed type is unknown, the index is checked as an integer value, a place
-before its copy (`placeCopyLast`). -/
-theorem checkIndex_none (prog : Program) (i : Expr) (list : ∀ t es, i ≠ .list t es) :
+/-- If the indexed type is unknown, an index that is no place is checked as an integer value. -/
+theorem checkIndex_none (prog : Program) (i : Expr) (place : ∀ p, i ≠ .place p) (list : ∀ t es, i ≠ .list t es) :
     checkIndex prog none i = placeCopyLast i (checkExprAs prog · i) := by
   cases i
+  case place p => exact absurd rfl (place p)
   case list t es => exact absurd rfl (list t es)
   all_goals rw [checkIndex.eq_def]; rfl
 
@@ -304,7 +312,7 @@ theorem checkArg_ownedPlace (prog : Program) (fit : Fit) {callee : Name} (other 
     (x : Name) (t : Ty) (load : ArgLoad) (p : Place)
     (literal : literalOnly callee ⟨.owned, x, t⟩ = false) :
     checkArg prog fit callee ⟨.owned, x, t⟩ load (.place p) none = (do
-      checkIndices prog p
+      elementOwn callee load none (checkIndices prog p)
       expectArg fit t (← usePlace prog false p)
       pure (← lateLocs prog (.place p), ← mark)) := by
   have pass : passPlace prog fit callee .owned t p = (do expectArg fit t (← usePlace prog false p)) := by
