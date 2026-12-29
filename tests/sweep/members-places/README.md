@@ -215,7 +215,7 @@ hidden variables. The model now agrees with 788 of the
 in the `behind.json` of their folder. A `for ref` loop over a member of a value
 stays outside the subset. `^` on such a member and `P.__init__` and `P.copy`
 follow the rules of [value-transfers](../value-transfers/README.md) and
-[named-operators](../named-operators/README.md). An array has no `x^.__init__()` (`mt_kind_array`, #1329). The rest wait on static methods called on a value,
+[named-operators](../named-operators/README.md). An array has no `x^.__init__()` (`mt_kind_array`, #2501). The rest wait on static methods called on a value,
 initializers that a trait requires,
 slices of values other than lists, and a few forms of other features.
 

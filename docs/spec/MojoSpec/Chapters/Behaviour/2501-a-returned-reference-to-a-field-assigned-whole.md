@@ -41,4 +41,4 @@ reference that `two` returns. The compiler destroys the field once, then
 `d.u` and `b`, and prints `del 4`, `del 1`, `del 1`, `del 5`, `del 2`, `1`.
 In the specification the program gets stuck after `del 5`, because it
 destroys a value that is already gone
-([#1329](https://github.com/pmatos/mojo-grimoire/issues/1329)).
+([#2501](https://github.com/pmatos/mojo-grimoire/issues/2501)).

@@ -297,5 +297,5 @@ probes alone.
 The model follows this rule. Of the 919 probes here and in
 `ternary-types/`, it misses those that `behind.json` lists:
 
-- `Int("1")` in the branch of a `comptime if` that is not chosen is `ambiguousCall` too (`kn_j9`, #1329).
-- `for x, s[1] in …`, whose target may only be names: the model reports the type first (`su_a6`, #1329).
+- `Int("1")` in the branch of a `comptime if` that is not chosen is `ambiguousCall` too (`kn_j9`, #2501).
+- `for x, s[1] in …`, whose target may only be names: the model reports the type first (`su_a6`, #2501).

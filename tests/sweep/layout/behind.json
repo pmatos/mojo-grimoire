@@ -1,17 +1,17 @@
 {
   "note": "Probes of tests/sweep/layout/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "layout/by_struct_across": 1329,
-    "layout/ca_self": 1329,
-    "layout/li_cp": 1329,
-    "layout/li_orng": 1329,
-    "layout/li_sl": 1329,
-    "layout/of_text_slice": 1329,
-    "layout/st_text_built": 1329,
-    "layout/st_text_copy": 1329,
-    "layout/st_text_inline": 1329,
-    "layout/st_text_inline_move": 1329,
-    "layout/st_text_literal": 1329,
-    "layout/st_text_move": 1329
+    "layout/by_struct_across": 2501,
+    "layout/ca_self": 2501,
+    "layout/li_cp": 2501,
+    "layout/li_orng": 2501,
+    "layout/li_sl": 2501,
+    "layout/of_text_slice": 2501,
+    "layout/st_text_built": 2501,
+    "layout/st_text_copy": 2501,
+    "layout/st_text_inline": 2501,
+    "layout/st_text_inline_move": 2501,
+    "layout/st_text_literal": 2501,
+    "layout/st_text_move": 2501
   }
 }

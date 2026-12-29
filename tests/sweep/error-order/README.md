@@ -112,9 +112,9 @@ feature, whose issue is beside each in the `behind.json`:
 - three `i1429_*`, two `operand_*` and four `generated/error_implicit_copy_*`: a function
   where a value of another function type is expected, which the compiler rejects late (#937);
 - `getter_a2` and `getter_a8`: a value that is no constant in the brackets of the type of a
-  getter, beside a parameter named `List` (#1329);
+  getter, beside a parameter named `List` (#2501);
 - `late3_b2` and `late4_a2` to `late4_a5`: two errors in a t-string, and `late3_e9`, a text sought
-  in a list of numbers (#1329).
+  in a list of numbers (#2501).
 
 ## Folded issues
 

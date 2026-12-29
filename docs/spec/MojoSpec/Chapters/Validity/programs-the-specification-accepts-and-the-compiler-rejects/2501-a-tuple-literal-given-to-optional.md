@@ -12,4 +12,4 @@ tuple type. The compiler rejects the program as `noMatchingInit`. The
 specification converts each element to the type that `Optional` names, and
 prints `1`. It rejects the same literal given to a function, a method or the
 initializer of another type
-([#1329](https://github.com/pmatos/mojo-grimoire/issues/1329)).
+([#2501](https://github.com/pmatos/mojo-grimoire/issues/2501)).

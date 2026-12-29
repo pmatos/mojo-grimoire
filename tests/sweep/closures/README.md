@@ -264,7 +264,7 @@ refers to ([the design](../../../docs/decisions/semantics-closures.md)).
 The others are in the `behind.json` of their folder:
 
 - One uses a form that the model reads as a syntax error, a function type with
-  parameters of its own in brackets, `def[N: Int](Int) -> None` (`fk_brackets`, #1329).
+  parameters of its own in brackets, `def[N: Int](Int) -> None` (`fk_brackets`, #2501).
 - In a loop that only discards a closure and then ends by a `break` or a `return`, what the closure
   refers to is destroyed twice, a likely compiler bug
   ([record](../../../docs/conformance/compiler-bugs/issue-1594-discarded-pointer-loop.json),

@@ -137,5 +137,5 @@ copy has 100 more than its original.
 
 ## What is left
 
-- Which of two errors is first: `next` of a value without a name, or that the value cannot be made (`g_revrevm`, `er_b3`), and `r_ty4` (#1329).
-- `rs_b9`: the class of the error of a literal in braces with elements of two types (#1329).
+- Which of two errors is first: `next` of a value without a name, or that the value cannot be made (`g_revrevm`, `er_b3`), and `r_ty4` (#2501).
+- `rs_b9`: the class of the error of a literal in braces with elements of two types (#2501).

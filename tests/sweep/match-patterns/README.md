@@ -120,7 +120,7 @@ and [enums](../enums/README.md) the types with cases, point 9.
      in registers is `escapingReference`, and a new tuple or `Optional` of such
      values can be looked at only once (`da_*`). A getter that returns a reference
      is called once for each part, and a name in `p | q` stands for the reference that its side got. The model asks for it
-     once more there (`chosen_elements*`, `chosen_references*`, #1329).
+     once more there (`chosen_elements*`, `chosen_references*`, #2501).
    - After a name with `*`, `len` is asked again and the slice is made by
      `__getitem__` of a `Slice`, whose end is `None` when nothing follows (`cr_*`).
    - A tuple or list pattern may stand left of an assignment and in a

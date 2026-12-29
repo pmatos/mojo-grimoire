@@ -136,5 +136,5 @@ printed the same. 30 are `random_*`.
 
 The model agrees with 190 of the 191 probes and [behind.json](behind.json)
 lists the other: an iterator with a type parameter
-whose initializer takes `ref [Self.o] r` (`lm_3`, #1329; with a pointer
+whose initializer takes `ref [Self.o] r` (`lm_3`, #2501; with a pointer
 instead, `lm_4`, it agrees).

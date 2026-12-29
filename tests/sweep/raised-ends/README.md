@@ -122,7 +122,7 @@ none.
 
 ## Status
 
-The model agrees with every probe but two. In `la_de_top_unread` (#1329),
+The model agrees with every probe but two. In `la_de_top_unread` (#2501),
 `var x = give(n)`, where values that only the handler needed die after `give`
 and nothing uses `x`, moves the value into `x` once more than the model does.
 A `for var` loop over an array of its own

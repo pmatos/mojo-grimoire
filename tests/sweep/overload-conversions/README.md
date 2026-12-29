@@ -84,4 +84,4 @@ and to a register-passable one, `some*` and `none` to an `Optional`.
 The model follows the rule; 600 random sets of two to four candidates with one to three
 arguments gave the same choice as the compiler. A `ref` parameter that is a view
 competes for a list literal, and the call has no matching function when it wins
-(`viewlit_ref_2`). It agrees with every probe here but `tb_y24`, which waits for #1329.
+(`viewlit_ref_2`). It agrees with every probe here but `tb_y24`, which waits for #2501.

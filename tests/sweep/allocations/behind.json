@@ -1,10 +1,10 @@
 {
   "note": "Probes of tests/sweep/allocations/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "allocations/al_infer_brace": 1329,
-    "allocations/am_isnone": 1329,
+    "allocations/al_infer_brace": 2501,
+    "allocations/am_isnone": 2501,
     "allocations/an_cond": 177,
-    "allocations/an_infer": 1329,
+    "allocations/an_infer": 2501,
     "allocations/kc_b1": 177,
     "allocations/kc_b2": 177,
     "allocations/kc_b3": 177,

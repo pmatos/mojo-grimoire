@@ -286,7 +286,7 @@ for a variadic parameter (`va_tuple_part`,
 
 The probes in [behind.json](behind.json) need:
 
-- `{1}` as a `Deque`, a `LinkedList` or a `Counter` (`co_*_set_literal`, #1329);
+- `{1}` as a `Deque`, a `LinkedList` or a `Counter` (`co_*_set_literal`, #2501);
 - another class of the error (`ar_self_typed_open`,
   `io_not_only_bad`), or a class at all where the model finds
   an error of syntax (`al_arg_dup_kw`, `co_ov_list_kw` and the section above).

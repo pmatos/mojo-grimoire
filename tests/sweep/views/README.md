@@ -266,9 +266,9 @@ are recorded at both of the suite's compiler settings, and the rule explains
 each result. The model has the rule: it agrees on 1,337 of them. The others
 are in the two folders' `behind.json`, each under the issue it waits for:
 
-- a `ContiguousSlice` made by a call (`sl_cslice_value_*`, #1329);
-- `repr` of a view parameter with an open origin (`rp_5`, #1329);
+- a `ContiguousSlice` made by a call (`sl_cslice_value_*`, #2501);
+- `repr` of a view parameter with an open origin (`rp_5`, #2501);
 - which of two errors of one call comes first (`er_uninit_vs_inval`,
-  `qd_uninit_vs_inval_ref`, #1329);
+  `qd_uninit_vs_inval_ref`, #2501);
 - the type `ImmutAnyOrigin` for a view, `Span[T, o]()` and `ref [s]` of a view
-  parameter (`wo_*`, `cv_ctor_empty`, `qd_ret_elem_span_self`, #1329).
+  parameter (`wo_*`, `cv_ctor_empty`, `qd_ret_elem_span_self`, #2501).
