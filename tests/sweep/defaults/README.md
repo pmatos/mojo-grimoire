@@ -227,7 +227,7 @@ with a second parameter that has a default, which is `arityMismatch`, and two
 parameters of one name with defaults. [behind.json](behind.json) lists the
 probes on which the model disagrees, by cause:
 
-- the class of an error for a `lambda` (`lf_d`, #1329).
+- the class of an error for a `lambda` (`lf_d`, #2501).
 
 `random_*` and two more generators gave 1,490 calls and programs that the model
 runs as the compiler does.

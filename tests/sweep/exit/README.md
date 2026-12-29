@@ -105,6 +105,6 @@ and writes the place of the call in the source file, so it is not recorded.
 ## Status
 
 The model has the rule, but for the manager of a
-`with` that ended before the call (`t_with_exit`, #1329). `temps_random` has 44
+`with` that ended before the call (`t_with_exit`, #2501). `temps_random` has 44
 of the runs of random programs; the names are `rFILE_FUNCTION_ARGUMENT`.
 `lifetimes/` has the numbers for the variables.

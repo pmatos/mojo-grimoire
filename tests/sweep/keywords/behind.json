@@ -1,7 +1,7 @@
 {
   "note": "Probes of tests/sweep/keywords/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "keywords/kn_n": 1329,
-    "keywords/lb_string_more": 1329
+    "keywords/kn_n": 2501,
+    "keywords/lb_string_more": 2501
   }
 }

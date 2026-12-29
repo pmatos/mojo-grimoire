@@ -112,7 +112,7 @@ braces too. The number of a rule continues the README's.
 
 ## Status
 
-The model has these rules. Behind are: a vector with fewer values in braces than lanes (`oc_v4`, #1329); the error class of
+The model has these rules. Behind are: a vector with fewer values in braces than lanes (`oc_v4`, #2501); the error class of
 `f({1, True})` among several functions (`oc_im`), and that of `p({1})` for a `ref` parameter of a struct with two fields
 (`bg_03`); `fromkeys` with `_` for a type; `Dict.get(d, 1)` without types; `{copy = d}` and `{capacity = n}` for a list; the
 error classes of some wrong calls of `keep_if`; `x.copy()` of a parameter `x: T` where `T` is `NoneType`;

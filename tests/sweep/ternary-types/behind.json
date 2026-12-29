@@ -1,6 +1,6 @@
 {
   "note": "Probes of tests/sweep/ternary-types/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "ternary-types/su_a6": 1329
+    "ternary-types/su_a6": 2501
   }
 }

@@ -1,13 +1,13 @@
 {
   "note": "Probes of tests/sweep/list-members/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "list-members/af_uninit": 1329,
-    "list-members/lk_i1": 1329,
+    "list-members/af_uninit": 2501,
+    "list-members/lk_i1": 2501,
     "list-members/lx_for_10": 177,
     "list-members/lx_for_2": 177,
     "list-members/lx_for_3": 177,
     "list-members/lx_for_4": 177,
-    "list-members/lx_for_5": 1329,
+    "list-members/lx_for_5": 2501,
     "list-members/lx_for_6": 177,
     "list-members/lx_for_9": 177,
     "list-members/lx_forlit": 177

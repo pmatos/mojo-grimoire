@@ -154,7 +154,7 @@ to, and its construction is `noMatchingInit`.
 It agrees with every `kind_K_P` probe and with 320 of the 326 prelude
 probes. The members of prelude names follow rule 6 (`Check/NamedValues.lean`,
 `Check/PreludeAttributes.lean`). This folder's own `behind.json` lists two
-probes, each under another feature: `k1216_self` (#1329) and `k1220_alloc` (#1329).
+probes, each under another feature: `k1216_self` (#2501) and `k1220_alloc` (#2501).
 
 ### The folded examples
 

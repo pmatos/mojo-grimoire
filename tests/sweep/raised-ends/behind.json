@@ -1,7 +1,7 @@
 {
   "note": "Probes of tests/sweep/raised-ends/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "raised-ends/la_de_top_unread": 1329,
+    "raised-ends/la_de_top_unread": 2501,
     "raised-ends/pa_for": 177
   }
 }

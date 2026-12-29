@@ -54,8 +54,9 @@ more, and it kept the issues of finished features open.
 
 ## Issues and reviews
 
-- One issue per feature, with the five steps as its checklist. Until
-  gate GM, features come in the order of the breadth epic, #1329.
+- One issue per feature, with the five steps as its checklist. New
+  features come from the epic of language support, #2502. The probes that
+  finished features left behind name #2501.
 - The issue closes when its feature is settled: no `behind.json` of the
   sweep names the issue, and the rule is in the spec. A probe left behind
   because it needs another feature moves to that feature first: its line

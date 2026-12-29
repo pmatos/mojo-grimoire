@@ -2,7 +2,7 @@
 
 A feature of the rule loop (#1333)
 ([process-rule-loop.md](../../../docs/decisions/process-rule-loop.md)),
-the last of the breadth epic #1329. The human ruled on 2026-12-13 that gate
+the last of the breadth epic #2501. The human ruled on 2026-12-13 that gate
 GM includes trait declarations, structs that conform to them or fail to,
 and generic functions whose type parameters have trait bounds, called at
 concrete types, with no `comptime` evaluation. The rulings of 2026-12-16 on
@@ -309,7 +309,7 @@ default (points 2 to 5 of "Printing a struct"). `behind.json` lists what is left
 `c_statement_before_ellipsis.mojo.held` is held: a statement before the
 `...` of a trait's method makes a body that lacks its `return`
 (`missingReturn`), and the model drops the statement, so the suite's
-round trip fails (#1329).
+round trip fails (#2501).
 
 ## Diagnostics
 

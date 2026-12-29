@@ -151,7 +151,7 @@ The model agrees with 643 of the 650 probes. The other 7 are in
 - A value that a `while True` destroys each time it starts again, and then reads: the
   likely bug of rule 10 (`co_4`, `co_6`, `co_9`, `wb_continue_before`, #177).
 - A field that is assigned after a `continue`, in a variable read after the loop, dies
-  before the loop. The model destroys it in the loop (`co_8`, #1329).
+  before the loop. The model destroys it in the loop (`co_8`, #2501).
 - `ref r` of a part of what a call returns, or of a call with a temporary
   beside the last use of a `var` parameter, when nothing reads `r`: the two die
-  in the other order (`rf_p_ref_field_d`, `rf_p_ref_tmp_d`, #1329).
+  in the other order (`rf_p_ref_field_d`, `rf_p_ref_tmp_d`, #2501).

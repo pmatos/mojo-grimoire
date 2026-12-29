@@ -225,7 +225,7 @@ with nothing after them.
 bug of its own: `List[T](e)` with observable copies (`v_t_ctor_typed_copies`,
 #1829). The model follows the rules above (step 4), and agreed with the
 compiler on 357 of 360 random programs with `:=`; the other three differ only in
-`take(x, xs[1])`, which moves `x` once more (#1329). What it leaves out:
+`take(x, xs[1])`, which moves `x` once more (#2501). What it leaves out:
 
 - `(a, b) := …` (`wb_unpack`);
 

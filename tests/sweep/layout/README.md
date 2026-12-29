@@ -173,7 +173,7 @@ Every probe is recorded, and the rule explains each result. The model has rule 1
 (`lean/MojoGrimoire/Core/TypeLayout.lean`), addresses
 (`lean/MojoGrimoire/Interp/AddressBook.lean`) and memory read at another type
 (`Window.lean` beside it). It is behind on 12 probes (`behind.json`, each under the issue that it
-waits for). The `st_text_*` ones need the bytes of a text (#1329): the model does not say whether
+waits for). The `st_text_*` ones need the bytes of a text (#2501): the model does not say whether
 two texts share them, nor whether a short text lies inside its variable. The others are the sizes of three types of the
-library, a `self` that passes in registers (`ca_self`, #1329) and a write across the padding of a struct
-(`by_struct_across`, #1329).
+library, a `self` that passes in registers (`ca_self`, #2501) and a write across the padding of a struct
+(`by_struct_across`, #2501).

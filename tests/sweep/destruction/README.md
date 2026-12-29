@@ -256,7 +256,7 @@ those that use a name they do not declare are rejected as
 ## Status
 
 Every probe is recorded, and the rule above explains each result. The model agrees on all but
-three of `whole_deaths_3`, which it rejects as `partiallyDestroyed` (#1329): a struct that a pointer refers to dies whole before
+three of `whole_deaths_3`, which it rejects as `partiallyDestroyed` (#2501): a struct that a pointer refers to dies whole before
 the store too, once nothing reads the pointer any more (`wd_x_pointer_*`), and so does one that another path only reads (`wd_x_other_reads`).
 `l_source_moved_set.mojo.held`, a loop over a list literal that a variable moved into, runs right, but
 its elaboration does not pass its own check (#1866), so it is held back, as below.

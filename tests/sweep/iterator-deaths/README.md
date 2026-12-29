@@ -70,4 +70,4 @@ copy has 100 more than its original.
 
 ## What is left
 
-- `rf_m3` and `rf_m9`: a `product` made beside another over the same list, which nothing asks for an element (#1329).
+- `rf_m3` and `rf_m9`: a `product` made beside another over the same list, which nothing asks for an element (#2501).
