@@ -20,10 +20,11 @@ value once where it is filled too.
 :::
 
 :::readable MojoGrimoire.Elab.pathName MojoGrimoire.Elab.refsInto MojoGrimoire.Elab.refersFrom
-*Definition: what a `ref` variable refers into.* After `ref r = h.t`, the variable $`r` may refer
-into the field `h.t`, and after any other `ref r = e` into each variable that $`e` names. When $`e`
-names another `ref` variable, $`r` may also refer into what that one refers into. While $`r` is
-still to be read, so are these.
+*Definition: what a `ref` variable refers into.* After `ref r = h.t`, where $`h` is a variable
+other than a `ref` variable, $`r` may refer into the field `h.t` alone. This holds for a path of
+several fields too. Otherwise `ref r = e` can refer into each variable that $`e` names, and
+into what any `ref` variable it names may refer into. So after `ref q = h.t` and `ref r = q`,
+$`r` may refer into $`q` and $`h`. While $`r` is still to be read, so are these.
 :::
 
 :::readable MojoGrimoire.Elab.meetsPath MojoGrimoire.Elab.namedRefs MojoGrimoire.Elab.refersToAll MojoGrimoire.Elab.refersFromCounted MojoGrimoire.Elab.refsInto_any MojoGrimoire.Elab.refersToAll_value MojoGrimoire.Elab.refersFromCounted_value
