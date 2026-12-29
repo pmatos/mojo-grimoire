@@ -1,0 +1,39 @@
+{
+  "issue": 2508,
+  "title": "`Codepoint.strategy()` cannot be used in a property test: its type does not conform to `Strategy`",
+  "ruled": null,
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "from std.testing.prop import PropTest, PropTestConfig, Strategy\n\n\ndef check(c: Codepoint) raises:\n    print(c)\n\n\ndef main() raises:\n    PropTest(config=PropTestConfig(runs=3, seed=1)).test(Codepoint.strategy(), check)\n",
+  "compiler": "rejects it, at the default level and at -O0: \"invalid call to 'test': value passed to 'strategy' cannot be converted from '_CodepointStrategy' to 'StrategyType', argument type '_CodepointStrategy' does not conform to trait 'Strategy'\"",
+  "fixed": "builds it, and the program prints three code points",
+  "model": "knows `std.testing.prop` as #2508 lands, and rejects the program as the compiler does (tests/sweep/property-tests/README.md, point 6)",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] `Codepoint.strategy()` cannot be used in a property test: its type does not conform to `Strategy`\n\n### Bug description\n\n`Codepoint.strategy()` is documented to return a strategy for generating random code points. The type of its result has a `value` method and a `Value`, but does not declare that it conforms to `Strategy`. So neither `PropTest.test` nor `List.strategy` accepts it, and it can only be used by calling `value` by hand.\n\n### Steps to reproduce\n\n```mojo\nfrom std.testing.prop import PropTest, PropTestConfig, Strategy\n\n\ndef check(c: Codepoint) raises:\n    print(c)\n\n\ndef main() raises:\n    PropTest(config=PropTestConfig(runs=3, seed=1)).test(Codepoint.strategy(), check)\n```\n\nRun `mojo build repro.mojo`.\n\n### Expected behavior\n\nThe program builds and prints three code points.\n\n### Actual behavior\n\n```text\nerror: invalid call to 'test': value passed to 'strategy' cannot be converted from '_CodepointStrategy' to 'StrategyType', argument type '_CodepointStrategy' does not conform to trait 'Strategy'\n```\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [
+      "https://github.com/modular/modular/issues/8049"
+    ],
+    "notes": "2026-12-30: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. Checked read-only on 2026-12-30: no issue on modular/modular that a search for `Codepoint.strategy`, `Strategy codepoint` and `std.testing.prop` finds reports this. The human may not want to file it: modular/modular#8049, another bug of `std.testing.prop`, was closed on 2026-12-16 without a fix, because \"the property testing party of the mojo testing library is very early and experimental and will likely be replaced entirely\"."
+  },
+  "notes": [
+    "2026-12-30: found by the probes of #2508. A likely bug, not ruled by the human: the draft is recorded as AGENTS.md asks, with no decision-log entry, and the model does what the compiler does."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "whether the compiler should do what `fixed` says is for Modular to confirm"
+  },
+  "nightly": {
+    "version": "1.4.0.dev2026121305",
+    "checked": "2026-12-30",
+    "reproduces": true,
+    "result": "as described, at the default level and with -O0; no newer nightly was run"
+  }
+}

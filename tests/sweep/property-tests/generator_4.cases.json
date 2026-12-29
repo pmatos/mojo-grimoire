@@ -1,0 +1,3 @@
+{"template": "whole.template", "cases": [
+{"name": "rg_deadstore", "statements": ["from std.testing.prop import Rng\n\n\ndef main() raises:\n    var r = Rng(seed=6)\n    _ = r.rand_uint()\n    _ = r.rand_bool()\n    r.rand_uint()\n    print(r.rand_uint(max=99))"], "outcome": "finished", "stdout": ["20"]}
+]}
