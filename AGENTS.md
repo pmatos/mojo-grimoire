@@ -12,9 +12,9 @@ scope of v1 and the calls only they can make. Agents do the rest: design,
 implementation, proofs, tests, docs, ADRs, reviews and PRs. Leave everything
 so that the next agent, starting cold, can continue from the repository alone.
 
-A complete model comes first (ADR-2026-12-13-1320). Until gate GM, a
-complete v1 model, pick work that adds the language the model lacks or
-widens conformance, before anything else. The soundness proofs resumed on
+A complete model comes first (ADR-2026-12-13-1320). Gate GM, a complete
+v1 model, holds since 2026-12-29. Pick work that adds language the model
+lacks (epic #2502) before anything else. The soundness proofs resumed on
 2026-12-23, beside that work and never in its way: they live in `proofs/`,
 build only nightly, and are repaired in PRs of their own, the easiest
 first (ADR-2026-12-13-1321).
