@@ -1,0 +1,45 @@
+{
+  "issue": 2507,
+  "title": "`abs` and `/` of complex numbers square the parts first, so they overflow or underflow where the result is a number",
+  "ruled": "2026-12-29",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "from std.complex import ComplexFloat64, abs\n\n\ndef main():\n    var c = ComplexFloat64(1e200, 1e200)\n    print(abs(c), c / c)\n",
+  "compiler": "prints `inf nan + nani` at the default level and with -O0, where the magnitude is 1.414213562373095e+200 and the quotient 1. For parts of 1e-200 the magnitude is 0.0",
+  "fixed": "proposed, not ruled: Modular accepted both reports as bugs. The open pull requests give the magnitude by `hypot` and the quotient by Smith's algorithm, for floats alone, which also changes the last digit of other results",
+  "model": "has no complex numbers yet (#2507). The probes `complex/m_overflow`, `complex/m_underflow`, `complex/m_huge`, `complex/m_huge32` and `complex/m_subnormal` record what the pin does",
+  "upstream": {
+    "status": "not-filed",
+    "draft": null,
+    "draft_text": null,
+    "tracking": [
+      "https://github.com/modular/modular/issues/7939",
+      "https://github.com/modular/modular/issues/7953"
+    ],
+    "report": null,
+    "related": [
+      "https://github.com/modular/modular/issues/7939",
+      "https://github.com/modular/modular/issues/7953",
+      "https://github.com/modular/modular/issues/8026",
+      "https://github.com/modular/modular/pull/7940",
+      "https://github.com/modular/modular/pull/7954"
+    ],
+    "notes": "2026-12-29: nothing to file, since others reported both. Checked read-only that day: modular/modular#7939, open and accepted with high priority, reports the magnitude, and modular/modular#7953, open and accepted with medium priority, the quotient. modular/modular#8026 was closed as a duplicate of the first. The pull requests modular/modular#7940 and modular/modular#7954 propose the fixes; neither is reviewed or merged, and the formulas of the library are unchanged in main at 15ef3b79. Merged, they would change the last digit of many quotients and magnitudes, so the rounding probes of `tests/sweep/complex/` must be recorded again when the pin moves past them."
+  },
+  "notes": [
+    "2026-12-29: found by the probes of complex numbers (#2507). Others reported it first, so it has a record and no draft. Whether the model follows the pin or the fix is a question for the human."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "Modular accepted both reports; how it computes the results is open until a fix lands"
+  },
+  "nightly": {
+    "version": "1.4.0.dev2026121305",
+    "checked": "2026-12-29",
+    "reproduces": true,
+    "result": "the pin, at the default level and with -O0; no later nightly was tried"
+  }
+}

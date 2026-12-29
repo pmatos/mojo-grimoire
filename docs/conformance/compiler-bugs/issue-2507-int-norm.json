@@ -1,0 +1,40 @@
+{
+  "issue": 2507,
+  "title": "`norm()` of a complex number with integer parts fails while the program is lowered, with an error about `llvm.sqrt`",
+  "ruled": "2026-12-29",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "from std.complex import ComplexScalar\n\n\ndef main():\n    var c = ComplexScalar[DType.int32](3, 4)\n    print(c.squared_norm())\n    print(c.norm())\n",
+  "compiler": "rejects the program at the default level and with -O0, with an error inside the library: \"call intrinsic signature i32 (i32) to overloaded intrinsic \"llvm.sqrt\" : !kgen.string does not match any of the overloads: intrinsic return type (overload type 0) expected any fp or fp vector, but got i32\". It comes after every type error, and only where `norm` or `abs` is instantiated",
+  "fixed": "proposed, not ruled: rejects the program with a constraint of `norm` that names the type of the parts, at the call; giving the whole root, as `sqrt` of `std.math` does for an integer, is the other choice",
+  "model": "has no complex numbers yet (#2507). The probes `complex/m_int_norm`, `complex/m_int_abs` and `complex/m_int_norm_vec` record the rejection, with no class",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] [stdlib] `ComplexSIMD.norm()` with integer parts fails inside the library with an error about `llvm.sqrt`\n\n### Bug description\n\n`ComplexSIMD` takes any `DType`, and its operators and `squared_norm()` work on integers. `norm()` and `abs()` of such a number do not compile, and the error is about an intrinsic inside the library, not about the call in the program.\n\n### Steps to reproduce\n\n```mojo\nfrom std.complex import ComplexScalar\n\n\ndef main():\n    var c = ComplexScalar[DType.int32](3, 4)\n    print(c.squared_norm())\n    print(c.norm())\n```\n\nRun `mojo build repro.mojo`.\n\n### Expected behavior\n\nAn error at the call which says that `norm` needs floating-point parts, as other methods of the library give through a constraint. Or a result: `sqrt` of `std.math` takes an integer and gives the whole root.\n\n### Actual behavior\n\nThe program without the last line builds and prints 25. With it, the build fails with:\n\n```\ncall intrinsic signature i32 (i32) to overloaded intrinsic \"llvm.sqrt\" : !kgen.string does not match any of the overloads: intrinsic return type (overload type 0) expected any fp or fp vector, but got i32\n```\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [
+      "https://github.com/modular/modular/issues/782",
+      "https://github.com/modular/modular/issues/7939"
+    ],
+    "notes": "2026-12-29: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. Checked read-only that day: modular/modular#782, closed, was the same kind of error for `sqrt` of integers. modular/modular#7939, open, is about the overflow of `norm`; its proposed fix, modular/modular#7940, changes floats alone and leaves integers as they are."
+  },
+  "notes": [
+    "2026-12-29: found by the probes of complex numbers (#2507). It is a poor message, not a wrong acceptance: a fixed compiler that adds a constraint still rejects the program."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "proposed as a bug, not ruled; if Modular says that this is meant, it is not a bug"
+  },
+  "nightly": {
+    "version": "1.4.0.dev2026121305",
+    "checked": "2026-12-29",
+    "reproduces": true,
+    "result": "the pin, at the default level and with -O0; no later nightly was tried"
+  }
+}
