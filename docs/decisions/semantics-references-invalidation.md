@@ -144,15 +144,38 @@ compiler simplifications:
   origins of its arguments only when it holds a pointer.
 - `Check.union_eq_quickUnion`: a list joined with an empty one is itself.
 
-A `pick` chain of depth `n` still costs more than linear time to check. The
-rules give each call the list of the places that its argument may point to,
-`k` of them at level `k`, so the lists hold `n * (n - 1) / 2` places in all.
-A call must check each, since the evaluation of a later argument may have
-changed any one, so the checker grows with the square of the depth. The
-other two shapes pass one place on at each level: checking `same(…) + P(1)`
-is linear, and in `same(…) + v_i` only the lookups of a variable, which go
-through those in scope, grow faster. `MojoGrimoireTest.Check.NestedOrigins`
-measures the checker on the three.
+For a chain such as `pick(pick(a, b, True), c, True)`, each call adds
+a possible place. The prepared check now shares these places as difference
+lists (`Check.Probe.Batch`). Passing on a whole parameter joins two
+batches without walking either. Each batch records whether it is empty
+(`Batch.empty_iff`). A join with an empty batch returns the other batch
+directly. Thus a chain through one place keeps a single emitter even when
+a mutable argument forces that place at every call. Projecting a field or
+several parts still uses `namedParts`. A read by value uses a separate
+batch of places as written, before resolving aliases (`written_eq`).
+Both preserve order and duplicates. The tree shares a table of the
+innermost bindings for its origin probes, callee names and checks of
+whole variables passed by reference (`readBinding_eq`). A flat call
+uses direct searches.
+
+- `stillWhole_valid` and `recheck_eq` let each argument carry one bit
+  saying that all its places belong to whole variables. The bit suffices
+  only in the same scope and with no intervening change. Otherwise the
+  ordinary check runs on the full places. Literal reads still run.
+- `conflicts_eq` checks shared origins first. If there are none, it skips
+  building shapes when the locations are all immutable and cannot give
+  a view error. A pointer parameter, mutable location or unsupported
+  argument keeps the full check in its original order.
+- `invoke_eq`, `finishBatch_eq` and `checkExprAs_eq_prepared` tie these
+  actions to the ordinary call and expression rules on every input.
+
+`MojoGrimoireTest.Check.NestedOrigins` measures all three shapes and a
+chain through one place beside a mutable argument in either position.
+`MojoGrimoireTest.Check.CallCompletion` checks both empty branches of
+`Batch.join` directly and isolates a growing choice with the nested call
+in either argument. Heartbeats miss searches that allocate nothing,
+such as the remaining direct lookups of individual operands of a sum.
+See #305 and #971 for the costs of these programs across the passes.
 
 Elaboration now looks for last uses among the operands of each operation
 (`opDrops_eq_found`, #305, #971). For each slot they use, the search checks
