@@ -1,4 +1,4 @@
-import MojoGrimoire.Elab.Operands
+import MojoGrimoire.Elab.OperandDeaths
 
 /-!
 The operands of a call that only looks at pointers to any origin (#1822), as
