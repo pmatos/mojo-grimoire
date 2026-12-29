@@ -1,4 +1,5 @@
 import MojoGrimoireProofs.Check.ElementRead
+import MojoGrimoireProofs.Soundness.ElemOrderReads
 import MojoGrimoireProofs.Soundness.ScalarArgCheck
 import MojoGrimoireProofs.Soundness.PassedReads
 
@@ -25,7 +26,7 @@ theorem listIndexReads {prog : Program} {s : Check.State} {i : Expr} {Q : Ty →
   by_cases place : ∃ p, i = .place p
   · obtain ⟨p, rfl⟩ := place
     rw [checkIndex_place]
-    apply CheckReads.misfitBeforeCopies
+    apply CheckReads.indexOrder
     apply ScalarCheck.passedPlace fun t s r h => ScalarCheck.failsFirst (expectArg_pointer (target := .int) h rfl nofun) s r
     apply CheckReads.bind (value true)
     intro t typed

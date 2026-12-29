@@ -15,11 +15,12 @@ open MojoGrimoire.Core
 
 /-- A place passed to a parameter is checked by its indices, then matched
 with the parameter at its convention, a match that waits for the
-arguments after it. -/
+arguments after it. An error in the indices of an element of a literal is
+marked (`elementOwn`). -/
 theorem checkArg_place (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (load : ArgLoad) (p : Place)
     (rest : Option (CheckError → CheckM Unit)) :
     checkArg prog fit callee prm load (.place p) rest = (do
-      checkIndices prog p (← lateLane prog prm p)
+      elementOwn callee load rest (checkIndices prog p (← lateLane prog prm p))
       deferMatch? rest (discard (typeArg prog (.place p))) (passPlaceArg prog fit callee prm p)) := by
   rw [checkArg]
 
@@ -28,7 +29,7 @@ checked where it stands. -/
 theorem checkArg_placeNow (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (load : ArgLoad) (p : Place)
     (rest : Option (CheckError → CheckM Unit)) (now : (prm.conv == .mutable) = false ∨ ∀ q i, p ≠ .index q i) :
     checkArg prog fit callee prm load (.place p) rest = (do
-      checkIndices prog p
+      elementOwn callee load rest (checkIndices prog p)
       deferMatch? rest (discard (typeArg prog (.place p))) (passPlaceArg prog fit callee prm p)) := by
   have lane : lateLane prog prm p = pure false := by
     unfold lateLane
@@ -74,17 +75,20 @@ theorem passPlaceArg_value (prog : Program) (fit : Fit) (callee : Name) (prm : P
 theorem checkArg_transfer (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (load : ArgLoad)
     (p : Place) (rest : Option (CheckError → CheckM Unit)) :
     checkArg prog fit callee prm load (.transfer p) rest =
-      passTransferArg prog fit callee prm p (requireOwnOrigin prog p (typePlace prog p)) (checkIndices prog p) rest := by
+      passTransferArg prog fit callee prm p (elementOwn callee load rest (requireOwnOrigin prog p (typePlace prog p)))
+        (elementOwn callee load rest (checkIndices prog p)) rest := by
   rw [checkArg]
 
 /-- An argument that is no place, no literal list and no transfer is checked
-as an operand passed to its parameter. -/
+as an operand passed to its parameter. The error of an element of a literal
+is marked when it is one of its own expression (`ownValue`). -/
 theorem checkArg_operand (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (load : ArgLoad) {e : Expr}
     (rest : Option (CheckError → CheckM Unit))
     (notPlace : ∀ p, e ≠ .place p) (notList : ∀ t es, e ≠ .list t es) (notTransfer : ∀ p, e ≠ .transfer p) :
     checkArg prog fit callee prm load e rest =
       passExprArg prog fit callee prm (passedArg prm e)
-        (checkExprAs prog · (passedArg prm e) true none (load.borrowedBy prm))
+        (fun r => ownValue prog (isElement callee load rest) (passedArg prm e) r
+          (checkExprAs prog r (passedArg prm e) true none (load.borrowedBy prm)))
         (pure ()) (discard (typeArg prog (passedArg prm e))) rest := by
   cases e <;> first
     | exact absurd rfl (notPlace _) | exact absurd rfl (notList _ _) | exact absurd rfl (notTransfer _)
