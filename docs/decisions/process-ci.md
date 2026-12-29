@@ -19,8 +19,9 @@ one step of one job:
 - `spec`: the hook `spec`, which renders the spec, only in the merge queue,
   below.
 
-No job runs the pinned-statement check until the main soundness theorems hold
-again (ADR-2026-12-13-1321).
+No job of `ci.yml` runs the pinned-statement check. The nightly `proofs` hook
+checks the texts of the soundness statements
+([lean-model-trust.md](lean-model-trust.md#every-night)).
 
 Five hooks run in separate workflows. `.github/workflows/kernels.yml` runs
 the manual-stage `kernels` hook nightly on `main`

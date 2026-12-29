@@ -118,7 +118,8 @@ repos:
         stages: [manual]
         pass_filenames: false
         files: ^(lean/|docs/spec/MojoSpec/Chapters/|docs/conformance/appendix/|scripts/conformance[a-z_]*\.py$)
-      # Builds the proofs in proofs/ with their tests and axiom check. Slow,
+      # Builds the proofs in proofs/ with their tests and axiom check, and
+      # checks that the soundness statements read as approved. Slow,
       # and the proofs may lag the model, so only the nightly workflow
       # proofs.yml runs it, on main (ADR-2026-12-13-1321).
       - id: proofs
