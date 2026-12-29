@@ -64,11 +64,14 @@ leaves the choice to the other path. This differs from a way out that
 writes nothing, which makes the list of common writes empty.
 :::
 
-:::readable MojoGrimoire.Elab.PathWork.stmt MojoGrimoire.Elab.PathWork.block MojoGrimoire.Elab.PathWork.stmt_value MojoGrimoire.Elab.PathWork.block_value
+:::readable MojoGrimoire.Elab.PathWork.visit MojoGrimoire.Elab.PathWork.walk MojoGrimoire.Elab.PathWork.visit_value MojoGrimoire.Elab.PathWork.walk_value MojoGrimoire.Elab.PathWork.stmt MojoGrimoire.Elab.PathWork.block MojoGrimoire.Elab.PathWork.stmt_value MojoGrimoire.Elab.PathWork.block_value
 *Theorem: counted paths.* Count each statement visited on a search for
 writes on every path out, including the statements reached through an
 inner loop or after the failure of a case. The search gives exactly the
 same ordered writes as the path rules for the statement or block.
+This holds for any choice of how to find the writes of an assignment.
+A search on its own uses direct selection. A search inside a body
+can share the selection used for all its other assignments.
 :::
 
 ```pins
@@ -108,9 +111,9 @@ MojoGrimoire.Elab.PathWork.both 9424075209331672596
 
 MojoGrimoire.Elab.PathWork.both_value 9443397541029184392
 
-MojoGrimoire.Elab.PathWork.stmt 15617496725234256063
+MojoGrimoire.Elab.PathWork.stmt 16329789876529310070
 
-MojoGrimoire.Elab.PathWork.block 14594813409875324584
+MojoGrimoire.Elab.PathWork.block 1047936600714447888
 
 MojoGrimoire.Elab.PathWork.stmt_value 5716613834799716149
 
@@ -123,4 +126,12 @@ MojoGrimoire.Elab.PathWork.Parts.find 5350340980197157306
 MojoGrimoire.Elab.PathWork.Parts.put 12443002163474810102
 
 MojoGrimoire.Elab.PathWork.Parts.find_put 3648687827804327661
+
+MojoGrimoire.Elab.PathWork.visit 11951745150636561062
+
+MojoGrimoire.Elab.PathWork.walk 17619412472993802672
+
+MojoGrimoire.Elab.PathWork.visit_value 1895312940333346630
+
+MojoGrimoire.Elab.PathWork.walk_value 9932898585970030239
 ```

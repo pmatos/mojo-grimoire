@@ -25,8 +25,9 @@ it is no place and no call that returns a reference. A value that no variable
 holds is named `(expression temporary)`.
 :::
 
-:::readable MojoGrimoire.Check.leadsUnread MojoGrimoire.Check.endsUnread MojoGrimoire.Check.spareDrops MojoGrimoire.Check.wayOut MojoGrimoire.Check.openEdges MojoGrimoire.Check.openBlock MojoGrimoire.Check.edgedProgram
-*Definition: the ways out of a body.* Each statement that may raise has a way
+:::readable MojoGrimoire.Check.edgeEnv MojoGrimoire.Check.edgeEnv_eq MojoGrimoire.Check.leadsUnread MojoGrimoire.Check.endsUnread MojoGrimoire.Check.spareDrops MojoGrimoire.Check.wayOut MojoGrimoire.Check.openEdges MojoGrimoire.Check.openBlock MojoGrimoire.Check.edgedProgram
+*Definition: the ways out of a body.* A declaration makes its name and type visible to the rest of the block.
+Each statement that may raise has a way
 out of its own, on which every value that a variable still holds dies. The value
 that the statement stores is not there on that way, and what its operands have
 taken is gone. In a `try` that way leads to the handler, and otherwise out of the
@@ -97,7 +98,7 @@ MojoGrimoire.Check.wayOut 17710694473768543461
 
 MojoGrimoire.Check.openEdges 12162221429012734495
 
-MojoGrimoire.Check.openBlock 13861489723262870144
+MojoGrimoire.Check.openBlock 8912755483043531967
 
 MojoGrimoire.Check.edgedProgram 7275549762850554917
 
@@ -117,7 +118,7 @@ MojoGrimoire.Check.leavesBlock 6211713808439328089
 
 MojoGrimoire.Check.abandonedStmt 7782143574428407220
 
-MojoGrimoire.Check.abandonedBlock 16199108210306065357
+MojoGrimoire.Check.abandonedBlock 11865927431139199559
 
 MojoGrimoire.Check.receivesWhole 10890297987192383075
 
@@ -150,4 +151,8 @@ MojoGrimoire.Check.abandonedRest 8165525576599620484
 MojoGrimoire.Check.leadsUnread 13205553583202002242
 
 MojoGrimoire.Check.borrowsExplicit 17886491990337264756
+
+MojoGrimoire.Check.edgeEnv 8774868047877532779
+
+MojoGrimoire.Check.edgeEnv_eq 1491479548817355156
 ```

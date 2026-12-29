@@ -60,7 +60,7 @@ among them, and adds its own writes for the statements before it. For
 it is.
 :::
 
-:::readable MojoGrimoire.Elab.LaterWrites.branch MojoGrimoire.Elab.LaterWrites.answers MojoGrimoire.Elab.LaterWrites.answers_eq MojoGrimoire.Elab.LaterWrites.cons MojoGrimoire.Elab.LaterWrites.cons_trees MojoGrimoire.Elab.LaterWrites.cons_sum MojoGrimoire.Elab.LaterWrites.stmt MojoGrimoire.Elab.LaterWrites.block
+:::readable MojoGrimoire.Elab.LaterWrites.branch MojoGrimoire.Elab.LaterWrites.answers MojoGrimoire.Elab.LaterWrites.answers_eq MojoGrimoire.Elab.LaterWrites.cons MojoGrimoire.Elab.LaterWrites.cons_trees MojoGrimoire.Elab.LaterWrites.cons_sum MojoGrimoire.Elab.LaterWrites.visit MojoGrimoire.Elab.LaterWrites.walk MojoGrimoire.Elab.LaterWrites.stmt MojoGrimoire.Elab.LaterWrites.block
 *Definition: when to count a summary.* A branch or loop defines no
 proper parts of its own. Its children still need answers, but the
 writes of the branch or loop can wait until an earlier statement or
@@ -70,6 +70,12 @@ another such loop followed by `break`, the inner body needs no separate
 search for the writes of that first statement. An ordinary branch
 keeps the writes common to both arms. A case or a `while True` uses
 the paths out, including those through its inner blocks.
+
+A single statement can search for its parts directly. For a body,
+count the preparation of the assigned paths once. All suffixes,
+both arms of a branch and every search for paths out then use the
+same selection. A binding can mask a write without altering these
+paths.
 :::
 
 :::readable MojoGrimoire.Elab.LaterWrites.filter_mem MojoGrimoire.Elab.LaterWrites.stmt_own MojoGrimoire.Elab.LaterWrites.block_sum MojoGrimoire.Elab.LaterWrites.ask_block MojoGrimoire.Elab.LaterWrites.candidates_alike MojoGrimoire.Elab.LaterWrites.retained_known
@@ -112,21 +118,21 @@ MojoGrimoire.Elab.LaterWrites.OfStmt 16998601397327569955
 
 MojoGrimoire.Elab.LaterWrites.OfBlock 11303239139175990517
 
-MojoGrimoire.Elab.LaterWrites.branch 9791546355423817175
+MojoGrimoire.Elab.LaterWrites.branch 16602394293157425432
 
-MojoGrimoire.Elab.LaterWrites.stmt 13120202833822357970
+MojoGrimoire.Elab.LaterWrites.stmt 11191956458861671323
 
-MojoGrimoire.Elab.LaterWrites.block 7427269851718657622
+MojoGrimoire.Elab.LaterWrites.block 3216143612067869292
 
-MojoGrimoire.Elab.LaterWrites.stmt_own 16388147775660225044
+MojoGrimoire.Elab.LaterWrites.stmt_own 10639139272827441530
 
-MojoGrimoire.Elab.LaterWrites.block_sum 17028814761023335322
+MojoGrimoire.Elab.LaterWrites.block_sum 14982005369398766420
 
-MojoGrimoire.Elab.LaterWrites.ask_block 12320271201113685667
+MojoGrimoire.Elab.LaterWrites.ask_block 15829397746303942378
 
 MojoGrimoire.Elab.LaterWrites.candidates_alike 8908956792123828337
 
-MojoGrimoire.Elab.LaterWrites.retained_known 6830667369158745697
+MojoGrimoire.Elab.LaterWrites.retained_known 5995823620464262757
 
 MojoGrimoire.Elab.LaterWrites.Query 15884683472259506499
 
@@ -138,9 +144,9 @@ MojoGrimoire.Elab.LaterWrites.OfStmt.own 5445042761159822373
 
 MojoGrimoire.Elab.LaterWrites.OfBlock.sum 7559252550750073583
 
-MojoGrimoire.Elab.LaterWrites.answers 7409331178757409152
+MojoGrimoire.Elab.LaterWrites.answers 7132930556633638281
 
-MojoGrimoire.Elab.LaterWrites.answers_eq 16849412071281016798
+MojoGrimoire.Elab.LaterWrites.answers_eq 1505054627072271481
 
 MojoGrimoire.Elab.LaterWrites.cons 138285959922073262
 
@@ -155,4 +161,8 @@ MojoGrimoire.Elab.LaterWrites.lookup 6156565642060788960
 MojoGrimoire.Elab.LaterWrites.indexed 620998936916200224
 
 MojoGrimoire.Elab.LaterWrites.indexed_value 6540658855888428944
+
+MojoGrimoire.Elab.LaterWrites.visit 60292499973526683
+
+MojoGrimoire.Elab.LaterWrites.walk 1037325075179644572
 ```

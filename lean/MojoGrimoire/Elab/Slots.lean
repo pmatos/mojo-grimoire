@@ -1,3 +1,4 @@
+import MojoGrimoire.Elab.BlockScope
 import MojoGrimoire.Check.PointerMethods
 import MojoGrimoire.Check.Quick.Union
 import MojoGrimoire.Core.Way
@@ -17,33 +18,13 @@ value dies at its last use, which may lie before the assignment (#396). A
 use of a field is a use of the variable and of each slot it may hold; a
 use of the variable whole is a use of every slot in it. A reference bound
 with `ref` is no slot: a use of it is a use of every slot it may point
-into, or, for a reference bound to a place, of the slots of the part of
-the place it is used through (#917).
+into, or, for a reference with a direct target, of the slots of the part
+of the target it is used through (#917).
 -/
 
 namespace MojoGrimoire.Elab
 
 open MojoGrimoire.Core MojoGrimoire.Check
-
-/-- A step from a place to a part of it that another parameter, a local
-variable or a returned reference can name. An element of an array is none. -/
-inductive OriginStep where
-  | element | field (name : Name)
-  deriving DecidableEq
-
-/-- An origin of a reference: the place that the reference points to or into,
-and the steps that the program writes to get there, the last one first. The
-steps tell an element of a list from one of an array, which the types on that
-path cannot (`compareOrigins`). A call may return a reference to any part of
-the places that its origin names, so such an origin is `whole`: a part of the
-reference may lie anywhere in the place, and its place is the place itself,
-so in `self.whole().n` it is `self`, with the steps `.field n` all the same
-(#1589). -/
-structure Origin where
-  place : Place
-  steps : List OriginStep
-  whole : Bool := false
-  deriving BEq
 
 /-- Where the ways out of a statement go, as the slots live there. Inside
 the body of a loop (`Slots.atLoop`), `brk` holds the slots live after the
@@ -89,9 +70,10 @@ of a variable that the body assigns, each a slot of its own, in the order of the
 structs (#396). `aliases` maps each reference bound with `ref` to the slots
 it may point into, and `binds` to the places themselves, with each
 reference among them replaced by the places it may point into. `targets`
-maps each reference bound to a place with no subscript on the way to that
-place, with a reference it starts from replaced by its own target: a use
-of a part of the reference is a use of that part of the place (#917).
+maps a reference bound to a variable or a path of fields to that place,
+dropping a final `^`. If the root is an alias, it must itself have a
+direct target, which replaces it.
+A use of a part of the reference uses that part of the target (#917).
 `kept` holds
 the `mut` parameters, `self` among them, whose values are dropped: the
 caller reads them once the function returns, so they are live at every exit
@@ -99,9 +81,9 @@ caller reads them once the function returns, so they are live at every exit
 `returned` holds the slots that `return e` gives a new value: the `self` of
 an initializer and its assigned parts, whose old value dies at its last
 use, as for an assignment (`Slots.atReturn`, #673), and `result`.
-`result` holds the slot of the value that a pending `return` has made
-(`resultName`), when values of its type are destroyed: the caller reads it,
-as it does `kept`, unless a cleanup leaves another way (#1460).
+`result` holds the slot (`resultName`) of a pending return by value
+when the type needs destruction and no `out` parameter supplies the result.
+The caller reads it unless a cleanup leaves another way (#1460).
 `refResult` holds in a function that returns a reference: its `return x`
 only locates `x`, which it does not use (`retUses`, #1186).
 `exits` holds where the ways out of a statement go (`Exits`). `raising` says
@@ -127,6 +109,7 @@ structure Slots where
   anywhere : List Name := []
   /-- The variables among these that are such a pointer themselves, so that looking at one leads to no place. -/
   looked : List Name := []
+  scope : BlockTable.Scope := {}
 
 /-- Whether the place `p` is one of the variables `looked`, pointers to any origin, or what such a one gives when it
 is moved on, as in `p.unsafe_offset(1)`. -/
@@ -305,19 +288,33 @@ def graftPlace (q : Place) (path : Path) : Place := partPlace (splitPlace q).1 (
 `x` point to. The struct has a slot of its own too (#1822). -/
 def heldAlias (x : Name) : Name := "$held " ++ x
 
+open BlockTable
+
+def Slots.alias (sl : Slots) : Name → Option (List Place) :=
+  BlockTable.read sameAliases sl.scope.aliases sl.aliases
+
+def Slots.target (sl : Slots) : Name → Option Place :=
+  BlockTable.read sameTargets sl.scope.targets sl.targets
+
+theorem Slots.alias_eq (sl : Slots) (x : Name) : sl.alias x = sl.aliases.lookup x :=
+  rfl
+
+theorem Slots.target_eq (sl : Slots) (x : Name) : sl.target x = sl.targets.lookup x :=
+  rfl
+
 /-- What the pointers in the struct that the place `p` starts from point to. -/
 def Slots.held (sl : Slots) (p : Place) : List Place :=
-  (sl.aliases.lookup (heldAlias (splitPlace p).1)).getD []
+  (sl.alias (heldAlias (splitPlace p).1)).getD []
 
 /-- The slots that a use of the place `p` touches (`Slots.within`). A use of a
 struct that holds pointers touches their targets too (`heldAlias`). A use
-through a reference touches every slot it may point into, so that they
-live as long as it is used; a use of a part of a reference bound to a
-place touches that part of the place alone (`Slots.targets`, #917). -/
+through a reference without a direct target touches every slot it may
+point into. With a direct target, it touches the corresponding part of
+that target and what its pointers may point to (`Slots.targets`, #917). -/
 def Slots.of (sl : Slots) (p : Place) : List Place :=
-  match sl.aliases.lookup (splitPlace p).1 with
+  match sl.alias (splitPlace p).1 with
   | some os =>
-    match sl.targets.lookup (splitPlace p).1 with
+    match sl.target (splitPlace p).1 with
     | some q => sl.within (graftPlace q (splitPlace p).2) ++ sl.held q
     | none => os
   | none => sl.within p ++ sl.held p
@@ -352,6 +349,18 @@ def Slots.isSlot (sl : Slots) (p : Place) : Bool :=
   | some _, .field (.var _) _ => true
   | _, .var _ => true
   | _, _ => !splitPlace.indexed p && sl.isPart p
+
+def Slots.indexedSlot (sl : Slots) (p : Place) : Bool :=
+  if (sl.alias (splitPlace p).1).isSome then false else
+  match sl.fieldwise.lookup (splitPlace p).1, p with
+  | some _, .var _ => false
+  | some _, .field (.var _) _ => true
+  | _, .var _ => true
+  | _, _ => !splitPlace.indexed p && sl.isPart p
+
+@[csimp] theorem Slots.isSlot_eq_indexed : Slots.isSlot = Slots.indexedSlot := by
+  funext sl p
+  rfl
 
 /-- The slots that an assignment to the slot `p` defines: `p` and the
 assigned parts below it. -/
