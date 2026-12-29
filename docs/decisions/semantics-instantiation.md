@@ -55,6 +55,44 @@ follows the compiled calls from `withDropStmt` through `stmtDrops` to all
 three suffix walks. The original walks in `Check.Change` serve as negative
 controls.
 
+At instantiation, `Check.Quick.LocalDrops` records calls for borrowed
+temporaries before the named drops of the initializer (#2484, #305).
+This is the order of recording. Instantiation follows the calls last
+first. At execution, `finishCall` destroys the early group of named
+operands before the borrowed temporaries and the late group after them.
+
+After the leading statement or condition and its temporary calls, eight
+or fewer drops use the ordinary walk, as in `tableFor`. For longer lists,
+`required` collects the distinct names of strict variable drops. Starting
+with the innermost binding, `cutScope` removes each name from this set
+at its first match and stops as soon as the set is empty. Only that
+prefix needs an index. The rest of the scope stays shared, even when
+one name occurs many times among the drops.
+
+Each strict drop of an owned variable sees its most recent state and
+records its own destructor call, if any. Only the final replacement
+for each name needs writing back. One pass over the prefix consumes
+each replacement at its first match, leaving shadowed bindings alone.
+If any drop names a field, an alias, a missing binding or any other
+unsupported place, the entire list runs from the state before its first
+drop. No speculative call survives.
+
+`LocalDrops.applyEdits_find` and `applyEdits_insert` establish that lookup
+and replacement agree with successive updates. `walk_eq_append` shows
+that a successful walk over a prefix leaves any suffix unchanged.
+`cutScope_join` and `batch_eq` connect that result to the original scope.
+`LocalDrops.sites_eq` and `tail_drops_eq` give the ordinary result, including
+the first error and the complete state on success, for statements and
+conditions.
+
+`MojoGrimoireTest.Check.DropOrder` measures allocations as the scope
+and number of drops double together. It also holds nine drops at the
+front, of nine distinct names or one repeated name, while growing only
+the suffix. It compares these with indexing and updating the whole
+scope. List scans may allocate nothing, so the test also checks which
+branch runs, follows the compiled calls from `instBody` to `applyEdits`
+and checks that neither the batch nor the prefix search takes a length.
+
 A destructor can also be reached without a named value to drop.
 Discarding `D(1)`, passing it
 to a borrowing parameter or discarding `List[D]()` instantiates the

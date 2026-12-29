@@ -54,7 +54,9 @@ Successive declarations see the same bindings as they would if each
 name were resolved afresh. A typed discard introduces no binding, and
 the hidden variables for borrowed temporaries add no names to the
 scope at instantiation. Every initializer keeps its destruction
-sites, including the temporary arguments it borrows. Reusing the
+sites, including the temporary arguments it borrows. Instantiation
+records the destructor calls for borrowed temporaries before those
+for the initializer's named drops. Reusing the
 bindings preserves the first error, the reached calls and the exits of
 the block.
 :::
@@ -63,8 +65,11 @@ the block.
 *Where named values are destroyed.* Instantiation includes the strict
 and conditional drops of named values at their last use. The drops of
 an expression's operands belong to the same statement, even at a
-`return`. Returning also destroys the owned values the function still
-holds, such as a local whose field supplies the result. A value moved
+`return`. Each drop of a whole variable acts on its innermost binding.
+A second occurrence of the same name sees the effect of the first.
+The destructor calls keep their order and repetitions, and a hidden
+outer binding keeps its value. Returning also destroys the owned values
+the function still holds, such as a local whose field supplies the result. A value moved
 out as the result has left the function. In a condition the operands'
 drops come before control enters a branch.
 A hidden temporary or the element replaced by an assignment has no
@@ -127,11 +132,11 @@ MojoGrimoire.Check.withDropStmt 2739427303733936703
 
 MojoGrimoire.Check.InstExits 9510275328540663986
 
-MojoGrimoire.Check.instCond 2836569765684550066
+MojoGrimoire.Check.instCond 4247898232863279420
 
 MojoGrimoire.Check.instBlock 7199110306763230023
 
-MojoGrimoire.Check.instStmt 10391190763485389784
+MojoGrimoire.Check.instStmt 13922059231290194106
 
 MojoGrimoire.Check.instBody 7539725269249179753
 
@@ -163,7 +168,7 @@ MojoGrimoire.Check.checkedElaboration 9412906138241079015
 
 MojoGrimoire.Check.checkedElaboration_eq 18354378147460950666
 
-MojoGrimoire.Check.instLocal 14826449088978764395
+MojoGrimoire.Check.instLocal 16713562121544074017
 
 MojoGrimoire.Check.instLocal_eq 15311445795699010609
 
