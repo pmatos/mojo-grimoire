@@ -40,6 +40,16 @@ assigned part has this variable and these fields. A transfer on the
 way to the field does not change this answer.
 :::
 
+:::readable MojoGrimoire.Elab.Flat.slot MojoGrimoire.Elab.Flat.slot_value (pin := MojoGrimoire.Elab.OpenMust.slotWith)
+*Theorem about assigned fields.* Before accounting for references,
+an ordinary field `x.a` is a slot exactly when its path has a terminal
+entry. An entry for `x.a.z` alone does not suffice. If `x` dies field
+by field, `x.a` is a slot even without an entry for `x.a`, and `x`
+itself is excluded. A subscript such as `x.a[0]` gives no slot even when its path
+ends at `x.a`. Testing the terminal where required gives the same
+answer as searching all assigned parts.
+:::
+
 :::readable MojoGrimoire.Elab.Flat.prepare MojoGrimoire.Elab.Flat.Valid MojoGrimoire.Elab.Flat.prepare_valid MojoGrimoire.Elab.Flat.select MojoGrimoire.Elab.Flat.select_value MojoGrimoire.Elab.Flat.assignment MojoGrimoire.Elab.Flat.assignment_value
 *Theorem about selection.* With at most two assigned parts or at most
 two statements without child blocks, use direct searches. Otherwise
@@ -80,6 +90,12 @@ MojoGrimoire.Elab.Flat.present 5511020640570525682
 
 MojoGrimoire.Elab.Flat.present_value 16694672622575012965
 
+MojoGrimoire.Elab.Flat.slot 2359218569179213389
+
+MojoGrimoire.Elab.Flat.slot_value 10764343598991449794
+
+MojoGrimoire.Elab.OpenMust.slotWith 9667065127361809122
+
 MojoGrimoire.Elab.Flat.prepare 17913935822965561509
 
 MojoGrimoire.Elab.Flat.Valid 12500427008206003278
@@ -90,7 +106,7 @@ MojoGrimoire.Elab.Flat.select 8575319510626439359
 
 MojoGrimoire.Elab.Flat.select_value 166245076889093879
 
-MojoGrimoire.Elab.Flat.assignment 14107414856944194370
+MojoGrimoire.Elab.Flat.assignment 17036238128397576816
 
 MojoGrimoire.Elab.Flat.assignment_value 16336577428555650753
 ```

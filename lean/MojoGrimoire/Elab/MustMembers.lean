@@ -28,21 +28,24 @@ structure OpenMust where
 
 namespace OpenMust
 
+/-- Only an ordinary, unindexed place needs a membership query. Keep
+it lazy so that the list and path searches share the exceptions. -/
+def slotWith (p : Place) (fw : Counted Bool) (part : Unit → Counted Bool) : Counted Bool :=
+  if p matches .var _ then ⟨!fw.value, fw.work⟩
+  else if fw.value && (p matches .field (.var _) _) then ⟨true, fw.work⟩
+  else if splitPlace.indexed p then ⟨false, fw.work⟩
+  else
+    let hit := part ()
+    ⟨hit.value, fw.work + hit.work⟩
+
 /-- Whether a place would be a slot if its root named no reference. -/
 def slot (sl : Slots) (p : Place) : Counted Bool :=
-  let fw := Counted.bound sl.fieldwise (splitPlace p).1
-  match p with
-  | .var _ => ⟨!fw.value, fw.work⟩
-  | _ =>
-    if fw.value && (p matches .field (.var _) _) then ⟨true, fw.work⟩
-    else if splitPlace.indexed p then ⟨false, fw.work⟩
-    else
-      let part := Counted.any (fun q => ⟨splitPlace q == splitPlace p, 0⟩) sl.parts
-      ⟨part.value, fw.work + part.work⟩
+  slotWith p (Counted.bound sl.fieldwise (splitPlace p).1) fun _ =>
+    Counted.any (fun q => ⟨splitPlace q == splitPlace p, 0⟩) sl.parts
 
 theorem slot_value (sl : Slots) (p : Place) :
     sl.isSlot p = (!(sl.aliases.lookup (splitPlace p).1).isSome && (slot sl p).value) := by
-  simp only [Slots.isSlot, slot, Counted.bound_value, Counted.any_value, Slots.isPart]
+  simp only [Slots.isSlot, slot, slotWith, Counted.bound_value, Counted.any_value, Slots.isPart]
   cases sl.aliases.lookup (splitPlace p).1
   · cases sl.fieldwise.lookup (splitPlace p).1 <;> cases splitPlace.indexed p <;>
       (cases p with
@@ -188,10 +191,13 @@ mutual
 variables die field by field. -/
 theorem stmt_scope {sl sl' : Slots} (hp : sl.parts = sl'.parts) (hf : sl.fieldwise = sl'.fieldwise)
     (s : Stmt) : stmt sl s = stmt sl' s := by
+  have assigned (p : Place) : assignment sl p = assignment sl' p := by
+    unfold assignment slot
+    rw [hp, hf]
   match s with
-  | .assign p _ => simp only [stmt, assignment, slot, hp, hf]
-  | .ifElse _ a b => simp only [stmt, block_scope hp hf a, block_scope hp hf b, assignment, slot, hp, hf]
-  | .whileLoop _ a => simp only [stmt, assignment, slot, hp, hf]
+  | .assign p _ => simp only [stmt, assigned]
+  | .ifElse _ a b => simp only [stmt, block_scope hp hf a, block_scope hp hf b, assigned]
+  | .whileLoop _ a => simp only [stmt, assigned]
   | .pass | .decl .. | .refDecl .. | .expr _ | .discard _ | .print _ | .ret _
   | .drop _ | .dropIfPresent _ | .loopExit _ => simp only [stmt]
 termination_by structural s
