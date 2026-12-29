@@ -5,13 +5,14 @@ import MojoGrimoire.Parse.Infer
 Tests of the cost of checking nested calls whose origins or operands grow
 with the depth (#305): a reference to one of many variables, `same(…) + v_i`
 with a variable for each level, and `same(…) + P(1)` with a temporary for
-each. A sum of either kind that is twice as deep costs less than three times
-the work.
+each. Doubling the depth must cost less than three times the work.
 
-The first passes a list of places on at each level, `n * (n - 1) / 2` in all,
-so its cost grows with the square of the depth, and the test only keeps it
-from growing faster. The type of its result, an `Int`, takes the same work at
-any depth.
+The first passes on a growing choice of places. A shared batch represents
+that choice without listing all the alternatives at each level. The type
+of the result, an `Int`, takes the same work at any depth.
+
+A fourth chain keeps one origin. A mutable argument forces that origin
+at every level, so empty contributions must not accumulate.
 
 The work is counted in heartbeats, the allocations that Lean counts, which do
 not depend on the load of the machine. They leave out a search that allocates
@@ -31,6 +32,14 @@ private def picks (n : Nat) : String :=
   "def rd(x: Int) -> Int:\n    return x\n\n" ++
   main ((List.range n).map (fun i => s!"var v{i} = {i}") ++
     [s!"print(rd({(List.range (n - 1)).foldl (fun e i => s!"pick({e}, v{i + 1}, True)") "v0"}))"])
+
+/-- Every call borrows `b` mutably but returns only the location of `a`. -/
+private def keeps (left : Bool) (n : Nat) : String :=
+  let params := if left then "ref x: Int, mut y: Int" else "mut y: Int, ref x: Int"
+  let nest := fun (e : String) (_ : Nat) => if left then s!"keep({e}, b)" else s!"keep(b, {e})"
+  s!"def keep({params}) -> ref[x] Int:\n    return x\n\n" ++
+  main ["var a = 1", "var b = 2",
+    s!"print({(List.range n).foldl nest "a"})"]
 
 private def adding : String :=
   "struct P(Copyable, Movable):\n    var v: Int\n    def __init__(out self, v: Int):\n        self.v = v\n" ++
@@ -80,9 +89,11 @@ private def grows (name : String) (source : Nat → String) (n limit : Nat) : IO
     throw (IO.userError s!"{name}: depth {n} took {c₁} heartbeats, depth {2 * n} took {c₂}")
 
 #eval do
-  grows "a reference to one of many variables" picks 50 5
+  grows "a reference to one of many variables" picks 50 3
   grows "sums with a variable each" variables 100 3
   grows "sums with a temporary each" temporaries 100 3
+  for left in [true, false] do
+    grows s!"one origin beside a mutable argument (left = {left})" (keeps left) 100 3
 
 /-- `rd(pick(pick(v0, v1, True), v2, True)…)`, with `n` variables. -/
 private def picked (n : Nat) : Expr :=
