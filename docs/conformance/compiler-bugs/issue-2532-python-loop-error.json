@@ -1,0 +1,37 @@
+{
+  "issue": 2532,
+  "title": "a `for` loop over a Python object ends quietly when Python raises an error, and the error appears at a later call into Python that has nothing to do with it",
+  "ruled": "2026-12-29",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "from std.python import Python\n\n\ndef main() raises:\n    var m = Python.evaluate(\n        \"def g():\\n    yield 1\\n    raise ValueError('lost')\\n\",\n        file=True,\n        name=\"m\",\n    )\n    try:\n        for x in m.g():\n            print(x)\n        print(\"the loop ended\")\n    except e:\n        print(\"caught:\", e)\n    try:\n        _ = Python.import_module(\"math\")\n        print(\"imported\")\n    except e:\n        print(\"import_module raised:\", e)\n",
+  "compiler": "prints `1`, `the loop ended` and `import_module raised: lost`, at the default level, with -O0 and with -O3",
+  "fixed": "the loop raises Python's error where it asks for the item that Python cannot give, after the body has run for the items before it: prints `1`, `caught: lost` and `imported`",
+  "model": "puts every program that uses `PythonObject` outside the subset today. When the model runs loops over Python objects (#2532) it raises the error at the loop. That departs from the compiler, so the bug gets a decision-log entry before that change",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** (comment on #6579)\n\nA concrete example, from the Python iterator. When the Python side raises during a `for` loop, the loop ends as if there were no more items. The error is not reported, and it then appears at a later call that has nothing to do with it.\n\n```mojo\nfrom std.python import Python\n\n\ndef main() raises:\n    var m = Python.evaluate(\n        \"def g():\\n    yield 1\\n    raise ValueError('lost')\\n\",\n        file=True,\n        name=\"m\",\n    )\n    try:\n        for x in m.g():\n            print(x)\n        print(\"the loop ended\")\n    except e:\n        print(\"caught:\", e)\n    try:\n        _ = Python.import_module(\"math\")\n        print(\"imported\")\n    except e:\n        print(\"import_module raised:\", e)\n```\n\nRun `mojo build repro.mojo -o repro && ./repro`, with a `python3` on the path.\n\n### Expected behavior\n\nThe error reaches the caller where the loop asks for the item that Python cannot give, as in Python itself:\n\n```\n1\ncaught: lost\nimported\n```\n\n### Actual behavior\n\n```\n1\nthe loop ended\nimport_module raised: lost\n```\n\nThe output is the same with `-O0` and `-O3`.\n\n### Further observations\n\n- `_PyIter` calls `PyIter_Next` and takes a null pointer as the end. `PyIter_Next` also returns null after an error and leaves the error set, so the next call that checks for one reports it. `Python.evaluate(\"1 + 1\")` in place of the import does the same.\n- The iterator fetches one item ahead, so the error is already set while the loop body handles the item before it. In this program, an `import_module` inside the body raises `lost` while `x` is 1.\n- A generator that raises before its first item behaves the same: the loop body never runs, and no error is reported.\n- With no later call into Python, the program ends with exit status 0 and the error is lost.\n- Clearing the error, as #6436 does, stops it from appearing at a later call. The loop would still hide it.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- Python 3.14.10\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "comment on https://github.com/modular/modular/issues/6579",
+    "tracking": 177,
+    "report": null,
+    "related": [
+      "https://github.com/modular/modular/issues/6579",
+      "https://github.com/modular/modular/pull/6436"
+    ],
+    "notes": "2026-12-29, both read that day: modular/modular#6579, open, asks for iterators that can raise other errors than `StopIteration`, and names the Python iterator as a use. A contributor asked there for concrete examples. modular/modular#6436, an open pull request, rewrites `_PyIter` and clears Python's error, so that it no longer appears later, but the loop still ends quietly; its comment says that the errors are ignored for lack of a way to pass them on. In its review a member of Modular called the present code a latent bug and suggested widening what `__next__` raises so that real errors can propagate. If #6436 lands as it is, the reproducer prints `the loop ended` and `imported`, and the ruling should be looked at again. The draft is proposed, not yet reviewed by the human, who posts it or decides not to."
+  },
+  "notes": [
+    "2026-12-29: the human ruled that the model raises the error at the loop, and that this is recorded as a possible bug of the compiler. Rejected: copying the compiler, and leaving such loops outside the subset.",
+    "2026-12-29: `_PyIter` is in the standard library, not in the compiler proper. It fetches one item ahead, so Python's error is already set while the body runs for the item before it: an `import_module` in that body raises it.",
+    "2026-12-29: the reproducer needs a Python on the path, and ran with 3.14.10. The nightly check gives a program no environment, so it says nothing about this bug until #2530 gives such programs a Python."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "losing an error, and reporting it at an unrelated call, is wrong by any reading. That the loop itself should raise is the human's ruling, in line with the review of modular/modular#6436"
+  },
+  "nightly": null
+}
