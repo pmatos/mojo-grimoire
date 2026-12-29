@@ -1,5 +1,5 @@
 import MojoGrimoire.Check.Quick.Drops
-import MojoGrimoire.Check.InstTemps
+import MojoGrimoire.Check.Quick.LocalDrops
 import MojoGrimoire.Check.Program
 import MojoGrimoire.Check.Rounds
 import MojoGrimoire.Elab.Program
@@ -112,7 +112,7 @@ def instCond (prog : Program) (fd : FunDecl) (c : Expr) : CheckM (Option Bool) :
   let test := stripExpr c
   checkCond prog test
   instExprTemps prog test
-  (keptDrops (exprDrops c)).forM (checkSimple prog fd)
+  LocalDrops.tail prog fd (keptDrops (exprDrops c))
   pure ((flowLiteral test).map (·.truth))
 
 /-- At return the frame destroys the owned values still held, including
@@ -192,9 +192,7 @@ def instStmt (prog : Program) (fd : FunDecl) : Stmt → CheckM InstExits
     return { fallsThrough := test != some true || loop.breaks }
   | .loopExit k => pure { fallsThrough := false, breaks := k == .breakLoop }
   | s => do
-    for site in withDropStmt s do
-      checkSimple prog fd site
-      instStmtTemps prog fd site
+    LocalDrops.sites prog fd (checkSimple prog fd) (withDropStmt s)
     if s matches .ret _ | .expr (.call "$raise" _) | .expr (.withDrops (.call "$raise" _) ..)
         | .expr (.call "$throw" _) | .expr (.withDrops (.call "$throw" _) ..) then
       instReturnDrops prog
@@ -207,11 +205,10 @@ drop of its initializer. Only its name searches use the enclosing table. -/
 def instLocal (prog : Program) (fd : FunDecl) (scope : Option Probe.Locals) :
     Stmt → CheckM InstExits
   | s@(.decl ..) => do
-    for site in withDropStmt s do
-      match scope with
-      | some idx => Probe.simple idx.names prog fd site
-      | none => checkSimple prog fd site
-      instStmtTemps prog fd site
+    let first := match scope with
+      | some idx => Probe.simple idx.names prog fd
+      | none => checkSimple prog fd
+    LocalDrops.sites prog fd first (withDropStmt s)
     return {}
   | s => instStmt prog fd s
 
