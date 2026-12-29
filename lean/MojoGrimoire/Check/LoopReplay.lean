@@ -1,4 +1,4 @@
-import MojoGrimoire.Check.Block
+import MojoGrimoire.Check.Quick.Declarations
 import MojoGrimoire.Core.Equality
 import MojoGrimoire.Core.Quick.Lookup
 
@@ -200,7 +200,7 @@ def run (prog : Program) (sig : FunDecl) (b : List Stmt) : CheckM Unit :=
   if b.any fun s => s matches .whileLoop .. | .ifElse .. then do
     let _ ← block prog sig b
     pure ()
-  else checkBlock prog sig b
+  else Probe.straight prog sig none b
 
 /-- Preserve the first rejection, or the complete final state on success. -/
 @[csimp] theorem run_eq : checkBlock = run := by
@@ -208,6 +208,6 @@ def run (prog : Program) (sig : FunDecl) (b : List Stmt) : CheckM Unit :=
   unfold run
   split
   · simp [block_eq, remember]
-  · rfl
+  · exact (Probe.straight_eq prog sig none b).symm
 
 end MojoGrimoire.Check.LoopReplay

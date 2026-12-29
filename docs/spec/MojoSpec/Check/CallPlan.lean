@@ -27,7 +27,10 @@ determination of the location.
 :::readable MojoGrimoire.Check.Probe.Node.pass MojoGrimoire.Check.Probe.Node.pass_eq MojoGrimoire.Check.Probe.Node.cons
 A nested call must satisfy the parameter's convention and type. For
 example, passing a reference to a mutable parameter normally requires a
-mutable location. A subscript read late may instead supply a temporary
+mutable location. Passing a whole variable to a `read` parameter uses
+the innermost binding, as for `ref`. The usual argument conversions
+and restrictions to literal types still apply to `read`.
+A subscript read late may instead supply a temporary
 that its setter stores back. Later arguments retain their order, including
 for errors that wait until their own expressions have been typed.
 The targets of a pointer that is passed are locations of the call.
