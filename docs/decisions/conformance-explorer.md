@@ -83,6 +83,15 @@ credentials, and still reads its examples from the files. `pages.yml`
 passes the repository variable `EXPLORER_SERVICE_URL`; without it the page
 is as above.
 
+## The sandbox
+
+The explorer runs the programs that people send it in a sandbox. The human
+ruled this on 2026-12-29, since a program that the model runs may start real
+programs and call a real Python (ADR-2026-12-29-1407). The run service below
+does so, under gVisor and with no way to the internet. The local explorer has
+only its limits and its reaper so far. Rejected: turning Python and other
+programs off in the explorer.
+
 ## The run service
 
 The human asked on 2026-12-21 for live runs of a visitor's own program

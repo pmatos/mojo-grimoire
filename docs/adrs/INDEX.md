@@ -41,6 +41,7 @@ The last column is what holds now: the ADR and every ADR that its
 | [ADR-2026-12-23-0624](2026-12-23-0624-a-use-of-memory-that-is-gone-stops-the-model.md) | [semantics](../decisions/semantics.md) | A run that uses memory after its value has gone stops with an error of the model's own | this ADR |
 | [ADR-2026-12-23-0720](2026-12-23-0720-a-run-is-a-function-of-its-surroundings.md) | [semantics](../decisions/semantics.md) | A run is a function of the program and what surrounds it | this ADR |
 | [ADR-2026-12-23-2355](2026-12-23-2355-a-data-race-stops-the-model.md) | [semantics](../decisions/semantics.md) | A run in which two threads race for a place stops with an error of the model's own | this ADR |
+| [ADR-2026-12-29-1407](2026-12-29-1407-what-is-not-mojo-is-run-not-modelled.md) | [semantics](../decisions/semantics.md) | What is not Mojo is run, not modelled | this ADR |
 
 ## Implementation
 

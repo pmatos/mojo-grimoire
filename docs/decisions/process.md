@@ -56,8 +56,11 @@ By the human's ruling of 2026-12-13, a complete model comes before the
 soundness proofs (ADR-2026-12-13-1320). A new gate, GM, a complete v1 model,
 comes before G2: every construct of the roadmap's v1 scope runs in the
 model or leaves the subset by a ruling, and the suite agrees with the
-compiler except where `known.json` says otherwise. Until GM, work goes to
-the language the model lacks, then to conformance at scale. By the human's
+compiler except where `known.json` says otherwise. The human ruled on
+2026-12-29 that GM holds (#1329): the probes of finished features on which the
+model still differs do not count against it, and are tracked in #2501 to be
+taken care of later. Work goes on adding language the model lacks (#2502),
+then to conformance at scale. By the human's
 ruling of 2026-12-23, the proofs of epic #30 are repaired beside that work,
 the easiest first, and no feature waits for them; they build nightly in
 `proofs/` (ADR-2026-12-13-1321).

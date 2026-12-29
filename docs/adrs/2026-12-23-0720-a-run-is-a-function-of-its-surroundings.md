@@ -21,6 +21,11 @@ What the surroundings do not say, such as a file outside the directory of the
 run, is outside the subset. Code that runs at compile time has no surroundings,
 so an operation there is outside the subset too.
 
+The human revised this on 2026-12-29: a program may also call Python or
+start another program, and the real ones answer it during the run
+(ADR-2026-12-29-1407). Such a run is a function of the program, its surroundings
+and those answers.
+
 A probe states its input, and the compiler's program and the model find that
 input and nothing else, each in an empty directory of its own.
 
@@ -34,6 +39,7 @@ stopped, as they can in Mojo.
 ## Rejected alternatives
 
 The model asking the real system during a run: the semantics would no longer be
-a function, and a recorded result would depend on the machine. A state for each
+a function, and a recorded result would depend on the machine. The
+revision of 2026-12-29 accepts that for Python and for other programs. A state for each
 library, such as one for `open` and one for the C function `read`: the two share
 positions and numbers. Files as texts: they hold bytes that are no text.

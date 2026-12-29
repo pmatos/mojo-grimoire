@@ -23,7 +23,10 @@ Gate GM, a complete v1 model, comes before gate G2: every construct of the
 roadmap's v1 scope runs in the model, or leaves the subset by a ruling,
 and the suite agrees with the compiler except where `known.json` says
 otherwise. The proofs already written stay in the repository, and those
-that hold build nightly, outside the PR gate (ADR-2026-12-13-1321). The human ruled this on 2026-12-13.
+that hold build nightly, outside the PR gate (ADR-2026-12-13-1321). The human ruled this on 2026-12-13,
+and on 2026-12-29 that GM holds (#1329). The divergences left in finished
+features (#2501) do not count against it, and adding language the model lacks
+stays first (#2502).
 
 ## Why
 
