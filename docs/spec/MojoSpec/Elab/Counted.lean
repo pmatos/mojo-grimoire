@@ -23,9 +23,10 @@ name. Each inspected entry counts once, along with any searches the
 test itself makes.
 :::
 
-:::readable MojoGrimoire.Elab.Counted.filter MojoGrimoire.Elab.Counted.filter_value MojoGrimoire.Elab.Counted.prepend MojoGrimoire.Elab.Counted.prepend_value
+:::readable MojoGrimoire.Elab.Counted.filter MojoGrimoire.Elab.Counted.filter_value MojoGrimoire.Elab.Counted.prepend MojoGrimoire.Elab.Counted.prepend_value MojoGrimoire.Elab.Counted.outside MojoGrimoire.Elab.Counted.outside_value
 *Definition.* Selecting the entries that pass a test inspects every
-entry and counts the work of the test at each. Prepending one list to
+entry and counts the work of the test at each. So does keeping the entries
+that are not in another list, with a search of that list for each. Prepending one list to
 another inspects just the entries of the first list. These counts leave
 the resulting lists unchanged.
 :::
@@ -52,4 +53,8 @@ MojoGrimoire.Elab.Counted.filter_value 4861166483105691238
 MojoGrimoire.Elab.Counted.prepend 4881009670244283025
 
 MojoGrimoire.Elab.Counted.prepend_value 4829444248822352256
+
+MojoGrimoire.Elab.Counted.outside 11984264493701756018
+
+MojoGrimoire.Elab.Counted.outside_value 11973559227643743381
 ```

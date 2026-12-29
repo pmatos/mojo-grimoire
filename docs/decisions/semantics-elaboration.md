@@ -155,13 +155,16 @@ where its temporaries were never filled.
   that a statement's call returns keeps the variable alive past the
   statement's other values (#422), a field of it that dies there dies
   with the variable, not before it.
-- In a straight-line body a statement needs to know which of its defined
-  proper parts the remaining statements replace (#1004). The suffix
-  summary leaves reference bindings open. A query uses the bindings in
-  scope after the statement, so a new reference needs no second walk of
-  the suffix. The theorem `elabBlockTree_eq_elabFlat` preserves the
-  ordered live slots, explicit statements and full list of writes. Bodies
-  containing a branch or loop still use the original tree walk.
+- `LaterWrites` finds later replacements from each block's end
+  (#1004, #971). Reference bindings leave summaries open. Queries keep
+  distinct proper parts in a hash set after the first, omitting
+  inherited writes on fallthrough. A masked hit therefore answers
+  false without asking the enclosing block again. Branches index
+  only the prefix needed and pass on distinct writes.
+  Leading branches and loops defer summaries, including path searches
+  for cases and `while True` (`PathWork`). Theorem `elabBlockTree_eq_pass`
+  preserves the ordered live slots, statements and full list of writes.
+- Only operand slots can die at an operation (`opDrops_eq_found`, #971).
 - An `out` result starts empty. Before running the body, skip its drop
   even if other parameters or their fields die first (#1193). For example,
   replacing `x.a.n` before reading it can put its drop ahead of the

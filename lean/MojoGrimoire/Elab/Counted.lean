@@ -77,6 +77,16 @@ def prepend (ys : List α) : List α → Counted (List α)
 theorem prepend_value (ys xs : List α) : (prepend ys xs).value = xs ++ ys := by
   induction xs <;> simp_all [prepend]
 
+/-- Keep what is not in `known`, charging the search for each. -/
+def outside [BEq α] (known xs : List α) : Counted (List α) :=
+  filter (fun x =>
+    let hit := contains known x
+    ⟨!hit.value, hit.work⟩) xs
+
+theorem outside_value [BEq α] (known xs : List α) :
+    (outside known xs).value = xs.filter (!known.contains ·) := by
+  simp only [outside, filter_value, contains_value]
+
 end Counted
 
 end MojoGrimoire.Elab

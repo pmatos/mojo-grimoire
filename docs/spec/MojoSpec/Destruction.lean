@@ -46,6 +46,11 @@ import MojoSpec.Elab.MustWrite
 import MojoSpec.Elab.MustMembers
 import MojoSpec.Elab.MustCtx
 import MojoSpec.Elab.Flat
+import MojoSpec.Elab.PathWork
+import MojoSpec.Elab.LaterWrites
+import MojoSpec.Elab.Statements
+import MojoSpec.Elab.BlockPass
+import MojoSpec.Elab.OperandDeaths
 import MojoSpec.Elab.LiveHeld
 import MojoSpec.Elab.TryEarly
 import MojoSpec.Elab.RaiseEdges
@@ -138,6 +143,8 @@ explicit as a `drop` of the value, so that execution destroys only what a
 
 {includeReadable "." MojoGrimoire.Elab.Operands "What an operation destroys" MojoSpec.Elab.Operands (level := 1)}
 
+{includeReadable "." MojoGrimoire.Elab.OperandDeaths "What dies among the operands" MojoSpec.Elab.OperandDeaths (level := 1)}
+
 {includeReadable "." MojoGrimoire.Elab.ComparedOperands "Operands that are only looked at" MojoSpec.Elab.ComparedOperands (level := 1)}
 
 {includeReadable "." MojoGrimoire.Elab.LoadUses "What the operands read at their load" MojoSpec.Elab.LoadUses (level := 1)}
@@ -181,7 +188,11 @@ explicit as a `drop` of the value, so that execution destroys only what a
 
 {includeReadable "." MojoGrimoire.Elab.MustCtx "Which operations depend on later writes" MojoSpec.Elab.MustCtx (level := 1)}
 
-{includeReadable "." MojoGrimoire.Elab.Flat "Writes in straight-line blocks" MojoSpec.Elab.Flat (level := 1)}
+{includeReadable "." MojoGrimoire.Elab.Flat "Writes that a statement can observe" MojoSpec.Elab.Flat (level := 1)}
+
+{includeReadable "." MojoGrimoire.Elab.PathWork "Counting paths out of loops and cases" MojoSpec.Elab.PathWork (level := 1)}
+
+{includeReadable "." MojoGrimoire.Elab.LaterWrites "What later statements assign" MojoSpec.Elab.LaterWrites (level := 1)}
 
 {includeReadable "." MojoGrimoire.Elab.LiveHeld "Parts held at last use" MojoSpec.Elab.LiveHeld (level := 1)}
 
@@ -194,6 +205,10 @@ explicit as a `drop` of the value, so that execution destroys only what a
 {includeReadable "." MojoGrimoire.Elab.RaiseEdges "The two ways out of a statement that may raise" MojoSpec.Elab.RaiseEdges (level := 1)}
 
 {includeReadable "." MojoGrimoire.Elab.RaisedEnds "What dies as the last call that may raise returns" MojoSpec.Elab.RaisedEnds (level := 1)}
+
+{includeReadable "." MojoGrimoire.Elab.Statements "Statements and blocks" MojoSpec.Elab.Statements (level := 1)}
+
+{includeReadable "." MojoGrimoire.Elab.BlockPass "One pass over a body" MojoSpec.Elab.BlockPass (level := 1)}
 
 {includeReadable "." MojoGrimoire.Elab.Elaborate "Points of destruction" MojoSpec.Elab.Elaborate (level := 1)}
 
