@@ -154,5 +154,14 @@ is linear, and in `same(…) + v_i` only the lookups of a variable, which go
 through those in scope, grow faster. `MojoGrimoireTest.Check.NestedOrigins`
 measures the checker on the three.
 
-Elaborating the three still takes more than linear time, most of it in
-`opDrops`, which looks up each owned slot in the lists of live slots (#971).
+Elaboration now looks for last uses among the operands of each operation
+(`opDrops_eq_found`, #305, #971). For each slot they use, the search checks
+whether it is live afterwards. If none dies, it returns the live list
+unchanged and skips the owned list. A reference operand that contributes
+no new slots reuses the slots gathered so far. When a slot dies, the search still
+scans owned slots for its assigned parts and, for deaths after the
+operation, for destruction order. Preparing operands can also filter the
+owned list in `locOperand`, `directOf` and `CallPlan.cons`.
+`MojoGrimoireTest.Elab.OperandDeaths` measures one operation. Repeating
+these scans and joining growing live lists at successive levels can still
+cost more than linear time over a chain.

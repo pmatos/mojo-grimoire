@@ -21,12 +21,6 @@ reads the slots live before it from its summary. This gives the same
 statements as finding them with `liveStmt`, which walks the body of each
 loop again at each loop around it.
 
-:::readable MojoGrimoire.Elab.elabBlockTree_must
-*Theorem: what a block assigns, in one pass.* Making a block explicit also
-finds, from the end of the block, what it assigns on every path, for any
-summaries and any slots live after it (`mustStep_eq`).
-:::
-
 :::readable MojoGrimoire.Elab.elabStmtTree_exits MojoGrimoire.Elab.elabBlockTree_exits MojoGrimoire.Elab.elabStmtTree_live MojoGrimoire.Elab.elabBlockTree_live
 *Theorem.* Making any statement or block explicit from its summaries
 gives exactly the statements that `elabStmtLive` and `elabBlockLive`
@@ -42,8 +36,6 @@ the body that `elabBlockLive` gives.
 :::
 
 ```pins
-MojoGrimoire.Elab.elabBlockTree_must 1443358883116668820
-
 MojoGrimoire.Elab.elabStmtTree_live 15344076612431255335
 
 MojoGrimoire.Elab.elabBlockTree_live 5691367144293707442
