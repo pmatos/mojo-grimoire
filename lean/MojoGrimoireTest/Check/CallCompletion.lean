@@ -45,8 +45,74 @@ private def same (a b : Except CheckError (Ty × State)) : Bool :=
 
 private def both (s : State) (asRef late : Bool) (f : Name) (signature : Signature)
     (args : List Expr) (marks : Probe.Marks) (expected : Except CheckError (Ty × State)) : Bool :=
+  let saved := marks.map (Probe.stamp (.of s.vars))
   same ((finishCall prog asRef late f signature args marks).run s) expected &&
-  same (((Probe.prepareArgs prog s args).finish asRef late f signature marks).run s) expected
+  same (((Probe.prepareArgs prog s args).finish asRef late f signature saved).run s) expected
+
+-- Passing on a whole parameter keeps duplicates and their order. A field
+-- projection must apply to every occurrence instead.
+private def names := Probe.Names.of start.vars
+private def alternatives := (Probe.batch names [xs, n]).join (Probe.batch names [xs])
+#guard (Probe.batch names []).empty
+#guard !alternatives.empty
+#guard alternatives.whole
+#guard (alternatives.parts ["x", "y"] "x").list == [xs, n, xs]
+#guard (alternatives.parts [⟨"x", [.field "a"]⟩] "x").list ==
+  [.field xs "a", .field n "a", .field xs "a"]
+
+-- Heartbeats can miss calls to empty emitters. This one returns its input
+-- but cannot reduce on a variable tail. Composing it on either side would
+-- leave the reversals in the result and break the corresponding rfl.
+private def emptyBatch : Probe.Batch names :=
+  ⟨fun ps => ps.reverse.reverse, by simp, true, by simp, true, by simp⟩
+
+example (ps : List Place) : (emptyBatch.join (Probe.batch names [n])).emit ps = n :: ps := by
+  fail_if_success change emptyBatch.emit ((Probe.batch names [n]).emit ps) = n :: ps
+  rfl
+
+example (ps : List Place) : ((Probe.batch names [n]).join emptyBatch).emit ps = n :: ps := by
+  fail_if_success change (Probe.batch names [n]).emit (emptyBatch.emit ps) = n :: ps
+  rfl
+
+-- The same change count is insufficient when the variable state differs.
+-- Looking up a hidden name must also use the innermost binding.
+#guard Probe.stillWhole [(alternatives, 0)] start
+#guard !(Probe.stillWhole [(alternatives, 0)] { start with changes := start.changes.push ("n", []) })
+#guard !(Probe.stillWhole [(alternatives, 0)] (moved "n" start))
+#guard same ((Probe.readBinding names prog "f" "n").run (moved "n" start)) (.error (.uninitializedUse n))
+#guard ((Probe.Names.of (binding "n" .bool :: start.vars)).find "n").map (·.ty) == some .bool
+#guard match Probe.recheck prog [] [(alternatives, 0)] (moved "n" start) with
+  | .error (.uninitializedUse p) => p == n
+  | _ => false
+
+-- Isolate the ordinary expression entry from parsing, declaration checks
+-- and elaboration. The final parameter takes the reference by value.
+private def choices : Program :=
+  { funs := [⟨"choose", [⟨.ref, "x", .int⟩, ⟨.ref, "y", .int⟩], .int, [.ret (some (.place (.var "x")))],
+                 some ["x", "y"], false⟩,
+              ⟨"readIt", [⟨.read, "x", .int⟩], .int, [.ret (some (.place (.var "x")))], none, false⟩]
+    structs := [] }
+
+private def choiceCost (left : Bool) (depth : Nat) : IO Nat := do
+  let vars := (List.range (depth + 1)).map fun i => binding s!"v{i}" .int
+  let s := { start with vars }
+  let nested := (List.range depth).foldl (fun e i =>
+    let fresh := Expr.place (.var s!"v{i + 1}")
+    Expr.call "choose" (if left then [e, fresh] else [fresh, e])) (.place (.var "v0"))
+  let e := Expr.call "readIt" [nested]
+  if s.vars.isEmpty || e == .bool false then throw (IO.userError "empty call tree")
+  let before ← IO.getNumHeartbeats
+  unless ((checkExprAs choices false e).run s).isOk do throw (IO.userError "choice rejected")
+  let after ← IO.getNumHeartbeats
+  pure (after - before)
+
+#eval do
+  for left in [true, false] do
+    let _ ← choiceCost left 8
+    let small ← choiceCost left 100
+    let large ← choiceCost left 200
+    unless large < 3 * small do
+      throw (IO.userError s!"choice (left = {left}) at depth 100 took {small} heartbeats, at 200 took {large}")
 
 -- Calls record an event only during instantiation; other state stays intact.
 #guard both start false false "f" sig [] [] (.ok (.int, start))
