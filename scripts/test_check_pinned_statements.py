@@ -6,7 +6,7 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from check_pinned_statements import MANIFEST, judge, normalize
+from check_pinned_statements import MANIFEST, judge, judge_approved, normalize
 
 MANIFEST_FILE = MANIFEST + "/Soundness.json"
 
@@ -163,6 +163,45 @@ class Judge(unittest.TestCase):
         self.assertEqual(judge(None, head, facts, [LEAN, MANIFEST_FILE]), [])
         errors = judge(EMPTY, head, facts, [LEAN, MANIFEST_FILE])
         self.assertTrue(any("may change only" in e for e in errors), errors)
+
+
+class JudgeApproved(unittest.TestCase):
+    def errors(self, facts, path=MANIFEST_FILE, **pinned):
+        return judge_approved({path: manifest(**pinned)}, facts)[0]
+
+    def test_approved_text_passes_whatever_its_fingerprint(self):
+        self.assertEqual(self.errors({NAME: fact("2")}, name=[("1", OLD)]), [])
+
+    def test_any_listed_statement_passes(self):
+        facts = {NAME: fact("1", NEW)}
+        self.assertEqual(self.errors(facts, name=[("1", OLD), ("2", NEW)]), [])
+
+    def test_changed_text_fails(self):
+        errors = self.errors({NAME: fact("1", NEW)}, name=[("1", OLD)])
+        self.assertTrue(any("as the human approved" in e for e in errors), errors)
+
+    def test_changed_comment_passes(self):
+        facts = {NAME: fact("1", "/-- Doc. -/\n" + OLD)}
+        self.assertEqual(self.errors(facts, name=[("1", OLD)]), [])
+
+    def test_missing_declaration_fails(self):
+        errors = self.errors({NAME: None}, name=[("1", OLD)])
+        self.assertTrue(any("does not exist" in e for e in errors), errors)
+
+    def test_the_models_own_areas_do_not_count(self):
+        files = {
+            MANIFEST_FILE: manifest(name=[("1", OLD)]),
+            MANIFEST + "/Core.json": manifest(helper=[("5", "def h")]),
+        }
+        facts = {NAME: fact("1"), HELPER: fact("6", "def other")}
+        self.assertEqual(judge_approved(files, facts), ([], 1))
+
+    def test_no_soundness_statement_fails(self):
+        path = MANIFEST + "/Core.json"
+        errors = self.errors(
+            {HELPER: fact("5", "def h")}, path, helper=[("5", "def h")]
+        )
+        self.assertTrue(any("pins a statement" in e for e in errors), errors)
 
 
 class Normalize(unittest.TestCase):

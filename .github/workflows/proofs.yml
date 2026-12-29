@@ -1,10 +1,11 @@
 # Builds the proofs in proofs/ against the model on main, nightly
 # (ADR-2026-12-13-1321): the proofs, their tests and the axiom check of the
-# proofs and the model. It runs the manual-stage hook `proofs`,
+# proofs and the model, and the check that the soundness statements read as
+# the human approved them. It runs the manual-stage hook `proofs`,
 # scripts/build-proofs.sh. Pull requests and the merge queue never run it,
 # so a change to the model never waits for the proofs. A failure here is a
-# report: it says that the proofs no longer build against the model, and
-# blocks nothing.
+# report: it says that the proofs no longer build against the model, or that
+# a statement changed without approval, and blocks nothing.
 name: Proofs
 
 on:

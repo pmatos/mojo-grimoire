@@ -12,16 +12,16 @@ The build already enforces most of it: `#check_axioms`, `lake build
 [What the Lean code may not do](lean-model.md#what-the-lean-code-may-not-do)
 says (ADR-2026-11-15-1906).
 
-## While the proofs are under repair
+## The proofs build at night
 
 Since 2026-12-13 the proofs live in `proofs/` and build only nightly
 (ADR-2026-12-13-1321). The rules of this page bind the proofs whenever
-they are worked on, with two exceptions until the main soundness theorems
-hold again: no CI job runs the pinned-statement check, and no fragment
-widens ([pinned statements](#pinned-statements)). The audit below covers
-both packages. The independent kernels cover only `lean/`, which no longer
-holds the soundness proofs; `proofs/` has its own axiom check and
-`leanchecker --fresh` in `scripts/build-proofs.sh`.
+they are worked on. The main soundness theorems hold again since #2431,
+and CI checks the pinned statements [every night](#every-night), not on
+pull requests. The audit below covers both packages. The independent
+kernels cover only `lean/`, which no longer holds the soundness proofs;
+`proofs/` has its own axiom check and `leanchecker --fresh` in
+`scripts/build-proofs.sh`.
 
 ## The audit
 
@@ -165,12 +165,11 @@ compiles it to; an inductive type's constructors), with its text: a
 theorem's statement as Lean prints it, any other declaration's source,
 compared without comments and layout. The spec's pins hash a definition's
 source text alone (ADR-2026-11-15-2030). Each pinned
-declaration lists the statements it may have. The `pinned-statements` hook
-(`scripts/check-pinned-statements.sh`) builds `lean/` and runs the base
-commit's copies of `scripts/check_pinned_statements.py` and
+declaration lists the statements it may have.
+`scripts/check-pinned-statements.sh`, run by hand, builds `proofs/` and
+runs the base commit's copies of `scripts/check_pinned_statements.py` and
 `scripts/pinned_statements.lean`, so that a PR that edits them is judged by
-the old ones. CI's `lean` job runs it with the merge's first parent as the
-base; locally, during a merge, the base is taken from the commit being
+the old ones. During a merge, the base is taken from the commit being
 merged in. It fails when:
 
 - a declaration that the base's manifest pins is gone, or has a statement,
@@ -204,6 +203,22 @@ The human ruled this on 2026-12-10. A
 
 Widening a fragment is a statement change too, and takes the path of
 [widening a fragment](#widening-a-fragment).
+
+### Every night
+
+`scripts/build-proofs.sh`, which `proofs.yml` runs every night on `main`,
+ends with `check_pinned_statements.py --approved`. It fails when a
+declaration pinned in a file `Soundness*.json` is gone, or its text is none
+that its entry lists: the main theorems, their conditions, their fragments
+and `Allowed`. No PR waits for it. The human ruled this on 2026-12-27.
+
+It compares texts only, since a fingerprint also changes when the model's
+syntax grows. It leaves out the files of the model's own areas, such as
+`Core.json`: those definitions change with the features, and 16 of their 38
+no longer read as pinned on 2026-12-27.
+
+Rejected: the full check on each PR. The list would need a refresh first,
+and a feature that changes a pinned definition would wait for the human.
 
 ### Widening a fragment
 

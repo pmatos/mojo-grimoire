@@ -3,15 +3,16 @@
 
 Usage: check_pinned_statements.py --base REF --lean-script FILE
            [--add [NAME...] | --prune]
+       check_pinned_statements.py --approved
 
 `scripts/check-pinned-statements.sh` runs the copy of this file, and of
-`scripts/pinned_statements.lean`, that the base commit holds, after building
-`lean/`. The manifest is the JSON files of `docs/pinned-statements/`, one
-per area of the model, such as `Soundness.json`, so that each stays within
-the file-size budget. Each lists under `pinned` the statements that each
-pinned declaration may have, each a fingerprint with the declaration's
-text, and under `unpinned` the definitions that the pinned ones refer to
-and that are left out on purpose:
+`scripts/pinned_statements.lean`, that the base commit holds, after
+building `proofs/`, and with it the model. The manifest is the JSON files
+of `docs/pinned-statements/`, one per area of the model, such as
+`Soundness.json`, so that each stays within the file-size budget. Each
+lists under `pinned` the statements that each pinned declaration may have,
+each a fingerprint with the declaration's text, and under `unpinned` the
+definitions that the pinned ones refer to and that are left out on purpose:
 
     {"pinned": {"MojoGrimoire.Soundness.Allowed":
                    [{"fingerprint": "123", "source": "def Allowed ..."}]},
@@ -38,6 +39,13 @@ its area; with no NAME, it adds the current statement of every pinned
 declaration whose statement is not listed. `--prune` drops every statement
 that is not current. Neither checks. A file may be split into others in
 the directory by hand: a name may be in any one of its files.
+
+`--approved` needs no base. `scripts/build-proofs.sh`, and so the nightly
+run of the proofs, ends with it. It fails when a declaration that a file
+`Soundness*.json` pins, a soundness theorem or a definition that says what
+the theorems mean, is gone or has a text that its entry does not list. It
+ignores fingerprints, which also change when the model's syntax grows, and
+the files of the model's own areas, such as `Core.json`.
 """
 
 import argparse
@@ -136,6 +144,31 @@ def judge(base, head, facts, changed, manifest=MANIFEST):
     return errors
 
 
+def judge_approved(files, facts):
+    """The errors of the soundness statements that the manifest's files, by
+    path, pin, given the facts of the Lean; and how many they are."""
+    errors, count = [], 0
+    for path, data in sorted(files.items()):
+        if not os.path.basename(path).startswith("Soundness"):
+            continue
+        for name, entries in sorted(data.get("pinned", {}).items()):
+            count += 1
+            fact = facts.get(name)
+            if fact is None:
+                errors.append(f"{name} is pinned in {path} and does not exist")
+            elif normalize(fact["source"]) not in {
+                normalize(e["source"]) for e in entries
+            }:
+                errors.append(
+                    f"{name} ({fact['file']}:{fact['line']}) does not read as "
+                    f"the human approved it in {path}. It now reads:\n"
+                    f"{fact['source']}"
+                )
+    if not count:
+        errors.append(f"no file {MANIFEST}/Soundness*.json pins a statement")
+    return errors, count
+
+
 def git(*args):
     return subprocess.run(
         ["git", *args], check=True, capture_output=True, text=True
@@ -166,28 +199,35 @@ def base_manifest(base):
     return merge(files)[0] if files else None
 
 
-def head_manifest():
+def head_files():
     paths = [f"{MANIFEST}/{p}" for p in sorted(os.listdir(MANIFEST))]
-    return merge(manifest_files(paths, lambda p: open(p).read()))
+    return manifest_files(paths, lambda p: open(p).read())
+
+
+def head_manifest():
+    return merge(head_files())
 
 
 def lean_facts(root, script, names):
-    """The facts of `names` from the built model, by `script`."""
+    """The facts of `names` from the built proofs and model, by `script`."""
     env = dict(os.environ)
     for var in git("rev-parse", "--local-env-vars").split():
         env.pop(var, None)
     for var in ("GH_TOKEN", "GITHUB_TOKEN"):
         env.pop(var, None)
     env["LAKE_ARTIFACT_CACHE"] = "false"
-    env["GIT_CEILING_DIRECTORIES"] = os.path.join(root, "lean", ".lake", "packages")
+    env["GIT_CEILING_DIRECTORIES"] = os.pathsep.join(
+        os.path.join(root, package, ".lake", "packages")
+        for package in ("lean", "proofs")
+    )
     with tempfile.TemporaryDirectory() as tmp:
         env["PINNED_NAMES"] = os.path.join(tmp, "names")
         env["PINNED_OUT"] = os.path.join(tmp, "facts.json")
         with open(env["PINNED_NAMES"], "w") as f:
             f.write("".join(f"{n}\n" for n in sorted(names)))
         subprocess.run(
-            ["lake", "env", "lean", os.path.abspath(script)],
-            cwd=os.path.join(root, "lean"),
+            ["lake", "env", "lean", script],
+            cwd=os.path.join(root, "proofs"),
             env=env,
             check=True,
         )
@@ -231,28 +271,48 @@ def update_manifest(head, where, facts, add, prune):
             f.write("\n")
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--base", required=True)
-    parser.add_argument("--lean-script", required=True)
-    parser.add_argument("--add", nargs="*")
-    parser.add_argument("--prune", action="store_true")
-    args = parser.parse_args()
-    root = git("rev-parse", "--show-toplevel").strip()
-    os.chdir(root)
-    base = base_manifest(args.base)
-    head, where = head_manifest()
-    names = set((base or empty())["pinned"]) | set(head["pinned"]) | set(args.add or [])
-    facts = lean_facts(root, args.lean_script, names)
-    if args.add is not None or args.prune:
-        update_manifest(head, where, facts, args.add, args.prune)
-        return
-    changed = git("diff", "--name-only", args.base).split()
-    errors = judge(base, head, facts, changed)
+def report(errors):
+    """Prints the errors and exits, if there are any."""
     for error in errors:
         print(f"error: {error}", file=sys.stderr)
     if errors:
         sys.exit(1)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("--base")
+    parser.add_argument(
+        "--lean-script",
+        default=os.path.join(os.path.dirname(__file__), "pinned_statements.lean"),
+    )
+    parser.add_argument("--approved", action="store_true")
+    parser.add_argument("--add", nargs="*")
+    parser.add_argument("--prune", action="store_true")
+    args = parser.parse_args()
+    if args.approved == (args.base is not None):
+        parser.error("give either --base or --approved")
+    if args.approved and (args.add is not None or args.prune):
+        parser.error("--approved only checks")
+    script = os.path.abspath(args.lean_script)
+    root = git("rev-parse", "--show-toplevel").strip()
+    os.chdir(root)
+    if args.approved:
+        files = head_files()
+        facts = lean_facts(root, script, merge(files)[0]["pinned"])
+        errors, count = judge_approved(files, facts)
+        report(errors)
+        print(f"{count} soundness statements read as the human approved them")
+        return
+    base = base_manifest(args.base)
+    head, where = head_manifest()
+    names = set((base or empty())["pinned"]) | set(head["pinned"]) | set(args.add or [])
+    facts = lean_facts(root, script, names)
+    if args.add is not None or args.prune:
+        update_manifest(head, where, facts, args.add, args.prune)
+        return
+    changed = git("diff", "--name-only", args.base).split()
+    report(judge(base, head, facts, changed))
     print(f"{len(head['pinned'])} pinned statements match the manifest of {args.base}")
 
 
