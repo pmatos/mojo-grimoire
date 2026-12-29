@@ -64,6 +64,10 @@ system (ADR-2026-12-23-0720). The model does not do this yet. Rejected:
 modelling Python's basic values, a second language to keep right that would
 leave out every program that imports a module.
 
+**Async.** The model follows the pinned compiler's `async def` and `await` now,
+and changes when Modular changes them (the human's ruling of 2026-12-29,
+#2520). Rejected: waiting for Modular's final design.
+
 ## Soundness
 
 The soundness theorem is stated once, for the whole language, with a
