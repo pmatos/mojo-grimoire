@@ -1,0 +1,4 @@
+{"template": "parts.template", "cases": [
+{"name": "gs_keeps", "statements": ["struct Library:\n    var h: OwnedDLHandle\n    def __init__(out self) raises:\n        self.h = OwnedDLHandle(\"libm.so.6\")\n    def __deinit__(deinit self):\n        print(\"closed\")\ndef main() raises:\n    var l = Library()\n    var p = l.h.get_symbol[c_int](\"signgam\")\n    print(\"made\")\n    print(p.value()[])\n    print(\"after\")"], "outcome": "finished", "stdout": ["made", "0", "closed", "after"]},
+{"name": "bo_borrow_keeps", "statements": ["struct Library:\n    var h: OwnedDLHandle\n    def __init__(out self) raises:\n        self.h = OwnedDLHandle(\"libm.so.6\")\n    def __deinit__(deinit self):\n        print(\"closed\")\ndef main() raises:\n    var l = Library()\n    var b = l.h.borrow()\n    print(\"made\")\n    print(b.check_symbol(\"floor\"))\n    print(\"after\")"], "outcome": "finished", "stdout": ["closed", "made", "True", "after"]}
+]}

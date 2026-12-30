@@ -20,11 +20,14 @@ when it runs, and nothing compares it with another call.
    must be `RegisterPassable`, the arguments are borrowed, a pointer argument is an
    access of what it points to, and the bits that C does not define are not
    defined here (`ca_*`, `cb_family_*`). It differs in this:
-   - The brackets have names, `name` and `ReturnType`, and `R` may be left out:
+   - The brackets have names, `name` and `ReturnType`, in any order, and `R` may be left out:
      it is then `NoneType` (`ca_name_kw`, `ca_ret_kw`, `ca_ret_default*`). Next may
      come the types of the arguments, to which those convert, one for each, or
      `arityMismatch` (`ca_types*`). There is no `num_fixed_args`
      (`mo_fixed_args`), so a `Float64` for `snprintf` is not defined.
+   - `R` may be `Never`, for a function such as `exit` that does not come back
+     (`cl_never`, `cl_function_never`), and here it may be a type `def(…) thin
+     abi("C") -> …`, for a C function that gives a function (`cl_cabi_result`, `cl_dlsym`).
    - **A `String` is an argument like any other.** It crosses in memory, as every
      value of more than 16 bytes does, and takes no register: `labs(s, -5)` is 5
      (`cb_string_first`, `ca_arg_string_extra`). A text literal and a struct with no fields
@@ -35,20 +38,26 @@ when it runs, and nothing compares it with another call.
      (`ca_two_kinds*`, `gf_fn_kinds`, `ex_floor_other`).
    - **The name is looked up when the call runs**, after the arguments
      (`ca_missing_order`). When it is not there the program ends at once, in a
-     `try` too, and raises nothing: it writes
+     `try` too, with no `finally`, no destructor and no text that `puts` still
+     holds, and raises nothing (`cl_missing_*`). NAME ends at its first zero byte. It writes
      `ABORT: Mojo/stdlib/std/ffi/__init__.mojo:798:18: symbol not found: NAME`
      (`ca_missing*`, `ca_atexit`). A call that does not run does no harm
      (`ca_missing_dead`, `ck_guard_call`).
-   - `h` is an argument that is borrowed. So it may stand among the others too, and a pointer
+   - `h` is an argument that is borrowed. So it may stand among the others too, as `h^` as well (`lf_moved_in_*`), and a pointer
      that can change `h` may not: `argumentExclusivity` (`ca_arg_handle`,
      `bw_pointer_arg`).
 2. **`h.get_function[R](name)`** gives the function as a value, `f`, and raises
-   `symbol not found: NAME` when it is not there, before the arguments of a
+   `symbol not found: NAME`, with the whole `name`, when it is not there, before the arguments of a
    call that follows run (`gf_missing*`, `gf_name_order*`). `name` is a `String` as
    `check_symbol` takes it, so it may be computed while the program runs (`gf_name_computed`).
    - `R` is as in point 1. A type `def(…) abi("C") -> …` for it, the form of
-     older versions, is `violatedConstraint` once a function that runs asks for it, and one
-     without `abi("C")` is allowed (`gf_ret_cabi`, `gf_ret_thin`, `mo_cabi_*`).
+     older versions, is `violatedConstraint` in code that can run, which leaves out a function that
+     nothing calls, `if False` and what follows a `return` (`tw_cabi_*`). One
+     without `abi("C")` is allowed (`gf_ret_cabi`, `gf_ret_thin`, `cl_raising_result`,
+     `mo_cabi_*`), and one without `thin` is `typeMismatch` (`cl_closure_result`).
+     - That error is found after those of names, raising and flow, and before
+       one of kinds (`tw_cabi_*`). A failed `comptime assert` in the same function is found first,
+       wherever it stands (`tw_cabi_and_assert`, `tw_assert_and_cabi`).
    - `f(arguments)` is a call as in point 1. The types of the arguments may
      stand in brackets, `f[Int](-3)` (`gf_fn_*`).
    - `f` copies without a call and fits in registers. It has no other use: it does not
@@ -57,6 +66,8 @@ when it runs, and nothing compares it with another call.
 
 ## Not recorded
 
+- A type `abi("C")` for `get_function` where only a variable's value rules the code
+  out: `-O0` rejects it and `-O3` does not.
 - What C does not define: a text literal or a `None` where C reads a register,
   a `String` given to a function that takes a text, and a floating-point argument
   of `printf` and the like. Two such programs gave another number at `-O0`.
@@ -66,10 +77,12 @@ when it runs, and nothing compares it with another call.
 `NAME.cases.json` lists the body of each probe, and the templates of
 [dynamic-libraries](../dynamic-libraries/README.md) what they share. `ca_` and
 `cb_` use `call`, of which `cb_family_*` has a sample of each kind of C function
-that the model has. `gf_` uses `get_function`, and `mo_` is about both. The `ck_`, `bw_`
-and `ex_` probes are in the other folder.
+that the model has. `gf_` uses `get_function`, and `mo_` is about both. `cl_` is about both too, with some longer programs in `cl_real_*`.
+`lf_` is about how long a library and its functions last, `ex_` and `kd_` are about the
+kinds of the handle's own C calls, and `tw_` has programs with two errors. The rules of
+those three are in the other folder, where the `ck_` and `bw_` probes are.
 
 ## Status
 
 Steps 1 to 3 of the loop are done. The model does not have the feature yet, so
-every probe is in `behind.json`.
+almost every probe is in `behind.json`.

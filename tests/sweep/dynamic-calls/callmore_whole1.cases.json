@@ -1,0 +1,4 @@
+{"template": "../dynamic-libraries/whole.template", "cases": [
+{"name": "cl_errno_kept", "statements": ["from std.ffi import OwnedDLHandle, external_call, get_errno, c_int\ndef main() raises:\n    var h = OwnedDLHandle(\"libc.so.6\")\n    _ = external_call[\"rmdir\", c_int](\"nosuchdir\".as_c_string_span())\n    var x = h.call[\"labs\", Int](-3)\n    print(get_errno(), x)"], "outcome": "finished", "stdout": ["No such file or directory 3"]},
+{"name": "cl_export_same", "statements": ["from std.ffi import OwnedDLHandle\n@export(\"labs\")\ndef labs(a: Int) abi(\"C\") -> Int:\n    return a + 100\ndef main() raises:\n    var h = OwnedDLHandle(\"libc.so.6\")\n    print(h.call[\"labs\", Int](-5), labs(5))"], "outcome": "finished", "stdout": ["5 105"]}
+]}
