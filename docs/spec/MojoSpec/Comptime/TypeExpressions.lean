@@ -33,6 +33,9 @@ the expression itself comes before both, and so does a name in it that nothing d
 `List[N + nosuch]` is `unknownVariable`. A constant and a trait are values there, so
 `List[N]` is `typeMismatch` with `comptime N = 3` as with `comptime N = Copyable`. A value that only the running program has is
 `valueAsType` in either place.
+
+A type in brackets has all of its origins. `List[Pointer[Int, _]]` is a `typeMismatch` wherever it is written, and so are
+`Optional[V]` and `Span[V, _]` for a struct `V` with an origin parameter, also when the value holds nothing.
 :::
 
 :::readable MojoGrimoire.Comptime.checkCount

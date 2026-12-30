@@ -99,9 +99,11 @@ def askedDType? (r : Reader) (sc : Scope) (p : Place) (m : Name) : M (Option Exp
 
 /-- The place `p` of the question `m` about a type, as `size_of` and `align_of` ask
 it, for the type of numbers that a value of `DType` in its brackets names:
-`size_of[dt]()`. A type that has no numbers takes one byte. -/
+`size_of[dt]()`. A type that has no numbers takes one byte. One that leaves out an origin fits neither function. -/
 def dtypeLayout (r : Reader) (sc : Scope) (p : Place) (m : Name) : M Place := do
   unless layoutMethods.any (·.2 == m) do return p
+  if let .deref _ (.list (.listIter t _) _) := p then
+    if omitsOrigin (← get).source t then reject sc (.noMatchingInit t)
   let .deref x (.list (.listIter (.struct k) o) es) := p | pure p
   let named := match k.splitOn "." with
     | y :: ks => ks.foldl Place.field (.var y)

@@ -119,7 +119,6 @@ A struct that is to die with only some of its fields is `partiallyDestroyed` whe
   that its own error, such as an unknown field, is reported, as Mojo does.
   A struct with an origin parameter that neither $`t` nor $`e` gives is
   `noMatchingInit`;
-  a list in $`t` whose element type leaves an origin open is a `typeMismatch` (`openElements`);
   When $`t` holds a pointer, the declaration uses every place that the
   origin in $`t` names (`requireTargets`): after `a` has been moved,
   `var p: Pointer[T, origin_of(a, h.x)] = Pointer(to=h.x)` is rejected.

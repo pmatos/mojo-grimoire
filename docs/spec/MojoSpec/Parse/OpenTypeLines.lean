@@ -16,7 +16,7 @@ no literal, `SIMD[DType.int8, n]`, makes the code that holds it compile-time cod
 so does an array whose length is computed, `Array[Int, 1 + 2]` or `Array[Int, f(1)]`, or
 a name, `Array[Int, n]`. The size of a set of bits that is no whole number, `BitSet[2.5]`,
 and a subscript of a tuple that is computed, `t[1 + 1]`, do the same.
-So does a type with `_` in its brackets, and a type of the library that has
+So does a type in brackets that leaves out an origin, `List[Pointer[Int, _]]`, a type with `_` in its brackets, and a type of the library that has
 parameters where they are not written, `x: SIMD`, `x: Tuple`, `x: Variant`, `List[Array]`, or written by
 name, `Dict[V=Int, ...]`. A struct or a function of the program with parameters by name,
 `f[n=1]()`, does too. So does a type that is a parameter of another value,

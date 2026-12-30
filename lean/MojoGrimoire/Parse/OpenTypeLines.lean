@@ -73,8 +73,8 @@ def anyTuple : List Token → Bool
 (#2052): one of the library or of the program `prog` with `_` in its brackets,
 or one of the library with none after `:` or in brackets. So is a type that is a
 parameter of the type of another value, `x.T`, and one of the types of literals
-(`Comptime.namesLiterals`), with `_` or for a variable that has a value. `heads` are the names
-before the brackets around. -/
+(`Comptime.namesLiterals`), with `_` or for a variable that has a value. So is a type in brackets that leaves out
+an origin (`Check.omitsOrigin`), `List[Pointer[Int, _]]` or `List[V]`. `heads` are the names before the brackets around. -/
 def openTypeLine (prog : Program) (heads : List Name) : List Token → Option Nat
   | ⟨.ident x, _⟩ :: ⟨.sym "[", l⟩ :: ts =>
     let leaves := Comptime.namesLiterals prog x && ts.head?.any (·.tok == .ident "_")
@@ -90,7 +90,8 @@ def openTypeLine (prog : Program) (heads : List Name) : List Token → Option Na
     let around := heads.head?.any fun h => (Comptime.openLibrary.lookup h).isSome || (Check.findStruct prog h).isSome
     let ends := [.sym ",", .sym "]"].contains t.tok
     if (a == "," && ends && (around && (x == "_" || library) || heads.head? == some "Tuple" && x == "_")) || (a == ":" && library && (ends || t.tok == .sym ")" || t.tok == .sym "=")) ||
-        a == ":" && t.tok == .sym "=" && Comptime.namesLiterals prog x then
+        a == ":" && t.tok == .sym "=" && Comptime.namesLiterals prog x ||
+        a == "," && ends && heads.head?.any (· != "") && (if x == "_" then heads[1]?.any (· != "") else !(Check.refOrigins prog x).isEmpty) then
       some l
     else openTypeLine prog heads (⟨.ident x, l'⟩ :: t :: ts)
   | ⟨.sym "[", _⟩ :: ts => openTypeLine prog ("" :: heads) ts
