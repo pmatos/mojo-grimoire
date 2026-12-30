@@ -17,6 +17,7 @@ import explorer_spec as spec
 from conformance import load_patterns, run_model
 from conformance_compiler import EMPTY_OPTIONAL, Result, run_compiler
 from explorer_suite import Suite, compiler_bugs, decision_entries, normalized
+from test_explorer_sandbox import needs_sandbox
 
 HERE = Path(__file__).resolve().parent
 FAKE = str(HERE / "fake_mojo.py")
@@ -43,6 +44,7 @@ def script(directory: Path, name: str, body: str) -> Path:
     return path
 
 
+@needs_sandbox
 class SameResultAsTheSuite(unittest.TestCase):
     """The explorer's runners give the Result that the suite's give."""
 
@@ -60,7 +62,7 @@ class SameResultAsTheSuite(unittest.TestCase):
                         self.assertEqual(mine["_result"], theirs)
 
     def test_empty_optional_keeps_the_raw_run_separate_from_the_result(self):
-        def step(argv, cwd, timeout, limits):
+        def step(argv, cwd, timeout, limits, reads):
             if argv[0] == FAKE:
                 return run.Proc(0, "", "", 0)
             output = f"before\nABORT: {cwd / run.PROGRAM}:4:22: {EMPTY_OPTIONAL}\n"
