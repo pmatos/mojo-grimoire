@@ -23,6 +23,7 @@ def vectorStrategy? (st : State) (t : Ty) : Option Name :=
   | none, .struct s => match nameParts s with
     | some ("SIMD", [.brackets [(_, t), (_, n)]]) =>
       some s!"_strategyOfVector[{Print.exprText 0 t}, {Print.exprText 0 n}]"
+    | some ("Scalar", [.brackets [(_, t)]]) => some s!"_strategyOfScalar[{Print.exprText 0 t}]"
     | _ => none
   | none, _ => none
 
@@ -36,6 +37,7 @@ def extensionOf? (st : State) (x : Name) (k : Meaning) : Option (Name × Name) :
   | .type .string => (texts.lookup x).map ("_StringStrategy", ·)
   | k => if x != "strategy" then none else match k with
     | .family "SIMD" .. => some ("_SIMDStrategy", "_strategyOfVector")
+    | .family "Scalar" .. => some ("_SIMDStrategy", "_strategyOfScalar")
     | .type (.list _) => some ("_ListStrategy", "_strategyOfList")
     | .type t => if t == .struct codepointName then some ("_StringStrategy", "_strategyOfCodepoint")
       else (vectorStrategy? st t).map ("_SIMDStrategy", ·)
@@ -50,12 +52,12 @@ def receiverType? (r : Reader) (sc : Scope) (p : Place) : M (Option Meaning) := 
   | none =>
     let .var x := p | return (← typeOf sc (.place (← r.place sc p))).map .type
     if (sc.names.lookup x).isSome then return none
-    if x == "SIMD" || x == "Scalar" then return some (.family "SIMD" [] [])
+    if x == "SIMD" || x == "Scalar" then return some (.family x [] [])
     let before ← get
     match (r.ty sc (readType x)).run before with
     | .ok (t, st) =>
       let t := if t == .struct "Codepoint" && Check.builtinName before.source "Codepoint" then codepointTy else t
-      if t matches .struct _ then
+      if t matches .struct _ && (vectorStrategy? before t).isNone then
         if let .ok (k, st) := (r.meaning { sc with static := true } .unknown (.place p)).run before then
           if t != codepointTy then do set st; return some k
       set st

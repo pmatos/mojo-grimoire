@@ -142,10 +142,13 @@ def callTypes (st : State) (t : Ty) : List Ty :=
       | _, _ => (boundNames st.out (st.out.structs.length + 1) sd.conformances).filterMap traitType?
   | _ => []
 
-/-- Whether the type `t` conforms to the trait `k`, a function type too. -/
+/-- Whether the type `t` conforms to the trait `k`, a function type too. A type of the library
+in a function type may be written as its application or as the struct that this names. -/
 def meets (st : State) (t : Ty) (k : Name) : Bool :=
   match traitType? k with
-  | some want => (callTypes st t).any (fits want)
+  | some want =>
+    let named (t : Ty) := Ty.withTuples st.source (Ty.bindBuiltin st.source t)
+    (callTypes st t).any fun u => fits want u || fits (named want) (named u)
   | none => match t with
     -- A tuple or an optional value is written as such a type too, and has the traits of what it holds.
     | .fn _ r _ =>

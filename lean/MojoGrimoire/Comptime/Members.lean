@@ -33,7 +33,7 @@ def preludeType? (x : Name) : Option Ty :=
 the values `member`, if they say it without a computation. -/
 def writtenType (p : Program) (member : Name → Option Expr) : Nat → Expr → Option Ty
   | 0, _ => none
-  | n + 1, .place (.var x) => preludeType? x <|>
+  | n + 1, .place (.var x) => (preludeType? x).map (Ty.bindBuiltin p) <|>
     match p.constants.find? fun c => c.owner.isNone && c.name == x && c.sig.params.isEmpty with
     | some c => c.value.bind (writtenType p member n)
     | none => some (.struct x)

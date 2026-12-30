@@ -163,7 +163,7 @@ def joinOthers : Nat → OtherFiles → Join (Array Held)
               o := { held := o.held.push h, names := (k, x) :: o.names, used := o.used.insertMany (usedMembers h.tokens) }
               new := true
       k := k + 1
-    let required := libraryRequired ++ (← getThe LinkState).read.flatMap fun (r, _) => requiredMembers r.items
+    let required := libraryRequired ++ (if (← get).library.contains "Strategy" then strategyMembers else []) ++ (← getThe LinkState).read.flatMap fun (r, _) => requiredMembers r.items
     let mut held := #[]
     for h in o.held do
       let mut members := #[]
@@ -192,7 +192,7 @@ def joinFiles (fs : ModuleFiles) : Except LinkError JoinedFiles := do
     let own ← joinMain r
     let others ← joinOthers linkFuel { used := Std.HashSet.ofList (usedMembers own) }
     return own ++ others.toList.flatMap fun h => shiftLines h.file.offset h.all
-  let (result, s) := ((all.run { mark, shown := { active := sources.any namesStrategies } }).run fs).run.run {}
+  let (result, s) := ((all.run { mark, shown := { active := namesStrategies sources } }).run fs).run.run {}
   match result with
   | .error stop => throw stop.toError
   | .ok (tokens, w) =>

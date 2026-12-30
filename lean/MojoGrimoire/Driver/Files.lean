@@ -29,7 +29,7 @@ def importsFiles (source : String) : Bool :=
         !text.items.any (·.form == .declares .constant n) &&
         !structs.any fun (x, line) => x == n && line < i.line
     | _ => false
-  known.length < written.length || needsOwnNames text || namesStrategies source
+  known.length < written.length || needsOwnNames text || namesStrategies [source]
 
 /-- The paths at which something may stand that the imports of a file name,
 wherever they stand in its text `source`: each package on the way to a

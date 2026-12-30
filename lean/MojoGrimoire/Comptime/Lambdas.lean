@@ -69,18 +69,31 @@ def boundType (sig : CtSig) (t : Ty) : Option Ty :=
     q.bounds.findSome? traitType?
   | _ => none
 
+/-- The function type `t`, where the parameters in brackets of `sig` that it names are what
+the arguments `args`, each with the type of its parameter, tell. -/
+def typeFromArguments (r : Reader) (sc : Scope) (sig : CtSig) (args : List (Ty × Expr)) (t : Ty) : M Ty := do
+  let mut names : List (Name × Meaning) := []
+  for p in sig.params do
+    unless mentions p.name (Print.tyText t) do continue
+    let some (_, e) := args.find? (·.1 == .struct p.name) | continue
+    if let some u ← typeOf sc (← r.expr sc e) then names := (p.name, .type u) :: names
+  if names.isEmpty then return t
+  r.ty { sc with names := names ++ sc.names, static := true } t
+
 /-- The arguments `args` of a call of one of `callees`, each with its name in
 `Program.defaults`, its parameters and those in brackets, where each `lambda`
 has the types that the parameter that it is for gives it. -/
-def withLambdas (callees : M (List (Name × List Param × CtSig))) (args : List Expr) : M (List Expr) := do
+def withLambdas (r : Reader) (sc : Scope) (callees : M (List (Name × List Param × CtSig))) (args : List Expr) : M (List Expr) := do
   let untyped (e : Expr) : Bool := (splitKeyword e).2.lambda?.any fun (h, _) => h.params.any (·.ty == .unknown)
   if !args.any untyped then return args
   let source := (← get).source
   let found : List (Name × List Param × CtSig) ← callees
   let filled := found.findSome? fun ((key, ps, sig) : Name × List Param × CtSig) =>
-    (filledBy source key ps args).toOption.map fun (given : List (Ty × Expr)) => given.map fun (t, e) =>
-      ((boundType sig t).getD t, e)
-  let some filled := filled | return args
+    (filledBy source key ps args).toOption.map fun (given : List (Ty × Expr)) => (sig, given)
+  let some (sig, given) := filled | return args
+  let filled ← given.mapM fun (t, e) => do
+    if !untyped e then return (t, e)
+    pure (← typeFromArguments r sc sig given ((boundType sig t).getD t), e)
   pure <| args.map fun a =>
     let (x, e) := splitKeyword a
     match filled.find? (·.2 == e) with

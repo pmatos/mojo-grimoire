@@ -25,6 +25,9 @@ open MojoGrimoire.Core
 /-- The methods that extensions of `std.testing.prop.strategy` declare. -/
 def strategyMethods : List Name := ["strategy", "ascii_strategy", "utf8_strategy"]
 
+/-- The members that the trait `Strategy` asks for. -/
+def strategyMembers : List Name := ["Value", "value"]
+
 /-- The extensions that the module of the library at `path` has, each by the type
 of what its methods make (`strategyTypes`). -/
 def moduleExtensions (path : List Name) : List Name :=
@@ -37,7 +40,8 @@ def moduleExtensions (path : List Name) : List Name :=
 
 /-- The extensions of the module that declares the name `x` of `std.testing.prop`. -/
 def declaringExtensions (x : Name) : List Name :=
-  if x == "Strategy" then strategyTypes else if strategyTypes.contains x then [x] else []
+  if x == "Strategy" then strategyTypes else if strategyTypes.contains x then [x] else
+    if x == "_CodepointStrategy" then ["_StringStrategy"] else []
 
 /-- What the renaming knows of the extensions that the files have: whether the
 program can have any; those that each file has from names; the names that a file
@@ -153,9 +157,10 @@ def seenMethod? (m : Name) : Option (Name × List Name) :=
 /-- The method `m` as the program writes it. -/
 def writtenMethod (m : Name) : Name := ((seenMethod? m).map (·.1)).getD m
 
-/-- Whether the text `source` may use an extension of `std.testing.prop`. -/
-def namesStrategies (source : String) : Bool :=
-  (source.splitOn "testing").length > 1 && (source.splitOn "strategy").length > 1
+/-- Whether the program of the texts `sources` may use an extension of `std.testing.prop`. -/
+def namesStrategies (sources : List String) : Bool :=
+  let names (word : String) := sources.any fun s => (s.splitOn word).length > 1
+  names "strategy" && names "testing"
 
 /-- The names that the condition of a conditional expression holds, which is
 read before the value whose rest the tokens `ts` are. -/

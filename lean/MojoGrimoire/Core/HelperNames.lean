@@ -38,7 +38,7 @@ def strategyTypes : List Name := ["_SIMDStrategy", "_ListStrategy", "_StringStra
 /-- The names of `std.testing.prop` (#2508), which a text of the library declares
 (`MojoGrimoire.Parse.propertySources`). -/
 def propertyNames : List Name :=
-  ["Rng", "Strategy", "PropTest", "PropTestConfig", "_PropTestError"] ++ strategyTypes
+  ["Rng", "Strategy", "PropTest", "PropTestConfig", "_PropTestError", "_CodepointStrategy"] ++ strategyTypes
 
 /-- Every name that `MojoGrimoire.Parse.helperSources` declares. -/
 def helperNames : List Name :=

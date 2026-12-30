@@ -69,7 +69,7 @@ def callStep (r : Reader) (sc : Scope) (f : Name) (args : List Expr) : M Expr :=
   let called := match bracketed? (.var f) with
     | some (g, _) => sc.real g
     | none => f
-  let args ← withLambdas (calleesOf called) args
+  let args ← withLambdas r sc (calleesOf called) args
   let args' := args.mapM (r.expr sc)
   if let some g ← tableMaker? r sc f then return .call g (← args')
   if f != "Self" && baseName f == "Self" then
@@ -137,7 +137,7 @@ def methodCall (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List
     | targets => spreadPacks r sc targets args
   if m == "deinit_with" then if ← endsByConstant r sc p args then return ← erroneous sc (.typeMismatch .bool .unknown)
   let args ← if m == "deinit_with" then endingLambda r sc p args else pure args
-  let args ← (← withLambdas (methodsOf m) args).mapM (r.expr sc)
+  let args ← (← withLambdas r sc (methodsOf m) args).mapM (r.expr sc)
   let brackets ← withTraitBrackets r sc p m brackets
   let generic ← isOpenMethod m
   let args ← if generic then args.mapM onlyPlain else pure args

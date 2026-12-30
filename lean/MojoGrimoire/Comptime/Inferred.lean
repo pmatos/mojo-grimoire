@@ -116,9 +116,12 @@ def matchBraces (r : Reader) (sc own : Scope) (p : Ty) (es : List Expr) (f : Fou
   let some u ← typeOf sc (.call setCall es) | return f
   matchTy r own 100 p u f
 
-/-- The function that the argument `e` names, when the program has several of that
+/-- The function or the static method that the argument `e` names, when the program has several of that
 name and `onlyPlain` has chosen none of them. -/
 def severalNamed? (sc : Scope) (e : Expr) : M (Option Name) := do
+  if let .place (.field (.var s) m) := e then
+    if (sc.names.lookup s).isSome then return none
+    return if (← sourceStruct? s).any fun sd => sd.methods.countP (·.name == m) > 1 then some m else none
   let .place (.var x) := e | return none
   if isAmbiguousName x then return some (markedBaseName x)
   pure (if (← get).source.funs.countP (·.name == x) > 1 && (← typeOf sc e).isNone then some x else none)
@@ -211,7 +214,7 @@ def inferDefaults (r : Reader) (key : Name) (ps : List Param) (outer : List (Nam
     if ahead then
       if i.isSome then given := named q ++ given
       if (named q).any given.contains then continue
-    if let (none, some e) := (i, (ds.lookup q.name).filter fun e => !f.names.any (Expr.names · e)) then
+    if let (none, some e) := (i, (ds.lookup q.name).filter fun e => !f.names.any fun x => Expr.names x e || mentions x (Print.exprText 0 e)) then
       if let some (x, m) := literalGiven? q.ty e then
         f := f.add x m
         continue

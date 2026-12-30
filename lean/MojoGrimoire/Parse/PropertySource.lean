@@ -108,6 +108,9 @@ struct _SIMDStrategy_[dtype: DType, size: Int](Strategy_):
 
 def _strategyOfVector[dtype: DType, size: Int](*, min: Scalar[dtype] = Scalar[dtype].MIN_FINITE, max: Scalar[dtype] = Scalar[dtype].MAX_FINITE) -> _SIMDStrategy_[dtype, size]:
     return _SIMDStrategy_[dtype, size](min=min, max=max)
+
+def _strategyOfScalar[dtype: DType](*, min: Scalar[dtype] = Scalar[dtype].MIN_FINITE, max: Scalar[dtype] = Scalar[dtype].MAX_FINITE) -> _SIMDStrategy_[dtype, 1]:
+    return _SIMDStrategy_[dtype, 1](min=min, max=max)
 "#
 
 /-- The strategy of lists. Each value after the first `min_len` is there with a
@@ -142,19 +145,19 @@ def _strategyOfList[T: Strategy_](var strategy: T, *, min_len: Int = 0, max_len:
 /-- The strategies of texts and of code points. -/
 def textStrategySource : String := r#"
 struct _CodepointStrategy_(Movable):
-    var _unicode: Bool
-    var _only_printable: Bool
+    var unicode: Bool
+    var only_printable: Bool
 
     def __init__(out self, *, unicode: Bool = False, only_printable: Bool = False):
-        self._unicode = unicode
-        self._only_printable = only_printable
+        self.unicode = unicode
+        self.only_printable = only_printable
 
     def value(mut self, mut rng: Rng_) raises -> Codepoint:
         while True:
             var n = 0
-            if self._unicode:
+            if self.unicode:
                 n = rng.rand_int(min=32, max=65535)
-            elif self._only_printable:
+            elif self.only_printable:
                 n = rng.rand_int(min=32, max=126)
             else:
                 n = rng.rand_int(min=0, max=127)
@@ -163,21 +166,24 @@ struct _CodepointStrategy_(Movable):
 
 struct _StringStrategy_(Strategy_):
     comptime Value = String
-    var _codepoints: _CodepointStrategy_
-    var _min_len: Int
-    var _max_len: Int
+    var min_len: Int
+    var max_len: Int
+    var unicode: Bool
+    var only_printable: Bool
 
     def __init__(out self, *, min_len: Int = 0, max_len: Int = Int.MAX, unicode: Bool = False, only_printable: Bool = False) raises:
         if min_len < 0 or min_len > max_len:
             raise Error("Invalid min/max for string length")
-        self._codepoints = _CodepointStrategy_(unicode=unicode, only_printable=only_printable)
-        self._min_len = min_len
-        self._max_len = min(max_len, 100)
+        self.min_len = min_len
+        self.max_len = min(max_len, 100)
+        self.unicode = unicode
+        self.only_printable = only_printable
 
     def value(mut self, mut rng: Rng_) raises -> String:
         var result = String()
-        for _ in range(rng.rand_int(min=self._min_len, max=self._max_len)):
-            result += String(self._codepoints.value(rng))
+        var codepoints = _CodepointStrategy_(unicode=self.unicode, only_printable=self.only_printable)
+        for _ in range(rng.rand_int(min=self.min_len, max=self.max_len)):
+            result += String(codepoints.value(rng))
         return result^
 
 def _strategyOfCodepoint(*, unicode: Bool = False, only_printable: Bool = False) -> _CodepointStrategy_:

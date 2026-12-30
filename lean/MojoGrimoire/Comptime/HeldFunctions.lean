@@ -7,7 +7,7 @@ What a function type that bounds a type parameter takes beyond the types of the 
 
 `def(Int) -> Int` takes a function by its name, a closure, a constant and a value whose own type is
 such a parameter. It takes no value of the type `def(Int) thin -> Int` that the running program holds: a
-variable, a parameter or a field of that type. And the function given may be one that converts to the function type
+variable, a parameter, also one in brackets, a field or a conditional expression of that type. And the function given may be one that converts to the function type
 only in a way that fails (`MojoGrimoire.Parse.conversion?`).
 -/
 
@@ -55,11 +55,14 @@ def holdsThinFunction (sc : Scope) (e : Expr) : M Bool := do
   match argumentPlace? e with
   | some (.var x) =>
     let source := (← get).source
+    -- A parameter in brackets of a function type.
+    if ((source.signatures.lookup sc.within.name).getD {}).params.any fun p => p.name == x && p.ty matches .fn .. then
+      return true
     pure (holdsThin (fun f => source.funs.any (·.name == f)) params (Stmt.blockDeclared (sc.wrap [])).reverse x)
   | some (.field q a) =>
     let some (.struct s) ← typeOf sc (.place q) | return false
     pure (((← sourceStruct? (familyOf s)).bind (·.fields.lookup a)).any (· matches .fn ..))
-  | _ => pure false
+  | _ => pure (e matches .call "$if" _)
 
 /-- Whether a function of the type `t` is declared `raises`, whatever it raises, and returns a reference. The call that
 a function type as a trait asks for gives a value then, so no such trait takes it (#1918). -/

@@ -2,11 +2,12 @@
 
 This page continues [semantics.md](semantics.md) with `TestSuite` and
 `assert_raises` of `std.testing` (#2053), and `keep`, `black_box`,
-`clobber_memory`, `run` and `Bench` of `std.benchmark` (#2055). The rules and
-their probes are in
+`clobber_memory`, `run` and `Bench` of `std.benchmark` (#2055), and the property
+tests of `std.testing.prop` (#2508). The rules and their probes are in
 [tests/sweep/test-suites](../../tests/sweep/test-suites/README.md),
-[tests/sweep/hold-back](../../tests/sweep/hold-back/README.md) and
-[tests/sweep/benchmark](../../tests/sweep/benchmark/README.md).
+[tests/sweep/hold-back](../../tests/sweep/hold-back/README.md),
+[tests/sweep/benchmark](../../tests/sweep/benchmark/README.md) and
+[tests/sweep/property-tests](../../tests/sweep/property-tests/README.md).
 
 ## Texts in the language
 
@@ -54,6 +55,29 @@ model some seconds.
 cannot run them, and the compiler rejects a constant that reaches one. Their
 texts call an empty function for the instruction, which ends a computation of
 compile time that reaches it (`MojoGrimoire.Comptime.withoutHeld`).
+
+## Property tests
+
+An `Rng` holds nothing: it draws from the shared generator of `std.random`. So
+the texts of `MojoGrimoire.Parse.PropertySource` use the functions of
+`std.random`, and nothing of the draws is modelled twice. The names that a program can
+import end in `_` in these texts and lose it when it imports them, so that
+the program can have the others for itself.
+
+`Int8.strategy(…)` is a method of an extension of the library. Which file sees it
+depends on what the file has needed before, by the rule of
+[property-tests-names](../../tests/sweep/property-tests-names/README.md). The
+renaming of a program of several files goes through its names in that order
+(`MojoGrimoire.Parse.ShownExtensions`). It cannot know the type before the `.`, so
+it writes what the call sees into the name of the method.
+`MojoGrimoire.Comptime.extensionCall?` knows the type, and turns the call
+into one of a function of the texts. A program of one file goes this way too
+once it may name a strategy (`MojoGrimoire.Driver.importsFiles`).
+
+This is a mechanism for four types of the library alone. When `__extension` is
+in the model (#2503), the texts can declare these methods with it, and the rule
+of what a file sees belongs to that feature. Remove
+`MojoGrimoire.Comptime.LibraryExtensions` then.
 
 ## What waits
 

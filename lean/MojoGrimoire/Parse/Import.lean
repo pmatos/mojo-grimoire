@@ -80,7 +80,7 @@ def modelled : List (String × List Name) :=
    ("std.testing.prop.strategy", ["Rng", "Strategy"]),
    ("std.testing.prop.strategy.simd_strategy", ["Rng", "Strategy", "_SIMDStrategy"]),
    ("std.testing.prop.strategy.list_strategy", ["Rng", "Strategy", "_ListStrategy"]),
-   ("std.testing.prop.strategy.string_strategy", ["Rng", "Strategy", "_StringStrategy"]),
+   ("std.testing.prop.strategy.string_strategy", ["Rng", "Strategy", "_StringStrategy", "_CodepointStrategy"]),
    ("std.benchmark", heldBackFunctions ++ benchmarkNames),
    ("std.benchmark.benchmark", measuringNames),
    ("std.benchmark.bencher", benchNames),

@@ -57,8 +57,10 @@ one generator that the program shares, and `Rng(seed=s)` is `seed(s)` of
    The defaults are the least and greatest finite numbers. An infinite bound
    gives an infinity or NaN, and NaN is not `min > max` (`rg_float_inf*`,
    `rg_float_nan`).
-4. **`rand_bool(true_probability=0.5)`** draws once and gives `u < p`, for any
-   `p` (`rg_bool*`). `rand_scalar[DType.bool]` is `rand_bool()` when its bounds
+4. **`rand_bool(true_probability=0.5)`** draws once and gives `u < p`
+   (`rg_bool*`). A `p` below 0 or above 1 gives `False` or `True` without a draw
+   (`rg_bool_low`, `rg_bool_high`), but 0, 1 and NaN draw (`rg_bool_edges`,
+   `rg_bool_nan`). `rand_scalar[DType.bool]` is `rand_bool()` when its bounds
    are `False` and `True` (`rg_scalar_bool`, `rg_equal_bool`).
 5. **`PropTestConfig(runs=100, seed=None)`** takes names only. `runs` and
    `seed` are fields, both `Int`: with no seed, `seed` is one that nobody can

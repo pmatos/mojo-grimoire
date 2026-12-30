@@ -7,6 +7,7 @@ import MojoSpec.Parse.ModuleItems
 import MojoSpec.Parse.LibraryNames
 import MojoSpec.Parse.ModuleNames
 import MojoSpec.Parse.ModuleScopes
+import MojoSpec.Parse.ShownExtensions
 import MojoSpec.Parse.ModuleRename
 import MojoSpec.Parse.OwnNames
 import MojoSpec.Parse.ModuleMembers
@@ -46,6 +47,8 @@ means. A program of one file that declares a name again is read in the same way.
 {includeReadable "." MojoGrimoire.Parse.ModuleNames "The names of a module" MojoSpec.Parse.ModuleNames (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.ModuleScopes "Names inside a declaration" MojoSpec.Parse.ModuleScopes (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.ShownExtensions "Which file sees the extensions of the library" MojoSpec.Parse.ShownExtensions (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.ModuleRename "What each statement binds" MojoSpec.Parse.ModuleRename (level := 1)}
 
