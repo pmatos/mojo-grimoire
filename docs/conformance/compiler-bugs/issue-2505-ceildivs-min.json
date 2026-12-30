@@ -8,7 +8,7 @@
     "commit": "bc7fccf2"
   },
   "reproducer": "def main():\n    var a = __mlir_attr.`-9223372036854775808:index`\n    print(Int(mlir_value=__mlir_op.`index.ceildivs`(a, __mlir_attr.`2:index`)))\n",
-  "compiler": "prints 4611686018427387904 at every level, for constants and for values known only at run time. A function that runs at compile time gives the right result, -4611686018427387904",
+  "compiler": "prints 4611686018427387904 at every level, for constants and for values known only at run time. A function that runs at compile time gives the right result, -4611686018427387904, when the operands are its arguments or parameters, and the wrong one when they are constants written in it (`cf_ceil_*`)",
   "fixed": "proposed, not ruled: prints -4611686018427387904, as LLVM does since its pull request 215696",
   "model": "not covered yet: #2505 adds the operation (`op_ceildivs_min` in tests/sweep/inline-mlir records the bug, `ct_ceil` the right result at compile time)",
   "upstream": {
