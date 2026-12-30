@@ -1,0 +1,5 @@
+{"template": "../locks/stuck.template", "cases": [
+{"name": "pa_index_store_list", "statements": ["def main():\n    watch()\n    var m = Mutex(1)\n    var xs = List[Int](length=3, fill=7)\n    xs[m.lock()[]] = bump(m)\n    print(xs)"], "outcome": "finished", "stdout": ["[7, 2, 7]"]},
+{"name": "ex_literal_argument", "statements": ["def total(xs: List[Int], b: Int) -> Int:\n    return xs[0] + b\n\ndef main():\n    watch()\n    var m = Mutex(3)\n    print(total([m.lock()[]], bump(m)))"], "outcome": "finished", "stdout": ["waits for ever"]},
+{"name": "ex_literal_argument_last", "statements": ["def total(b: Int, xs: List[Int]) -> Int:\n    return xs[0] + b\n\ndef main():\n    watch()\n    var m = Mutex(3)\n    print(total(bump(m), [m.lock()[]]))"], "outcome": "finished", "stdout": ["8"]}
+]}

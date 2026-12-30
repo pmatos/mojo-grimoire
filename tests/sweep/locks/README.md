@@ -7,14 +7,17 @@ types `BlockingSpinLock`, `BlockingScopedLock` and `SpinWaiter` of
 builds on [atomics](../atomics/README.md) and
 [threads](../threads/README.md), and combines them with branches, loops,
 `with`, `try`, fields, lists, `Optional`, `ArcPointer`, generic code and
-transfers.
+transfers. A second folder, [lock-guards](../lock-guards/README.md), has more
+probes of the same feature, and says in full when a guard lets go inside an
+operation and what two references into one mutex may do.
 
 ## Rule
 
 This rule explains the recorded result of every probe in this folder. The
 hypothesis was that each of the five types is an ordinary struct, and that a
 guard lets go when the usual rules end its life. The probes confirmed it. The
-surprise was point 7: a guard with no name gives its value for reading only.
+surprises were point 7, a guard with no name gives its value for reading only,
+and point 14, `g[]` counts as a change of the whole mutex.
 
 **The spin lock.**
 
@@ -24,8 +27,10 @@ surprise was point 7: a guard with no name gives its value for reading only.
    (`sp_deprecated`).
    - `l.lock(owner)` waits until the lock is free, then stores `owner`. The
      owner is an `Int`, and any number will do (`sp_owner_*`). So
-     `l.lock(-1)` on a free lock leaves it free (`sp_owner_minus_one`).
-     Another type is `typeMismatch` (`sp_owner_int64`, `sp_owner_str`).
+     `l.lock(-1)` on a free lock leaves it free (`sp_owner_minus_one`), but it
+     still waits on a taken one (`ex_spin_minus_one_waits`).
+     Another type is `typeMismatch` (`sp_owner_int64`, `sp_owner_str`), and
+     `1.0` is `violatedConstraint`, as for any `Int` (`sp_owner_float`).
    - `l.unlock(owner)` frees the lock and gives `True` if `owner` is the number
      in it. If not, it changes nothing and gives `False` (`sp_lock_unlock`). No
      one checks who calls it: any thread that knows the number can unlock
@@ -56,7 +61,9 @@ surprise was point 7: a guard with no name gives its value for reading only.
      (`sc_lock_field`, `sc_lock_type`). Its one parameter, `origin`, is given
      only by its keyword (`sc_origin`, `sc_origin_kw`).
 3. `SpinWaiter()` has one method, `wait()`, which lets some time pass and gives
-   nothing (`wa_wait`, `wa_result`). Its field `storage` holds the state of the
+   nothing (`wa_wait`, `wa_result`). It changes the waiter, so
+   `SpinWaiter().wait()` and `wait` on a `read` parameter are `immutablePlace`
+   (`wa_temporary`, `wa_param_read`). Its field `storage` holds the state of the
    runtime, so a program can say nothing about its value (`wa_storage`).
 
 **The mutex.**
@@ -82,7 +89,8 @@ surprise was point 7: a guard with no name gives its value for reading only.
      A later `_ = g` holds the lock until there (`st_guard_keep`,
      `th_mutex_held_waits`).
    - A reference or a pointer to the value counts as a use
-     (`mu_guard_ref`, `st_ref_kept`, `st_pointer_kept`).
+     (`mu_guard_ref`, `st_ref_kept`, `st_pointer_kept`). A reference to an element
+     of a list does too, but point 14 limits it.
    - In a loop or a branch it ends where it is not needed any more: on the path
      that does not use it (`mu_guard_branches`, `st_if_block`), and after the
      loop if an iteration uses it (`st_loop_guard_outside_bump_inside`).
@@ -110,24 +118,31 @@ surprise was point 7: a guard with no name gives its value for reading only.
    - The value cannot be taken out (`mu_take_value`), but it can be assigned,
      swapped and copied (`mu_assign_moves`, `mm_swap_out`, `mu_copy_value`).
 8. The guard of `m.lock()[]` inside a larger expression ends as a temporary
-   does: after the operation or call that reads the value.
-   - An argument that is read by reference holds the lock while the later
-     arguments are evaluated and the call runs. So
-     `print(m.lock()[], m.lock()[])`, `m.lock()[] + m.lock()[]` and
-     `f(m.lock()[], bump(m))` wait for ever (`st_two_in_print`,
-     `st_two_in_sum`, `st_call_two`). The other order works
-     (`st_call_two_swapped`).
+   does, by the [five steps](../operand-order/README.md) of an operation: all
+   nested calls run first, then the references are read, then the operation runs.
+   - So it is held while the later arguments are evaluated, for a `var` parameter
+     and one that converts too. `print(m.lock()[], m.lock()[])`,
+     `m.lock()[] + m.lock()[]` and `f(m.lock()[], bump(m))` wait for ever
+     (`st_two_in_print`, `st_two_in_sum`, `st_call_two`, `ex_var_arg`). The other
+     order works (`st_call_two_swapped`).
+   - While the function runs, it is held only if the value is taken by reference, as
+     a `String`, a generic `T` and what `print` gets are. An `Int`, a copy for
+     `var` and a converted value are read before that (`ex_int_param`,
+     `ex_text_param`, `ow_guard_int_argument`, `ow_guard_text_argument`).
    - `Int(m.lock()[])`, `-m.lock()[]`, a method that gives a new value, an
-     index, a condition, a comparison before `and` and the first comparison of a
-     chain end it (`st_int_copy`, `st_negate`, `st_method_of_value`,
-     `mm_two_values_index`, `st_if_inside`, `st_and`, `st_comparison_chain`).
+     index of a list, a condition, an arm of a conditional, a comparison before
+     `and` and the first comparison of a chain end it (`st_int_copy`,
+     `st_negate`, `st_method_of_value`, `mm_two_values_index`, `st_if_inside`,
+     `ex_ternary_*`, `st_and`, `st_comparison_chain`).
    - A guard given as a `var` argument belongs to the function, and ends at its
      last use there. One given to read is held until the call returns
      (`st_inside_callee`, `st_inside_callee_read`).
    - A list, a tuple and a t-string hold it until they are made, or printed
-     (`st_list_literal`, `st_tuple_literal`, `st_text`, `gu_fstring`).
-   - `for x in m.lock()[]` holds it for the whole loop
-     (`st_for_lock_inside`).
+     (`st_list_literal`, `st_tuple_literal`, `st_text`, `gu_fstring`). An element
+     that is converted lets go at once (`ex_list_optional`).
+   - `for x in m.lock()[]` holds it until no iteration can follow and `x` is not
+     used any more (`st_for_lock_inside`, `ex_loop_break_in_body`), and
+     `with m.lock()[]` until `__exit__` has run (`ex_with_value`).
    - The `ow_guard_*` probes have a guard written in the program, with the same
      members, that prints when it ends. They show each of these ends directly.
 
@@ -141,10 +156,12 @@ surprise was point 7: a guard with no name gives its value for reading only.
 10. `std.utils` has the three names of `std.utils.lock` too. `Mutex` is in
     `std.experimental.sync` and in its module `mutex`, `LockGuard` only in the
     module (`na_*`). No name is there without an import.
-11. At compile time `BlockingSpinLock()` and `unlock` work (`co_spin_new`,
-    `co_spin_unlock`). `lock`, and making a `Mutex`, are `failedEvaluation`
-    (`co_spin_lock`, `co_mutex_new`, `mu_comptime_used`). A constant that nothing
-    uses is not computed (`mu_comptime`).
+11. At compile time `BlockingSpinLock()`, `unlock` and making a
+    `BlockingScopedLock` work (`co_spin_new`, `co_spin_unlock`,
+    `ty_comptime_scoped_*`). Running `lock`, and making a `SpinWaiter` or a
+    `Mutex`, are `failedEvaluation` (`co_spin_lock`, `ty_comptime_waiter`,
+    `co_mutex_new`, `mu_comptime_used`). A constant that nothing uses is not
+    computed (`mu_comptime`).
 
 **Several threads.**
 
@@ -154,11 +171,29 @@ surprise was point 7: a guard with no name gives its value for reading only.
     (`th_mutex_poll`, `th_spin_publishes`, `th_queue`). Which of the waiting
     threads is next is not said.
 13. A thread that waits does not hold back the others. If the lock is never
-    free it waits for ever, and the program ends when `main` returns or a thread
-    calls `exit` (`th_never_free_*`). The `st_*` probes use this: a second thread
+    free it waits for ever, and the program ends when `main` returns or raises, or
+    a thread calls `exit` (`th_never_free_*`, `tm_main_raises_while_waiting`). A
+    thread that ends keeps its spin lock taken (`tm_worker_ends_holding_spin`). The `st_*` probes use this: a second thread
     prints `waits for ever` and ends the program after a second. Two
     threads that wait for each other's lock wait for ever too
     (`st_two_locks_crossed`).
+
+**Two references into one mutex.**
+
+14. A guard can change all of its mutex, so `m.lock()`, and every call that takes
+    `g`, `g[]` included, is a change of the whole mutex. This follows from the rules of
+    [origins](../origins/README.md), and has two results
+    ([lock-guards](../lock-guards/README.md#rule), part B):
+    - A reference into what the value owns elsewhere, such as an element of a
+      `List`, the value of an `Optional` or the bytes of a `String`, is
+      `invalidatedReference` after it. So `print(g[][0], g[][1])` and
+      `g[][1] = g[][0] + 2` are rejected on a `Mutex[List[Int]]`
+      (`pa_named_two_elements`, `pa_named_element_set`). With `ref v = g[]` and
+      `v[0]`, `v[1]` they work. Fields, tuples and arrays are not affected.
+    - Two arguments of one call that reach one mutex, one of them a guard, a
+      scoped lock or `g[]` to change, are `argumentExclusivity`: `both(m.lock(), m.lock())`,
+      `f(g, m)`, and `swap(g[], h[])` for two mutexes of one list
+      (`ex_binary_guard_args`, `pa_guard_and_mutex`, `pa_list_swap_values`).
 
 ## Predictions
 
@@ -166,6 +201,8 @@ A script that applies points 1, 2, 5, 6 and 8 gave the output of 80 of 80 random
 programs with one thread, two mutexes, two spin locks and guards in branches,
 loops and `with` blocks. 48 of them wait for ever, each where the script said.
 The `random_*` probes are 24 of the 80.
+[lock-guards](../lock-guards/README.md#predictions) has two more kinds: guards inside
+operations, and several threads.
 
 ## Not recorded
 
