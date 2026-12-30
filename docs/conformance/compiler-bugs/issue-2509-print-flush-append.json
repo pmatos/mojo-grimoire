@@ -1,0 +1,31 @@
+{
+  "issue": 2509,
+  "title": "`print` with `flush=True` moves the position of a file to its end and leaves the file in append mode",
+  "ruled": null,
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "def main() raises:\n    var f = open(\"a.txt\", \"rw\")\n    f.write(\"abcdef\")\n    _ = f.seek(1)\n    print(end=\"\", file=f, flush=True)\n    print(f.read(2))\n    _ = f.seek(0)\n    f.write(\"X\")\n    _ = f.seek(0)\n    print(f.read())\n",
+  "compiler": "prints an empty line and `abcdefX`, at every level",
+  "fixed": "proposed, not ruled: prints `bc` and `Xbcdef`, as without `flush=True`",
+  "model": "prints `bc` and `Xbcdef`: `flush=True` changes nothing there. The probes `file-descriptors/xr_flush_*` that show the bug are in the folder's `behind.json` until the human rules",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] [stdlib] `print(..., flush=True, file=f)` moves the file's position and turns the file to append mode\n\n### Bug description\n\n`flush=True` asks `print` to write out what it still holds. When `file` is a file that was opened with `\"w\"` or `\"rw\"`, it does two more things to the open file:\n\n- the position moves to the end of the file, so the next `read` gives nothing;\n- the file goes to append mode for good, so every later write goes to the end, also after a `seek`.\n\nThe program then writes to the wrong place with no error. The first `print` with `flush=True` does this, also one that prints nothing.\n\n### Steps to reproduce\n\n```mojo\ndef main() raises:\n    var f = open(\"a.txt\", \"rw\")\n    f.write(\"abcdef\")\n    _ = f.seek(1)\n    print(end=\"\", file=f, flush=True)\n    print(f.read(2))\n    _ = f.seek(0)\n    f.write(\"X\")\n    _ = f.seek(0)\n    print(f.read())\n```\n\nRun `mojo build repro.mojo && ./repro`.\n\n### Expected behavior\n\n```\nbc\nXbcdef\n```\n\nThis is what the program prints without `flush=True`.\n\n### Actual behavior\n\n```\n\nabcdefX\n```\n\nThe result is the same at `-O0`, `-O1`, `-O2` and `-O3`. The same happens through a `FileDescriptor` or a `BorrowedFileDescriptor` of the file, and through standard output when it is such a file. Every descriptor that shares the open file is affected.\n\n### Possible cause\n\nC's `fcntl(fd, F_GETFL)` shows that `O_APPEND` is not set before the call and is set after it. To flush, `print` opens a C stream on a duplicate of the descriptor, with the mode `\"a\"`. For this mode, glibc's `fdopen` sets `O_APPEND` and moves to the end of the file. The duplicate shares both with the original descriptor, so closing the stream does not undo them. The text has already been written by `write` at that point, so the stream has nothing to flush.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64, glibc\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [],
+    "notes": "2026-12-30: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. Checked read-only that day: searches for `flush=True`, \"print flush file position\", `O_APPEND` and `_FDOpen` find no report of this. On that day `main` of modular/modular still opened the stream in the same way."
+  },
+  "notes": [
+    "2026-12-30: found by a probe that writes at a position after a print with `flush=True` (#2509). The flag was read with C's `fcntl` before and after the call."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "proposed as a bug, not ruled; if Modular says that this is meant, the model follows the compiler"
+  }
+}

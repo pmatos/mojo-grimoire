@@ -41,6 +41,19 @@
     "file-constants/mr_open_mixed_int32": 2509,
     "file-constants/mr_open_syscall": 2509,
     "file-constants/mr_open_trunc_int32": 2509,
-    "file-constants/mr_stat_modes_of_files": 2509
+    "file-constants/mr_stat_modes_of_files": 2509,
+    "file-constants/xc_bool": 2509,
+    "file-constants/xc_comptime_mixed": 2509,
+    "file-constants/xc_default_argument": 2509,
+    "file-constants/xc_fd_from_open_flags": 2509,
+    "file-constants/xc_function_argument_int": 2509,
+    "file-constants/xc_function_arguments": 2509,
+    "file-constants/xc_iscall_result_type": 2509,
+    "file-constants/xc_list_mixed": 2509,
+    "file-constants/xc_literal_ops": 2509,
+    "file-constants/xc_match": 2509,
+    "file-constants/xc_star_stat_stat": 2509,
+    "file-constants/xc_stat_uint8": 2509,
+    "file-constants/xc_text": 2509
   }
 }

@@ -36,8 +36,11 @@ This rule explains the recorded result of every probe in this folder.
    `Int` values, which convert to no other type: `typeMismatch`
    (`co_open_int32_implicit`, `mr_open_trunc_int32`, `mr_open_append_uint`,
    `mr_open_cloexec_uint32`, `mr_open_creat_float`).
-   - A literal with an `Int` gives an `Int` (`mr_open_mixed`,
-     `mr_open_mixed_int32`).
+   - An operation on literals gives a literal (`xc_literal_ops`), and one with an
+     `Int` gives an `Int`, also in a `comptime` name (`mr_open_mixed`,
+     `mr_open_mixed_int32`, `xc_comptime_mixed`).
+   - `case S_IFREG:` in a `match` binds a new name and so fits everything
+     (`xc_match`).
    - A variable that holds one is an `Int`, and so is an element of a list or a key
      (`co_open_types`, `co_stat_types`, `co_stat_list`).
    - They are constants: they serve as parameters, lengths and conditions of a
