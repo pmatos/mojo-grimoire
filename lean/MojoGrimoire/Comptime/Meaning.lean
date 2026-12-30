@@ -2,11 +2,11 @@ import MojoGrimoire.Comptime.EvaluatedCalls
 import MojoGrimoire.Comptime.Calls
 import MojoGrimoire.Comptime.Conversions
 import MojoGrimoire.Comptime.FunctionTypes
-import MojoGrimoire.Comptime.TypeOf
 import MojoGrimoire.Comptime.AppliedLibrary
 import MojoGrimoire.Comptime.MethodConstants
 import MojoGrimoire.Comptime.TypeExpressions
 import MojoGrimoire.Comptime.UnknownValues
+import MojoGrimoire.Comptime.MlirConstants
 
 /-!
 What an expression of compile-time code is: a value, a type, a combination of
@@ -265,7 +265,7 @@ def meaningStep (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
   -- `None` is a value where one is expected.
   if t == .unknown || e != .place (.var "None") then
     if let some m ← typeOrTraits? r sc e then return m
-  if let some m ← fieldTypes? r sc e then return m
+  if let some m ← knownForm? r sc t e then return m
   match e with
   | .method q "__getitem__" [] =>
     -- `P[]` gives no argument, and is no element of a value.

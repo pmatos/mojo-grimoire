@@ -72,6 +72,11 @@ a space or a sign in it. Around a word that is not reserved the backticks change
 nothing, so `mut` in backticks is still the convention where one may stand.
 :::
 
+:::readable MojoGrimoire.Parse.mlirWords MojoGrimoire.Parse.insideMlir
+*Definition: the words of inline MLIR.* These are `__mlir_type`, `__mlir_attr` and `__mlir_op`. In the brackets after one
+of them, a name between backticks is a text of MLIR, which may be empty.
+:::
+
 :::readable MojoGrimoire.Parse.digitValue MojoGrimoire.Parse.scanInteger MojoGrimoire.Parse.scanInteger.inBase MojoGrimoire.Parse.scanInteger.digits
 *Integer literals.* Each literal denotes an exact natural number.
 The sign in `-0xF` is a separate operator. A decimal literal starts with

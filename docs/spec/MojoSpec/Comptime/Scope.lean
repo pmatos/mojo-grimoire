@@ -61,10 +61,11 @@ name. To move it by a name that refers to it is an error, unless its type is
 trivial.
 :::
 
-:::readable MojoGrimoire.Comptime.State.table MojoGrimoire.Comptime.unknownNorm MojoGrimoire.Comptime.symbolFor MojoGrimoire.Comptime.staticString
+:::readable MojoGrimoire.Comptime.State.table MojoGrimoire.Comptime.unknownNorm MojoGrimoire.Comptime.symbolOf MojoGrimoire.Comptime.symbolFor MojoGrimoire.Comptime.staticString
 *Definition: unknown values.* A parameter whose value is not known stands as
 a call of a function of its own, `value()`, which gives a value of the
-parameter's type. Two unknown values with one normal form are the same call. A
+parameter's type. Two unknown values with one normal form are the same call. An unknown
+index of `__mlir_type.index` is the index of an unknown number. A
 string literal known at compile time is a `StaticString`.
 :::
 

@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.Evaluated
+import MojoGrimoire.Comptime.KnownIndices
 import MojoGrimoire.Comptime.Members
 
 /-!
@@ -21,10 +22,10 @@ def placedAs (t : Ty) (v : Expr) : Expr :=
   | .num (.int k) => .call k.name [v]
   | _ => v
 
-/-- Whether the type `t` is that of an integer or a flag. -/
+/-- Whether the type `t` is that of an integer, a flag or an index (#2505). -/
 def plainNumber : Ty → Bool
   | .int | .bool | .num (.int _) => true
-  | _ => false
+  | t => t == indexTy
 
 /-- The value of each parameter in `ps`: what `args` give it by place or by name, or its
 default value. -/
@@ -91,9 +92,15 @@ def evaluatedIn (prog : Program) : Nat → List (Name × Expr) → Expr → Opti
     | .place (.var x) => σ.lookup x
     | .unary op a => .unary op <$> evaluatedIn prog n σ a
     | .binary op a b => .binary op <$> evaluatedIn prog n σ a <*> evaluatedIn prog n σ b
-    | .call f args => do
-      guard (f == condCall || (IntKind.ofName? f).isSome)
-      .call f <$> args.mapM (evaluatedIn prog n σ)
+    | .method p "__mlir_index__" [] => do
+      let e ← match p with
+        | .deref _ e => some e
+        | .var x => some (.place (.var x))
+        | _ => none
+      pure (.call machineIndexName [← evaluatedIn prog n σ e])
+    | .call f args =>
+      if f == condCall || (IntKind.ofName? f).isSome then .call f <$> args.mapM (evaluatedIn prog n σ)
+      else knownMlir? (evaluatedIn prog n σ) f args
     | _ => none
 
 /-- The names that the expression `e` of the operators, conversions and arguments holds, each
@@ -104,6 +111,8 @@ def namesIn : Nat → Expr → List (Name × Expr)
     | .place (.var x) => [(x, e)]
     | .unary _ a => namesIn n a
     | .binary _ a b => namesIn n a ++ namesIn n b
+    | .method (.var x) "__mlir_index__" [] => [(x, .place (.var x))]
+    | .method (.deref _ e) "__mlir_index__" [] => namesIn n e
     | .call _ args | .method _ _ args => args.flatMap (namesIn n)
     | .callValue _ (.place (.index _ i)) args => (i :: args).flatMap (namesIn n)
     | _ => []

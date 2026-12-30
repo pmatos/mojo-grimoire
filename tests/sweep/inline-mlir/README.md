@@ -113,13 +113,18 @@ of errors.
     - `divu`, `remu` and `ceildivu` **divide as signed numbers**, a likely bug (below);
     - a division by zero, and `shrs` past the width, fail when the result is used
       (`bo_divzero`, `bo_divzero_unused`, `bs_shrspos`); `shl` past the width gives 0 (`bs_shl`).
-12. **Folding.** An operation whose operands are all constants written there, in
-    `__mlir_attr`, as `Int(3).__mlir_index__()` or as such an operation, and `mul` of anything by `` `0:index` `` on the right, is
-    itself a constant in two places (`fold_*`, `fa_*`). `^` after it is `transferFromConstant`, as after
-    `Int(3) + Int(4)`. In the subscript of an array it counts as known, and is then
-    `valueAsType` by rule 9. A constant with a name does not fold (`fold_ctk`, `fa_ctk`), nor do
-    `sizeof`, a division by zero, or an operation written as a text (`fold_sizeof`, `fold_div0`, `fold_text`).
-    A call of a plain function on it is none (`fold_I`, `fa_call`).
+12. **Folding.** An operation on constants written there is itself a constant in two places (`fold_*`,
+    `fa_*`). `^` after it is `transferFromConstant`, as after `Int(3) + Int(4)`. In the subscript of
+    an array it counts as known, and is then `valueAsType` by rule 9.
+    - Its operands are constants in `__mlir_attr`, such operations, or `n.__mlir_index__()` and
+      `Int(mlir_value=i)` of constants, with the operators of numbers but `//`, `%` and `**` (`fw_s_*`, `fw_t_*`).
+      `mul` of anything by `` `0:index` `` on the right is one too.
+    - **Only if indices of 32 bits would give the same lowest 32 bits** (`fw_*`): `add`, `sub`, `mul`,
+      `and`, `or` and `xor` always do; a quotient, a remainder, a `max` and a `min` do for small operands;
+      a shift by 32 or more never counts. So `divs(2 ** 40 + 3, 7)` is no constant, and `divu(-9, 7)` neither.
+    - A constant with a name does not fold (`fold_ctk`, `fa_ctk`), nor do `sizeof`, a division by zero,
+      or an operation written as a text (`fold_sizeof`, `fold_div0`, `fold_text`). A call of a plain function
+      on it is none (`fold_I`, `fa_call`).
 
 ## Operations
 
@@ -247,6 +252,7 @@ errors, `cm_` comparisons, `ca_` casts, `mo_` modules. Those of mlir-edges are l
 
 ## Status
 
-Steps 1 to 3 of the loop are done. The model has no part of the rule yet, beyond
-`__mlir_index__()` and `Int(mlir_value=…)`. [behind.json](behind.json) and
-[the one of mlir-edges](../mlir-edges/behind.json) list the probes on which it disagrees.
+The model follows the rule: `lean/MojoGrimoire/Parse/InlineMlir.lean` reads the forms, and
+[the decision page](../../../docs/decisions/semantics-inline-mlir.md) says where the rest is.
+[behind.json](behind.json) and [the one of mlir-edges](../mlir-edges/behind.json) list the probes on
+which it still disagrees: those of the section above, and those the decision page names.

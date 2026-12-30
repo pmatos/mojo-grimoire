@@ -17,9 +17,10 @@ and write its one element. The human ruled on 2026-11-20 that indexing an
   checks it as an array's of length 1. A constant index is rejected when
   it is negative (`negativeIndex`) or at least 1
   (`constantIndexOutOfBounds`), reported late as for an array; a computed
-  one other than 0 fails at run time. A constant index is the literal
-  expression's value wrapped to 64 bits, as it is when it becomes an
-  `Int` (#433).
+  one other than 0 fails at run time. A constant index is a
+  number that is written (`writtenSum?`), wrapped to 64 bits as it is when
+  it becomes an `Int` (#433): `Int(7) & 6` is constant, and `Int(9) % 5`
+  is not (`tests/sweep/mlir-edges/wi_*`).
 - An index must be an `Int`: `__getitem__` of an `Int` has one overload,
   so a `Bool` index is `typeMismatch`.
 - The element has no memory origin: `ref r = k[0]` and a `return` of it

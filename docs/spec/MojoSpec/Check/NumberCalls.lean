@@ -25,6 +25,11 @@ value, and a fence, and give nothing. No program can name them: the functions of
 standard library are written with them.
 :::
 
+:::readable MojoGrimoire.Check.indexMark MojoGrimoire.Check.indexFunction?
+*Definition: operations on indices.* Each operation of inline MLIR on indices is a function of numbers, which
+takes the `Int` of each index and gives an `Int`.
+:::
+
 :::readable MojoGrimoire.Check.unfitSig
 *Rule: a call that does not fit a function with one declaration.* `abs`,
 `divmod`, `swap`, `hash` and `deinit` have one declaration each, for every type that has

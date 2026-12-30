@@ -31,7 +31,7 @@ page has the evidence.
 - **`__getitem_param__` and `__getattr_param__`** take the index or the name in
   brackets. `a[k]` with a known `k` is their call (`parameterPart?`), so such a program
   goes through the pass.
-- **`Indexer`.** The trait, `index` and `Int(mlir_value=…)` are written in Mojo
+- **`Indexer`** ([the machine's index itself](semantics-inline-mlir.md)). The trait, `index` and `Int(mlir_value=…)` are written in Mojo
   (`indexerSource`) and added to a program that names them. An index of a type of the
   program gets a call of `_element_index`, which asks for the machine's index twice, as the
   library's test of the bounds does (`indexedBy`, `ownIndex`).

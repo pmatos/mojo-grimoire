@@ -9,7 +9,9 @@ probes behind has a size limit. They use the template of `inline-mlir`.
 | ------ | ----- |
 | `hv_` | what may stand as `value=` of `index.constant` |
 | `bo_`, `bt_`, `bs_`, `cu_`, `cf_` | operations in functions with `@always_inline("builtin")`, and on constants |
-| `fold_`, `fa_` | operations on constants before `^` and in subscripts |
+| `fold_`, `fa_`, `fw_` | operations on constants before `^` and in subscripts, `fw_` by the size of the numbers |
+| `kn_`, `wi_` | constant numbers before `^` and in the subscript of an array, with and without inline MLIR |
+| `gp_` | generated programs that combine features, each of which the model once had wrong |
 | `or_` | when an operand is read, and when what it uses dies |
 | `eo_`, `ep_`, `xb_` | two errors in one operation |
 | `na_`, `ob_` | the names `__mlir_*` as names of the program, and operations with no call |
@@ -38,8 +40,13 @@ Each of these corrected the rule. The number is that of the rule.
 - `3:index.foo` is an error, though text after an attribute is ignored (5).
 - `conforms_to(__mlir_type.index, AnyType)` is `False` (3).
 - `18446744073709551621.__mlir_index__()` is 5 (4).
+- An operation on large constants is no constant, though the same on small ones is (12).
+- `Int(Int8(3))^` is accepted: a number that has another type already is converted by a call. The
+  index of any constant number is a constant, whatever its type.
 
 ## Status
 
-Recorded, with no part of the model yet. [behind.json](behind.json) lists the probes on which
-it disagrees.
+The model follows the rule ([its status](../inline-mlir/README.md#status)).
+[behind.json](behind.json) lists the probes on which it still disagrees. 310 programs of a generator that
+combines operations with lists, dictionaries, loops, closures, generics, errors and functions at compile
+time agree; the five that did not at first are the `gp_` probes.

@@ -163,7 +163,7 @@ already present takes precedence over a later declaration.
 :::
 
 :::readable MojoGrimoire.Check.constInt
-*Definition: constant indices.* An index made only of integer literals and
+*Definition: indices with a known value.* An index made only of integer literals and
 numbers written in the program, the signs, inversion, $`+`, $`-`, $`\times`, `//` and `%` has a value that Mojo
 computes when it compiles the program, with the same integer arithmetic
 as a run.

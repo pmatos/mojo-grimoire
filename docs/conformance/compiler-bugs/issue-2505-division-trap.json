@@ -10,7 +10,7 @@
   "reproducer": "@no_inline\ndef floor(a: __mlir_type.index, b: __mlir_type.index) -> __mlir_type.index:\n    return __mlir_op.`index.floordivs`(a, b)\n\n\ndef main():\n    var a = __mlir_attr.`-9223372036854775807:index`\n    print(Int(mlir_value=floor(a, __mlir_attr.`-1:index`)))\n",
   "compiler": "builds, and the program ends with SIGFPE at -O0 and at -O3. Where the operands are known while building, it prints 9223372036854775807",
   "fixed": "proposed, not ruled: prints 9223372036854775807",
-  "model": "not covered yet: #2505 adds the operation. No probe records the program, since how it ends depends on the machine",
+  "model": "ends the run as outside the subset, as for every operation without a result, until this is ruled",
   "upstream": {
     "status": "unfiled",
     "draft": null,

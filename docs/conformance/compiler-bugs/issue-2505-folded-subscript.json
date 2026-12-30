@@ -10,7 +10,7 @@
   "reproducer": "def main():\n    var xs: Array[Int, 3] = [10, 20, 30]\n    print(xs[Int(mlir_value=__mlir_op.`index.add`(__mlir_attr.`0:index`, __mlir_attr.`1:index`))])\n",
   "compiler": "rejects with `cannot use a dynamic value in type parameter`. The same subscript of a `List` or a `Span`, or with a variable as one operand, works. `index.mul(x, 0)` with a variable `x` is rejected too",
   "fixed": "proposed, not ruled: prints 20",
-  "model": "not covered yet: #2505 adds the operation (`fa_*` in tests/sweep/mlir-edges record the bug)",
+  "model": "does the same as the compiler until this is ruled (`fa_*` and `fw_s_*` in tests/sweep/mlir-edges)",
   "upstream": {
     "status": "unfiled",
     "draft": null,

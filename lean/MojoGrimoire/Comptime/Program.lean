@@ -90,6 +90,10 @@ def reached (r : Reader) (earlier : Program → Option Rejection) : M Program :=
   requestPlain r "main"
   -- Inference writes the call that `e.get_stack_trace()` stands for.
   if source.funs.any (·.name == "$stackTrace") then requestPlain r "$stackTrace"
+  -- Inference writes calls of these where inline MLIR stands (#2505).
+  if source.structs.any (·.name == otherMlirName) then
+    for s in [machineIndexName, otherMlirName, heldIndexName] do let _ ← requestStruct r s []
+    for f in [indexValueName, heldValueName] do requestPlain r f
   modify fun st => { st with out := { st.out with markers := traitMethodMarkers source } }
   drain r earlier 1000000
   for (w, _) in exports source do requestExported r w

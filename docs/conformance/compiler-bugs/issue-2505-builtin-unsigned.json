@@ -10,7 +10,7 @@
   "reproducer": "@always_inline(\"builtin\")\ndef half(x: __mlir_type.index) -> __mlir_type.index:\n    return __mlir_op.`index.divu`(x, __mlir_attr.`2:index`)\n\ndef main():\n    comptime k = half(__mlir_attr.`-7:index`)\n    var x = __mlir_attr.`-7:index`\n    print(Int(mlir_value=k))\n    print(Int(mlir_value=half(x)))\n",
   "compiler": "prints -3 and then 9223372036854775804, at every level. `index.remu` and `index.ceildivu` do the same, and `ceildivu` of the smallest index by 3 cannot be built (`could not simplify operator ceil_div_u`). The call `half(__mlir_attr.`-7:index`)` outside `comptime`, and one on a parameter in brackets, give the signed result as well. Without the decorator both lines are 9223372036854775804",
   "fixed": "proposed, not ruled: prints 9223372036854775804 twice, as the operation does everywhere else",
-  "model": "not covered yet: #2505 adds the operation (`bo_divu`, `bo_remu`, `bo_ceildivu`, `bs_*` and `cu_*` in tests/sweep/mlir-edges record the bug)",
+  "model": "does the same as the compiler until this is ruled (`bo_divu`, `bo_remu`, `bo_ceildivu`, `bs_*` and `cu_*` in tests/sweep/mlir-edges)",
   "upstream": {
     "status": "unfiled",
     "draft": null,

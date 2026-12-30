@@ -13,6 +13,7 @@ import MojoGrimoire.Comptime.ValueCalls
 import MojoGrimoire.Comptime.CasePatterns
 import MojoGrimoire.Comptime.PatternValues
 import MojoGrimoire.Comptime.LibraryBrackets
+import MojoGrimoire.Comptime.MlirConstants
 
 /-!
 The calls of a program, and its other expressions, with every name of
@@ -26,6 +27,7 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 /-- One step of the reading of a call of the name `f`. -/
 def callStep (r : Reader) (sc : Scope) (f : Name) (args : List Expr) : M Expr := do
   if f == unpackCall then return .call f (← args.mapM (r.expr sc))
+  if f.startsWith "`mlir" then return ← mlirStep r sc f args
   if let some e ← patternAnswer? r sc f args then return e
   if let ([.place q], true) := (args, ["len", "repr", "String"].contains f && (sc.names.lookup f).isNone) then
     if let some m@(.pack p n _) ← r.known sc q then
@@ -40,12 +42,15 @@ def callStep (r : Reader) (sc : Scope) (f : Name) (args : List Expr) : M Expr :=
     if f == "len" then
       if let some m@(.types ..) ← r.known sc q then return (← packSize? m).getD (.int 0)
   if let some e ← lackedByValues r sc f args then return ← erroneous sc e
+  if let some e ← inlinedCall? r sc f args then return e
   let args ← packArgs r sc f (← spreadArgs r sc f args)
   if f == ctValueCall then
     let [e] := args | outside "`comptime` with no value"
     return ← use r sc "" (← r.meaning { sc with static := true } .unknown e)
   if f == "conforms_to" then
     if let [a, b] := args then
+      -- The type itself has no trait, but a parameter that stands for it does (#2505).
+      if a == .place (.var machineIndexName) then return .bool false
       match ← r.meaning sc .unknown a, ← r.meaning sc .unknown b with
       | .type t, .traits ks => return ← conforms t ks
       | .type _, .type (.struct k) | .type _, .family k .. => return ← erroneous sc (.traitConformance k k)
@@ -137,6 +142,7 @@ def methodCall (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List
   if m == "deinit_with" then if ← endsByConstant r sc p args then return ← erroneous sc (.typeMismatch .bool .unknown)
   let args ← if m == "deinit_with" then endingLambda r sc p args else pure args
   let args ← (← withLambdas (methodsOf m) args).mapM (r.expr sc)
+  if let some e ← indexMember? r sc p m args then return e
   let brackets ← withTraitBrackets r sc p m brackets
   let generic ← isOpenMethod m
   let args ← if generic then args.mapM onlyPlain else pure args
@@ -259,6 +265,7 @@ def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
     | some _ => erroneous sc (.transferFromConstant p)
   | .copy p => do
     refuseHeld r sc p "copy" []
+    if let some e ← indexMember? r sc p "copy" [] then return e
     let q ← r.place sc p
     if let some e ← neverCopied? sc q then return e
     let st ← get

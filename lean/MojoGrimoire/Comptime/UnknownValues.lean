@@ -38,6 +38,7 @@ def unknownValue (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
     if takesReference u then return .value e u
     let n := match norm st.table false e, u with
       | .other k, .num (.int j) => .atom j k
+      | n@(.other _), .struct _ | n@(.int ..), .struct _ => if u == indexTy then indexNorm n else .other n.key
       | n@(.int ..), .num _ | n@(.bool _), .bool | n@(.bool _), .num .bool => n
       | n, _ => .other n.key
     pure (.value (← symbolFor n u) u)

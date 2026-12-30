@@ -290,6 +290,10 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
     let k ← freshName "round"
     let inner := { sc.inside fun rest => .ifElse (.bool true) rest [] with next := s :: sc.next }
     let rounds ← values.mapM fun m => do
+      -- An index is of the type that every loop over indices gives (#2505).
+      let m := match m with
+        | .value v t => if t == indexTy then .value (.call heldIndexName [v]) heldIndexTy else m
+        | m => m
       let ss ← r.block { inner with names := (x, m) :: inner.names } body
       pure (if ss.isEmpty then [Stmt.pass] else ss)
     let out := roundsLoop k rounds (← usesOf r sc body)

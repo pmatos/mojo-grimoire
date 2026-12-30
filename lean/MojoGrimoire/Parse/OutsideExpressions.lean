@@ -227,6 +227,12 @@ def Place.typedOutside (sc : TypedScope) (env : TyEnv) : Place → Option String
     let range := if let .copy q := e then ((env.placeTy sc.prog q).bind rangeType?).isSome else false
     (Expr.typedOutside sc env e <|> sc.boundValue env e <|> (if range then some outsideBuiltinValue else none), t)
 
+/-- The construct that the call `f(args)` is when it reads a truth value of MLIR, `Bool(x)` (#2505). -/
+def TyEnv.truthOutside (prog : Program) (env : TyEnv) (f : Name) (args : List Expr) : Option String :=
+  match ["Bool", methodCallee "Bool" "__init__"].any (f == noMatchName ·), args with
+  | true, [a] => if (inferExpr prog env .unknown a).2 == some (.struct otherMlirName) then some "a truth value of MLIR" else none
+  | _, _ => none
+
 /-- The first construct outside the subset in the inferred expression `e`,
 in the order of its text. -/
 def Expr.typedOutside (sc : TypedScope) (env : TyEnv) : Expr → Option String
@@ -261,7 +267,7 @@ def Expr.typedOutside (sc : TypedScope) (env : TyEnv) : Expr → Option String
     let sig := if (env.lookup f).isSome then none else (callSig sc.prog f).toOption
     let receiver := if MojoGrimoire.Check.stringLiteralCall f then Ty.str "" else .string
     let member := (MojoGrimoire.Check.stringMethod f).bind (sc.memberOutside (some receiver) · true)
-    env.keptCallOutside f args <|> (keywordName? f).map outsideKeyword <|> staticOutside f args.length <|> hiddenView f <|> indicesOutside f <|> iteratorOutside f <|> (if f == unnamedRepr then some outsideRepr else none) <|>
+    env.truthOutside sc.prog f args <|> env.keptCallOutside f args <|> (keywordName? f).map outsideKeyword <|> staticOutside f args.length <|> hiddenView f <|> indicesOutside f <|> iteratorOutside f <|> (if f == unnamedRepr then some outsideRepr else none) <|>
       member <|> numberCallOutside sc.prog f args <|> env.rangeCallOutside sc.prog f args <|> Expr.listTypedOutside sc env args (if f == "hash" then foreignTaken f args else sig.elim (foreignTaken f args) (·.params))
   | .method p m args =>
     (sc.methodOutside env p m args (Place.typedOutside sc env p) (Expr.listTypedOutside sc env args ·)).1

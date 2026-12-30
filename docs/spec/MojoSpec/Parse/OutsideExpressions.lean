@@ -68,6 +68,10 @@ another number of values than it has elements, is outside the subset: some
 of its elements hold no value.
 :::
 
+:::readable MojoGrimoire.Parse.TyEnv.truthOutside
+*Definition: truth values of MLIR.* `Bool(x)` of a value of MLIR that is no index is outside the subset.
+:::
+
 :::readable MojoGrimoire.Parse.hiddenView
 *Views in other values.* A value that holds a view and is no list, tuple, optional value, set or
 dictionary is outside the subset, unless the view is a text for C. An iterator that holds a view is in the subset.

@@ -344,10 +344,8 @@ def staticString : Ty := .struct "StaticString"
 the name is bound to (#1820). -/
 def isStaticString (t : Ty) : Bool := t == staticString || t == staticText
 
-/-- The expression of the type `t` whose normal form is `n`: a literal when it
-is known, and otherwise a call of a function of the program that stands for
-the unknown value, always the same for equal values. -/
-def symbolFor (n : Norm) (t : Ty) : M Expr := do
+/-- The expression of the type `t`, no index, whose normal form is `n` (`symbolFor`). -/
+def symbolOf (n : Norm) (t : Ty) : M Expr := do
   match n, t with
   | .bool b, .bool => return .bool b
   | .int _ p, .num k => if let some n := p.const? then return .num (.ofInt k n)
@@ -364,12 +362,18 @@ def symbolFor (n : Norm) (t : Ty) : M Expr := do
     checks := { st.checks with turns := st.checks.turns ++ [(f, Turn.used)] } }
   return .call f []
 
+/-- The expression of the type `t` whose normal form is `n`: a literal when it
+is known, and otherwise a call of a function of the program that stands for
+the unknown value, always the same for equal values. An index is one of its number. -/
+def symbolFor (n : Norm) (t : Ty) : M Expr := do
+  if t == indexTy then pure (.call machineIndexName [← symbolOf n .int]) else symbolOf n t
+
 /-- The normal form of the unknown value of the type `t` that has the name
 `x`. -/
 def unknownNorm (t : Ty) (x : String) : Norm :=
   match t with
   | .num (.int k) => .atom k x
-  | _ => .other x
+  | t => if t == indexTy then .atom .int x else .other x
 
 /-- The type parameter `t` of the declaration `g` with the bounds `bs` as a
 type of which only the bounds are known: it is made as `Defaultable` and the

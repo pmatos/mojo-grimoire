@@ -138,7 +138,11 @@ def readingResult (result : List Value → Option Value) :=
 when `f` is one that stops it (`stopCode?`, #1906). -/
 def numberValue (f : Name) (args : List Value) : EvalM Value := do
   if let some code := stopCode? f args then fail (.exited code)
-  let some v := numberResult f args | stuck "a call on values that it does not take"
+  if let some v := numberResult f args then return v
+  let some op := indexCall? f | stuck "a call on values that it does not take"
+  let building := (← get).system.isNone
+  let phase : IndexPhase := if building then .building else .running
+  let some v := indexValue phase op args | throw (.outside (noIndexResult op))
   pure v
 
 /-- The step `step` of an operation on an atomic value, or a fence (#2069).

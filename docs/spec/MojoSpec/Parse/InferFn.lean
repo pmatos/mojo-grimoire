@@ -67,6 +67,12 @@ converts to it.
 A variable that is declared with an element that is a function refers to the same function.
 :::
 
+:::readable MojoGrimoire.Parse.TyEnv.holdsIndex MojoGrimoire.Parse.heldIndex MojoGrimoire.Parse.TyEnv.storedHeld
+*Rule: the variable of a loop over indices.* It has a type of its own that holds an index of
+`__mlir_type.index`. It converts to nothing and nothing converts to it, and only the value of
+another such variable can be stored in it.
+:::
+
 ```pins
 MojoGrimoire.Parse.passedName 1804236771214211553
 

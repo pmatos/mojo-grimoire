@@ -46,6 +46,10 @@ def InferredPlace.value (q : InferredPlace) (prog : Program) (env : TyEnv) : Exp
       let n := methodsOf prog t m
       if n == 0 || !soundOwner prog env p then (q.read, none) else (.funRef (methodReference (n == 1) t m), none)
     | none => (q.read, none)
+  -- The value of an entry of a dictionary that a loop gives is of the type of the variable of one (#2505).
+  | .field (.var x) _, some t =>
+    if t == indexTy && env.elements.contains x && (env.lookup x).any (fun t => !isTupleTy t) then (.call heldIndexName [q.read], some heldIndexTy)
+    else (q.read, q.ty)
   | _, _ => (q.read, q.ty)
 
 end MojoGrimoire.Parse

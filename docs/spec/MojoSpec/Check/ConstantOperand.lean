@@ -23,14 +23,15 @@ could move, and `(1 + 2)^` is $`\mathsf{transferFromConstant}`. An expression
 that calls a function gives a value of its own, and its transfer is that
 value: `(Int(7) // 2)^` is 3.
 
-:::readable MojoGrimoire.Check.ConstantKind MojoGrimoire.Check.numbersConstant MojoGrimoire.Check.constantKind MojoGrimoire.Check.constantOperand
+:::readable MojoGrimoire.Check.ConstantKind MojoGrimoire.Check.ConstantKind.type? MojoGrimoire.Check.numbersConstant MojoGrimoire.Check.convertedKind MojoGrimoire.Check.constantKind MojoGrimoire.Check.constantOperand
 *Definition: constants.* An expression is a constant when it is one of
 these:
 
 * a literal, or $`\mathsf{None}`;
 * $`T(e)` for a number type $`T` and an integer constant $`e`, such as
-  `UInt8(3)`, and `Int(e)` for a converted number $`e`. A converted
-  floating-point literal or truth value is a call;
+  `UInt8(3)`, or a constant $`e` that has the type $`T` already, such as
+  `UInt8(UInt8(3))`. `Int(UInt8(3))` is a call, and so is the conversion of a
+  floating-point literal or of a truth value;
 * a unary operator on a constant number or truth value;
 * a comparison or an arithmetic operator on two of them. The operators `//`,
   `%` and `**` are calls when an operand is a converted number, and so is
@@ -39,6 +40,13 @@ these:
 
 `and` and `or` never give a constant, since they choose one of their operands
 when the program runs.
+:::
+
+:::readable MojoGrimoire.Check.constantIndex MojoGrimoire.Check.holdsFolded
+*Definition: constants of inline MLIR.* An index of `__mlir_type.index` that is a constant where it is written is
+one of these constants too: that of a constant number of any integer type, or an operation that is a constant.
+So is the `Int` of it, `Int(mlir_value=i)`. An array takes no
+operation on such indices in its subscript: that is $`\mathsf{valueAsType}`.
 :::
 
 :::readable MojoGrimoire.Check.constantPlace

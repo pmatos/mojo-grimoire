@@ -54,6 +54,11 @@ of an `if` or a `while` of the running program, `and`, `or` and a conditional
 expression are never known.
 :::
 
+:::readable MojoGrimoire.Comptime.turnsIndex MojoGrimoire.Comptime.indexNorm
+*Definition: the normal form of an index.* An index of `__mlir_type.index` and the `Int` that it is have
+the same normal form, so two types with an index in brackets are one when their numbers are equal.
+:::
+
 ```pins
 
 MojoGrimoire.Comptime.Poly 7464321883041087968
