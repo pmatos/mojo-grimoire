@@ -133,6 +133,14 @@ last point says what no rule covers yet.
    those of `hypot` have no names worth using, `arg0` and `arg1` (`mk_name`,
    `mk_pair_name`, `mk_convert`).
 
+11. **At compile time** `sqrt` gives the same digits (`ct_sqrt_lanes`), but an argument
+    that is infinite, NaN or negative is `failedEvaluation`, where a run gives infinity or
+    NaN (`ct_sqrt_inf`, `ct_sqrt_nan`, `ct_sqrt_negative`). `sqrt` and `copysign` of a vector are
+    rejected when all lanes of the result are equal and it is used (`ct_*_same_lanes`), a likely
+    compiler bug
+    ([issue-2507-constant-lanes.json](../../../docs/conformance/compiler-bugs/issue-2507-constant-lanes.json)).
+    The probes of complex numbers found both (#2507); the model gives the results of a run.
+
 ## In the model
 
 The model follows points 1 to 9, and point 10 where the result is a number that the

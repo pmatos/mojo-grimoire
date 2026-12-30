@@ -1,0 +1,39 @@
+{
+  "issue": 2507,
+  "title": "At compile time, an LLVM intrinsic whose vector result has equal lanes gives one number in place of the vector, and the build fails",
+  "ruled": "2026-12-30",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "from std.math import sqrt\n\n\ndef main():\n    comptime differ = sqrt(SIMD[DType.float32, 2](9, 16))\n    print(differ)\n    comptime same = sqrt(SIMD[DType.float32, 2](9, 9))\n    print(same)\n",
+  "compiler": "rejects the program at the default level and with -O0: \"LLVM Translation failed for operation: builtin.unrealized_conversion_cast\", with the note \"(f32) -> !kgen.simd<2, f32>\". The same happens with `copysign` of `std.math` and with `norm()` and `abs()` of a `ComplexSIMD` of several lanes; `S.norm()[1]` and `S.norm() + 1` fail too, with other messages. A result whose lanes differ is right, and so is a constant that is never used, `n[0]`, and every result at run time. `floor` and `round` of equal lanes are right",
+  "fixed": "proposed, not ruled: accepts the program and prints `[3.0, 4.0]` and `[3.0, 3.0]`, as it does at run time and for lanes that differ",
+  "model": "gives the fixed result for `sqrt` and `copysign`, so the probes `math/ct_sqrt_same_lanes` and `math/ct_copysign_same_lanes` are in `behind.json` under #2501. It has no complex numbers yet (#2507): `complex-forms/r_k_norm_same` records the rejection, with no class",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] `comptime` `sqrt` or `copysign` of a `SIMD` vector fails to build when all lanes of the result are equal\n\n### Bug description\n\nAt compile time, `sqrt` of a vector whose results differ works. When all lanes of the result are equal, the build fails after the type check. The note shows a cast from one `f32` to the vector type, so the folded result, a splat constant, seems to be read back as a single number.\n\n`copysign` fails in the same way, and so do `norm()` and `abs()` of a `ComplexSIMD` with several lanes, which call `llvm.sqrt`. At run time all of them are right.\n\n### Steps to reproduce\n\n```mojo\nfrom std.math import sqrt\n\n\ndef main():\n    comptime differ = sqrt(SIMD[DType.float32, 2](9, 16))\n    print(differ)\n    comptime same = sqrt(SIMD[DType.float32, 2](9, 9))\n    print(same)\n```\n\nRun `mojo build repro.mojo`.\n\n### Expected behavior\n\nThe program prints `[3.0, 4.0]` and `[3.0, 3.0]`.\n\n### Actual behavior\n\nWithout the last two lines it builds and prints `[3.0, 4.0]`. With them:\n\n```\nerror: LLVM Translation failed for operation: builtin.unrealized_conversion_cast\nnote: see current operation: %23 = \"builtin.unrealized_conversion_cast\"(%5) : (f32) -> !kgen.simd<2, f32>\nerror: failed to produce an archive for the module: failed to translate a module slice to LLVM IR\n```\n\nIt is the same with `-O0`.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [
+      "https://github.com/modular/modular/issues/7884"
+    ],
+    "notes": "2026-12-30: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. Checked read-only that day: modular/modular#7884, open, is about methods of `SIMD` such as `rotate_left` whose intrinsics cannot be evaluated at compile time at all; it does not name this failure. A search of the issues for the two messages found no report of it."
+  },
+  "notes": [
+    "2026-12-30: found by the probes of complex numbers (#2507), as `norm()` of a constant with two equal lanes."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "proposed as a bug, not ruled"
+  },
+  "nightly": {
+    "version": "1.4.0.dev2026121305",
+    "checked": "2026-12-30",
+    "reproduces": true,
+    "result": "the pin, at the default level and with -O0; no later nightly was tried"
+  }
+}
