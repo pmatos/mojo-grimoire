@@ -38,7 +38,7 @@ the guards.
 - Brackets, a decorator, `where` and a wrong line of the body are met when
   the extension has its turn among the declarations: after an error in the
   body of a function above it, and before one below it (`ow_fn_then_*` in
-  `tests/sweep/extensions`).
+  `tests/sweep/extensions-order`).
 - The error of a decorator stands on the last line before the decorator that
   is not empty. That and "unsupported op in lit lowering" are errors from
   inside the compiler, with a draft in

@@ -12,21 +12,36 @@ and checked is that of [modules-order](../modules-order/README.md).
    - the extensions that stand in the file, wherever in its text;
    - those that stand in a file that it imports with a star, and in the star
      imports of that file, and so on, even when no name of them is used
-     (`m_other_star`, `v_star_star*`, `w_star_after_main`);
+     (`m_other_star`, `v_star_star*`, `w_star_after_main`), with **what the
+     `from` imports of those files have added by then** (`x2_star_use_adds`,
+     `random_files_5137`, `random_files_5199`). This part is read anew at each
+     lookup;
    - for each name of a `from` import, **when the name is resolved**, all that
      is then in the list of the file it comes from, whatever the name is and
      whether it is renamed (`m_other_from_other`, `v_as`, `v_prelude_name`),
      and so of each file on the way to its declaration (`m_trans_c_other`,
      `v_two_hops`, `v_middle_has_ext`).
 
-   The list is not cleared or made again: what the other file adds to its own
-   later does not arrive (`z_from_and_mod_call_first`).
+   A `from` import copies: what the other file adds to its own later does not
+   arrive (`z_from_and_mod_call_first`, `x2_from_target_not_live`). `from p
+   import m` copies the list of the package `p`, not that of its module `m`
+   (`v2_pkg_sub_import_*`).
+
+   The target of an extension is a use of the struct's name too. When a lookup
+   first checks the head of an extension of a star import, its file adds what
+   comes with the struct's name, and the next lookup finds it
+   (`x2_star_live_target`, `x3_target_second_lookup`, `x3_target_earlier_fn`).
 2. **When a name of a `from` import is resolved.**
    - In the `main` file, at the turn of the import, or at a use of the name
      that is checked before. So the body of a function above the import does
      not see the extensions, unless it used the name before
-     (`w_import_after_main*`, `w_import_after_fn`), and a method does, since
-     methods come later (`w_method_after`).
+     (`w_import_after_main*`, `w_import_after_fn`), and neither do a constant
+     and the fields of a struct above it (`v2_const_above_import*`,
+     `v2_struct_field_param_above`). The members of structs and extensions,
+     signatures and values included, come later and do (`w_method_after`,
+     `v2_struct_method_default_above`, `v2_ext_body_above_import`,
+     `v2_ext_const_main_below`), unless something above needed them
+     (`v2_ext_const_above_import`).
    - In an imported file, only when something first needs the name. So the
      extensions are seen after that use, in the order in which the expressions
      are checked, and not at all when the name is unused (`z_in_c_used_before`,
@@ -56,8 +71,13 @@ and checked is that of [modules-order](../modules-order/README.md).
 5. **Clashes** are those of [extensions](../extensions/README.md), among the
    extensions in the list. Two files may give one struct the same method, each
    for its own bodies (`m_two_same_each_own`), and a body that sees both is
-   ambiguous (`m_two_same_used`). A constant comes from the file imported
-   first (`v_clash_same_const_two_files*`).
+   ambiguous (`m_two_same_used`). Of two constants the first of this order is
+   found: the imports of the function (`s_local_*`), the extensions of the
+   file, the star imports with *the last one first*, each with its own star
+   imports after it (`s_star*`, `v2_two_stars_const`), and what `from` imports
+   added, here or in a file of a star import, in the order in which their names
+   were resolved (`v_clash_same_const_two_files*`, `s_from_bcd`, `s_from_dcb`,
+   `s_used_order_from`, `x2_order_*`, `x3_two_stars_*`).
 6. **What is checked of an imported extension.** Its head, a field in its body
    and what its traits miss, once it is in the list of a file that is checked,
    and after the bodies of the `main` file unless a lookup needs it before
@@ -71,7 +91,18 @@ and checked is that of [modules-order](../modules-order/README.md).
 `zc_*` combine this with the third point of
 [extensions-conform](../extensions-conform/README.md#rule).
 
+`random_files_*` are programs of up to six files with extensions, imports and
+uses in any order. A predictor written from points 1 to 3 gives the first
+error of each, and of 277 of 278 that ran. The last one is reduced to
+`y4_shrunk`.
+
 ## Status
 
-All probes are recorded and explained; see
+All probes are recorded. The rule explains all but six:
+`y4_shrunk`, `y4_main_P_from_e`, `y4_e_no_star`, `y4_c_P_from_a`,
+`y4_c_uses_fd` and `y4_d_uses_fb`. In these, two files import each other with a
+star, one of them has an extension, and the file whose extension is looked for
+gets the struct's name through the other. Then that other file does not see
+what the first one's `from` import has added. With any part of that taken away the rule holds (`y4_*`), and so it does
+in the other cycles of star imports (`y2_*`, `y3_*`). See also
 [extensions](../extensions/README.md#status).

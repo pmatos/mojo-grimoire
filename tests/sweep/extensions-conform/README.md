@@ -34,11 +34,15 @@ The third part of the feature of [extensions](../extensions/README.md)
      (`rq_both_same_sig*`, `rq_two_exts_same*`). An extension without the trait
      does not disturb (`rq_two_exts_one_plain*`), nor do other overloads
      (`rq_overload_*`).
+   - A method whose first parameter has another name and the struct's type
+     meets a requirement that takes `self` (`q2_no_self_req`).
    - The names of parameters and `self` against `mut self` are compared as for
      a struct (`rq_param_name_differs`, `q_req_mut`).
    - A struct with a `where` cannot be given a trait that needs a method
      (`hw_conform` in `extensions`).
-   - What is missing is `traitConformance` at the line of the struct.
+   - What is missing is `traitConformance` at the line of the struct. Of
+     several traits in one list the first by name is reported, and of several
+     extensions the first in the text (`o3_miss_*` in `extensions-order`).
 3. **Where it holds.** A body sees the conformance when three things are true.
    - It sees the extension, by the rule of
      [extensions-files](../extensions-files/README.md).
@@ -52,25 +56,38 @@ The third part of the feature of [extensions](../extensions/README.md)
      `or_req_in_ext_unused`); if the struct holds it, it is not
      (`or_req_in_struct_unused`).
    - *The heads of the extensions were checked before.* That happens when the
-     extension has its turn, or when something first looks up a member of the
+     first extension of the `main` file has its turn, whatever struct that one
+     extends, or when something first looks up a member of the
      struct in a body that sees it. Without one of these the conformance is not
      there, `typeMismatch` (`k1_after_main_*` in one file, `k2_*`, `k3_*`).
-     - In the `main` file an extension above the use is enough
-       (`k1_before_main_*`).
+     - In the `main` file any extension above the use is enough, since all of
+       the file are checked with it
+       ([extensions-order](../extensions-order/README.md#rule)): the one that
+       gives the conformance may stand below (`k1_before_main_*`,
+       `h_other_ext_above*`, `l_conform_other_ext_above` in
+       `extensions-order`). It does not check imported ones
+       (`i_main_ext_turn_imported`, `v2_main_star_ext_turn`,
+       `w9_main_turn_star_b`).
      - An imported extension has its turn after the whole `main` file, in the
-       passes of [modules-order](../modules-order/README.md), so the body
+       passes of [modules-order](../modules-order/README.md), one at a time
+       (`w9_a_turn_*`), so the body
        itself must look up a member (`k2_make`, `k2_field_before`,
        `k4_a_read_first`, `k4_a_read_second`, `k4_a_ext_after*`).
      - Lookups are: a field, a method, a constant, `P(...)`, an operator,
        `var q = p^`, a literal that becomes an `Int` (`k2_field_before`,
        `k2_method_before`, `k5_static_const`, `k2_P_init_before`,
-       `k5_equality`, `k2_move_before`, `k3_int_var_arg`), in the order in which
+       `k5_equality`, `k2_move_before`, `k3_int_var_arg`), a condition, `with`,
+       a subscript, `p()`, an implicit conversion to `P`, a case of an enum
+       and a `match` of it (`h_*`), in the order in which
        the expressions are checked, also in code that never runs
        (`k5_same_expression*`, `k5_in_dead_branch`). They are not: naming the
-       type, a parameter or a list of it, `ref`, an implicit copy, passing
+       type, a parameter or a list of it, `len`, a member of another struct
+       (`h_len`, `h_list_of`, `j_other_*`), `ref`, an implicit copy, passing
        `p^`, `print`, `_ =` and `conforms_to` (`k2_P_named`,
        `k2_show_sig_before`, `k5_ref`, `k5_implicit_copy`, `k5_var_param`,
        `k5_list_*`, `k5_print`, `k5_deinit`, `k2_conforms_*`).
+     - What another file's signature looked up counts, its bodies come too
+       late (`x2_head_checked_in_other_file_*`).
 4. **What it gives.** A bound `A: T` accepts the struct, the call runs the
    method of the extension, and the trait's operators and `print` work in a
    generic function (`c_basic`, `c_forwarded`, `q_eq_generic`,
@@ -83,6 +100,12 @@ The third part of the feature of [extensions](../extensions/README.md)
      function is instantiated, and is true there, for any extension that
      stands in the file of the struct or the trait (`c_conforms_to_generic`,
      `ct_generic_*`, `zc_conforms_to_*` in `extensions-files`).
+
+`random_heads_*` are programs with uses and extensions in any order. A
+predictor written from point 3 gives the first error of each of 78.
+`moved_conf_*` are programs of the suite with one conformance moved into an
+extension: of 87, 75 keep their result. In 11 of the others the trait has a
+default, and in one the struct needs the moved method for another trait.
 
 ## Status
 

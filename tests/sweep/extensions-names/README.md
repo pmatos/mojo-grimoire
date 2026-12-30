@@ -37,13 +37,19 @@ The second part of the feature of [extensions](../extensions/README.md)
    (`rc_untyped_first_other_name`, `sc_untyped_second`). `out self` without a
    type is a `None` result, except in `__init__` (`rc_out_self*`).
 3. **A bare name in the body** is looked up in this order:
-   - the locals and parameters of the function, which may take any name below,
+   - the locals and parameters of the function, bindings of `for`, `with` and
+     `except` among them (`b2_*_name`), which may take any name below,
      where a struct reports a second declaration of its parameter's name
      (`sc_local_shadows`, `sc_param_shadows`, `bp_*`);
    - the members of *this* extension and the parameters of the struct
      (`sc_const*`, `sc_static`, `sc_recursive_bare`, `bp_bare_*`). A method
      is found as a function that takes `self` first (`sc_method_with_self`);
    - the file, the star imports and the prelude.
+
+   This holds in types, default values, lambdas and comprehensions too
+   (`b2_type_in_*`, `b2_param_list`, `b2_lambda`): a member named `Int` hides
+   the type in the signature of the next (`b2_member_named_int_in_sig`), and
+   `K = 8` assigns to the constant `K`, an error (`b2_assign_bare_const`).
 
    So an own member hides a function of the file or `print`, and is not an
    overload of it (`sc_method_vs_file_fn`, `sc_hides_print`,

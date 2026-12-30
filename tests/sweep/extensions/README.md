@@ -14,10 +14,14 @@ traits need.
 
 | Folder | Its rule |
 |---|---|
-| this one | members, clashes, generic structs, the order of errors |
+| this one | members, clashes, copies, generic structs |
 | [extensions-names](../extensions-names/README.md) | special functions, `self`, bare names in the body |
 | [extensions-conform](../extensions-conform/README.md) | conformances |
 | [extensions-files](../extensions-files/README.md) | which file sees an extension |
+| [extensions-order](../extensions-order/README.md) | the order of errors |
+| [extensions-uses](../extensions-uses/README.md) | the feature beside settled ones, and programs with their methods moved |
+
+A probe that a README cites and its folder lacks is in another of these.
 
 ## Rule
 
@@ -58,7 +62,10 @@ traits need.
    - *Between two extensions* nothing is reported. For two constants, or a
      constant and then a method, the one of the first extension in the text is
      found and the other is not (`r_const_two_exts_used`,
-     `cl_const_exts_before_struct`, `r_const_method_two_exts_used`). A method
+     `cl_const_exts_before_struct`, `r_const_method_two_exts_used`), also by
+     `Self.K` in the body of the second, where a bare `K` is its own
+     (`u_two_const_self_and_bare`). For extensions of several files see
+     [extensions-files](../extensions-files/README.md#rule). A method
      and then a constant crashes the compiler when it is called, and is an
      overloaded name when it is read (`cl_method_then_const_exts_read`).
 4. **Copies and moves.** A copy initializer in an extension of a `Copyable`
@@ -74,24 +81,22 @@ traits need.
    struct, `Self(...)` or `W[Self.n]` there is `unprovenConstraint`, unless
    the method repeats it (`hw_calls_*`, `hw_type_in_sig`, `hw_repeats`).
    Reading a field or a constant is fine (`hw_reads_field`, `hw_const`).
-6. **The order of errors** is that of the declarations of a file
-   ([names-order](../names-order/README.md)), with an extension as one
-   more declaration:
-   - The target, then the traits, then clashes with the struct and constants
-     given twice are checked when the extension has its turn, in the order of
-     the text among functions with their bodies and heads of structs
-     (`o_target_*`, `o_trait_*`, `ow_*_then_*`, `ow_own_dup_*`). An extension
-     above its struct reports the clash too (`o_clash_ext_first`).
-   - The bodies of its members, and that a special function must be a method,
-     come in the round of the members of structs, in the order of the text
-     (`o_ext_before_struct_error`, `ow_special_*`). They are checked in the
-     `main` file, used or not.
-   - Then what a trait misses, reported at the *struct* (`o_missing_req_*`),
-     and then the errors of paths, in the order of the text
-     (`ow_req_vs_flow`, `ow_ext_flow_then_fn_flow`).
-   - Looking up a member of `P` first checks the heads of all extensions of
-     `P` that the body sees, so their errors come at that use when it is
-     earlier (`cl_member_use_finds_ext_error`).
+   - *A method may have a parameter in brackets with the name of one of the
+     struct's*, which is `duplicate` in a struct
+     (`g2_method_param_shadows_in_struct`). In the signature and the body the
+     name is the method's (`bp_gparam_name`, `g3_value_param_*`). A call binds
+     it by its place in the brackets. When it is not given there, it is the
+     struct's argument of that name, before its default and without
+     inferring it from the arguments (`g4_not_given`, `g4_default`,
+     `g4_static_not_given`, `g3_type_param_same_name_arg`), and it cannot be
+     given by keyword (`g4_keyword_given`). So `def pair[T: Writable](self, o:
+     T)` in an extension of `List` takes only the type of the elements
+     (`z_list_pair_T`), and with `U` for `T` any type (`g4_list_other`).
+     Through the bare name of the method it is inferred as usual
+     (`g4_bare_name_call`).
+6. **The order of errors** is in [extensions-order](../extensions-order/README.md).
+   The heads of all extensions of the `main` file are checked together, at the
+   turn of the first, which also decides when their conformances are there.
 
 ## Crashes and likely bugs
 
@@ -109,7 +114,8 @@ The compiler crashes on these, so no probe holds them. The drafts are in
   (`docs/conformance/compiler-bugs/`, a field with the name of a method its
   trait requires).
 
-Likely bugs that are not crashes: `with` skips an `__exit__` of an extension,
+Likely bugs that are not crashes: a parameter of a method with the name of one
+of the struct's is not inferred (point 5), `with` skips an `__exit__` of an extension,
 operators are no methods, an extension of a renamed import is never found, what
 is seen depends on the order of statements, `conforms_to` is false on the type
 and true in a generic function (`modular/modular#7833`), the traits' defaults
@@ -126,7 +132,9 @@ second and the third are new here: no other probe has them
 
 ## Status
 
-All 1135 probes of the four folders are recorded and explained. The model has no
-extensions yet, so each folder's `behind.json` lists every probe on which it
-is wrong. It agrees on the others only because the extension does not matter
-there, or because the program is rejected in the same way without it.
+All 1775 probes of the six folders are recorded. The rule explains all but six
+programs of [extensions-files](../extensions-files/README.md#status), in which
+two files import each other with a star. The model has no extensions yet, so
+each folder's `behind.json` lists every probe on which it is wrong, 1422 of
+them. It agrees on the others only because the extension does not matter there,
+or because the program is rejected in the same way without it.

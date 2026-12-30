@@ -24,7 +24,8 @@
     "notes": "2026-12-30: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. Searched modular/modular read-only on 2026-12-30 for `__extension` and read the titles: no duplicate seen. Modular has said on modular/modular#5607 and #7832 that `__extension` is not a near-term goal, so a fix may take long. modular/modular#6151, open, reports the same for library types in an imported file; the draft is a comment on it."
   },
   "notes": [
-    "2026-12-30: found by the probes `k1_*` to `k5_*` of tests/sweep/extensions-conform."
+    "2026-12-30: found by the probes `k1_*` to `k5_*` of tests/sweep/extensions-conform.",
+    "2026-12-30: any extension above the use is enough in the file passed to `mojo run`, also one of another struct, since the compiler checks all extensions of that file at the first one (`h_other_ext_above*` of tests/sweep/extensions-conform, `l_conform_other_ext_above` of tests/sweep/extensions-order)."
   ],
   "confirmation": {
     "status": "pending",
