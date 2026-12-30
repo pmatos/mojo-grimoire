@@ -230,7 +230,8 @@ an address, an `Optional[Pointer[NoneType, …]]` too (`malloc_opaque`,
       lost (`at_end_c_exit_fast`, `exit_now`).
 21. `gethostname`, `getentropy`, `getpid`, `sysconf`, `gettimeofday` and
     `pthread_mutex_*` give 0 or a number of the machine. The probes print only
-    what every machine gives.
+    what every machine gives. What a lock does between threads is point 15 of
+    [locks](../locks/README.md).
 22. **`std.memory`** has four helpers that do the same for elements of a type.
     `unsafe_memcpy(dest=p, src=q, count=n)` copies `n` elements, and its
     arguments must have their names (`arityMismatch`). Both pointers are to

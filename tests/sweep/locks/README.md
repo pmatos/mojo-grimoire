@@ -113,7 +113,8 @@ and point 14, `g[]` counts as a change of the whole mutex.
    too (`gu_param_read_write`).
    - The docs of the two types have `counter.lock()[] += 1` as an example
      (`mu_docs_example`), and one with a variable called `guard`, which is a
-     keyword (`mu_docs_guard_word`). Neither compiles
+     keyword. Neither compiles, and the second is a syntax error, which has no class
+     and no probe
      ([issue-2510-mutex-docs.json](../../../docs/conformance/compiler-bugs/issue-2510-mutex-docs.json)).
    - The value cannot be taken out (`mu_take_value`), but it can be assigned,
      swapped and copied (`mu_assign_moves`, `mm_swap_out`, `mu_copy_value`).
@@ -195,6 +196,14 @@ and point 14, `g[]` counts as a change of the whole mutex.
       `f(g, m)`, and `swap(g[], h[])` for two mutexes of one list
       (`ex_binary_guard_args`, `pa_guard_and_mutex`, `pa_list_swap_values`).
 
+**Locks of C.**
+
+15. `pthread_mutex_*` of C does between threads what a `Mutex` does.
+    `pthread_mutex_lock` waits until the lock is free and gives 0
+    (`cm_waits`, `cm_two_wait`, `cm_never_free`), and `pthread_mutex_trylock` gives 16
+    at once when it is taken (`cm_try_taken`, `cm_try_poll`). What a thread did before it
+    unlocked, the next owner sees (`cm_count`, `cm_beside_mutex`).
+
 ## Predictions
 
 A script that applies points 1, 2, 5, 6 and 8 gave the output of 80 of 80 random
@@ -213,6 +222,11 @@ operations, and several threads.
   `BlockingSpinLock` or an `Atomic` in its place at `-O0`, so a thread that still
   waits for it finds other data there. The probes read the lock after the join
   instead (`th_spin_same_owner`).
+- **Memory that is gone.** When the mutex is a `var` parameter, the compiler destroys it
+  before a guard whose last use is in the same statement, so the guard lets go of a mutex
+  that is gone, a likely bug
+  ([issue-2510-var-parameter.json](../../../docs/conformance/compiler-bugs/issue-2510-var-parameter.json)).
+  The same happens when `main` returns, and destroys its mutex, while another thread waits for it.
 - **A likely compiler bug.** At `-O3` `main` can miss that a function changed a
   list through its address. It needs no lock
   ([issue-2510-address-argument.json](../../../docs/conformance/compiler-bugs/issue-2510-address-argument.json)).
@@ -221,3 +235,19 @@ operations, and several threads.
 - `unsafe_try_lock`, `unsafe_lock` and `unsafe_unlock` belong to the hidden
   `_mtx`. `mu_private_*` and `mt_waits_for_two` record what they show of a
   guard.
+
+## What the model lacks
+
+Each of these also fails with a struct of the program in place of the lock, so they break
+rules of other features and name #2501:
+
+- An origin in the brackets of a type that stands as a value, `conforms_to(V[origin_of(m)], Movable)`
+  (`mm_guard_conforms`; `ty_conforms` and `ty_trivial` of lock-guards).
+- `{}` for the parameter of a struct that is `Defaultable` itself (`mu_dict`, `mu_dict_tmp`),
+  and `T()` for the type of `None` (`mm_never`).
+- `x[]` on a struct with no `__getitem__` has another class (`mu_subscript`, `sp_subscript`).
+- `M.lock(m)`, where what `M` conforms to depends on its parameter (`mu_static_call`), and a type that is a
+  member of a value, `g.LockType()` (`sc_lock_type_value`).
+- A function whose result is a reference that a getter of its field gives (`gu_struct_with`).
+- The name of a type with an origin, `LockGuard[{}, SIMD[DType.int, 1], {}, {0}]` (`nm_guard`, `nm_scoped`, and
+  `on_*` of [reflection](../reflection/README.md)). The model stops outside the subset there.

@@ -184,5 +184,7 @@ A syntax error has no class, so these are not recorded here.
 
 ## Status
 
-See [closures](../closures/README.md#status). Of the 913 probes here, the
-model agrees with 911. The others are in this folder's `behind.json`.
+See [closures](../closures/README.md#status). Of the 917 probes here, the
+model agrees with 912. The others are in this folder's `behind.json`. Three of them,
+`inferred_*`, give a closure for `F: def(mut T) -> None` where `T` is inferred from a value of
+type `Optional`, `Dict` or `Tuple`; the same with a `List` works (`inferred_list`).
