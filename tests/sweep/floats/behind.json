@@ -9,6 +9,9 @@
     "floats/mf_6": 2501,
     "floats/mf_7": 2501,
     "floats/n_use_Float4_e2m1fn": 2501,
-    "floats/p_large_literal_pow_Float8_e4m3fn": 2501
+    "floats/p_large_literal_pow_Float8_e4m3fn": 2501,
+    "floats/v_bf16_run_time": 2501,
+    "floats/v_bf16_run_int": 2501,
+    "floats/v_bf16_vector": 2501
   }
 }
