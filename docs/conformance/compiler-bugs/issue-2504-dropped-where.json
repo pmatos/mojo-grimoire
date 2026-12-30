@@ -1,0 +1,32 @@
+{
+  "issue": 2504,
+  "title": "a function with a `where` clause converts to a function-type bound that has none, and the clause is never checked",
+  "ruled": "2026-12-30",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "def show[F: def[w: Int](Int) -> Int](f: F):\n    print(f[0](3))\n\ndef scale[w: Int](x: Int) -> Int where w > 0:\n    return w * x\n\ndef main():\n    show(scale)\n",
+  "compiler": "accepts the program and prints `0` at every level: `scale` runs with `w = 0`, against its `where w > 0`",
+  "fixed": "proposed, not ruled: rejects the call `show(scale)` with `typeMismatch`, as it does when `f` is a `thin` function type",
+  "model": "parses no function type with brackets",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] A `where` clause is dropped when the function is passed for a `def[...]` bound\n\n### Bug description\n\nA function with `where w > 0` is accepted for the bound `F: def[w: Int](Int) -> Int`, which has no `where` clause. A call through the bound, `f[0](3)`, then runs the function with `w = 0`, and nothing reports it. The `thin` function type `def[w: Int](Int) thin -> Int` rejects the same function, and the manual says that a function whose own clause demands more than the type's doesn't satisfy the type.\n\nWith `where conforms_to(T, Named)` in the function and a call for a type that doesn't conform, the build fails with an internal note: `struct 'std::simd::SIMD' does not have witness table for trait`.\n\n### Steps to reproduce\n\n```mojo\ndef show[F: def[w: Int](Int) -> Int](f: F):\n    print(f[0](3))\n\ndef scale[w: Int](x: Int) -> Int where w > 0:\n    return w * x\n\ndef main():\n    show(scale)\n```\n\nRun `mojo build repro.mojo && ./repro`.\n\n### Actual behavior\n\n```console\n0\n```\n\n### Expected behavior\n\nAn error at `show(scale)`, as for the `thin` type:\n\n```console\nerror: invalid call to 'show': 'show' parameter 'f' has 'def[w: Int](Int) thin -> Int' type, but value has type 'def scale[w: Int](x: Int) thin -> Int where (w > Int(0))'\n```\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [],
+    "notes": "2026-12-30: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. Searched read-only that day: no issue on modular/modular reports this."
+  },
+  "notes": [
+    "2026-12-30: found by the probes of tests/sweep/lambda-forms*/ (#2504).",
+    "2026-12-30: the same holds for a bound with no brackets: a function `where 1 < 0` is accepted for `F: def(Int) -> Int` and runs (`fw_nonthin_plain_false`)."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "a likely bug found by the probes, not yet ruled by the human"
+  }
+}

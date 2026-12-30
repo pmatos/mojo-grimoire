@@ -1,0 +1,90 @@
+# Feature: closures that change what they hold
+
+The second part of [lambda-forms](../lambda-forms/README.md) (#2504): a closure whose
+body changes a variable that it captures by `var`. [closures](../closures/README.md)
+says what a closure holds, and when it is made, copied and destroyed.
+
+## Rule
+
+This rule explains the recorded result of every probe in this folder.
+
+1. **The body may change it** in every way that a local variable may be changed: by an
+   assignment, `+=`, `:=`, an unpacking, a `mut` argument, a method, a field, an
+   element, a `ref` name, a swap, or an inner closure that captures it by `mut`, `ref` or
+   `var` (`ch_body_*`, `ch_by_ref`, `ch_swap`, `ch_inner_*`). A variable captured by
+   `imm`, the default of a `lambda`, may not: `immutablePlace` (`ch_imm_default`,
+   `ch_field_changed_imm`). `x^` with no new value is `uninitializedAtExit`
+   (`ch_uninit_after_move`). The target of a `for`, or a parameter of the same name, is
+   another variable (`ch_body_for_target`, `ch_plain_param_shadow`).
+2. **The variable outside never changes** (`ch_int3`, `ch_outside`).
+3. **Whether the change lasts to the next call** depends on where the closure is held.
+   - **In registers**, when all that it holds is `RegisterPassable`. Then each call
+     works on a copy, and every call starts from what was captured:
+     `print(step(), step(), n)` prints `2 2 1` (`ch_int3`, `ch_deep_reg`).
+   - **In memory**, otherwise. Then a change lasts, and the next call sees it: `ab abb abbb`
+     (`ch_string_short`, `ch_plain_struct1`, `ch_counter_loop_mem`).
+   It is one or the other for the whole closure: an `Int` beside a `String` keeps its
+   changes too (`ch_int_string`, `ch_unused_var_string`).
+4. **What is `RegisterPassable`** is decided by the declared types:
+   - `Int`, `Bool`, floats, `SIMD`, `StaticString`, plain functions, `Span`, pointers, a
+     struct declared `RegisterPassable` or `TrivialRegisterPassable`, one with a
+     destructor included, and `Tuple`, `Optional` and `Variant` of these (`ch_bool`,
+     `ch_simd`, `ch_reg_del`, `ch_tuple`, `ch_hold_*`);
+   - a closure that is itself held in registers (`ch_nested_closure_reg`);
+   - what is captured by reference (`imm`, `mut`, `ref`) counts by the type of the
+     variable: a reference to an `Int` is in registers, one to a `String` or to a plain
+     struct is not (`ch_imm_beside`, `ch_hold_ref_*`, `ch_ref_string`,
+     `ch_ref_plain_struct`, `ch_mem_captured_by_reg_ref`);
+   - `String`, and so `var s = "a"`, a plain struct, even one of `Int`s, `List`, `Dict`,
+     `Array` and the rest are not;
+   - a type parameter counts by its bound, so `T: Copyable` is in memory
+     for an `Int` too, and `T: RegisterPassable & …` is not
+     (`ch_type_param_memory`, `ch_type_param_register`, `ch_hold_generic_*`).
+5. **A closure in memory is a value with changing fields.** `f.s` reads what the last
+   call left (`ch_in_field`, `ch_field_outside`). Passing it `read` or `mut`, a loop over a
+   list of them, an element, or a capture by `imm`, `mut` or `ref` uses the same one
+   (`ch_pass_string`, `ch_in_list`, `ch_captured_*`, `ch_mem_returned_from_iter`). A copy,
+   by `var g = f`, a `var` parameter, a list literal or `{var f}`, takes the present
+   state and is apart from then on (`ch_copy_changed`, `ch_mem_var_copy_param`,
+   `ch_deep_mem`). It destroys what it holds at the end, once.
+   - `f.n = 9` from outside changes a closure of either kind for good (`ch_field_outside_reg`).
+6. **The call borrows the closure read**, also when it changes. So `app(f, f)` is
+   accepted (`ch_pass_two_reg`), and what `mut` forbids is as ever:
+   `argumentExclusivity` (`ch_excl`, `ch_pass_two_mut`,
+   `ch_pass_captured_mut_and_self`).
+7. A `lambda` and a closure with brackets do the same (`ch_generic_lambda_change`,
+   `ch_generic_closure_reg`, `ch_lambda_*`).
+8. **At compile time every change lasts**, for a closure in registers too: `comptime a = run()`
+   gives 234 where `run()` gives 222 (`ch_ct_*`, `ch_comptime_use`). This is a likely
+   compiler bug.
+
+## Left out: the optimizer loses changes
+
+At `-O0` the compiler follows the rule in every program tried. At the default level it takes
+the closure as unchanging, since the call borrows it read, and in some programs a change to one in
+memory is lost or freed memory is read. Such a program has no result
+to record
+([record](../../../docs/conformance/compiler-bugs/issue-937-changed-capture.json)). This
+met types that print when they are destroyed, a call through a generic function
+that is not inlined, `app(f, f)` with a `String`, a closure with brackets and a `String`, and 16 of
+the random programs. Whether a change should last was left open on 2026-12-22
+until Modular answers. The probes here are those whose result is the same at both levels.
+
+## Tested by prediction
+
+`ch_rand_*` are random functions that make one to three closures over two to four
+variables, change, call, copy, pass and list them, and print all. Their output was predicted
+from rules 1 to 7 before they were recorded. Of 40 programs, 27 have one result at both
+levels, and it is the predicted one. For the other 13, and three longer ones, the result at
+`-O0` is the predicted one.
+
+## Probes
+
+`ch_ct_*` compile time, `ch_hold_*` what a closure holds beside an `Int`, `ch_mem_*`
+closures in memory, `ch_body_*` ways to change, `ch_inner_*` and `ch_captured_*` closures in
+closures, `ch_pass_*` arguments, `ch_order_*` the order of errors.
+
+## Status
+
+Steps 1 to 3 of the loop are done. The model at the base of this branch marks every such
+program as outside the subset, and `behind.json` lists them.

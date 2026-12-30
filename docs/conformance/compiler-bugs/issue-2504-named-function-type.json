@@ -1,0 +1,31 @@
+{
+  "issue": 2504,
+  "title": "a lambda with no types is rejected where the argument's function type is a comptime name",
+  "ruled": "2026-12-30",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "comptime Fold = def(Int, Int) thin -> Int\n\ndef fold(a: Int, b: Int, merge: Fold) -> Int:\n    return merge(a, b)\n\ndef main():\n    print(fold(1, 2, lambda x, y: x + y))\n",
+  "compiler": "rejects the lambda: `value passed to 'merge' cannot be converted from lambda expression to 'Fold'`, with the note that 'Fold' is aka 'def(Int, Int) thin -> Int'",
+  "fixed": "proposed, not ruled: prints `3`, as it does with the type written out",
+  "model": "rejects the lambda, `invalidType`: it takes types from no named function type",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] An untyped lambda isn't inferred from a parameter whose function type is a `comptime` name\n\n### Bug description\n\nA lambda may leave out its types where a function type is expected. When that type is written as a `comptime` name, a call rejects the lambda, for an argument of the type, for `F: Fold` with a non-`thin` type, and for a parameter in brackets. A variable, a result, a list element and a default value of type `Fold` accept the same lambda, and so does `F: Fold & Copyable`.\n\n### Steps to reproduce\n\n```mojo\ncomptime Fold = def(Int, Int) thin -> Int\n\ndef fold(a: Int, b: Int, merge: Fold) -> Int:\n    return merge(a, b)\n\ndef main():\n    print(fold(1, 2, lambda x, y: x + y))\n```\n\nRun `mojo build repro.mojo && ./repro`.\n\n### Actual behavior\n\n```console\nrepro.mojo:7:22: error: invalid call to 'fold': value passed to 'merge' cannot be converted from lambda expression to 'Fold'\nrepro.mojo:7:22: note: 'Fold' is aka 'def(Int, Int) thin -> Int'\n```\n\n### Expected behavior\n\nThe program prints `3`.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [],
+    "notes": "2026-12-30: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. Searched read-only that day: no issue on modular/modular reports this."
+  },
+  "notes": [
+    "2026-12-30: found by the probes of tests/sweep/lambda-forms*/ (#2504)."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "a likely bug found by the probes, not yet ruled by the human"
+  }
+}
