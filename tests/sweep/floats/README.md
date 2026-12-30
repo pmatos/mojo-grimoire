@@ -157,10 +157,11 @@ past a format's largest value becomes.
 ## The model
 
 The model agrees with 177 of the 189 probes. This folder's own
-`behind.json` lists the other 12 under #2501, which wait on:
+`behind.json` lists the other 12. Three are under #177, where the compiler
+rounds twice on the way to `BFloat16` and the model once: `v_bf16_run_time` and
+`v_bf16_vector`, as D-0030 rules, and `v_bf16_run_int`, on which there is no
+ruling yet. The other nine are under #2501 and wait on:
 
-- a ruling on the conversion to `BFloat16` that rounds twice (`v_bf16_run_time`,
-  `v_bf16_run_int`, `v_bf16_vector`), where the model rounds once;
 - `abs` and `round` of the special formats (`mf_5`, `mf_6`, `mf_7`), which it lacks;
 - the powers of the four FP8 formats (`a_pow_T`) where rounding once and
   rounding through a wider type differ, which the model leaves outside the
