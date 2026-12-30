@@ -10,12 +10,10 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Interp.Sink MojoGrimoire.Interp.bufferName MojoGrimoire.Interp.outputName MojoGrimoire.Interp.Sink.start
+:::readable MojoGrimoire.Interp.Sink MojoGrimoire.Interp.bufferName MojoGrimoire.Interp.Sink.start
 *Definition: the writers of the library.* A text is written to a `String`, to the
-line that `print` writes, to a counter, or to an output of the program. No program
-can name the line and the counter, and both are given each value once. An output takes
-each piece at once: in the `o.write(x)` of an output `o`, what the `write_to` of `x`
-itself prints comes out between the pieces that it writes.
+line that `print` writes, or to a counter. No program
+can name the line and the counter, and both are given each value once.
 :::
 
 :::readable MojoGrimoire.Interp.lineName MojoGrimoire.Interp.lineBytes MojoGrimoire.Interp.lineWriter MojoGrimoire.Interp.linePiece MojoGrimoire.Interp.writeLine
@@ -116,8 +114,6 @@ MojoGrimoire.Interp.lineWriter 17919717232002776102
 MojoGrimoire.Interp.linePiece 14769958076764197267
 
 MojoGrimoire.Interp.writeLine 12310281062156862339
-
-MojoGrimoire.Interp.outputName 2641984524569164580
 
 MojoGrimoire.Interp.fileAt 3100880759530850909
 

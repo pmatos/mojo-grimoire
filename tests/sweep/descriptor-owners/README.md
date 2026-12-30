@@ -87,7 +87,13 @@ This rule explains the recorded result of every probe in this folder.
      `xb_return_dead_owner`).
    - `BorrowedFileDescriptor[o](unsafe_from_raw=r)` makes one that nothing
      guards, and the origin must be written (`bo_unsafe_raw`,
-     `bo_unsafe_raw_unbound`). With `ImmStaticOrigin` it stands beside `stdout`
+     `bo_unsafe_raw_unbound`), whatever the place of the call expects
+     (`file-descriptors/gn_view_of_number*`), also for a struct of
+     the program (`file-descriptors/gn_own_view_of_number*`). A function `[o: ImmOrigin]` may name `o` in the type of a
+     variable (`file-descriptors/gn_view_kept`, `gn_own_view_kept`, `gn_view_of_no_origin`), and a constant and a default
+     value keep the origin (`file-descriptors/gn_default_view_and_owner`). A list needs it too: the
+     element type of `List[BorrowedFileDescriptor]` is a `typeMismatch`, also for an empty list, as is that of any type
+     that leaves its origin open (`file-descriptors/gn_open_element*`, `error-classes/pre_BorrowedFileDescriptor_list`). With `ImmStaticOrigin` it stands beside `stdout`
      (`xb_ternary_static`).
 5. **`print(…, file=x)`** takes a borrowed one or what converts to it: an owner
    or a handle. A raw one, a number, `None`, an `Optional`, a list and a pipe are a
@@ -99,5 +105,9 @@ This rule explains the recorded result of every probe in this folder.
 
 ## Status
 
-Steps 1 to 3 of the loop are done. The model does not follow the rule yet:
-`behind.json` lists the probes on which it differs.
+The model follows the rule (`lean/MojoGrimoire/Parse/DescriptorSource.lean`, `Parse/UngivenOrigins.lean`). The probes behind
+fail by rules of structs with an origin that also fail for a struct of the program (#2501):
+
+- `bo_traits`, `xb_ternary_static`: `comptime View = BorrowedFileDescriptor[ImmStaticOrigin]` names no type.
+- `xb_union_origin`: neither does `comptime O = origin_of(f, g)` inside a function.
+- `xb_closure_captures_view`: a closure cannot capture a view with the origin of a variable.

@@ -5,7 +5,7 @@ import MojoSpecSite.ReadableElab
 open Verso.Genre Manual
 open MojoSpecSite
 
-#doc (Manual) "Changing files, and the output streams" =>
+#doc (Manual) "Changing files" =>
 
 :::moduleDocs
 :::
@@ -44,16 +44,6 @@ one of the texts.
 `exists(f.name)` the file handle `f` is still there.
 :::
 
-:::readable MojoGrimoire.Parse.descriptorSource MojoGrimoire.Parse.descriptorBytesSource MojoGrimoire.Parse.descriptorSources
-*Rule: `stdout`, `stderr` and `stdin`.* Each is a value of a type that no program can
-name, and can be copied. `print(a, file=stderr)` prints to it. `write` and
-`write_bytes` need a variable that holds a copy, since the names themselves cannot
-change. The type conforms to `Writer`, so
-a function that takes any writer can take that variable. What is
-written to `stderr` is no part of what the program prints. `stdin` has the same type, and
-nothing that reads: a program reads its input with `input`.
-:::
-
 ```pins
 MojoGrimoire.Parse.osSources 8890001274033040220
 
@@ -61,15 +51,9 @@ MojoGrimoire.Parse.osPathSources 14156254450757325683
 
 MojoGrimoire.Parse.bindJoin 8336907560417884346
 
-MojoGrimoire.Parse.descriptorSource 5001119874052259414
-
-MojoGrimoire.Parse.descriptorSources 14557614877114556737
-
 MojoGrimoire.Parse.bindJoinPath 2478321156984152234
 
 MojoGrimoire.Parse.textForm 11243027221244560321
 
 MojoGrimoire.Parse.withTextForm 8949549760743408361
-
-MojoGrimoire.Parse.descriptorBytesSource 14420998089868571161
 ```

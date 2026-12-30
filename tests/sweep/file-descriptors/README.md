@@ -219,5 +219,12 @@ two files is, and what a view shows after its owner is assigned again.
 
 ## Status
 
-Steps 1 to 3 of the loop are done. The model does not follow the rule yet:
-`behind.json` lists the probes on which it differs.
+The model follows the rule (`lean/MojoGrimoire/Parse/DescriptorSource.lean`, `Core/OpenFiles.lean`,
+`Interp/OutputText.lean`). Generated programs, 310 that combine descriptors with loops, `try`, functions,
+destructors and C, found that a view of a number was taken without its origin, also for a struct of the program.
+The checks after elaboration found that a variable could not name the origin of such a view (`gn_*`).
+
+Two probes are behind, both by a rule of another feature that also fails for a struct of the program (#2501):
+
+- `xr_param_default`: a struct as a parameter in brackets is compared by its text, not by its value.
+- `mo_helper`: a struct of another module that must be ended cannot end its own field in `finish(deinit self)`.

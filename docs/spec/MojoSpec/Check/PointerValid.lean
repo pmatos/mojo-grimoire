@@ -48,7 +48,8 @@ names.
 
 :::readable MojoGrimoire.Check.originIndexError MojoGrimoire.Check.signatureOriginError MojoGrimoire.Check.rejectOriginNames
 *Rule: names in an origin.* A name in an origin must be in scope. In a
-signature it must be a parameter or an origin parameter of the function.
+signature it must be a parameter or an origin parameter of the function. In a body, an origin parameter is in scope
+when a parameter has a type with it, also one that leads to no place, such as a view that holds a number.
 Otherwise it is `unknownVariable`. A variable written where an origin is
 expected, as in `Pointer[Int, x]`, is `valueAsType`. An origin that does not fit `[o: MutOrigin]` is `typeMismatch`.
 :::

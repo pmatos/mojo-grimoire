@@ -147,8 +147,8 @@ def kindSources : List (Name × String) :=
   [("S_ISLNK", 0o120000), ("S_ISREG", 0o100000), ("S_ISDIR", 0o40000), ("S_ISCHR", 0o20000), ("S_ISBLK", 0o60000),
    ("S_ISFIFO", 0o10000), ("S_ISSOCK", 0o140000)].map fun (x, (kind : Nat)) =>
     (x, s!"
-def {x}(mode: Int) -> Bool:
-    return mode & 61440 == {kind}
+def {x}[T: Intable](mode: T) -> Bool:
+    return Int(mode) & 61440 == {kind}
 ")
 
 /-- The names of `std.tempfile`. -/
@@ -283,9 +283,13 @@ struct NamedTemporaryFile(Movable):
 
     def write_bytes(mut self, bytes: Span[UInt8, _]):
         _fileWriteBytes(self._file, List(bytes))
-
-    def _print(self, text: String):
-        _fileWrite(self._file, text)
 ")]
+
+/-- The text `file` of a temporary file, with its open file in the field `_file_handle` if the program `names` it. -/
+def temporaryWith (names : Bool) (file : String) : String :=
+  if !names then file else
+  (file.replace "    var _file: Int\n" "    var _file: Int\n    var _file_handle: FileHandle\n").replace
+    "            raise Error(\"Failed to create temporary file\")\n"
+    "            raise Error(\"Failed to create temporary file\")\n        self._file_handle = FileHandle(_number=self._file)\n"
 
 end MojoGrimoire.Parse

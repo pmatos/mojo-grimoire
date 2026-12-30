@@ -10,7 +10,7 @@
   "reproducer": "def main() raises:\n    var f = open(\"a.txt\", \"rw\")\n    f.write(\"abcdef\")\n    _ = f.seek(1)\n    print(end=\"\", file=f, flush=True)\n    print(f.read(2))\n    _ = f.seek(0)\n    f.write(\"X\")\n    _ = f.seek(0)\n    print(f.read())\n",
   "compiler": "prints an empty line and `abcdefX`, at every level",
   "fixed": "proposed, not ruled: prints `bc` and `Xbcdef`, as without `flush=True`",
-  "model": "prints `bc` and `Xbcdef`: `flush=True` changes nothing there. The probes `file-descriptors/xr_flush_*` that show the bug are in the folder's `behind.json` until the human rules",
+  "model": "prints what the compiler prints, until the human rules (`System.flushFile`). The probes `file-descriptors/xr_flush_*` show it",
   "upstream": {
     "status": "unfiled",
     "draft": null,

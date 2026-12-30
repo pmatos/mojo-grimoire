@@ -42,12 +42,13 @@ on the system.
 
 :::readable MojoGrimoire.Interp.writeBytes MojoGrimoire.Interp.failedWrite MojoGrimoire.Interp.Value.byteArray
 *Rule: writing to a file that is only read.* What a program writes with `write` to a file that it
-opened only to read is lost, and nothing is raised. With `write_all` it raises an error, and with
+opened only to read, or that is closed, is lost, and nothing is raised. With `write_all` it raises an error, and with
 `write_bytes` or `write_string` the program ends, which is outside the subset.
 :::
 
 :::readable MojoGrimoire.Interp.inputLine
-*Rule: reading a line.* A line of standard input is given without its line feed.
+*Rule: reading a line.* A line of what has the number 0, standard input at first, is given without its line feed.
+If nothing can be read there, the call raises an `Error`.
 A carriage return stays. The last line needs no line feed. With nothing left to
 read the call raises an `Error` with the text `EOF`. A line that is not valid
 UTF-8 is outside the subset.
@@ -58,7 +59,7 @@ UTF-8 is outside the subset.
 be valid UTF-8, or the read raises, with the position already moved on. A
 path gives its forms and parts as texts. A
 prompt is printed before the line is read, so it is printed too when there is no
-line. The number and the parts of an error come from its text. What is known of a file comes as three numbers. What a library function
+line. No file of a run is a terminal. The number and the parts of an error come from its text. What is known of a file comes as three numbers. What a library function
 does that has no meaning here is outside the subset.
 :::
 

@@ -33,11 +33,12 @@ def outermost (p : FilePlace) : Bool := p.isEmpty || p == [temporaryRoot] || p =
 can change nothing here. -/
 def inRoot (p : FilePlace) : Bool := p.head? == some rootName
 
-/-- What an open descriptor stands for: standard input, a file by its place
-in the list of files, a directory, `/dev/null`, or the end of a pipe to read from or to write
-to, by its place in the list of pipes. -/
+/-- What an open descriptor stands for: standard input, standard output (1) or the standard
+error output (2), a file by its place in the list of files, a directory, `/dev/null`, or the
+end of a pipe to read from or to write to, by its place in the list of pipes. -/
 inductive OpenTarget where
   | input
+  | output (number : Nat)
   | file (index : Nat)
   | directory (at_ : FilePlace)
   | null

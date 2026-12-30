@@ -21,7 +21,7 @@ it. No file of a run is a terminal, so `isatty` is false.
 :::readable MojoGrimoire.Parse.statusSource MojoGrimoire.Parse.statusFields MojoGrimoire.Parse.bindStatus MojoGrimoire.Parse.kindSources
 *Rule: `stat`.* The result has the fields `st_mode`, `st_size` and `st_nlink`: the
 kind and the rights, the number of bytes, and the number of names. The functions
-of `std.stat`, such as `S_ISDIR`, look for one kind in `st_mode`. The size and the
+of `std.stat`, such as `S_ISDIR`, look for one kind in `st_mode`. They take any value that converts to an `Int`. The size and the
 number of names of a directory are outside the subset.
 
 The user and the group of every file are 0, as is what `getuid()` gives. The three
@@ -31,7 +31,7 @@ result lists the fields after `os.stat_result(`, and holds a `?` for each number
 belongs to the disk.
 :::
 
-:::readable MojoGrimoire.Parse.temporaryNames MojoGrimoire.Parse.temporaryDirectorySource MojoGrimoire.Parse.temporarySources
+:::readable MojoGrimoire.Parse.temporaryNames MojoGrimoire.Parse.temporaryDirectorySource MojoGrimoire.Parse.temporarySources MojoGrimoire.Parse.temporaryWith
 *Rule: `std.tempfile`.* The name of a temporary file or directory is a prefix,
 eight random characters and a suffix. It is in `dir`, or else in the directory
 that `TMPDIR`, `TEMP` or `TMP` names, or else in `/tmp`. To choose that directory
@@ -44,7 +44,7 @@ uses up eight random numbers.
   removal does.
 - `NamedTemporaryFile` opens a file. It is removed when the value dies, when it is
   closed, and at the end of a `with`, unless `delete` is `False`. It has `write` and
-  `write_bytes`, but does not conform to `Writer`.
+  `write_bytes`, but does not conform to `Writer`. Its field `_file_handle` is the open file.
 :::
 
 ```pins

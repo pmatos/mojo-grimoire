@@ -111,13 +111,6 @@ Evaluation can pause between two of its steps (`MojoGrimoire.Interp.Pausing`);
 a step that only reads or changes the machine cannot.
 :::
 
-:::readable MojoGrimoire.Interp.askSystem MojoGrimoire.Interp.onSystem
-*Definition: using the surroundings.* An operation on the surroundings updates
-them and gives its result, or an error that the evaluation goes on with. At
-compile time there are none, and the operation fails. A function
-of C also keeps the number of the error as that of its last one.
-:::
-
 :::readable MojoGrimoire.Interp.take MojoGrimoire.Interp.keepsBytes MojoGrimoire.Interp.destroyRef
 *Definition: taking a value.* Taking the value out of a reference reads it
 and leaves its blank in its place. Destruction through a reference also
@@ -211,8 +204,6 @@ MojoGrimoire.Interp.literalTy 1348491207388983378
 
 MojoGrimoire.Interp.fieldStep 4353495356950614110
 
-MojoGrimoire.Interp.askSystem 6513038592813633786
-
 MojoGrimoire.Interp.inMemory 12458038007385653799
 
 MojoGrimoire.Interp.missingPart 5332382834375926416
@@ -270,8 +261,6 @@ MojoGrimoire.Interp.blankOf 14598276399350855506
 MojoGrimoire.Interp.emptyStruct 10036315414028829846
 
 MojoGrimoire.Check.indexedOf 3384130234233135905
-
-MojoGrimoire.Interp.onSystem 9815218724376934251
 
 MojoGrimoire.Interp.raiseText 10636439389747042117
 

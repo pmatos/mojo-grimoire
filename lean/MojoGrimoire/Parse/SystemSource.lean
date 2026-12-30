@@ -2,7 +2,7 @@ import MojoGrimoire.Core.Syntax
 
 /-!
 The library's functions that change files and directories or take paths
-apart, and the standard output and error output (#1821), in the language
+apart (#1821), in the language
 itself (`MojoGrimoire.Parse.withInput`). Each is declared only after a
 program that imports it.
 -/
@@ -116,45 +116,6 @@ lives until the call ends, as it would not if a path were made of it first. -/
 def withTextForm (source : String) : String :=
   if !source.contains ": Path" then source else
   source ++ ((source.replace ": Path" ": String").replace ".path" "").replace "def " "def _text_"
-
-/-- The type of `stdout` and `stderr`. -/
-def descriptorSource : String := "
-struct BorrowedFileDescriptor(ImplicitlyCopyable, Movable, Writer):
-    var _file: Int
-
-    def __init__(out self, file: Int):
-        self._file = file
-
-    def write(mut self, text: String):
-        _fileWrite(self._file, text)
-
-    def write_string(mut self, string: StringSpan[_]):
-        _fileWriteString(self._file, String(string))
-
-    def _print(self, text: String):
-        _fileWrite(self._file, text)
-"
-
-/-- The method that writes bytes to an open file. -/
-def descriptorBytesSource : String := "
-    def write_bytes(mut self, bytes: Span[UInt8, _]):
-        _fileWriteBytes(self._file, List(bytes))
-"
-
-/-- The standard output, error output and input of `std.sys`. -/
-def descriptorSources : List (Name × String) := [
-  ("stdout", "
-def _stdout() -> BorrowedFileDescriptor:
-    return BorrowedFileDescriptor(1)
-"),
-  ("stderr", "
-def _stderr() -> BorrowedFileDescriptor:
-    return BorrowedFileDescriptor(2)
-"),
-  ("stdin", "
-def _stdin() -> BorrowedFileDescriptor:
-    return BorrowedFileDescriptor(0)
-")]
 
 /-- The call `join(a, b, …)` of `std.os.path` as calls that join two paths each. -/
 def bindJoin (e : Expr) : Expr :=

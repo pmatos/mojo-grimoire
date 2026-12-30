@@ -81,12 +81,13 @@ def typeModules : List (Name × String) :=
    ("PrefetchOptions", "std.sys.intrinsics"), ("SourceLocation", "std.reflection.location"),
    ("Level", "std.logger.logger"), ("TestSuite", "std.testing.suite"), ("Bench", "std.benchmark.bencher"),
    ("BenchConfig", "std.benchmark.bencher"), ("BenchId", "std.benchmark.bencher"), ("BenchMetric", "std.benchmark.bencher"),
-   ("FileHandle", "std.io.file"), ("BorrowedFileDescriptor", "std.io.file_descriptor"), ("Path", "std.pathlib.path"),
+   ("FileHandle", "std.io.file"), ("BorrowedFileDescriptor", "std.io.file_descriptor"),
+   ("RawFileDescriptor", "std.io.file_descriptor"), ("FileDescriptor", "std.io.file_descriptor"), ("Pipe", "std.os.process"), ("Path", "std.pathlib.path"),
    ("NamedTemporaryFile", "std.tempfile.tempfile"), ("TemporaryDirectory", "std.tempfile.tempfile")]
 
 /-- The library's name of the type `s` in the program `prog`, if it is one of `typeModules`. -/
 def moduleType? (prog : Program) (s : Name) : Option Name :=
-  (prog.shown.lookup s <|> genericOf? s).filter fun x => (typeModules.lookup x).isSome
+  (prog.shown.lookup (heldStruct s) <|> genericOf? s).filter fun x => (typeModules.lookup x).isSome
 
 /-- Whether `s` is such a type. -/
 def hasModule (prog : Program) (s : Name) : Bool := (moduleType? prog s).isSome
@@ -132,7 +133,10 @@ def ioOperations : List (String × List (String × String) × Option String) := 
   ("fileStatus", [("what", "String"), ("path", "String"), ("last", "Bool")], some "List[Int]"),
   ("linkMake", [("target", "String"), ("path", "String")], none),
   ("nameAdd", [("path", "String"), ("other", "String")], none),
-  ("directoryChange", [("path", "String")], none)]
+  ("directoryChange", [("path", "String")], none),
+  ("descriptorCopy", [("file", "Int")], some "Int"),
+  ("descriptorClose", [("file", "Int")], none),
+  ("descriptorEnter", [("file", "Int")], none)]
 
 /-- The two functions around the call `_f` of `ioOperations`: one that raises its
 error as an `Error`, and `_fTyped`, which raises it as an `IOError`. -/

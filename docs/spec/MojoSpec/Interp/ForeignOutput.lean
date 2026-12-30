@@ -13,7 +13,8 @@ open MojoSpecSite
 :::readable MojoGrimoire.Interp.emitBytes MojoGrimoire.Interp.flushOutput MojoGrimoire.Interp.bufferOutput
 *Rule: two ways to the output.* What `print` and `write` write comes out at once.
 What `puts`, `putchar` and `printf` write waits in a buffer of C. It comes out when
-the buffer is full, when the program calls `fflush`, and when the program ends.
+the buffer is full, when the program calls `fflush`, and when the program ends. It goes to what has the number 1
+at that moment. If that cannot be written to, the text is lost, and `fflush` gives -1.
 So a line of `print` can come before a line that `puts` wrote earlier.
 :::
 

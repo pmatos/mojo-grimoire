@@ -32,7 +32,7 @@ It gets the arguments and the variables of two lists of addresses, each of which
 ends with the address 0. The files stay as they are, and what was printed stays
 too. Nothing else is left of the first run: no value is destroyed, no function that
 was left for the end is called, and output that C still held is lost. A program
-that starts again with open files or with several threads is outside the subset.
+that starts again with open files of its own or with several threads is outside the subset.
 :::
 
 :::readable MojoGrimoire.Interp.processNumber

@@ -12,7 +12,7 @@ open MojoSpecSite
 
 :::readable MojoGrimoire.Check.inputSig
 *Definition: the hidden functions on the surroundings.* They open, read, write,
-move in, close and remove a file, make, list and remove directories, say what a
+move in, copy, close and remove a file, make a pipe, enter the directory of a descriptor, ask for a terminal, make, list and remove directories, say what a
 path leads to and what is known of it, give the parts of a path, make links and
 further names, change the working directory, choose the name of a temporary file,
 read a line of standard input, give the arguments of the program, and find the number

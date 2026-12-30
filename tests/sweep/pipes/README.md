@@ -79,5 +79,7 @@ program that a broken pipe ends is recorded as `failed` with what it printed.
 
 ## Status
 
-Steps 1 to 3 of the loop are done. The model does not follow the rule yet:
-`behind.json` lists the probes on which it differs.
+The model follows the rule (`lean/MojoGrimoire/Core/Pipes.lean`, `Parse/DescriptorSource.lean`). One probe is behind, by a
+rule of views that also fails for a function of the program (#2501):
+
+- `pi_read_not_mut_buffer`: a view of a text's bytes is passed for a `MutSpan`.

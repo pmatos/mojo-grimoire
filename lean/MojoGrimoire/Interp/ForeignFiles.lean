@@ -71,9 +71,9 @@ def readStream (f : OpenStream) (act : System → Answer (ByteArray × System)) 
 def readLineTo (to : Int) (n : Int) (f : OpenStream) : EvalM Int := do
   if n < 2 then throw (.outside "`fgets` with room for no byte")
   let most := (n - 1).toNat
-  let lineSize (bytes : ByteArray) (i : Nat) : Nat := match bytes.findIdx? (· == 10) i with
-    | some j => min most (j + 1 - i)
-    | none => most
+  let lineSize (bytes : ByteArray) (i : Nat) : Option Nat := match bytes.findIdx? (· == 10) i with
+    | some j => some (min most (j + 1 - i))
+    | none => some most
   let bytes ← readStream f (·.readWith f.descriptor lineSize) fun bytes =>
     bytes.size == most || (bytes.size != 0 && bytes.get! (bytes.size - 1) == 10)
   if bytes.size == 0 then return 0
@@ -159,7 +159,8 @@ def runOnFiles (g : Name) (args : List Int) : EvalM ForeignResult := do
   | "feof" => return half (if (← streamAt a).atEnd then 1 else 0)
   | "ferror" => return half (if (← streamAt a).failed then 1 else 0)
   | "fflush" => do
-    if a == 0 then flushOutput else discard (streamAt a)
+    if a == 0 then return half (if ← flushOutput then 0 else -1)
+    discard (streamAt a)
     return half 0
   | "fileno" => return half (← streamAt a).descriptor
   | "puts" =>

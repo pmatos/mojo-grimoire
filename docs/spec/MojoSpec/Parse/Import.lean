@@ -45,7 +45,8 @@ chapter on compile-time code describes. Those stand in inner modules of
 for tests and for values held back in `std.testing.suite` and
 `std.benchmark.compiler`, and those that measure a function in
 `std.benchmark.benchmark` and `std.benchmark.bencher`. For files
-and input it may name `IOError` and `IOErrorKind` of `std.io`,
+and input it may name `IOError`, `IOErrorKind` and `FileDescriptor` of `std.io`, the constants of `std.io.file`,
+`Pipe` of `std.os`,
 `Path` of `std.pathlib`, `stdout`, `stderr`, `stdin` and `argv` of `std.sys`, `argv` of
 `std.sys.arg`, the functions of `std.os` and `std.os.path` that the sections on
 changing files and on links list, `cwd` of `std.pathlib`, the names of `std.stat`
@@ -89,10 +90,11 @@ of the library, also under the new name that `import X as Y` gives.
 and of its constants whose value is a literal.
 :::
 
-:::readable MojoGrimoire.Parse.mathConstants MojoGrimoire.Parse.withConstants MojoGrimoire.Parse.boundConstants MojoGrimoire.Parse.bindsName
-*Rule: the constants of `std.math`.* `pi`, `tau` and `e` are floating-point
+:::readable MojoGrimoire.Parse.mathConstants MojoGrimoire.Parse.writtenConstants MojoGrimoire.Parse.withConstants MojoGrimoire.Parse.boundConstants MojoGrimoire.Parse.bindsName
+*Rule: the constants of the library.* `pi`, `tau` and `e` are floating-point
 literals of $`\pi`, $`2\pi` and $`\mathrm{e}`, so they take the type that their
-place asks for. They cannot change. A file that also gives such a name to a variable, a parameter
+place asks for. Those of `std.io.file` and `std.stat` stand for the values that the section on the constants of files
+gives. No constant can change. A file that also gives such a name to a variable, a parameter
 or a field declares the constant as one of its own, which the other name hides.
 :::
 
@@ -106,8 +108,8 @@ of one of the two functions without a call has no effect.
 :::
 
 :::readable MojoGrimoire.Parse.namedTypes
-*Rule: small types that every file has.* `AddressSpace`, `CallingConvention`,
-`RawFileDescriptor` and `OriginSet` need no import.
+*Rule: small types that every file has.* `AddressSpace`, `CallingConvention`
+and `OriginSet` need no import.
 :::
 
 :::readable MojoGrimoire.Parse.importedTwice

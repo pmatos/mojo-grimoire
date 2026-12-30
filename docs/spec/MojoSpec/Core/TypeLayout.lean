@@ -29,6 +29,12 @@ A quoted literal has no layout as an element, and neither has a
 struct that holds such a type, or itself, by value.
 :::
 
+:::readable MojoGrimoire.Core.holdsDescriptor MojoGrimoire.Core.lendsDescriptor
+*Definition: numbers of files.* The types `RawFileDescriptor`, `FileDescriptor` and `BorrowedFileDescriptor` take
+four bytes, and so does a `FileHandle`. No file has the number -1, so an `Optional` of one of the types takes four bytes too. All
+but the first of them can be viewed as an open file.
+:::
+
 :::readable MojoGrimoire.Core.structLayout MojoGrimoire.Core.structLayouts
 *Definition: the layout of a struct.* The fields of a struct lie in the order
 of their declaration, also when a struct is declared after one that holds it.

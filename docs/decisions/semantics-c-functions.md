@@ -21,9 +21,9 @@ function does in [tests/sweep/c-functions](../../tests/sweep/c-functions/README.
 - **The kinds of what passes** are compared after every other check
   (`checkForeign`), over the bodies that the program reaches. `print` counts as
   a call of `write` and of `close`.
-- **Files** are those of [the system of the run](semantics-input.md). A call on
-  standard output or error is outside the subset, because what a program prints
-  is a list of lines and no file.
+- **Files** are those of [the system of the run](semantics-input.md). The numbers 1
+  and 2 are open files too (#2509), so `write`, `close`, `dup` and `dup2` work on them. A
+  move in standard output or error is outside the subset, since what they are is not known.
 - **A call of the system by the instruction `syscall`** has a table of its own
   (`MojoGrimoire.Interp.systemCall`), by the numbers of Linux on x86-64
   ([tests/sweep/system-calls](../../tests/sweep/system-calls/README.md)). The C

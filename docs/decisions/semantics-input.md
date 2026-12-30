@@ -26,17 +26,35 @@ which would make a result depend on the machine. The human revised this on
   end get their further names back; links and what is in `/tmp` stay in the
   model.
 - **Devices:** `/dev/null` and `/dev/stdin` are there, by exactly these names. All that
-  reads standard input shares one position, as with a pipe.
+  reads standard input shares one position, as with a pipe. `/dev/stdin` is what has the
+  number 0 at that moment.
+- **The numbers 0, 1 and 2 are ordinary** (#2509, [tests/sweep/file-descriptors](../../tests/sweep/file-descriptors/README.md)):
+  `standardStreams` opens them for every run, and a program may close them or give the
+  numbers to files. `outputOf` says which of the two outputs a number stands for now. What
+  writes to an output goes through `sendBytes` or `writeText`, never to a fixed output.
+- **Copies share an open file.** The entries of `System.opened` with one `share` have the
+  position and the way to write in common. `System.changeOpen` changes them all.
+- **A pipe is kept in pages** (`Core/Pipes.lean`), since that says when a write waits. A wait
+  that nobody ends is outside the subset. A write to a pipe that nobody can read ends the
+  program with the status 141 (`onSystem`).
 - **Outside the subset:** a path that leads elsewhere, and a
   move in standard input or in a directory. The rights to a file are not checked.
 - **At compile time** `Machine.system` is `none`, and an operation fails, which
   rejects the program (`failedEvaluation`). So does a call of a C function.
 - **The library** gets its functions one by one. Each is made of these
   operations through `onSystem` and gives the text of its own errors.
+- **The types of file descriptors** are texts in Mojo (`Parse/DescriptorSource.lean`). A
+  program has only the ones that it needs (`descriptorTexts`). `BorrowedFileDescriptor[origin]`
+  is an ordinary struct with an origin parameter, so the rules for views keep its owner alive.
+- **What `print` writes to** is an argument in its place among the others: a value of the hidden
+  type `Output[]`, made from `file` and `flush` (`printOutput?`). `TextLayout.output` says which
+  one it is. Inference writes these calls, so `Comptime.reached` asks for them first (`inferredCalls`).
+- **`flush=True` makes a file append** from then on (`System.flushFile`), as the compiler does. It may be a bug of the
+  library, which waits for a ruling ([issue-2509-print-flush-append](../conformance/compiler-bugs/issue-2509-print-flush-append.json)).
 - **Files and outputs are writers** (#1821). `f.write(…)` on a file is one write
   of one text, whose failure changes nothing, as in Mojo, also in a function of any
   writer. A failure of `write_string` ends the program, which is outside the subset.
-- **An output takes each piece at once** (`Sink.output`). It holds text, so the first
+- **An output takes each piece at once.** It holds text, so the first
   bytes of a character wait in the surroundings (`System.unfinished`) for the others,
   and a run that ends before those come is outside the subset.
 - **The command line** gives a program only what it names: `--root DIR`,

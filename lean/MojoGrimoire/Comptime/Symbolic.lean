@@ -190,6 +190,10 @@ def declared (r : Reader) : M Program := do
       setStruct i { done with
         init := inits.init, replacedInits := inits.replacedInits, implicitInits := inits.implicitInits, methods, statics }
       tellOpenInits sd.name sd
+      -- An earlier declaration that calls an initializer needs what tells it from the others.
+      let told := source.markers.filter fun (x, m) => baseName x == sd.name ++ ".__init__" && m.star.isSome && m.refs.isEmpty &&
+        (defaultParams source x).1.all fun p => (packTyName? p.ty).isNone
+      unless told.isEmpty do modify fun st => { st with out := { st.out with markers := st.out.markers ++ told } }
   setFun false
   -- The constants, the default values, the claims and the bodies.
   repeatedConstants

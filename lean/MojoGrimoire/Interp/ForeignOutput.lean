@@ -16,12 +16,13 @@ open MojoGrimoire.Core
 
 /-! # The output of C -/
 
-/-- Writes `bytes` to the standard output at once. -/
-def emitBytes (bytes : ByteArray) : EvalM Unit := do
-  if bytes.size != 0 then putOutputBytes 1 bytes
+/-- Writes `bytes` at once to what has the number 1 now, and gives whether it could. What it could not write is lost. -/
+def emitBytes (bytes : ByteArray) : EvalM Bool := do
+  if bytes.size == 0 then return true
+  return (← sendBytes 1 bytes) matches .ok _
 
-/-- Writes what the buffer of the output holds. -/
-def flushOutput : EvalM Unit := do
+/-- Writes what the buffer of the output holds, and gives whether it could. -/
+def flushOutput : EvalM Bool := do
   let bytes := (← foreignState).output
   changeForeign fun s => { s with output := .empty }
   emitBytes bytes
@@ -33,7 +34,7 @@ def bufferOutput (bytes : List UInt8) : EvalM Unit := do
   if all.size ≤ outputKept then changeForeign fun s => { s with output := all }
   else
     let written := all.size / outputKept * outputKept
-    emitBytes (all.extract 0 written)
+    discard (emitBytes (all.extract 0 written))
     changeForeign fun s => { s with output := all.extract written all.size }
 
 /-! # Formats -/

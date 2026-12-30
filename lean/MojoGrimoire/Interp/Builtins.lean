@@ -244,25 +244,11 @@ def builtinResult (prog : Program) (fuel : Nat) (call : GetterCall) (env : Env) 
     if f.startsWith (someBytes ++ ".") then throw (.outside "a number with bytes that are not defined")
     stuck s!"unknown function {f}"
 
-/-- The descriptor of the output that a `print` writes to: the value of
-`output` (`splitOutput`), or 1, the output of the program. -/
-def outputNumber (operand : Expr → EvalM Operand) (load : Operand → EvalM Value)
-    (output : Option Expr) : EvalM Nat := do
-  let some e := output | return 1
-  let v ← load (← operand e)
-  return (v.whole?.map (·.toNat)).getD 1
-
-/-- Writes the line of a `print` with the arguments `args` to the output that
-they name, and gives what they gave. The values of a
-`write` on an output (`TextLayout.directMark`) go there piece by piece. -/
+/-- Writes the line of a `print` with the arguments `args`, and gives what they gave. -/
 def printLine (env : Env) (operand : Expr → EvalM Operand) (load : Operand → EvalM Value)
     (args : List Expr) (call : GetterCall) : EvalM (List Written) := do
   turn
-  let (given, output) := splitOutput args
-  let d ← outputNumber operand load output
-  if writesDirectly args then
-    return (← writtenParts env operand load given call (.output d)).2
-  writtenLine env operand load given call d
+  writtenLine env operand load args call
 
 /-- The same argument pack supplies a line of output, with spaces, or
 a String value with no separators, or what `w.write(…)` gives the

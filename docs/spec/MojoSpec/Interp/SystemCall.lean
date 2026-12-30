@@ -39,7 +39,7 @@ before 2^47.
   the second can be read from the first, in the same order, once.
 - `close` closes the file.
 
-A descriptor that is not open is the error -9. Reading, moving or closing the
+A descriptor that is not open is the error -9, and so is one that is not open for what is asked. Moving in the
 standard output or the standard error output is outside this semantics.
 :::
 

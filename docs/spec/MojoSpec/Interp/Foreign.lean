@@ -44,6 +44,7 @@ more, the rights to a new file, when it makes one.
   argument of the first two.
 - `close` closes an open file, and `lseek` moves its position from the start,
   from where it is, or from the end, and gives the new one.
+- `dup`, `dup2` and `fcntl` copy a descriptor (the section on C functions on file descriptors).
 - `mmap`, `munmap` and `madvise` reserve memory, give it back and clear it.
 
 Those from `syscall` on call the system, and give -1 for each of its errors, whose number

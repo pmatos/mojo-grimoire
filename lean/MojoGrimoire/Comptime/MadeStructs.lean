@@ -16,10 +16,10 @@ namespace MojoGrimoire.Comptime
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 
 /-- The initializer of the struct `x`, with the fields `fields`, that takes a
-value for each of them. No code of the program calls it. -/
-def madeInit (x : Name) (fields : List (Name × Ty)) : FunDecl :=
+value for each of them. No code of the program calls it. `self` is the type of its result (`ownType`). -/
+def madeInit (x : Name) (fields : List (Name × Ty)) (self : Ty := .struct x) : FunDecl :=
   { name := "__init__", result := .noneType
-    params := ⟨.out, "self", .struct x⟩ :: ⟨.read, "$made", .struct madeMark⟩ ::
+    params := ⟨.out, "self", self⟩ :: ⟨.read, "$made", .struct madeMark⟩ ::
       fields.map fun (f, t) => ⟨.owned, "$" ++ f, t⟩
     body := if fields.isEmpty then [.pass] else
       fields.map fun (f, _) => .assign (.field (.var "self") f) (.transfer (.var ("$" ++ f))) }
@@ -60,7 +60,7 @@ def makeStruct (x : Name) (fields : List (Name × Expr)) : M Expr := do
         { name := madeMark, fields := [], copying := .implicit, fieldwiseInit := true, init := none
           deinit := none, methods := [], conformances := ["ImplicitlyCopyable"] }
       modify fun st => { st with out := { st.out with structs := st.out.structs ++ [mark] } }
-    let _ ← addInit x (madeInit x sd.fields)
+    let _ ← addInit x (madeInit x sd.fields (ownType (← get).source x))
   pure (.call x args)
 
 /-- The value `e` of `DType` as the running program has it. One that is not

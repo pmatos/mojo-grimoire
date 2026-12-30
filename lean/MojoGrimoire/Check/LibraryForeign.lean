@@ -38,7 +38,8 @@ def libraryCalls (f : Name) : List InstEvent :=
     [.foreign "open" [.address, .half, .rest] [.half], state "__xstat", state "__lxstat", made] ++ refusalCalls
   | "$fileRead" | "$fileReadBytes" => .foreign "read" [.half, .address, .word] [.word] :: refusalCalls
   | "$fileSeek" => .foreign "lseek" [.half, .word, .word] [.word] :: refusalCalls
-  | "$fileWrite" => refusalCalls
+  | "$fileWrite" | "$descriptorClose" => refusalCalls
+  | "$descriptorCopy" => .foreign "fcntl" [.half, .half, .rest] [.half] :: refusalCalls
   | "$fileRemove" => .foreign "unlink" [.address] [.half] :: refusalCalls
   | "$directoryMake" => made :: refusalCalls
   | "$directoryRemove" => .foreign "rmdir" [.address] [.half] :: refusalCalls

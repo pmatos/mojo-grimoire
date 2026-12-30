@@ -63,5 +63,4 @@ This rule explains the recorded result of every probe in this folder.
 
 ## Status
 
-Steps 1 to 3 of the loop are done. The model does not follow the rule yet:
-`behind.json` lists the probes on which it differs.
+The model follows the rule (`lean/MojoGrimoire/Parse/FileConstants.lean`). No probe is behind.

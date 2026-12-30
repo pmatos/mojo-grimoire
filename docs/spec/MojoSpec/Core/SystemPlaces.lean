@@ -23,7 +23,8 @@ its directories is outside the subset. A program can change nothing in the root.
 :::
 
 :::readable MojoGrimoire.Core.OpenTarget MojoGrimoire.Core.devices MojoGrimoire.Core.device?
-*Definition: what a descriptor stands for.* It is standard input, a file, a directory, the
+*Definition: what a descriptor stands for.* It is standard input, the output of the program, its standard error
+output, a file, a directory, the
 device `/dev/null` or one end of a pipe. Two *devices* have names in the directory `/dev`.
 They are `/dev/null`, which has no bytes and keeps none, and `/dev/stdin`, which is
 standard input.

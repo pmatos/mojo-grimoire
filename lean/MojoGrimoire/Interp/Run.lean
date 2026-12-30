@@ -42,6 +42,16 @@ measurement coverage. A stack made smaller with `LEAN_STACK_SIZE_KB`, or `main` 
 stack with `LEAN_MAIN_USE_THREAD=0`, can overflow first. -/
 def maxDepth : Nat := 2700000
 
+/-- What C still keeps of its output comes out at the end, to what has the number 1 by then: the
+text, if that is the output of the program, and the surroundings after it. -/
+def lastOutput (s : System) : List String × System :=
+  if s.foreign.output.isEmpty then ([], s) else
+  match ((s.opened.lookup 1).map (·.target) : Option OpenTarget) with
+  | some (.output _) => ((String.fromUTF8? s.foreign.output).toList, s)
+  | _ => match s.write 1 s.foreign.output with
+    | .done s => ([], s)
+    | _ => ([], s)
+
 /-- Runs `main` of an elaborated program in the surroundings `system` with
 `fuel`, its steps of evaluation nested at most `depth` levels deep, and gives
 as its output what `parts` makes of the texts printed, and the surroundings
@@ -54,9 +64,8 @@ def runMainIn (prog : Program) (system : System) (fuel : Nat) (depth : Nat := ma
   | some fd =>
     let (result, m') := runs prog fd fuel system #[]
     let s := m'.system.getD {}
-    -- What C still keeps of its output comes out at the end.
-    let last := (String.fromUTF8? s.foreign.output).getD ""
-    (outcome result (parts (m'.output.toList ++ if last.isEmpty then [] else [last])), s)
+    let (last, s) := lastOutput s
+    (outcome result (parts (m'.output.toList ++ last)), s)
 where
   /-- Runs `main`, the function `fd`, after the output `output`, and again as often as the program
   starts itself, at most `n` times. -/

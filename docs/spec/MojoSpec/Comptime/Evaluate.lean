@@ -40,7 +40,7 @@ signatures name, and so on. The rest of the program has no influence on it, so
 is the one of the whole program.
 :::
 
-:::readable MojoGrimoire.Comptime.calledFunction? MojoGrimoire.Comptime.elementValues MojoGrimoire.Comptime.reifyAll MojoGrimoire.Comptime.reify MojoGrimoire.Comptime.typed
+:::readable MojoGrimoire.Comptime.calledFunction? MojoGrimoire.Comptime.elementValues MojoGrimoire.Comptime.reifyAll MojoGrimoire.Comptime.withStaticOrigins MojoGrimoire.Comptime.reify MojoGrimoire.Comptime.typed
 *Definition: a value as an expression.* A computed value stands in the
 program as an expression that gives it: a literal for a number, a `Bool` or a
 string, and a literal of its type for a list, an array, a tuple or an optional
@@ -49,6 +49,7 @@ value. A vector, a static tuple or a variant stands as a call of its type
 (`wholeValue`), and an `Error` from its text. A function stands as its name.
 A value of a struct of the program stands as its fields. No initializer and no copy
 runs to make it, but its destructor runs when it dies.
+A struct with origins can be such a value when all of them are static, and keeps them.
 :::
 
 ```pins

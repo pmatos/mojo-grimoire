@@ -14,7 +14,7 @@ open MojoSpecSite
 *Definition: the modes of a file.* `"r"` reads. `"w"` writes, makes the file if
 it is missing and empties it if it is there. `"rw"` reads and writes, and makes
 a missing file. `"a"` writes at the end, and makes a missing file. Every other
-text is no mode.
+text is no mode. Another program that takes the place of this one does not get the file.
 :::
 
 :::readable MojoGrimoire.Core.FileError.reason MojoGrimoire.Core.FileError.text MojoGrimoire.Core.fileInTheWay MojoGrimoire.Core.noMode

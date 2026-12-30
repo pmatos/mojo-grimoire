@@ -219,13 +219,6 @@ struct AddressSpace(TrivialRegisterPassable, Equatable, Intable, Writable):
 struct OriginSet(TrivialRegisterPassable):
     pass
 "
-  | "RawFileDescriptor" => "
-struct RawFileDescriptor(TrivialRegisterPassable):
-    var _value: Int
-
-    def __init__(out self, value: Int = 0):
-        self._value = value
-"
   | "get_defined_string" => "
 def get_defined_string[name: StaticString]() -> StaticString:
     comptime assert False
@@ -304,7 +297,7 @@ what it does then is outside the subset. -/
 def smallTokens (asked : List Name) (toks : List Token) : List Token :=
   (toks.zip (toks.drop 1 ++ [⟨.newline, 0⟩])).map fun (t, after) => match t.tok with
     | .ident x =>
-      let hidden := x == "BorrowedFileDescriptor" || besideTypes.contains x && !asked.contains x
+      let hidden := besideTypes.contains x && !asked.contains x
       if hidden then { t with tok := .ident (appliedName x []) }
       else if x == "source_location" && after.tok == .sym "(" && !asked.contains x then { t with tok := .ident ("$" ++ x) }
       else if ["_outside", "_globalConstant", "_move_at", "_swap_at"].contains x || ["_log", "_random", "_philox"].any (x.startsWith ·) then

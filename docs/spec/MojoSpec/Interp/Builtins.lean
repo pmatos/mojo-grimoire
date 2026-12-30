@@ -15,7 +15,7 @@ what a `print` statement does. The builtins include `len` of a list,
 an array, a range or an `Int`, `range`, `iter`, `next`, `String` and `print`,
 which writes its arguments' line and gives `None`.
 
-:::readable MojoGrimoire.Interp.lenOf MojoGrimoire.Interp.writingResult MojoGrimoire.Interp.outputNumber MojoGrimoire.Interp.printLine MojoGrimoire.Interp.printStmt (pin := MojoGrimoire.Interp.rangeLength)
+:::readable MojoGrimoire.Interp.lenOf MojoGrimoire.Interp.writingResult MojoGrimoire.Interp.printLine MojoGrimoire.Interp.printStmt (pin := MojoGrimoire.Interp.rangeLength)
 *Definition: the value of a builtin.* `len` gives the number of elements
 of a list or array, the remaining length of a range and `1` for a number.
 The String constructor joins its arguments' text with no separator,
@@ -23,9 +23,7 @@ giving the empty String for no arguments. A call of `print` writes
 their text separated by spaces and ends the line. It gives `None`. The turn of a
 thread ends before the line.
 Both calls read the values before releasing their temporaries. As a
-statement `print` writes the line and keeps the variables. A `print` that names
-an output of the program writes there, and a `write` on such an output holds back no
-part of its text. `w.write(…)`
+statement `print` writes the line and keeps the variables. `w.write(…)`
 on a writer `w` locates `w`, then writes its arguments to it (the section on
 writers), and gives `None`. So do the other operations that write.
 The length of a view is that of the elements that it shows, and the length of
@@ -110,8 +108,6 @@ MojoGrimoire.Interp.readingResult 8337430720738119578
 MojoGrimoire.Interp.computedResult 1067385663069257696
 
 MojoGrimoire.Interp.numberValue 3097071564593211194
-
-MojoGrimoire.Interp.outputNumber 10318675294920926459
 
 MojoGrimoire.Interp.printLine 7289505686592760274
 

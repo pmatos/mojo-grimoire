@@ -37,7 +37,7 @@ is evaluated and its value is destroyed. A reference returned by a
 call belongs to the values it points into and is left alone.
 :::
 
-:::readable MojoGrimoire.Interp.maxDepth MojoGrimoire.Interp.runMainIn MojoGrimoire.Interp.runMainIn.runs MojoGrimoire.Interp.runMainIn.runs_once MojoGrimoire.Interp.runMainIn.outcome MojoGrimoire.Interp.runMain MojoGrimoire.Interp.wholeOutput MojoGrimoire.Interp.runIn MojoGrimoire.Interp.run
+:::readable MojoGrimoire.Interp.maxDepth MojoGrimoire.Interp.lastOutput MojoGrimoire.Interp.runMainIn MojoGrimoire.Interp.runMainIn.runs MojoGrimoire.Interp.runMainIn.runs_once MojoGrimoire.Interp.runMainIn.outcome MojoGrimoire.Interp.runMain MojoGrimoire.Interp.wholeOutput MojoGrimoire.Interp.runIn MojoGrimoire.Interp.run
 *Definition: running.* When a program is accepted, execution uses the same explicit bodies as instantiation. It calls `main` on an empty machine with the fuel given,
 and gives turns to the threads that it makes,
 its steps of evaluation allowed to nest 2,700,000 levels deep unless the
@@ -46,7 +46,7 @@ ends the run with the reason for that limit. A run that `exit` stops has finishe
 when the last eight bits of the code are 0, and has failed otherwise. A run starts in some
 surroundings, and leaves them as the program changed them. Unless the caller
 gives others, nothing surrounds it. What C functions wrote to the output and C
-still holds comes out at the end of the run, after the functions that the program left for
+still holds comes out at the end of the run, to what has the number 1 by then, after the functions that the program left for
 the end were called. A program that starts itself again runs from the start, in the
 surroundings that it left and with an empty machine. It does so at most as many times
 as there is fuel.
