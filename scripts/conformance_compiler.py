@@ -147,9 +147,12 @@ VARIANT_FAILURES = (
     "taking out the wrong type!",
     r"Variant\.deinit_with: wrong variant type",
 )
+# The failure of a call of a C function that its library lacks, which names
+# the function with any text, also none (#2506).
+MISSING_SYMBOL = r"symbol not found: [^\0]*"
 LIBRARY_LINE = re.compile(
     r"ABORT: Mojo/stdlib/std/(?:\w+/)*\w+\.mojo:[1-9][0-9]*:[1-9][0-9]*: "
-    f"({'|'.join((re.escape(EMPTY_TAKE), re.escape(NEGATIVE_POWER), *TEXT_FAILURES, *VARIANT_FAILURES))})"
+    f"({'|'.join((re.escape(EMPTY_TAKE), re.escape(NEGATIVE_POWER), *TEXT_FAILURES, *VARIANT_FAILURES, MISSING_SYMBOL))})"
 )
 
 
