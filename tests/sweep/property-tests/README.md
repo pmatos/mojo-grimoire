@@ -172,7 +172,7 @@ nine are in the lists of the sweep. None is of this feature's own rule:
 | `tw_config_and_strategy`, `tw_conformance_and_use` | which of two errors comes first ([error-order](../error-order/README.md)) |
 
 150 more programs join strategies with structs, traits, closures, collections,
-generic functions and errors. The first run disagreed on 48. What they found is
+generic functions and errors. The first run disagreed on 44. What they found is
 in the rules of function bounds: `lt_*` of
 [closures-types](../closures-types/README.md) and `ln_*` of
 [associated-types](../associated-types/README.md) keep it as small programs. All
