@@ -3,7 +3,8 @@
 The third part of [lambda-forms](../lambda-forms/README.md) (#2504): `def[w: Int](Int) -> Int`
 as a bound, a `thin` one as the type of a parameter, and `where` on it. Function types without
 brackets are the rule of [closures-types](../closures-types/README.md) (9), and `where` on
-a function that of [comptime-params](../comptime-params/README.md).
+a function that of [comptime-params](../comptime-params/README.md). Arguments whose type is open, `Some[K]` or
+`List[_]`, are in [lambda-forms-open](../lambda-forms-open/README.md).
 
 ## Rule C: brackets
 
@@ -24,9 +25,10 @@ This rule explains the recorded result of every probe in this folder.
 2. **A name may be left out**, `def[Int](Int)`; such a parameter is given by position
    only (`fp_noname*`). Two with no name are rejected as `duplicate` (`fp_unnamed_two*`), a
    likely compiler bug.
-3. **What fits.** A function, a nested `def`, a closure, a `lambda`, a static method, or a
+3. **What fits.** A function, a nested `def`, a closure, a `lambda`, a static method, a
+   method named by its type, `A.mul`, with `self` as its first argument, or a
    struct that declares the trait (`fp_closure*`, `fp_static_method`,
-   `fp_callable_struct*`), when
+   `fp_method_as_value`, `fp_method_of_generic_struct`, `fp_callable_struct*`), when
    - its brackets have the same number of parameters, of the same kinds, types and
      bounds, in the same order. A wider or a narrower bound does not do, nor `Int` for
      `SIMDLength` (`fp_bound_*`, `fp_length_named`, `fp_count_misfit`, `fp_value_misfit`). Bounds are
@@ -35,7 +37,14 @@ This rule explains the recorded result of every probe in this folder.
    - the rest fits by the rule for types without brackets, results compared after
      arithmetic, `w + 1` and `1 + w` (`fp_result_computed`, `fp_mut*`, `fp_raises*`,
      `fp_var_from_read`).
-   Names, defaults, `*` and `//` are free. A generic function does not fit a type
+   Names, defaults, `*` and `//` are free, also when a parameter `F` is given on
+   (`fp_pass_on_*`). But where a function type is itself a bound or the type of a parameter in the
+   brackets, its own names count: `def[G: def(a: Int) -> Int](G)` and
+   `def[G: def(b: Int) -> Int](G)` differ (`fp_function_bound_*` and `fp_nested_*` in
+   [lambda-forms-open](../lambda-forms-open/README.md)).
+   The same holds for a method that implements a trait's: `F: def[w: Int](Int) -> Int` and
+   `F: def[z: Int](Int) -> Int` are `traitConformance`, while the name `F` is free
+   (`fp_impl_*`). A generic function does not fit a type
    without brackets, nor the reverse: `typeMismatch` (`fp_mismatch_none`,
    `fp_thin_generic_for_plain`). `k[5]` makes a plain one (`fp_extra_params_unneeded`,
    `fp_mixed_plain_and_bracket_bound`).
@@ -44,7 +53,13 @@ This rule explains the recorded result of every probe in this folder.
      and not a bound, except for a `lambda` (`fp_function_param*`). Both are likely compiler bugs.
    - An overloaded function never fits: for a bound `ambiguousCall` when its versions have
      brackets of one shape and `typeMismatch` when they differ, and for a `thin` type
-     `typeMismatch` (`fp_overload*`).
+     `typeMismatch` (`fp_overload*`, `fp_method_unbound_overloaded`). The functions
+     that take them may be overloaded by their function types (`fp_overload_by_*`).
+   - `k if c else j` of two functions with brackets is `arityMismatch`
+     (`fp_conditional_fn`), and a method of a value, `a.mul`, is `typeMismatch`
+     (`fp_bound_method_value`).
+   - Origins are parameters too: `def[o: Origin](ref[o] String)` (`fp_origin_param`,
+     `fp_pointer_origin`).
 4. **A call follows the type**: its names, defaults, markers and order
    (`fp_swap_names`, `fp_default_in_type`, `fp_default_in_fn`, `fp_defaults_of_function_kept`,
    `fp_star_marker`, `fp_slash_marker*`), and infers from the arguments (`fp_two_types`,
@@ -65,15 +80,21 @@ This rule explains the recorded result of every probe in this folder.
 2. **Each use `f[0]` proves the clauses**, as for a function: `violatedConstraint` when one
    is false, `unprovenConstraint` when it is not known, unless a clause of the caller, a
    `comptime if` or a `comptime assert` says it (`fw_not_proved`, `fw_proved_*`,
-   `fw_assert_proved`, `fw_loop_*`, `fw_first_error`). The clause of the type counts, not that of the
+   `fw_assert_proved`, `fw_loop_*`, `fw_first_error`). It comes before the errors of the
+   arguments and of the value given for `f` (`fw_first_error`, `fw_two_errors_*`). A default value in the
+   brackets is judged only when it is used (`fw_default_*`). The clause of the type counts, not that of the
    function, whose text is not used (`fw_message_kept`).
 3. **A function fits when each clause of its own follows from those of the type**, by
    comparing them after the usual rewriting, with the parameters matched by position:
    the same one, flipped, `w >= 1` for `w > 0`, a part of an `and`, `True`
    (`fw_flipped`, `fw_ge_one`, `fw_two_clauses_function`, `fw_arith_same`,
-   `fw_not_equal`). Arithmetic is not used: `w > 8` or `w == 2` does not give `w > 0`
+   `fw_not_equal`, `fw_or_*`, `fw_equal_types`). The bounds of the type count as clauses,
+   for `conforms_to(T, K)`, and a clause is no bound (`fw_clause_implied_*`,
+   `fw_type_bound_and_clause`). Arithmetic is not used: `w > 8` or `w == 2` does not give `w > 0`
    (`fw_fn_more`, `fw_equal_proves`, `fw_or_type`, `fw_arith_moved`). Else `typeMismatch`.
    A function with no clause fits every type (`fw_fn_less`).
+   The body of a `lambda` knows nothing of the clauses of the type: `lambda [w](x): need[w](x)`
+   is `unprovenConstraint` when `need` asks for `w > 0` (`fw_lambda_*body_needs`).
 4. **A parameter `f: K` given on for a `J`** is the same test: the clauses of `K` must follow from
    those of `J`, so a stricter `J` is fine and a looser one is not
    (`fw_passed_on_*`, `fw_stricter_inline`, `fw_looser_inline`).
@@ -115,7 +136,9 @@ A result that is a reference is the bug of
 
 ## Probes
 
-`fp_*` rule C, `fw_*` rule D.
+`fp_*` rule C, `fw_*` rule D. `fw_rand_*` are random pairs of a type and a function with
+clauses over two parameters. Whether each pair fits was predicted by point 3 before
+it ran: 40 of 40 programs agree, and 16 are recorded.
 
 ## Status
 

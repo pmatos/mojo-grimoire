@@ -21,6 +21,11 @@ This rule explains the recorded result of every probe in this folder.
    - **In registers**, when all that it holds is `RegisterPassable`. Then each call
      works on a copy, and every call starts from what was captured:
      `print(step(), step(), n)` prints `2 2 1` (`ch_int3`, `ch_deep_reg`).
+     It is a copy of the bits: no copy initializer runs. A body that replaces a value that
+     owns something destroys the captured one again in every call and once more at the
+     end, and the new one never (`ch_reg_replace*`, `ch_reg_moved_out_and_back`).
+     With an `ArcPointer` that frees memory still in use, so it is part of the
+     compiler bug below.
    - **In memory**, otherwise. Then a change lasts, and the next call sees it: `ab abb abbb`
      (`ch_string_short`, `ch_plain_struct1`, `ch_counter_loop_mem`).
    It is one or the other for the whole closure: an `Int` beside a `String` keeps its
@@ -33,20 +38,34 @@ This rule explains the recorded result of every probe in this folder.
    - a closure that is itself held in registers (`ch_nested_closure_reg`);
    - what is captured by reference (`imm`, `mut`, `ref`) counts by the type of the
      variable: a reference to an `Int` is in registers, one to a `String` or to a plain
-     struct is not (`ch_imm_beside`, `ch_hold_ref_*`, `ch_ref_string`,
-     `ch_ref_plain_struct`, `ch_mem_captured_by_reg_ref`);
+     struct, `self` included, is not (`ch_imm_beside`, `ch_hold_ref_*`, `ch_ref_string`,
+     `ch_ref_plain_struct`, `ch_mem_captured_by_reg_ref`, `ch_self_*`);
    - `String`, and so `var s = "a"`, a plain struct, even one of `Int`s, `List`, `Dict`,
      `Array` and the rest are not;
    - a type parameter counts by its bound, so `T: Copyable` is in memory
      for an `Int` too, and `T: RegisterPassable & …` is not
      (`ch_type_param_memory`, `ch_type_param_register`, `ch_hold_generic_*`).
+     `conforms_to(T, RegisterPassable)` in a `where`, a `comptime if` or a
+     `comptime assert` counts as a bound where it is known, and so does a trait that
+     implies it (`ch_where_*`, `ch_assert_reg`, `ch_branch_*`, `ch_struct_where`).
+     For a `var` capture that is where the closure stands, and for a reference where
+     its variable was declared: a variable made before the `comptime if` is in memory for
+     an `imm` in the branch (`ch_branch_outer_*`, `ch_branch_imm_argument`,
+     `ch_assert_after_*`, `ch_branch_inner_imm`). A closure made before keeps its kind
+     (`ch_branch_before`, `ch_branch_outer_closure`);
+   - a struct that is `RegisterPassable where …` when its claim holds
+     (`ch_cond_struct_*`). A struct that is only made of such fields is in memory, a
+     wrapper around a closure in registers too (`ch_wrapper_captured`).
 5. **A closure in memory is a value with changing fields.** `f.s` reads what the last
    call left (`ch_in_field`, `ch_field_outside`). Passing it `read` or `mut`, a loop over a
    list of them, an element, or a capture by `imm`, `mut` or `ref` uses the same one
    (`ch_pass_string`, `ch_in_list`, `ch_captured_*`, `ch_mem_returned_from_iter`). A copy,
-   by `var g = f`, a `var` parameter, a list literal or `{var f}`, takes the present
+   by `var g = f`, a `var` parameter, a field, a list literal or `{var f}`, takes the present
    state and is apart from then on (`ch_copy_changed`, `ch_mem_var_copy_param`,
    `ch_deep_mem`). It destroys what it holds at the end, once.
+   - The arguments of a call may be fields of the closure, `f(f.q)`. In memory such an argument
+     sees the change (`ch_arg_of_itself*`).
+   - `f.n` of a `mut n` is a reference with no value to read or print (`ch_f_field_mut`).
    - `f.n = 9` from outside changes a closure of either kind for good (`ch_field_outside_reg`).
 6. **The call borrows the closure read**, also when it changes. So `app(f, f)` is
    accepted (`ch_pass_two_reg`), and what `mut` forbids is as ever:
@@ -57,6 +76,14 @@ This rule explains the recorded result of every probe in this folder.
 8. **At compile time every change lasts**, for a closure in registers too: `comptime a = run()`
    gives 234 where `run()` gives 222 (`ch_ct_*`, `ch_comptime_use`). This is a likely
    compiler bug.
+
+## A type that cannot be captured
+
+A variable whose type is an associated type of a parameter, `K.E`, cannot be captured by
+`var`, changed or not. The error has no class. By reference, or inside a `Tuple` or an
+`Optional`, it can (`ch_assoc*`, `ch_closure_of_plain_branch`). This is a likely
+compiler bug
+([record](../../../docs/conformance/compiler-bugs/issue-2504-associated-type-capture.json)).
 
 ## Left out: the optimizer loses changes
 
@@ -81,7 +108,8 @@ levels, and it is the predicted one. For the other 13, and three longer ones, th
 ## Probes
 
 `ch_ct_*` compile time, `ch_hold_*` what a closure holds beside an `Int`, `ch_mem_*`
-closures in memory, `ch_body_*` ways to change, `ch_inner_*` and `ch_captured_*` closures in
+closures in memory, `ch_where_*`, `ch_branch_*` and `ch_assert_*` what is known of a type
+parameter, `ch_two_errors_*` the order of errors, `ch_body_*` ways to change, `ch_inner_*` and `ch_captured_*` closures in
 closures, `ch_pass_*` arguments, `ch_order_*` the order of errors.
 
 ## Status

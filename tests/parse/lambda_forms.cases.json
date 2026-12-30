@@ -24,5 +24,7 @@
 {"name": "lambda_forms_prose_default_two_lines", "statements": ["def f[F: def(Int) -> Int, //](g: F = lambda a:\n    return a\n): pass\ndef main():\n    print(1)"], "line": 2, "diagnostic": "unexpected token in expression"},
 {"name": "lambda_forms_prose_lambda_open_brackets", "statements": ["def main():\n    var f = lambda [n: Int (x: Int) -> Int: x\n    print(1)"], "line": 2, "diagnostic": "expected ')' in call argument list"},
 {"name": "lambda_forms_prose_lambda_raises_before", "statements": ["def main():\n    var f = lambda raises [n: Int](x: Int) -> Int: x\n    print(1)"], "line": 2, "diagnostic": "expected ':' in lambda expression"},
-{"name": "lambda_forms_prose_lambda_captures_before", "statements": ["def main():\n    var k = 1\n    var f = lambda {var k} [n: Int](x: Int) -> Int: x\n    print(1)"], "line": 3, "diagnostic": "expected ':' in lambda expression"}
+{"name": "lambda_forms_prose_lambda_captures_before", "statements": ["def main():\n    var k = 1\n    var f = lambda {var k} [n: Int](x: Int) -> Int: x\n    print(1)"], "line": 3, "diagnostic": "expected ':' in lambda expression"},
+{"name": "lambda_forms_prose_argument_underscore", "statements": ["def main():\n    var f: def(Int, Int) thin -> Int = lambda a, _: a\n    print(f(1, 2))"], "line": 2, "diagnostic": "expected argument name"},
+{"name": "lambda_forms_prose_parameter_underscore", "statements": ["def main():\n    var f = lambda [_: Int](x: Int) -> Int: x\n    print(f[1](2))"], "line": 2, "diagnostic": "expected parameter name"}
 ]}

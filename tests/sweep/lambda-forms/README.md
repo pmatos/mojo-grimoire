@@ -3,16 +3,19 @@
 A feature of the rule loop (#2504)
 ([process-rule-loop.md](../../../docs/decisions/process-rule-loop.md)): forms that
 the manual uses and that [closures](../closures/README.md) and
-[closures-types](../closures-types/README.md) leave out. It has four parts with one
-rule each, in three folders:
+[closures-types](../closures-types/README.md) leave out. It has five parts with one
+rule each, in five folders:
 
-- a `lambda` with parameters in brackets, and a `lambda` as a default value: here;
+- a `lambda` with parameters in brackets: here;
+- a `lambda` as a default value: [lambda-forms-defaults](../lambda-forms-defaults/README.md);
 - a closure that changes a variable it captures by `var`:
   [lambda-forms-changes](../lambda-forms-changes/README.md);
 - function types with parameters in brackets, with `where` and `else`:
-  [lambda-forms-types](../lambda-forms-types/README.md).
+  [lambda-forms-types](../lambda-forms-types/README.md);
+- arguments whose type is left open, `List[_]` or `Some[K]`, in a function type and in a
+  `lambda`: [lambda-forms-open](../lambda-forms-open/README.md).
 
-The rules explain the recorded result of every probe in the three folders. What is
+The rules explain the recorded result of every probe in the five folders. What is
 said there of a `lambda`, a closure or a generic function in general is not repeated.
 
 ## Rule A: a `lambda` with brackets
@@ -41,114 +44,91 @@ said there of a `lambda`, a closure or a generic function in general is not repe
    closure even with no captures, with a type of its own, so a second `lambda` does not
    fit there (`lg_reassign`, `lg_ternary`).
    - `f[3]` with no call is a value when `f` is a constant (`lg_bound_thin`,
-     `lg_in_list_literal`, `lg_as_field`, `lg_sort_by`, `lg_map_bound`) and is
-     `unsupportedBoundMethod` when `f` is a variable (`lg_bound_from_var`,
-     `lg_brackets_only`, `lg_return`).
+     `lg_in_list_literal`, `lg_as_field`, `lg_sort_by`, `lg_map_bound`,
+     `lg_returned_constant`) or a nested `def` with no capture list
+     (`lg_to_thin_var_from_def`). It is `unsupportedBoundMethod` when `f` is a variable
+     (`lg_bound_from_var`, `lg_brackets_only`, `lg_return`) and also when it is the
+     `lambda` itself, `(lambda [n: Int](x: Int): …)[3]` (`lg_to_thin_var_direct`,
+     `lg_direct_brackets_only`, `lg_returned_lambda_direct`), but not where that is given
+     in brackets (`lg_thin_param`).
+   - `f[1, _]` is a constant with the brackets that are left (`lg_partial_bind*`), and
+     `f[1]` with one missing is `arityMismatch` (`lg_partial_missing`).
+   - A constant with open brackets does not fit a `var` or a conditional expression:
+     `arityMismatch`. With all of them given it does (`lg_constant_in_var`,
+     `lg_conditional_constants`, `lg_conditional_bound`).
 4. **Captures** follow the rule of closures: by `imm` when there is no list, else what the
    list says (`lg_capture`, `lg_capture_mut`, `lg_mut_capture_twice`,
    `lg_empty_captures`, `lg_exclusivity`, `lg_capture_dies`). A parameter in the brackets
    is no capture, and hides an outer name (`lg_shadow`, `lg_capture_names_param`).
-5. **`var f = lambda …` copies it.** A `lambda` that owns something that is not
-   `ImplicitlyCopyable`, such as `{var xs^}` of a `List`, is `implicitCopy` in a
-   `var`, an `Optional` or a list literal (`lg_capture_move`,
-   `lg_move_list_plain`, `lg_move_list_optional`). It is fine called where it stands,
-   as an argument, or in a `ref` (`lg_move_list_direct`,
-   `lg_capture_move_passed`, `lg_move_list_ref`), and so is the same `def`
-   (`lg_capture_move_def`). This holds with and without brackets, and no copy
-   is seen to run.
+5. **A `lambda` is copied, not moved, where a value is taken**: in a `var`, for a `var`
+   argument, in a field, an `Optional` or a list literal. So one that owns something that is
+   not `ImplicitlyCopyable`, such as `{var xs^}` of a `List`, is `implicitCopy`
+   there (`lg_capture_move`, `lg_move_list_plain`, `lg_move_list_optional`,
+   `lg_plain_list_var_arg`, `lg_plain_list_field_var`, `lg_owner_fieldwise`,
+   `lg_owner_default_capture`, `lg_owner_unique_reg*`). A `^` after it moves it,
+   `var f = (lambda {var xs^}: len(xs))^` (`lg_owner_*_tail*`,
+   `lg_plain_list_var_arg_tail`). It is fine called where it stands, as a read, `mut` or `ref`
+   argument, in a `ref`, or thrown away (`lg_move_list_direct`,
+   `lg_capture_move_passed`, `lg_owner_mut_arg`, `lg_owner_ref_arg`,
+   `lg_move_list_ref`, `lg_owner_discard`), and so is the same `def`
+   (`lg_capture_move_def`, `lg_def_list_var_arg`). This holds with and without brackets,
+   and when the copy is allowed none is seen to run (`lg_var_arg_string_copies`).
+   A likely compiler bug
+   ([record](../../../docs/conformance/compiler-bugs/issue-2504-lambda-owner-copied.json)).
 6. **The body** is checked where the `lambda` stands, used or not
    (`lg_body_error_unused`, `lg_order_*`). A constant in a function is checked when it
    is first used, or at the end of the function, as any constant
    (`lg_order_constant_*`), and one at the top level in its place.
-7. **Types left out.** Where a function type with brackets is expected, both the
-   types in the brackets and those of the arguments may be left out,
-   `lambda [n](x): x + n`, and come from that type by position
-   (`lg_context_*`, `lg_passed_untyped`). The names, and whether one is given by name
-   only, are free (`lg_context_value_names`, `lg_context_kw_missing`).
-   - All or nothing: with `[T]` left open, `x: T` is `invalidType`
-     (`lg_context_type_named`, `lg_context_arg_written*`).
+7. **Types left out.** Where a function type with brackets is expected, each type in the
+   brackets and of the arguments may be left out by itself,
+   `lambda [n](x): x + n`, and comes from that type by position
+   (`lg_context_*`, `lg_passed_untyped`, `lg_partial_*`). The names, and whether one is
+   given by name only, are free (`lg_context_value_names`, `lg_context_kw_missing`).
+   - A type that is written may not use a parameter that is left open: with `[T]`, `x: T`
+     is `invalidType` (`lg_context_type_named`, `lg_context_arg_written*`), and `x: Int` is
+     fine (`lg_partial_type_open_int_written`). It must be the type's own:
+     `typeMismatch` (`lg_context_wrong_*`).
+   - The convention comes from the type too, `mut` and `var` included
+     (`lg_conv_plain_mut`, `lg_conv_bracket_bare`). A written `imm` fits a `mut`
+     (`lg_conv_imm_for_mut`), and any other difference is an error with no class
+     (`lg_conv_other`, `lg_conv_mut_for_plain`).
+   - `*xs` and `*n` are written if and only if the type has them, an error with no class
+     otherwise (`lg_variadic_*`, `lg_param_star_*`).
+   - `raises` comes from the type. Written where the type has none it is an error with
+     no class, and a body that raises there is `raisingCall` (`lg_raises_left_out`,
+     `lg_raises_not_allowed`, `lg_raises_written_not_allowed`).
    - As many as the type has, of its kinds and bounds, else `typeMismatch`
      (`lg_context_few`, `lg_context_no_brackets`, `lg_context_kind_misfit`,
      `lg_context_bound_misfit`). `Some[K]` for an argument does not fit a type with
      brackets (`lg_some_pass`).
-   - The result's type comes from the expected type when it names one of the
-     parameters (`lg_context_result`, `lg_result_context`).
+   - The result converts to that of the type, when the type gives it
+     (`lg_context_result`, `lg_result_context`, `lg_result_converts`). When that is a
+     parameter of the call not known yet, `-> R` must be written (`lg_open_result*`).
+     One that is written must be the same (`lg_result_written_other`).
+   - Overloads are told apart by the number of arguments (`lg_overload_set`).
    - With no such type, `invalidType` (`lg_untyped_no_context`, `lg_untyped_arg`).
-
-## Rule B: a `lambda` as a default value
-
-`def f[F: def(A) -> R, //](v: A, g: F = lambda a: e)`.
-
-1. **Its types** come from the declared type of the argument: a `thin` type, or the
-   function type in the bound of `F`, also among other bounds, or in `Some[…]`
-   (`ld_issue`, `ld_thin`, `ld_some`, `ld_and_bound`). It works for a parameter in brackets
-   too (`ld_param_default*`), by name only, after `*xs`, in methods, in
-   `__init__`, in traits and in nested functions (`ld_kwonly`,
-   `ld_variadic_before`, `ld_method`, `ld_init`, `ld_static`, `ld_trait_method`,
-   `ld_nested_def`), and with brackets of its own (`ld_generic_type_default`).
-   `F: AnyType` gives none: `invalidType` (`ld_anytype`).
-2. **When the argument is left out, `F` is the type of the `lambda`.** Otherwise
-   it is the type of what is given, and the default plays no part (`ld_given`,
-   `ld_closure_given`). Two arguments of one type `F` each have a default of a type of its
-   own, so leaving one out is `typeMismatch` (`ld_shared_f*`). Giving `F` in brackets
-   and no argument is `typeMismatch` too, and `f[_]()` is fine
-   (`ld_f_given_default`, `ld_explicit_open`).
-3. **It may use** the parameters in brackets, also those of the struct, and what is at the
-   top level, declared later or in its own file (`ld_refers_*`,
-   `ld_struct_param_default`, `ld_later_function`, `im_default`). It captures nothing: an
-   argument, `self` included, is `valueAsType` (`ld_refers_arg`, `ld_self_ref`), a variable
-   around a nested function is `notCaptured` (`ld_nested_captures`), and a list
-   other than `{}` is `typeMismatch` (`ld_imm_list`, `ld_capture_all_default`).
-4. **It is checked with the signature**, in the order of the text, before the types that
-   follow it and before the body, whether or not `f` is called and whether or not
-   the default is used (`ld_unused_bad`, `ld_nocall`, `ld_error_*`).
-   The result converts to `R` (`ld_convert_result_literal`).
-   - A wrong number of arguments is an error there (`ld_bad_count`).
-   - When all its types are written, they are compared with the bound of `F`
-     only in a call that uses the default (`ld_bad_type`, `ld_bad_type_used`,
-     `ld_bad_result_typed`).
-5. **A named function** as the default fits a `thin` type and not `F`: `typeMismatch`
-   (`ld_function_default*`). A constant fits both (`ld_constant_name*`,
-   `ld_function_alias`, `ld_generic_constant*`).
-6. The default is made anew for each call and its body runs when `g` is called
-   (`ld_default_calls_global`, `ld_order`).
-
-### A name for a function type gives no types in a call
-
-With `comptime Fold = def(Int, Int) thin -> Int`, a `lambda` with no types is
-accepted for a variable, a result, a default value or the element of a list of type `Fold`
-(`ld_named_thin_variable`, `ld_named_context_result`,
-`ld_named_thin_default_only`, `ld_named_context_list`), but not as an argument of
-type `Fold` or bound `F: Fold`, nor as the default of an argument of bound `F: Fold`
-(`ld_named_thin_call`, `ld_named_context_append`, `ld_named_bound_call`,
-`ld_named_bound_default_only`). `F: Fold & Copyable` gives them again
-(`ld_named_context_and`, `ld_named_and_bound`), unless that is behind a name too
-(`ld_named_context_and_names`). A `lambda` with its types is always accepted. This is
-a likely compiler bug
-([record](../../../docs/conformance/compiler-bugs/issue-2504-named-function-type.json)).
 
 ## Errors
 
 | Error | The compiler's message | Class |
 | --- | --- | --- |
-| a default that uses an argument | cannot use a capturing lambda in type specification | `valueAsType` |
 | `x: T` where `[T]` is left open | reference to value 'T' with an unspecified type | `invalidType` |
 | too few or too many in the brackets | … cannot be converted from lambda expression to 'F', expected at most 2 compile-time parameters, found 1 | `typeMismatch` |
 | another kind or bound | … function must declare compile-time parameter 'n' | `typeMismatch` |
-| the wrong number of arguments | cannot implicitly convert lambda expression to '…', expected 1 argument, found 2; … from lambda expression to 'F', expected 1 argument, found 2 | none, as in closures-types |
+| the wrong number of arguments | … from lambda expression to 'F', expected 1 argument, found 2 | none, as in closures-types |
+| another convention | …, argument 'x': expected 'mut' convention, found 'var' | none |
+| `*` missing or too many | …, argument 'xs' must be variadic; compile-time parameter 'n' must not be variadic | none |
+| `raises` that the type lacks | …, function must not be 'raises' | none |
+| a result type left out that nothing gives | …, it depends on an unresolved parameter 'R' | none |
 
 ## Left out
 
-Each of these is a likely compiler bug with a record:
-
-- A `lambda` with no `-> R` whose result names a parameter of its brackets,
-  `lambda [T: K](x: T): x`
-  ([record](../../../docs/conformance/compiler-bugs/issue-2504-lambda-result.json)):
-  the compiler makes invalid code, or rejects every call. With the result written,
-  or taken from the context, it works.
-- A list of functions as a default value or a constant
-  ([record](../../../docs/conformance/compiler-bugs/issue-2504-functions-in-constant-list.json)):
-  the program crashes when it runs.
+A likely compiler bug with a record:
+a `lambda` with no `-> R` whose result names a parameter of its brackets,
+`lambda [T: K](x: T): x`
+([record](../../../docs/conformance/compiler-bugs/issue-2504-lambda-result.json)):
+the compiler makes invalid code, or rejects every call. With the result written,
+or taken from the context, it works.
 
 ## Forms the parser rejects
 
@@ -159,8 +139,11 @@ forms of a function type.
 
 ## Probes
 
-`lg_*` rule A, `ld_*` rule B, `im_*` several files, for all parts, `sy_*` two odd
-forms that parse.
+`lg_*` rule A, `im_*` several files, for all parts, `sy_*` two odd forms that parse.
+
+`lg_rand_*` are random functions with a default `lambda` and random `lambda`s with brackets,
+called with positions, names, defaults and captures. Their output was predicted from
+rules A and B before they ran: 40 of 40 programs agree, and 16 are recorded.
 
 ## Status
 

@@ -1,0 +1,31 @@
+{
+  "issue": 2504,
+  "title": "a closure cannot capture by var a variable whose type is an associated type of a parameter",
+  "ruled": "2026-12-30",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "trait Source:\n    comptime Item: ImplicitlyCopyable & Deinitable & Writable\n\n    def get(self) -> Self.Item:\n        ...\n\n\n@fieldwise_init\nstruct Number(Source):\n    comptime Item = Int\n    var n: Int\n\n    def get(self) -> Int:\n        return self.n\n\n\ndef run[S: Source](source: S):\n    var item = source.get()\n\n    def show() {var item}:\n        print(item)\n\n    show()\n\n\ndef main():\n    run(Number(3))\n",
+  "compiler": "rejects the closure: `cannot capture item because its type is not a parameter reference.`",
+  "fixed": "proposed, not ruled: prints `3`, as it does with `{imm item}`",
+  "model": "prints `3`",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] A closure can't capture by `var` a variable whose type is an associated type\n\n### Bug description\n\nIn a generic function, a variable of type `S.Item`, an associated type of the parameter `S`, can't be captured by `var`, although `S.Item` is `ImplicitlyCopyable`. `{var item^}`, the default `{var}` and a `lambda {var item}` give the same error, and so does a variable of type `Self.Item` in a default method of the trait.\n\nThese work: `{imm item}`, a variable of the parameter's own type `S`, and a tuple or an `Optional` that holds the `S.Item`.\n\n### Steps to reproduce\n\n```mojo\ntrait Source:\n    comptime Item: ImplicitlyCopyable & Deinitable & Writable\n\n    def get(self) -> Self.Item:\n        ...\n\n\n@fieldwise_init\nstruct Number(Source):\n    comptime Item = Int\n    var n: Int\n\n    def get(self) -> Int:\n        return self.n\n\n\ndef run[S: Source](source: S):\n    var item = source.get()\n\n    def show() {var item}:\n        print(item)\n\n    show()\n\n\ndef main():\n    run(Number(3))\n```\n\nRun `mojo build repro.mojo && ./repro`.\n\n### Actual behavior\n\n```console\nrepro.mojo:20:9: error: cannot capture item because its type is not a parameter reference.\n    def show() {var item}:\n        ^\n```\n\n### Expected behavior\n\nThe program prints `3`.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [],
+    "notes": "2026-12-30: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. Searched read-only that day: no issue found on modular/modular that reports this."
+  },
+  "notes": [
+    "2026-12-30: found by the probes `ch_assoc*` of tests/sweep/lambda-forms-changes/ (#2504). The error has no class."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "a likely bug found by the probes, not yet ruled by the human"
+  }
+}
