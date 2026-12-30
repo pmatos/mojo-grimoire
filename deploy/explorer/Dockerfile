@@ -6,9 +6,10 @@
 FROM ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09
 
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends ca-certificates curl gcc git libc6-dev python3 python3-venv \
+    && apt-get install -y --no-install-recommends bubblewrap ca-certificates curl gcc git libc6-dev python3 python3-venv \
     && rm -rf /var/lib/apt/lists/*
 
+# bubblewrap is the sandbox of each run (scripts/explorer_sandbox.py).
 # install-mojo.sh needs uv; the compiler links with gcc.
 RUN python3 -m venv /opt/uv \
     && /opt/uv/bin/pip install --no-cache-dir uv==0.11.32 \
