@@ -31,8 +31,18 @@ def benchNames : List Name :=
 library declares (`MojoGrimoire.Parse.benchmarkSources`). -/
 def benchmarkNames : List Name := measuringNames ++ benchNames
 
+/-- The types of `std.testing.prop.strategy` that are made by the methods which the
+library gives to vectors, lists and texts there (#2508). -/
+def strategyTypes : List Name := ["_SIMDStrategy", "_ListStrategy", "_StringStrategy"]
+
+/-- The names of `std.testing.prop` (#2508), which a text of the library declares
+(`MojoGrimoire.Parse.propertySources`). -/
+def propertyNames : List Name :=
+  ["Rng", "Strategy", "PropTest", "PropTestConfig", "_PropTestError"] ++ strategyTypes
+
 /-- Every name that `MojoGrimoire.Parse.helperSources` declares. -/
-def helperNames : List Name := suiteNames ++ "assert_raises" :: heldBackFunctions ++ benchmarkNames
+def helperNames : List Name :=
+  suiteNames ++ "assert_raises" :: heldBackFunctions ++ benchmarkNames ++ propertyNames
 
 /-- The names of `std.random` that a text of the library declares
 (`MojoGrimoire.Parse.randomSource`, #2048). -/

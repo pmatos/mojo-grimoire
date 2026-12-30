@@ -13,6 +13,7 @@ import MojoGrimoire.Comptime.ValueCalls
 import MojoGrimoire.Comptime.CasePatterns
 import MojoGrimoire.Comptime.PatternValues
 import MojoGrimoire.Comptime.LibraryBrackets
+import MojoGrimoire.Comptime.LibraryExtensions
 
 /-!
 The calls of a program, and its other expressions, with every name of
@@ -206,6 +207,8 @@ def methodCall (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List
 
 /-- One step of the reading of a call of the method `m` of `p`. -/
 def methodStep (r : Reader) (sc : Scope) (p : Place) (m : Name) (args : List Expr) : M Expr := do
+  if let some e ← extensionCall? r sc p m args then return e
+  let m := writtenMethod m
   if m == "__getitem__" && args.isEmpty then
     if let some c@(.family ..) ← r.known sc p then return ← use r sc (placeRoot p) (← applied r sc c [])
   refuseHeld r sc p m args

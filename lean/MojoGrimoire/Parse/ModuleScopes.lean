@@ -1,4 +1,4 @@
-import MojoGrimoire.Parse.ModuleNames
+import MojoGrimoire.Parse.ShownExtensions
 
 /-!
 The names inside a declaration, in a program of several files (#1817).
@@ -58,8 +58,9 @@ structure Block where
 makes; the declarations that something needs, last first; the names of the
 library that the prelude lacks and something uses; the errors, each under
 the name that stands for it; and those of the local imports of the main
-file, which are reported after the bodies of its functions; and the line at
-which the logical line ends that is renamed. -/
+file, which are reported after the bodies of its functions; the line at
+which the logical line ends that is renamed; and what the files see of the
+extensions of the library. -/
 structure WalkState where
   mark : String
   needed : List (Nat × Name) := []
@@ -67,12 +68,10 @@ structure WalkState where
   errors : Array LinkError := #[]
   late : List Nat := []
   lineEnd : Nat := 0
+  shown : ShownExtensions := {}
 
 /-- The monad of the renaming of one file. -/
 abbrev Walk := ReaderT ReadModule (StateT WalkState Link)
-
-/-- How deep imports may lead. -/
-def linkFuel : Nat := 10000
 
 /-- The name in the joined program of the declaration `n` of the file number
 `k`: its own, the mark and the number, but for the `main` of the main
@@ -129,6 +128,40 @@ def lookupLocal (r : ReadModule) (n : Name) : List Block → Link (Option (Optio
       let found ← locate linkFuel r.found.file line m
       if let some e ← lookupName linkFuel found n true [] then return some (some e)
     lookupLocal r n bs
+
+/-- Notes that the name `x`, in the blocks `bs`, is resolved, with the extensions
+that this gives its file, or the function whose import it is. -/
+def noteShown (bs : List Block) (x : Name) : Walk Unit := do
+  let s := (← get).shown
+  unless s.active do return
+  let r ← read
+  match (bs.find? (·.names.any (·.1 == x))).bind (·.names.lookup x) with
+  | some (.name m n line) =>
+    let key := (r.number, line, x)
+    if (s.inner.lookup key).isSome then return
+    let (s, es) ← givenExtensions linkFuel s r line m n
+    modify ({ · with shown := { s with inner := (key, es) :: s.inner } })
+  | some _ => pure ()
+  | none =>
+    let s ← resolveShown linkFuel s r x
+    modify ({ · with shown := s })
+
+/-- The name that the method `m` of a call in the blocks `bs` gets, whose other
+tokens start with `after`: one that says which extensions the call sees. -/
+def shownMethod (bs : List Block) (m : Name) (after : List Token) : Walk Name := do
+  unless (← get).shown.active && strategyMethods.contains m && after.head?.any (·.tok == .sym "(") do return m
+  for x in conditionWords after do noteShown bs x
+  let r ← read
+  let s := (← get).shown
+  let mut es ← fileExtensions s r
+  for b in bs do
+    for (m, line) in b.stars do es := es ++ (← givenExtensions linkFuel s r line m "").2
+    for (x, n) in b.names do
+      if let .name _ _ line := n then es := es ++ (s.inner.lookup (r.number, line, x)).getD []
+  let known := es.filter strategyTypes.contains
+  unless known.isEmpty do
+    modify fun s => { s with shown := { s.shown with used := true }, library := known ++ s.library }
+  return seenMethod m es
 
 /-- What the member `n` of the module at `path` is, through which the
 modules at `reachable` inside it can be reached, for a use at the line `line`
@@ -283,14 +316,17 @@ def renameUses (bs : List Block) (ts : List Token) : Walk (List Token) := do
         | .sym ")" => true
         | .ident y => !expressionWords.contains y
         | _ => false)
-      if x == "Self" && !bs.isEmpty && !bs.any (·.type) then
+      if prev == some (.sym ".") then
+        out := out.push ⟨.ident (← shownMethod bs x after), t.line⟩
+      else if x == "Self" && !bs.isEmpty && !bs.any (·.type) then
         out := out.push ⟨.ident (redeclaredName mark x), t.line⟩
       else if next == some (.sym "=") && inPrelude x && callees.head?.any isFunction then
         out := out.push ⟨.ident (redeclaredName mark x), t.line⟩
-      else if prev == some (.sym ".") || word || (next == some (.sym "=") && !inner.isEmpty) ||
+      else if word || (next == some (.sym "=") && !inner.isEmpty) ||
           (conventionWords.contains x && nextName) || inner.any (·.contains x) then
         out := out.push t
       else
+        noteShown bs x
         match ← resolveName bs x with
         | .error e => out := out.push ⟨.ident (← reportName e), t.line⟩
         | .ok (some e) =>

@@ -101,6 +101,9 @@ structure LinkState where
 /-- The monad of the lookup, whose state outlives an error. -/
 abbrev Link := ReaderT ModuleFiles (ExceptT Stop (StateM LinkState))
 
+/-- How deep imports may lead. -/
+def linkFuel : Nat := 10000
+
 /-- Fails with an error at a line of a file. -/
 def linkFail {α : Type} (file : List Name) (line : Nat) (message : String)
     (kind : LinkErrorKind := .invalidImport) : Link α :=

@@ -98,22 +98,37 @@ def importTurn (line n : Nat) (i : Item) : Walk (List Token) := do
 when the name is wrong; then the errors of its local imports. -/
 def joinMain (r : ReadModule) : Join (List Token) := do
   let mut out : Array Token := #[]
+  let mut held : Array (Nat × Item) := #[]
+  let note (x : Name) : Join Unit := inFile r (noteShown [] x)
   for i in r.items do
     match i.form with
+    | .declares .struct _ =>
+      if !(← get).shown.active then out := out ++ (← inFile r (renameItem i)).toArray else
+        -- The methods of a struct are read after the rest of the file.
+        for x in headerWords i do note x
+        held := held.push (out.size, i)
     | .declares .. => out := out ++ (← inFile r (renameItem i)).toArray
     | .imports (.names _ ns) =>
       for (n, k) in ns do
         match ← inFile r (attempt (lookupName linkFuel r.found (k.getD n) false [])) with
         | .ok (some (.declared f x)) =>
+          note (k.getD n)
           modify fun s => { s with needed := (f, x) :: s.needed }
           if let some (file, _) := (← getThe LinkState).read.find? (·.1.number == f) then
             if f != 0 then
               for d in file.items do
                 if let .declares _ y := d.form then
                   if y == x then out := out ++ (← inFile file (importTurn i.line out.size d)).toArray
-        | .ok _ => pure ()
+        | .ok _ => note (k.getD n)
         | .error e => out := out ++ (errorItem i.line (← inFile r (reportName e))).toArray
     | .imports _ => pure ()
+  if !held.isEmpty then
+    let mut whole : Array Token := #[]
+    let mut start := 0
+    for (k, i) in held do
+      whole := whole ++ out.extract start k ++ (← inFile r (renameItem i)).toArray
+      start := k
+    out := whole ++ out.extract start out.size
   for e in (← get).late do
     let s ← get
     let line := (s.errors[e]?.map (·.line)).getD 0
@@ -166,9 +181,10 @@ def joinOthers : Nat → OtherFiles → Join (Array Held)
 /-- Joins the files of a program, or gives the error of reading its main
 file. -/
 def joinFiles (fs : ModuleFiles) : Except LinkError JoinedFiles := do
-  let mark := freshMark (fs.nodes.filterMap fun
+  let sources := fs.nodes.filterMap fun
     | (_, .file source) => some source
-    | _ => none)
+    | _ => none
+  let mark := freshMark sources
   let source := (fs.text fs.main).getD ""
   let main : FoundModule := ⟨modulePathOf fs.main, fs.main, source, fs.main.getLast? == some initPart⟩
   let all : Join (List Token) := do
@@ -176,10 +192,14 @@ def joinFiles (fs : ModuleFiles) : Except LinkError JoinedFiles := do
     let own ← joinMain r
     let others ← joinOthers linkFuel { used := Std.HashSet.ofList (usedMembers own) }
     return own ++ others.toList.flatMap fun h => shiftLines h.file.offset h.all
-  let (result, s) := ((all.run { mark }).run fs).run.run {}
+  let (result, s) := ((all.run { mark, shown := { active := sources.any namesStrategies } }).run fs).run.run {}
   match result with
   | .error stop => throw stop.toError
   | .ok (tokens, w) =>
+    -- Where no call sees an extension, each names a method of the program or none.
+    let tokens := if w.shown.used || !w.shown.active then tokens else tokens.map fun t => match t.tok with
+      | .ident x => { t with tok := .ident (writtenMethod x) }
+      | _ => t
     let library := w.library.eraseDups.filterMap fun n =>
       (importable.find? (·.2.contains n)).map fun (m, _) =>
         let path := ((m.splitOn ".").flatMap fun x => [Tok.ident x, .sym "."]).dropLast
