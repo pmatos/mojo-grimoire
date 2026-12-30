@@ -33,4 +33,15 @@ with a constant zero on its right is one too, whatever stands on the left. A con
 :::
 
 ```pins
+MojoGrimoire.Core.foldedResult? 18027154746508572143
+
+MojoGrimoire.Core.writtenResult? 18324132051868207089
+
+MojoGrimoire.Core.writtenAs? 2640620851489481944
+
+MojoGrimoire.Core.writtenNumber? 1243899143505533263
+
+MojoGrimoire.Core.writtenSum? 11761677691417204959
+
+MojoGrimoire.Core.foldedIndex? 16607008490677501803
 ```

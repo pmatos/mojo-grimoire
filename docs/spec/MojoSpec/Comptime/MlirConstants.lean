@@ -45,4 +45,27 @@ A type parameter that stands for `__mlir_type.index` has the members that its bo
 :::
 
 ```pins
+MojoGrimoire.Comptime.pastedText 14818305053175427831
+
+MojoGrimoire.Comptime.joinedConstant 272507362232139941
+
+MojoGrimoire.Comptime.indexOfNumber 1010016134722314914
+
+MojoGrimoire.Comptime.mlirConstant? 10662485415638380917
+
+MojoGrimoire.Comptime.knownForm? 16942039931865026584
+
+MojoGrimoire.Comptime.reducedThere 12396358388369091578
+
+MojoGrimoire.Comptime.ofParameter 13040570350102487789
+
+MojoGrimoire.Comptime.ofOpenType 11920259316396087287
+
+MojoGrimoire.Comptime.valueAttribute 18295097855824981927
+
+MojoGrimoire.Comptime.inlinedCall? 16099357170982592202
+
+MojoGrimoire.Comptime.indexMember? 17588908374444100980
+
+MojoGrimoire.Comptime.mlirStep 4478214322495569676
 ```

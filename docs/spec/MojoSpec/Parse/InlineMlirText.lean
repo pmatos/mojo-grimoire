@@ -37,4 +37,43 @@ blank. `index.constant 3` holds its number. The general form is
 :::
 
 ```pins
+MojoGrimoire.Parse.mlirBlanks 7729470456536341851
+
+MojoGrimoire.Parse.afterBlanks 6452237990771214635
+
+MojoGrimoire.Parse.goesOnMlirWord 15902825933918278241
+
+MojoGrimoire.Parse.mlirWord 2736469640811716167
+
+MojoGrimoire.Parse.isMlirInteger 307165136118473179
+
+MojoGrimoire.Parse.mlirTypeWords 17516826392328843690
+
+MojoGrimoire.Parse.mlirOutsideWords 5662836562953095504
+
+MojoGrimoire.Parse.mlirDigits 16421011665813086588
+
+MojoGrimoire.Parse.startsOutside 12769098525548317147
+
+MojoGrimoire.Parse.MlirText 17203276630655816882
+
+MojoGrimoire.Parse.mlirConstant 6149696817089535743
+
+MojoGrimoire.Parse.mlirEntries 18281904685582480634
+
+MojoGrimoire.Parse.mlirAttribute 15029072655120720712
+
+MojoGrimoire.Parse.mlirType 11676085153811039433
+
+MojoGrimoire.Parse.MlirOperationText 7390260296971885704
+
+MojoGrimoire.Parse.mlirOperands 3622448884475495559
+
+MojoGrimoire.Parse.mlirTypeOf 12572246898007073279
+
+MojoGrimoire.Parse.mlirTypeList 14365709336393217939
+
+MojoGrimoire.Parse.generalOperation 9109373696857725637
+
+MojoGrimoire.Parse.mlirOperation 17675787818025127192
 ```

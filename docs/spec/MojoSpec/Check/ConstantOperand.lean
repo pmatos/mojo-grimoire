@@ -56,13 +56,21 @@ that of a member of a constant.
 :::
 
 ```pins
-MojoGrimoire.Check.ConstantKind 310326197062157313
+MojoGrimoire.Check.ConstantKind 18424642790131394642
 
-MojoGrimoire.Check.numbersConstant 3263278289228218161
+MojoGrimoire.Check.numbersConstant 13561487491880609485
 
-MojoGrimoire.Check.constantKind 5185101390742493492
+MojoGrimoire.Check.constantKind 5072360334062942185
 
 MojoGrimoire.Check.constantOperand 8487738779920915967
 
 MojoGrimoire.Check.constantPlace 17691915680827693117
+
+MojoGrimoire.Check.ConstantKind.type? 1966216727770034202
+
+MojoGrimoire.Check.convertedKind 17143693966690981236
+
+MojoGrimoire.Check.constantIndex 3707256468610490090
+
+MojoGrimoire.Check.holdsFolded 700715781367501319
 ```

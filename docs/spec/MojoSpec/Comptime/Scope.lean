@@ -131,9 +131,9 @@ MojoGrimoire.Comptime.markIn? 931305280952561744
 
 MojoGrimoire.Comptime.State.table 17338511939829355688
 
-MojoGrimoire.Comptime.unknownNorm 326316939614879340
+MojoGrimoire.Comptime.unknownNorm 5948132816415634614
 
-MojoGrimoire.Comptime.symbolFor 14457192702061958090
+MojoGrimoire.Comptime.symbolFor 16129001424372036487
 
 MojoGrimoire.Comptime.staticString 987384480723446131
 
@@ -154,4 +154,6 @@ MojoGrimoire.Comptime.Referred 10127931062840668553
 MojoGrimoire.Comptime.addMove 334508306560860616
 
 MojoGrimoire.Comptime.isStaticString 2492927559524165354
+
+MojoGrimoire.Comptime.symbolOf 18014510191174519128
 ```

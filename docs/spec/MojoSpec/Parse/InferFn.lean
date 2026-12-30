@@ -64,7 +64,8 @@ converts to it.
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.sameElement
-A variable that is declared with an element that is a function refers to the same function.
+A variable that is declared with an element that is a function refers to the same function, and one declared with
+an element that is an index has the type of that element.
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.holdsIndex MojoGrimoire.Parse.heldIndex MojoGrimoire.Parse.TyEnv.storedHeld
@@ -80,7 +81,7 @@ MojoGrimoire.Parse.foreignType 13576433977547817031
 
 MojoGrimoire.Parse.valueCall 7162431422065195953
 
-MojoGrimoire.Parse.nameValue 1131646156414028470
+MojoGrimoire.Parse.nameValue 10620938153285630591
 
 MojoGrimoire.Parse.callableCall? 2007951969696746907
 
@@ -90,5 +91,11 @@ MojoGrimoire.Parse.overloadMark 16775179580100075255
 
 MojoGrimoire.Parse.overloadMaker? 3777307685789156408
 
-MojoGrimoire.Parse.TyEnv.sameElement 16277128856360077151
+MojoGrimoire.Parse.TyEnv.sameElement 1966108384589913811
+
+MojoGrimoire.Parse.TyEnv.holdsIndex 14988742094404787247
+
+MojoGrimoire.Parse.heldIndex 17370444727709581835
+
+MojoGrimoire.Parse.TyEnv.storedHeld 253515686443658151
 ```

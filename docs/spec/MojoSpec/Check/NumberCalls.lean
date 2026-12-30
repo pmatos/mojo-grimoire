@@ -67,7 +67,7 @@ MojoGrimoire.Check.numberCall? 1854314311127504161
 
 MojoGrimoire.Check.numberFunctions 9353012716554911700
 
-MojoGrimoire.Check.numberSig 13363300297176274387
+MojoGrimoire.Check.numberSig 13193060437117762014
 
 MojoGrimoire.Check.unfitSig 616158596801188120
 
@@ -81,7 +81,7 @@ MojoGrimoire.Check.unmetMark 17589033570321219970
 
 MojoGrimoire.Check.numbersOfKind 13859669829704451857
 
-MojoGrimoire.Check.unmetError? 56129592020247490
+MojoGrimoire.Check.unmetError? 9589703939357502452
 
 MojoGrimoire.Check.mathSig.number 17023348537823621228
 
@@ -90,4 +90,8 @@ MojoGrimoire.Check.mathSig.closeness 5109825852001230058
 MojoGrimoire.Check.codepointSig 15826896385169256377
 
 MojoGrimoire.Check.unprovenMark 13614468901741665228
+
+MojoGrimoire.Check.indexMark 5483156168869914491
+
+MojoGrimoire.Check.indexFunction? 17347118291320864752
 ```

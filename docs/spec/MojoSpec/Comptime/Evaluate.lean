@@ -27,7 +27,7 @@ compile-time code runs it.
 function `def value() -> T: return e` of the program returns, by the rules of
 the chapter on execution. What it prints is lost. A run that raises, that
 indexes out of bounds, that crashes (`crashReport`), that shifts by a count outside
-the width of the type, that reaches `keep` or `black_box`, or that fails in any other
+the width of the type, that reaches an operation on indices without a result, `keep` or `black_box`, or that fails in any other
 way is `failedEvaluation`. A function with a `ref` parameter is no value that such a function could return. As a constant it
 stays the function that the expression names, and the type expected chooses one of several of a name.
 :::
@@ -74,7 +74,7 @@ MojoGrimoire.Comptime.reify 15672576600278303410
 
 MojoGrimoire.Comptime.typed 8584177659825172468
 
-MojoGrimoire.Comptime.reachedNames 16763522194246201645
+MojoGrimoire.Comptime.reachedNames 12949512953772305586
 
 MojoGrimoire.Comptime.familyOf 17262150597868768000
 
@@ -88,7 +88,7 @@ MojoGrimoire.Comptime.withLaterDefaults 1269116420011176402
 
 MojoGrimoire.Comptime.inferWhere 15976246319448015675
 
-MojoGrimoire.Comptime.neverComputed 8262868366368523180
+MojoGrimoire.Comptime.neverComputed 2305527413352146288
 
 MojoGrimoire.Comptime.Stmt.unflushed 8402889055551549867
 

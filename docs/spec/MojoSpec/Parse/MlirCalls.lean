@@ -40,4 +40,33 @@ index that the variable of a loop holds. An index has no `copy`.
 :::
 
 ```pins
+MojoGrimoire.Parse.mlirPasted 3728283144336232515
+
+MojoGrimoire.Parse.indexResultTypes 11320177366894860771
+
+MojoGrimoire.Parse.resultType? 10443667790567970644
+
+MojoGrimoire.Parse.firstTwice 17323247734175371106
+
+MojoGrimoire.Parse.mlirArgument 16853750145537900891
+
+MojoGrimoire.Parse.mlirFault 4235548064481409803
+
+MojoGrimoire.Parse.operandFault? 3141635390528125028
+
+MojoGrimoire.Parse.firstFault 12287534873257410798
+
+MojoGrimoire.Parse.propertyValue? 2721400409789167528
+
+MojoGrimoire.Parse.mlirOperationCall 14780089275897986349
+
+MojoGrimoire.Parse.mlirIndexCall 6437432598621641927
+
+MojoGrimoire.Parse.foldedCall 10990058854321093929
+
+MojoGrimoire.Parse.mlirTextCall 7550008564849654333
+
+MojoGrimoire.Parse.indexAsInt 1770518603372295004
+
+MojoGrimoire.Parse.mlirCall? 10469409938508003445
 ```

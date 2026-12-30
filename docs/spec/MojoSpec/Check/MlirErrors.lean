@@ -23,4 +23,11 @@ What is wrong in the text of an operation with a constant in it and no `_type` i
 :::
 
 ```pins
+MojoGrimoire.Check.MlirFault 6027929967758459379
+
+MojoGrimoire.Check.MlirFault.mark 17054619728430355668
+
+MojoGrimoire.Check.mlirError? 14313948629199053227
+
+MojoGrimoire.Check.mlirLate 17370387748865546731
 ```

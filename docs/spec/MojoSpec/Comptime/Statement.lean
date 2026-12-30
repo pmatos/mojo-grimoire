@@ -32,6 +32,7 @@ declares a plain function or makes a closure, and the error of an unknown decora
 is outside the subset. What the closures in a statement refer to lives to
 the end of the statement. The name of a closure alone does nothing.
 A variable whose type leaves parameters open has them from its first value.
+The variable of a `comptime for` over indices has the type of that of any loop over them.
 A handler takes its error, of the common type of the errors in the body before it, before
 anything else in it.
 :::
@@ -43,7 +44,7 @@ anything else in it.
 ```pins
 MojoGrimoire.Comptime.neverTaken 5437128274259048070
 
-MojoGrimoire.Comptime.stmtStep 16908925980832297021
+MojoGrimoire.Comptime.stmtStep 1861374117855959561
 
 MojoGrimoire.Comptime.nestedStep 14409176456743469353
 

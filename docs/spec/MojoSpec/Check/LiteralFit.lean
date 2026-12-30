@@ -160,7 +160,7 @@ MojoGrimoire.Check.wrongIntLiteral 13991869654845966441
 
 MojoGrimoire.Check.rejectIntLiteral 3245940188589870764
 
-MojoGrimoire.Check.checkConstantIndex 12079480273064853266
+MojoGrimoire.Check.checkConstantIndex 17214286100711465368
 
 MojoGrimoire.Check.fixedLength 3252557218340956237
 ```

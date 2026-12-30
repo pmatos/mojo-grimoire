@@ -217,7 +217,7 @@ MojoGrimoire.Parse.scanInteger.inBase 17988370414884312056
 
 MojoGrimoire.Parse.scanInteger.digits 16934832455847984691
 
-MojoGrimoire.Parse.lexChars 13192345826941905231
+MojoGrimoire.Parse.lexChars 17776952507249864977
 
 MojoGrimoire.Parse.Lexed 10729615270817283507
 
@@ -258,4 +258,8 @@ MojoGrimoire.Parse.templateOpen 18011681577832867480
 MojoGrimoire.Parse.templateClose 8035894152466978767
 
 MojoGrimoire.Parse.raiseOutside 8951016189763771721
+
+MojoGrimoire.Parse.mlirWords 8651408687812117602
+
+MojoGrimoire.Parse.insideMlir 17781559287727883179
 ```

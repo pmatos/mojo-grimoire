@@ -52,4 +52,35 @@ meaning here.
 :::
 
 ```pins
+MojoGrimoire.Core.IndexPhase 15829964894610785562
+
+MojoGrimoire.Core.unsignedIndex 8867307135327292989
+
+MojoGrimoire.Core.quotientUp 1837463093554220184
+
+MojoGrimoire.Core.indexBits 13548598734921147900
+
+MojoGrimoire.Core.runningQuotientUp 8247412832781366049
+
+MojoGrimoire.Core.dividedIndex 2880053009142562544
+
+MojoGrimoire.Core.shiftedIndex 5255909203555542767
+
+MojoGrimoire.Core.indexResult 9819750681859402510
+
+MojoGrimoire.Core.indexOperations 2592186785644835785
+
+MojoGrimoire.Core.foldedOperation 7757590270115876476
+
+MojoGrimoire.Core.keptOperation 13555769751989223549
+
+MojoGrimoire.Core.failedOperation 9597579093634355349
+
+MojoGrimoire.Core.indexOperands? 3381674890409374658
+
+MojoGrimoire.Core.evaluatedOperations 3516472656741047781
+
+MojoGrimoire.Core.noIndexReport 10974140774021845043
+
+MojoGrimoire.Core.noIndexResult 1879822453232234200
 ```

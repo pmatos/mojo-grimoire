@@ -33,17 +33,17 @@ call of that method. A function of the library that stands behind a name, such a
 The values in brackets of a function of `std.bit`, of `prefetch` and of an operation of an
 `Atomic` are computed (`bracketCall?`, `orderingStep`).
 `N^`, for a constant or a type `N`, is `transferFromConstant`, and
-`conforms_to(T, S)` for a struct `S` is `traitConformance`.
+`conforms_to(T, S)` for a struct `S` is `traitConformance`. `__mlir_type.index` itself conforms to no trait there.
 In `V[Int, _](x)`, the call of a struct that takes an origin beside other parameters, only the
 others choose the instance. The origins stay in the type of the value.
 :::
 
 ```pins
-MojoGrimoire.Comptime.methodCall 3363390452560319915
+MojoGrimoire.Comptime.methodCall 1097872915851484215
 
 MojoGrimoire.Comptime.methodStep 17018598399914357956
 
-MojoGrimoire.Comptime.callStep 489060307314692712
+MojoGrimoire.Comptime.callStep 17709818400620336842
 
-MojoGrimoire.Comptime.exprStep 6824419321833636272
+MojoGrimoire.Comptime.exprStep 3749958242140486272
 ```

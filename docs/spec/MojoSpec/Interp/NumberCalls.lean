@@ -43,4 +43,8 @@ MojoGrimoire.Interp.numberResult 8758232269264211685
 MojoGrimoire.Interp.stopCode? 3172077726084565445
 
 MojoGrimoire.Interp.atomicStep? 2647858503118280389
+
+MojoGrimoire.Interp.indexCall? 11066499702989441759
+
+MojoGrimoire.Interp.indexValue 8887681865500776860
 ```

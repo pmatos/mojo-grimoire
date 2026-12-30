@@ -19,4 +19,9 @@ of indices are those of their numbers, so when `f(n)` returns `index.add` of `n`
 :::
 
 ```pins
+MojoGrimoire.Comptime.indexNumber 12738895303258948574
+
+MojoGrimoire.Comptime.knownOperation 10643647338639080321
+
+MojoGrimoire.Comptime.knownMlir? 529557820129164734
 ```
