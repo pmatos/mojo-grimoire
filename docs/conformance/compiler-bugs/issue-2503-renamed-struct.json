@@ -1,0 +1,31 @@
+{
+  "issue": 2503,
+  "title": "an extension of a struct imported under another name is accepted and never found",
+  "ruled": "2026-12-30",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "from a import P as Q\n\n\n__extension Q:\n    def f(self) -> Int:\n        return self.x + 1\n\n\ndef main():\n    print(Q(1).f())\n",
+  "compiler": "with `a.mojo` holding `struct P`, accepts `__extension Q:` and then rejects the call: `'P' value has no attribute 'f'`",
+  "fixed": "proposed, not ruled: prints 2",
+  "model": "has no extensions yet (#2503)",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] The members of `__extension Q` are never found when `Q` comes from `import P as Q`\n\n### Bug description\n\nAn extension can name a struct by the name that an import gives it, and the compiler checks its body. But no lookup finds its members: neither in this file nor in one that imports from it. The struct's declared name is not accepted in its place (`can't find a struct named 'P'`), so a struct imported with `as` cannot be extended.\n\n### Steps to reproduce\n\n`a.mojo`:\n\n```mojo\n@fieldwise_init\nstruct P:\n    var x: Int\n```\n\n`repro.mojo`:\n\n```mojo\nfrom a import P as Q\n\n\n__extension Q:\n    def f(self) -> Int:\n        return self.x + 1\n\n\ndef main():\n    print(Q(1).f())\n```\n\nRun `mojo run repro.mojo`.\n\n### Actual behavior\n\n```console\nrepro.mojo:10:15: error: 'P' value has no attribute 'f'\n    print(Q(1).f())\n          ~~~~^\n```\n\n### Expected behavior\n\nIt prints `2`, as it does with `from a import P` and `__extension P`.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [],
+    "notes": "2026-12-30: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. Searched modular/modular read-only on 2026-12-30 for `__extension` and read the titles: no duplicate seen. Modular has said on modular/modular#5607 and #7832 that `__extension` is not a near-term goal, so a fix may take long."
+  },
+  "notes": [
+    "2026-12-30: the reproducer needs `a.mojo`, given in the draft. Found by the probes `m_main_extends_as*`, `v_ext_as*` and `w_*as*` of tests/sweep/extensions-files."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "the human has not ruled on this bug yet"
+  }
+}

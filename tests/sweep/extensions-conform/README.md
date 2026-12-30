@@ -1,0 +1,90 @@
+# Extensions: conformances
+
+The third part of the feature of [extensions](../extensions/README.md)
+(#2503): `__extension P(T, U):`.
+
+## Rule
+
+1. **The list** takes traits and compositions of them, none, the same one twice
+   and one that the struct has already (`c_two_traits`, `c_composed`,
+   `c_empty_parens`, `c_same_trait_*`, `c_struct_and_ext`). A child trait gives
+   its parents (`c_child_trait`). A struct is an error, and so are `where`,
+   `not` and a message (`c_struct_as_trait`, `lt_not_entry`,
+   `lt_paren_message`). `RegisterPassable` traits are not possible
+   (`lt_trp_struct`).
+2. **What it needs.** Each requirement of the trait must be met by exactly one
+   method with its signature, of the struct or of *this* extension
+   (`c_req_in_struct`, `rq_split`).
+   - One of another extension does not count, and neither does one of this
+     extension for the struct's own traits (`c_req_in_other_ext`,
+     `q_child_other_ext_gives`, `c_struct_req_in_ext`).
+   - *The trait's defaults are not taken*: a method or a constant that has one
+     must be written too (`c_default`, `rq_default_other*`,
+     `rq_const_default`). A default that the struct has from a trait of its own
+     counts (`c_two_defaults`, `rq_default_from_struct`). So
+     `__extension P(Writable)` needs `write_repr_to` as well (`c_writable`,
+     `lt_writable_full`).
+   - A `comptime` requirement must be a constant of the struct, not of the
+     extension and not a parameter (`c_assoc_const*`, `rq_const_in_ext*`,
+     `q_type_as_param`). A method whose type names such a requirement never
+     meets it, whoever gives it (`rq_type_in_*`, `q_type_method_dep_concrete`,
+     `q_const_value_dep`).
+   - The same signature in the struct and the extension, or in two extensions
+     that both list the trait, is an error, used or not
+     (`rq_both_same_sig*`, `rq_two_exts_same*`). An extension without the trait
+     does not disturb (`rq_two_exts_one_plain*`), nor do other overloads
+     (`rq_overload_*`).
+   - The names of parameters and `self` against `mut self` are compared as for
+     a struct (`rq_param_name_differs`, `q_req_mut`).
+   - A struct with a `where` cannot be given a trait that needs a method
+     (`hw_conform` in `extensions`).
+   - What is missing is `traitConformance` at the line of the struct.
+3. **Where it holds.** A body sees the conformance when three things are true.
+   - It sees the extension, by the rule of
+     [extensions-files](../extensions-files/README.md).
+   - The extension stands in the file of the struct or of the trait, or one of
+     these two files imports it with a star (`or_trait_in_main`,
+     `or_struct_in_main`, `or_trait_file_star_b`, `or_struct_file_star_b`). A
+     `from` import there does not count, nor does the same package
+     (`or_struct_file_from_b`, `or_same_package*`). Elsewhere the type does not
+     conform. If the *extension* holds the required method there, the program
+     is rejected at the struct, even unused (`or_both_in_a`,
+     `or_req_in_ext_unused`); if the struct holds it, it is not
+     (`or_req_in_struct_unused`).
+   - *The heads of the extensions were checked before.* That happens when the
+     extension has its turn, or when something first looks up a member of the
+     struct in a body that sees it. Without one of these the conformance is not
+     there, `typeMismatch` (`k1_after_main_*` in one file, `k2_*`, `k3_*`).
+     - In the `main` file an extension above the use is enough
+       (`k1_before_main_*`).
+     - An imported extension has its turn after the whole `main` file, in the
+       passes of [modules-order](../modules-order/README.md), so the body
+       itself must look up a member (`k2_make`, `k2_field_before`,
+       `k4_a_read_first`, `k4_a_read_second`, `k4_a_ext_after*`).
+     - Lookups are: a field, a method, a constant, `P(...)`, an operator,
+       `var q = p^`, a literal that becomes an `Int` (`k2_field_before`,
+       `k2_method_before`, `k5_static_const`, `k2_P_init_before`,
+       `k5_equality`, `k2_move_before`, `k3_int_var_arg`), in the order in which
+       the expressions are checked, also in code that never runs
+       (`k5_same_expression*`, `k5_in_dead_branch`). They are not: naming the
+       type, a parameter or a list of it, `ref`, an implicit copy, passing
+       `p^`, `print`, `_ =` and `conforms_to` (`k2_P_named`,
+       `k2_show_sig_before`, `k5_ref`, `k5_implicit_copy`, `k5_var_param`,
+       `k5_list_*`, `k5_print`, `k5_deinit`, `k2_conforms_*`).
+4. **What it gives.** A bound `A: T` accepts the struct, the call runs the
+   method of the extension, and the trait's operators and `print` work in a
+   generic function (`c_basic`, `c_forwarded`, `q_eq_generic`,
+   `q_print_struct_writable_ext_used_generic`).
+   - `conforms_to(P, T)` is still false for the known type, and so is a `where`
+     on it and a conditional conformance such as that of `List[P]`
+     (`c_conforms_to_*`, `ct_cond_conformance`, `q_list_of_ext_writable`,
+     `x_equatable_in`, `lt_copyable_list`).
+   - In the body of a generic function `conforms_to(A, T)` is decided when the
+     function is instantiated, and is true there, for any extension that
+     stands in the file of the struct or the trait (`c_conforms_to_generic`,
+     `ct_generic_*`, `zc_conforms_to_*` in `extensions-files`).
+
+## Status
+
+All probes are recorded and explained; see
+[extensions](../extensions/README.md#status).

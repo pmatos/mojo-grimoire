@@ -1,0 +1,33 @@
+{
+  "issue": 2503,
+  "title": "a conformance given by an extension is unseen until a member of the struct is looked up",
+  "ruled": "2026-12-30",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "def main():\n    show[P]()\n\n\ntrait T:\n    @staticmethod\n    def name() -> String:\n        ...\n\n\nstruct P:\n    pass\n\n\n__extension P(T):\n    @staticmethod\n    def name() -> String:\n        return \"P\"\n\n\ndef show[A: T]():\n    print(A.name())\n",
+  "compiler": "rejects `show[P]()`: `'show' parameter 'A' has 'T' type, but value has type 'AnyStruct[P]'`; accepts it when a member of `P` was looked up before, or when the extension stands above `main`",
+  "fixed": "proposed, not ruled: prints P",
+  "model": "has no extensions yet (#2503)",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "The same happens in one file, without imports, which may help to find the cause:\n\n```mojo\ndef main():\n    show[P]()\n\n\ntrait T:\n    @staticmethod\n    def name() -> String:\n        ...\n\n\nstruct P:\n    pass\n\n\n__extension P(T):\n    @staticmethod\n    def name() -> String:\n        return \"P\"\n\n\ndef show[A: T]():\n    print(A.name())\n```\n\n```console\nrepro.mojo:2:10: error: invalid call to 'show': 'show' parameter 'A' has 'T' type, but value has type 'AnyStruct[P]'\n    show[P]()\n    ~~~~ ^\n```\n\nIt compiles when the extension stands above `main`, and also when an earlier line looks up a member of the type, for instance `_ = P()`. For an extension in an imported file only the second way works, so whether `show[P]()` compiles depends on the statements before it. It looks as if the traits of an extension are only read when a member lookup first reaches it.\n\nMojo 1.4.0.dev2026121305 (bc7fccf2), Linux x86-64.\n\nThis comment was prepared with AI assistance and reviewed by a human before posting.\n",
+    "target": "comment on https://github.com/modular/modular/issues/6151",
+    "tracking": 177,
+    "report": null,
+    "related": [
+      "https://github.com/modular/modular/issues/6151"
+    ],
+    "notes": "2026-12-30: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. Searched modular/modular read-only on 2026-12-30 for `__extension` and read the titles: no duplicate seen. Modular has said on modular/modular#5607 and #7832 that `__extension` is not a near-term goal, so a fix may take long. modular/modular#6151, open, reports the same for library types in an imported file; the draft is a comment on it."
+  },
+  "notes": [
+    "2026-12-30: found by the probes `k1_*` to `k5_*` of tests/sweep/extensions-conform."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "the human has not ruled on this bug yet"
+  }
+}

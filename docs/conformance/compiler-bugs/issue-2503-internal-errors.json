@@ -1,0 +1,31 @@
+{
+  "issue": 2503,
+  "title": "a decorator on an extension, or a struct in its body, gives an internal error",
+  "ruled": "2026-12-30",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "struct P:\n    pass\n\n\n@fieldwise_init\n__extension P:\n    pass\n\n\ndef main():\n    pass\n",
+  "compiler": "`internal error: checked by stmt parser`, at the line above the decorator; a struct in the body gives `unsupported op in lit lowering` and a dump of the compiler's own form of it",
+  "fixed": "proposed, not ruled: rejects both with an error that names the mistake",
+  "model": "has no extensions yet (#2503)",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] Internal errors for a decorator on an `__extension` and for a struct in its body\n\n### Bug description\n\nTwo mistakes in an extension end in messages from inside the compiler. A decorator gives \"internal error: checked by stmt parser\", placed on the line above the decorator. A struct in the body, or another extension, gives \"unsupported op in lit lowering\", followed by a dump of the operation.\n\n### Steps to reproduce\n\n```mojo\nstruct P:\n    pass\n\n\n@fieldwise_init\n__extension P:\n    pass\n\n\ndef main():\n    pass\n```\n\nRun `mojo run repro.mojo`.\n\n### Actual behavior\n\n```console\nrepro.mojo:2:9: error: internal error: checked by stmt parser\n    pass\n        ^\n```\n\nWith `struct Q:` and `pass` in the body of the extension, and no decorator:\n\n```console\nrepro.mojo:6:12: error: unsupported op in lit lowering\n    struct Q:\n           ^\nmojo: error: failed to run the pass manager\n```\n\n### Expected behavior\n\nErrors that name the mistake, as for a trait in the body: \"nested trait not supported here\".\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [],
+    "notes": "2026-12-30: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. Searched modular/modular read-only on 2026-12-30 for `__extension` and read the titles: no duplicate seen. Modular has said on modular/modular#5607 and #7832 that `__extension` is not a near-term goal, so a fix may take long."
+  },
+  "notes": [
+    "2026-12-30: found by tests/parse/extension_2.cases.json."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "the human has not ruled on this bug yet"
+  }
+}
