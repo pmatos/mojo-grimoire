@@ -23,4 +23,5 @@ So an optional value that is made of this number holds nothing. The rule holds w
 :::
 
 ```pins
+MojoGrimoire.Parse.withNiches 2599306973659374148
 ```

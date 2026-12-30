@@ -35,9 +35,15 @@ MojoGrimoire.Interp.changing 7761689500286738548
 
 MojoGrimoire.Interp.putOutput 15648035665355413143
 
-MojoGrimoire.Interp.writeText 16587649129357057268
+MojoGrimoire.Interp.writeText 3059045333639168679
 
 MojoGrimoire.Interp.unfinishedBytes 13239172340062692327
 
 MojoGrimoire.Interp.putOutputBytes 1309417421763439281
+
+MojoGrimoire.Interp.outputOf 2258448357663301985
+
+MojoGrimoire.Interp.numberOf 1426275479655455098
+
+MojoGrimoire.Interp.sendBytes 15664477806283724191
 ```

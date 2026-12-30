@@ -26,4 +26,7 @@ not give it: `var v: V[ImmStaticOrigin] = V(raw=n)` is an error too. Inside the 
 :::
 
 ```pins
+MojoGrimoire.Parse.leavesOwnOrigin 6440910213791895731
+
+MojoGrimoire.Parse.withUngivenOrigins 1399108754692736476
 ```

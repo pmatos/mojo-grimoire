@@ -43,11 +43,11 @@ number of bytes, the zero byte included. All give the length of the whole text.
 :::
 
 ```pins
-MojoGrimoire.Interp.emitBytes 12049319561864792644
+MojoGrimoire.Interp.emitBytes 3343113699950677824
 
-MojoGrimoire.Interp.flushOutput 6649295649740910951
+MojoGrimoire.Interp.flushOutput 11546879852017089997
 
-MojoGrimoire.Interp.bufferOutput 11022700944180518789
+MojoGrimoire.Interp.bufferOutput 12826484352186123957
 
 MojoGrimoire.Interp.formatted 17032407960944221125
 

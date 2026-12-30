@@ -35,7 +35,7 @@ stays the function that the expression names, and the type expected chooses one 
 :::readable MojoGrimoire.Comptime.reachedNames MojoGrimoire.Comptime.familyOf MojoGrimoire.Comptime.structLeads MojoGrimoire.Comptime.ledTo MojoGrimoire.Comptime.neededBy
 *Note: what a value needs.* A value depends only on the functions and structs
 that its expression leads to: those that it names, those that their bodies and
-signatures name, and so on. The rest of the program has no influence on it, so
+signatures name, and so on, and on what a `print` to a file calls. The rest of the program has no influence on it, so
 `evaluate` leaves the rest out. When that smaller program is wrong, the error
 is the one of the whole program.
 :::
@@ -71,7 +71,7 @@ MojoGrimoire.Comptime.elementValues 3808267197474360565
 
 MojoGrimoire.Comptime.reifyAll 9802743069756503353
 
-MojoGrimoire.Comptime.reify 15672576600278303410
+MojoGrimoire.Comptime.reify 8475607401761147682
 
 MojoGrimoire.Comptime.typed 8584177659825172468
 
@@ -83,7 +83,7 @@ MojoGrimoire.Comptime.structLeads 16270339036872272401
 
 MojoGrimoire.Comptime.ledTo 17010758269713207215
 
-MojoGrimoire.Comptime.neededBy 9182424501234067298
+MojoGrimoire.Comptime.neededBy 11661126122260996337
 
 MojoGrimoire.Comptime.withLaterDefaults 1269116420011176402
 
@@ -98,4 +98,6 @@ MojoGrimoire.Comptime.Stmt.blockUnflushed 17490493985908115271
 MojoGrimoire.Comptime.calledFunction? 14340088236750525751
 
 MojoGrimoire.Comptime.namedConstant 2445856277393380206
+
+MojoGrimoire.Comptime.withStaticOrigins 638594100911808367
 ```

@@ -58,11 +58,13 @@ MojoGrimoire.Parse.statusFields 13332955371953724253
 
 MojoGrimoire.Parse.bindStatus 12585975766050266022
 
-MojoGrimoire.Parse.kindSources 17570892641269644963
+MojoGrimoire.Parse.kindSources 7107501327024925893
 
 MojoGrimoire.Parse.temporaryNames 10709142797353446460
 
 MojoGrimoire.Parse.temporaryDirectorySource 16365845340498462304
 
-MojoGrimoire.Parse.temporarySources 13272088430354018676
+MojoGrimoire.Parse.temporarySources 10261464356455557943
+
+MojoGrimoire.Parse.temporaryWith 6929832897166667160
 ```

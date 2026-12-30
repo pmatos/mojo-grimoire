@@ -81,7 +81,7 @@ first, and above 0 when it comes last.
 :::
 
 ```pins
-MojoGrimoire.Interp.runForeign 16410376935138735558
+MojoGrimoire.Interp.runForeign 9396803439874176904
 
 MojoGrimoire.Interp.shiftLetter 7561470145507936239
 

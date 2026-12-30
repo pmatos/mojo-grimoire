@@ -32,4 +32,15 @@ and a page is free again once all its bytes are read.
 :::
 
 ```pins
+MojoGrimoire.Core.Pipe 10753906299699135101
+
+MojoGrimoire.Core.pipePage 831318024643342883
+
+MojoGrimoire.Core.pipePages 1745650823195305764
+
+MojoGrimoire.Core.Pipe.put 5975569844505881508
+
+MojoGrimoire.Core.Pipe.drop 7700598043571225029
+
+MojoGrimoire.Core.dropFromPages 1227733983316073280
 ```

@@ -124,7 +124,7 @@ import.
 :::
 
 ```pins
-MojoGrimoire.Parse.boundConstants 7285242119556592829
+MojoGrimoire.Parse.boundConstants 15335614961481965593
 
 MojoGrimoire.Parse.moduleName 545347457191048276
 
@@ -138,7 +138,7 @@ MojoGrimoire.Parse.importsOf 16672648240080267133
 
 MojoGrimoire.Parse.mathConstants 6100342056306381533
 
-MojoGrimoire.Parse.withConstants 17357727386909736669
+MojoGrimoire.Parse.withConstants 16777230541204142674
 
 MojoGrimoire.Parse.bindsName 17323688455235609094
 
@@ -148,7 +148,7 @@ MojoGrimoire.Parse.withBuildImports 17276118153203530300
 
 MojoGrimoire.Parse.setCalls 8603009428230696015
 
-MojoGrimoire.Parse.modelled 3459709356182825237
+MojoGrimoire.Parse.modelled 5921366660524112558
 
 MojoGrimoire.Parse.memoryOwn 1829562043275103188
 
@@ -156,7 +156,7 @@ MojoGrimoire.Parse.withUnknownTypes 2635651113912776581
 
 MojoGrimoire.Parse.structNames 18063647105917216252
 
-MojoGrimoire.Parse.namedTypes 1320754956086839094
+MojoGrimoire.Parse.namedTypes 13617616068694628683
 
 MojoGrimoire.Parse.computesLevel 4120895798242228585
 
@@ -167,4 +167,6 @@ MojoGrimoire.Parse.memberGenerics 16845549266309967717
 MojoGrimoire.Parse.literalName? 15797598708261011805
 
 MojoGrimoire.Parse.namesNoTraits 7311443093159088134
+
+MojoGrimoire.Parse.writtenConstants 9658960689757851842
 ```

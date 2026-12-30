@@ -72,7 +72,6 @@ bytes it may run, and a file that is shorter than the range.
 :::
 
 ```pins
-
 MojoGrimoire.Interp.wordBytes 13315280275039829014
 
 MojoGrimoire.Interp.readWord 582256339294235669
@@ -93,9 +92,9 @@ MojoGrimoire.Interp.addressLimit 11806024078715021874
 
 MojoGrimoire.Interp.currentDirectory 10361895323156141584
 
-MojoGrimoire.Interp.onDescriptor 3015244451570066306
+MojoGrimoire.Interp.onDescriptor 2354588939042337803
 
-MojoGrimoire.Interp.openAt 942618970884768657
+MojoGrimoire.Interp.openAt 5562461719918299437
 
 MojoGrimoire.Interp.closeDescriptor 15383883615322854486
 
@@ -107,17 +106,17 @@ MojoGrimoire.Interp.onlyFlags 11983515254056655923
 
 MojoGrimoire.Interp.placeFor 2690227140264116384
 
-MojoGrimoire.Interp.mapMemory 3187036639230151896
+MojoGrimoire.Interp.mapMemory 10527371082245927141
 
 MojoGrimoire.Interp.unmapMemory 4083146506354910564
 
 MojoGrimoire.Interp.adviseMemory 6302586600663290945
 
-MojoGrimoire.Interp.writeOutput 3335505670948049287
+MojoGrimoire.Interp.writeOutput 9961282551923289502
 
-MojoGrimoire.Interp.writeDescriptor 14272534203967087628
+MojoGrimoire.Interp.writeDescriptor 277759112867137997
 
-MojoGrimoire.Interp.makePipe 4046255731355799895
+MojoGrimoire.Interp.makePipe 14523959774312673062
 
 MojoGrimoire.Interp.fixedPlace 11698883503368252019
 ```

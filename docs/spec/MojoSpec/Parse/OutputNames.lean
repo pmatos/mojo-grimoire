@@ -24,7 +24,7 @@ MojoGrimoire.Parse.bindOutputsIn 12660495586144671664
 
 MojoGrimoire.Parse.bindOutputs 14399439672232089283
 
-MojoGrimoire.Parse.outputCall 10090894479298423734
+MojoGrimoire.Parse.outputCall 16437092909003425297
 
 MojoGrimoire.Parse.bindOutputPlace 11932688526885134710
 ```

@@ -78,19 +78,19 @@ MojoGrimoire.Interp.makeAll 6659309005046014233
 
 MojoGrimoire.Interp.removeParents 10247376716745498350
 
-MojoGrimoire.Interp.readBytes 15935822166934749630
+MojoGrimoire.Interp.readBytes 333442942397893813
 
 MojoGrimoire.Interp.seekFrom 13532178605413533755
 
-MojoGrimoire.Interp.inputLine 6845825747945579981
+MojoGrimoire.Interp.inputLine 16834845397933931187
 
-MojoGrimoire.Interp.inputResult 1633573361109456183
+MojoGrimoire.Interp.inputResult 11255149773533391064
 
 MojoGrimoire.Interp.Value.whole? 3388346631579614053
 
 MojoGrimoire.Interp.realPath 5879569495572534302
 
-MojoGrimoire.Interp.writeBytes 13852415812032676659
+MojoGrimoire.Interp.writeBytes 3300056937093071433
 
 MojoGrimoire.Interp.failedWrite 10948747862488036951
 

@@ -54,19 +54,19 @@ MojoGrimoire.Core.TextLayout.single 11171623326539164188
 
 MojoGrimoire.Core.isHole 13869469021616622705
 
-MojoGrimoire.Core.TextLayout 4204422380656418962
+MojoGrimoire.Core.TextLayout 14238869119647057026
 
 MojoGrimoire.Core.layoutPrefix 2364081229379918010
 
-MojoGrimoire.Core.TextLayout.mark 126534433086593455
+MojoGrimoire.Core.TextLayout.mark 18118871054360479983
 
 MojoGrimoire.Core.isLayout 12468844148260729927
 
-MojoGrimoire.Core.splitLayout 7122455607984600949
+MojoGrimoire.Core.splitLayout 4931140219421895015
 
 MojoGrimoire.Core.isBetween 11333547655433898785
 
 MojoGrimoire.Core.placesAfter 12858505149316703979
 
-MojoGrimoire.Core.TextLayout.order 2995895298584225742
+MojoGrimoire.Core.TextLayout.order 18334315635540186668
 ```

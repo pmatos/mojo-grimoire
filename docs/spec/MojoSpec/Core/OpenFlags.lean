@@ -29,6 +29,5 @@ nothing that a program can find out.
 :::
 
 ```pins
-
-MojoGrimoire.Core.openModeOfFlags 13329232170168960628
+MojoGrimoire.Core.openModeOfFlags 3380319171281773795
 ```

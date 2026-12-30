@@ -30,4 +30,13 @@ of the program with this name hides it.
 :::
 
 ```pins
+MojoGrimoire.Parse.bracketParts 8222248803132596275
+
+MojoGrimoire.Parse.heldSlots 15381476749665953923
+
+MojoGrimoire.Parse.heldStructsOf 9179219115819924576
+
+MojoGrimoire.Parse.HeldSlot 18408940516497586642
+
+MojoGrimoire.Parse.heldStructsIn 17454925076891248534
 ```

@@ -36,11 +36,11 @@ gives each of them.
 :::
 
 ```pins
-MojoGrimoire.Comptime.madeInit 7272636663410961749
+MojoGrimoire.Comptime.madeInit 4566320644985055597
 
 MojoGrimoire.Comptime.runsDestructor 5611597257370822122
 
-MojoGrimoire.Comptime.makeStruct 18100595637264436820
+MojoGrimoire.Comptime.makeStruct 8913551992948640821
 
 MojoGrimoire.Comptime.runningDType 10374863923764843675
 

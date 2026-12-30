@@ -93,17 +93,17 @@ cannot make.
 :::
 
 ```pins
-MojoGrimoire.Core.System 8346002225104349883
+MojoGrimoire.Core.System 12417471584471674339
 
-MojoGrimoire.Core.OpenFile 5852193909157002036
+MojoGrimoire.Core.OpenFile 17602245630275426443
 
-MojoGrimoire.Core.OpenMode 5281438827313782687
+MojoGrimoire.Core.OpenMode 10112141749584268712
 
 MojoGrimoire.Core.Answer 13096176901483341445
 
-MojoGrimoire.Core.FileError 7534565905756538066
+MojoGrimoire.Core.FileError 8051148197049358835
 
-MojoGrimoire.Core.FileError.number 10531993736449263259
+MojoGrimoire.Core.FileError.number 16632581243796216134
 
 MojoGrimoire.Core.variableName 14642899392740292543
 
@@ -115,7 +115,7 @@ MojoGrimoire.Core.System.unsetVariable 2931959407779354436
 
 MojoGrimoire.Core.Entry 9077549478008522538
 
-MojoGrimoire.Core.System.entry 17648644729894290262
+MojoGrimoire.Core.System.entry 10791104975915389873
 
 MojoGrimoire.Core.System.follow 9064855992266055940
 
@@ -140,4 +140,8 @@ MojoGrimoire.Core.System.start 3387441170080129676
 MojoGrimoire.Core.System.walk 3138213981055231528
 
 MojoGrimoire.Core.maxLinks 15655357152369929304
+
+MojoGrimoire.Core.standardStreams 1672412675999617510
+
+MojoGrimoire.Core.System.standardInput 4972933044175680168
 ```

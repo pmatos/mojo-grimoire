@@ -55,10 +55,9 @@ these names is another type.
 :::
 
 ```pins
-
 MojoGrimoire.Parse.ioErrorSource 7904038895349578770
 
-MojoGrimoire.Parse.ioOperations 3974372557339377827
+MojoGrimoire.Parse.ioOperations 69698969135667168
 
 MojoGrimoire.Parse.ioOperation 3041446784020627927
 
@@ -70,9 +69,9 @@ MojoGrimoire.Parse.emptyErrors 16653773205210112802
 
 MojoGrimoire.Parse.emptyDictName 16186825977553367249
 
-MojoGrimoire.Parse.typeModules 6774553523640022248
+MojoGrimoire.Parse.typeModules 13973524774302156888
 
-MojoGrimoire.Parse.moduleType? 16831351090282875595
+MojoGrimoire.Parse.moduleType? 11982909078562094757
 
 MojoGrimoire.Parse.hasModule 15327656952048942551
 

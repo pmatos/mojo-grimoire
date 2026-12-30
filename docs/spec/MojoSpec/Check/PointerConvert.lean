@@ -174,4 +174,6 @@ MojoGrimoire.Check.leftToArgument 7530634615919167976
 MojoGrimoire.Check.fromElements 4564825491862080138
 
 MojoGrimoire.Check.widensView 10988435106690472828
+
+MojoGrimoire.Check.openElements 7329985745517919748
 ```

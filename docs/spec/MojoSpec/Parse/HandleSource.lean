@@ -47,4 +47,13 @@ closes the file, whatever the program does with the number.
 :::
 
 ```pins
+MojoGrimoire.Parse.handleSource 7258759612970291658
+
+MojoGrimoire.Parse.handleBytesSource 14480469422212955268
+
+MojoGrimoire.Parse.handleBufferSource 2712482247892383109
+
+MojoGrimoire.Parse.handleNumberSource 4151499073586791180
+
+MojoGrimoire.Parse.handleWith 7069090867886959727
 ```

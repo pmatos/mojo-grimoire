@@ -41,7 +41,7 @@ MojoGrimoire.Parse.TyEnv.templateArg 16109365162170431684
 
 MojoGrimoire.Parse.TyEnv.templateParts 2750602283995927639
 
-MojoGrimoire.Parse.TyEnv.writtenArgs 15343400591862986208
+MojoGrimoire.Parse.TyEnv.writtenArgs 9010987807985449835
 
 MojoGrimoire.Parse.TyEnv.writtenText 7484842761394079160
 

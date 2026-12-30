@@ -52,9 +52,9 @@ but for a name right below the root, whose head is `/`.
 :::
 
 ```pins
-MojoGrimoire.Core.openMode? 15269234335466628019
+MojoGrimoire.Core.openMode? 5036512963701250601
 
-MojoGrimoire.Core.FileError.reason 18351713867063295829
+MojoGrimoire.Core.FileError.reason 11755145971609899032
 
 MojoGrimoire.Core.FileError.text 17622639310686433985
 

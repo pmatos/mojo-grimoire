@@ -80,4 +80,43 @@ appends: its position moves to the end, and all that is written later goes to th
 :::
 
 ```pins
+MojoGrimoire.Core.System.freeDescriptor 10909507313277215729
+
+MojoGrimoire.Core.System.addOpen 17570607257635012420
+
+MojoGrimoire.Core.System.asksDirectory 5623205950262230703
+
+MojoGrimoire.Core.System.openFile 4281072869210819583
+
+MojoGrimoire.Core.System.closeFile 9548633369440385607
+
+MojoGrimoire.Core.System.copyTo 8686079390156536961
+
+MojoGrimoire.Core.System.duplicate 16808748176018245339
+
+MojoGrimoire.Core.System.makePipe 14654367592579287212
+
+MojoGrimoire.Core.System.enterDirectory 14875214561714056644
+
+MojoGrimoire.Core.System.contents 9532775384075603311
+
+MojoGrimoire.Core.System.changeOpen 3482769444770502936
+
+MojoGrimoire.Core.System.moveTo 15332833867271436141
+
+MojoGrimoire.Core.System.readWith 1897835097042387440
+
+MojoGrimoire.Core.System.read 13159390722762187601
+
+MojoGrimoire.Core.System.readLine 18319028794026105232
+
+MojoGrimoire.Core.Whence 3905589458086774113
+
+MojoGrimoire.Core.System.seek 17173630529583046027
+
+MojoGrimoire.Core.overwrite 3912827730881489914
+
+MojoGrimoire.Core.System.write 8902600749308915536
+
+MojoGrimoire.Core.System.flushFile 17114533432475179737
 ```

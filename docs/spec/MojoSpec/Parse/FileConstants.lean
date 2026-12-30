@@ -28,4 +28,7 @@ when the Lean changes under it.
 :::
 
 ```pins
+MojoGrimoire.Parse.openConstants 13939200270969588585
+
+MojoGrimoire.Parse.kindConstants 10688420979175080893
 ```
