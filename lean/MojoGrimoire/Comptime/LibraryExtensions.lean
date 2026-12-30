@@ -14,32 +14,36 @@ namespace MojoGrimoire.Comptime
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 
-/-- The function that makes a strategy of vectors of the type `t`, with what is
-in its brackets, if it is such a type, whose lane may be a parameter. -/
-def vectorStrategy? (st : State) (t : Ty) : Option Name :=
+/-- The names of what is in the brackets of the function for a type of vectors. -/
+def laneName : Name := "lane__strategy"
+@[inherit_doc laneName] def sizeName : Name := "size__strategy"
+
+/-- The function that makes a strategy of vectors of the type `t`, with what the names in
+its brackets are, if it is such a type, whose lane may be a parameter. -/
+def vectorStrategy? (st : State) (t : Ty) : Option (Name × List (Name × Meaning)) :=
   match t.vector?, t with
-  | some v, _ =>
-    some s!"_strategyOfVector[{Print.exprText 0 (st.dtypeOf v.lane)}, {Print.exprText 0 (st.sizeValue v.length)}]"
+  | some v, _ => some (s!"_strategyOfVector[{laneName}, {sizeName}]",
+      [(laneName, .value (st.dtypeOf v.lane) dtypeTy), (sizeName, .value (st.sizeValue v.length) .int)])
   | none, .struct s => match nameParts s with
     | some ("SIMD", [.brackets [(_, t), (_, n)]]) =>
-      some s!"_strategyOfVector[{Print.exprText 0 t}, {Print.exprText 0 n}]"
-    | some ("Scalar", [.brackets [(_, t)]]) => some s!"_strategyOfScalar[{Print.exprText 0 t}]"
+      some (s!"_strategyOfVector[{Print.exprText 0 t}, {Print.exprText 0 n}]", [])
+    | some ("Scalar", [.brackets [(_, t)]]) => some (s!"_strategyOfScalar[{Print.exprText 0 t}]", [])
     | _ => none
   | none, _ => none
 
 /-- The extension of the type that `k` names which has the method `x`, by the
-type of what it makes, with the function that stands for the method and what is in
-the brackets of that function. A list of `strategy` need not be one of the values that
+type of what it makes, with the function that stands for the method and what the names in
+the brackets of that function are. A list of `strategy` need not be one of the values that
 its argument makes. -/
-def extensionOf? (st : State) (x : Name) (k : Meaning) : Option (Name × Name) :=
+def extensionOf? (st : State) (x : Name) (k : Meaning) : Option (Name × Name × List (Name × Meaning)) :=
   let texts := strategyMethods.zip ["_strategyOfText", "_strategyOfAscii", "_strategyOfUtf8"]
   match k with
-  | .type .string => (texts.lookup x).map ("_StringStrategy", ·)
+  | .type .string => (texts.lookup x).map ("_StringStrategy", ·, [])
   | k => if x != "strategy" then none else match k with
-    | .family "SIMD" .. => some ("_SIMDStrategy", "_strategyOfVector")
-    | .family "Scalar" .. => some ("_SIMDStrategy", "_strategyOfScalar")
-    | .type (.list _) => some ("_ListStrategy", "_strategyOfList")
-    | .type t => if t == .struct codepointName then some ("_StringStrategy", "_strategyOfCodepoint")
+    | .family "SIMD" .. => some ("_SIMDStrategy", "_strategyOfVector", [])
+    | .family "Scalar" .. => some ("_SIMDStrategy", "_strategyOfScalar", [])
+    | .type (.list _) => some ("_ListStrategy", "_strategyOfList", [])
+    | .type t => if t == .struct codepointName then some ("_StringStrategy", "_strategyOfCodepoint", [])
       else (vectorStrategy? st t).map ("_SIMDStrategy", ·)
     | _ => none
 
@@ -72,8 +76,8 @@ def extensionCall? (r : Reader) (sc : Scope) (p : Place) (m : Name) (args : List
   if p == .var "List" && x == "strategy" && (sc.names.lookup "List").isNone then
     if ← shown "_ListStrategy" then return some (← erroneous sc (.arityMismatch "List" 1 0))
   let some known ← receiverType? r sc p | return none
-  let some (e, f) := extensionOf? (← get) x known | return none
+  let some (e, f, names) := extensionOf? (← get) x known | return none
   unless ← shown e do return some (← erroneous sc (.unknownAttribute (Print.placeText p) x))
-  return some (← r.expr sc (.call f args))
+  return some (← r.expr { sc with names := names ++ sc.names } (.call f args))
 
 end MojoGrimoire.Comptime

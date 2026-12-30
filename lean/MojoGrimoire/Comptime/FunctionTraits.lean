@@ -31,7 +31,7 @@ def thinText (s : String) : String :=
 def traitType? (k : Name) : Option Ty := do
   guard (isFunctionTrait k)
   let toks ← (lex (thinText k)).toOption
-  let (t, _) ← ((annotation (10 * toks.length + 100)).run { toks, lines := [], bodies := [] }).toOption
+  let (t, _) ← ((annotation (10 * toks.length + 100)).run (textState k toks)).toOption
   match t with
   | .fn .. => some (Ty.substStructs [("Never", neverType)] t)
   | _ => none
