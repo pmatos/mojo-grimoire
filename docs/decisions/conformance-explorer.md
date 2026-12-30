@@ -34,6 +34,37 @@ The reaper spares nothing, which has two effects on what a run does:
   marker in its environment names that run, and a process can copy the marker
   of another run and so outlive its own.
 
+## The sandbox
+
+The human ruled on 2026-12-29 that the explorer runs programs in a sandbox,
+approved bubblewrap for it, and ruled that without it the explorer refuses
+to run and says what to install (#2521). So the local explorer works only on
+Linux. `scripts/explorer_sandbox.py` puts `bwrap` before every build,
+program and model run, on both explorers. At start each server checks that
+a sandbox can be made, and exits when it cannot.
+
+Inside, a process sees:
+
+- `/usr` and what finds libraries in `/etc`, read-only
+- the compiler's installation, or the model's executable, read-only
+- the run's temporary directory, the only place on disk it can write to
+- `/tmp`, `/dev/shm` and the compiler's cache, each empty, in memory and at
+  most 256 MB
+
+It has no network, sees no process of the outside, and gets a fresh
+environment. The limits, the marker and the reaper above still hold.
+
+`bwrap` exits with 1 when it cannot start a command, and the model exits
+with 1 when it rejects a program. So the explorer reads `bwrap`'s own
+report on a pipe, and a run that never started is an error, not a result.
+
+The compiler's cache used to last between local runs. Each build now starts
+with an empty one, which takes a few seconds more. Rejected: sharing it,
+since one program could then change what a later build reads.
+
+`explorer_static.py` runs only the repository's own programs, on the model,
+so it uses no sandbox.
+
 ## The published explorer
 
 The human asked on 2026-12-21 for the explorer to be published beside the
@@ -95,7 +126,7 @@ with the local explorer's own code, and `GET /health` (not `/healthz`:
 Cloud Run keeps every path that ends in z for itself). It answers only
 the page's origin, `https://p.ocmatos.com` (`Origin`, with CORS for it
 alone), and refuses a body over 32 KB or a program over 16 KB. Each run
-has the local explorer's guards and reaper, with tighter limits: 60 s to
+has the local explorer's sandbox, guards and reaper, with tighter limits: 60 s to
 build, 10 s to run, 10 s for the model, 64 KB of output, 4 GiB of address
 space (the model's runtime reserves more than 2 GiB and cannot start
 under that), 64 MB files and 256 more tasks. A budget refuses a client,
@@ -108,7 +139,7 @@ when an instance does, so it bounds use only roughly; a budget alert of 1
 in the billing currency tells the human when it does not.
 
 `deploy/explorer/Dockerfile` builds the image: Ubuntu 24.04 by digest,
-gcc for the compiler's link step, the pinned Mojo installed by
+gcc for the compiler's link step, bubblewrap, the pinned Mojo installed by
 `scripts/install-mojo.sh`, the model that the workflow built, and the
 scripts and suite. It runs as `nobody`, with `HOME=/tmp`, and cannot write
 to the compiler's home. `MOJO_GRIMOIRE_CACHE_DIR=.mojo-cache`, which the

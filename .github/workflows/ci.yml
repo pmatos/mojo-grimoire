@@ -114,6 +114,10 @@ jobs:
         run: uvx pre-commit@4.6.2 run pinned-statements-test --all-files --verbose --show-diff-on-failure
       - if: ${{ !cancelled() }}
         run: uvx pre-commit@4.6.2 run pinned-pr-body-test --all-files --verbose --show-diff-on-failure
+      # The explorer's tests run programs in its sandbox.
+      - name: Install bubblewrap
+        if: ${{ !cancelled() }}
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends bubblewrap
       - if: ${{ !cancelled() }}
         run: uvx pre-commit@4.6.2 run explorer-test --all-files --verbose --show-diff-on-failure
       - if: ${{ !cancelled() }}
