@@ -1,0 +1,35 @@
+{
+  "issue": 2510,
+  "title": "a list changed through its address, by a function that takes the address as an `Int`, keeps its old length at -O3",
+  "ruled": null,
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "def work(x: Int):\n    Pointer[List[Int], MutUnsafeAnyOrigin](unsafe_from_address=x)[].append(7)\n\n\ndef main():\n    var s: List[Int] = []\n    work(Int(Pointer(to=s)))\n    print(len(s))\n",
+  "compiler": "prints 0 at the default level and 1 with -O0; with `@inline(.never)` on `work` it stops with `alloc failed: returned a null pointer`",
+  "fixed": "prints 1, as with -O0. Proposed, not ruled",
+  "model": "a change through such a pointer is seen by the variable (tests/sweep/allocations, point 1). The result depends on the optimization level, so no probe records it",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "The same happens when the address is passed as an `Int`, with no pointer among the arguments. This is how the start function of `pthread_create`, or any callback that gets a `void *`, reaches the state of its caller.\n\n```mojo\ndef work(x: Int):\n    Pointer[List[Int], MutUnsafeAnyOrigin](unsafe_from_address=x)[].append(7)\n\n\ndef main():\n    var s: List[Int] = []\n    work(Int(Pointer(to=s)))\n    print(len(s))\n```\n\n`mojo build -O0` gives a program that prints `1`. The default build prints `0`. With `@inline(.never)` on `work`, the default build stops with `alloc failed: returned a null pointer`, so `work` finds a list that was never set.\n\nA fix that looks only at the origins of the arguments would miss this case, since an `Int` has none.\n\nVersion: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`, Linux x86-64.\n\nThis comment was prepared with AI assistance and reviewed by a human before posting.\n",
+    "target": "comment on https://github.com/modular/modular/issues/7241",
+    "tracking": 177,
+    "report": null,
+    "related": [
+      "https://github.com/modular/modular/issues/7241",
+      "https://github.com/modular/modular/issues/7076"
+    ],
+    "notes": "2026-12-30: the draft is proposed, not yet reviewed by the human, who posts it or decides not to. Checked read-only that day: `modular/modular#7241` is open. It reports that a call with a pointer from `stack_allocation` is marked as a tail call, for which LLVM drops the caller's stores, and probably has the same cause. Its proposed fix looks at the origins of the arguments, and an `Int` has none. `modular/modular#7076` is open. It asks for a warning when the last use of a value takes its address, which is another matter: here the list is used again after the call."
+  },
+  "notes": [
+    "2026-12-30: found by a probe of #2510 in which `main` reads a list that threads filled under a lock. No lock or thread is needed to show it.",
+    "2026-12-30: the list must start as an empty literal or be a field, and the pointer must be made in a function that gets an `Int`. A number, and a body that stands in `main`, gave the right result."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "proposed as a bug, not ruled"
+  }
+}

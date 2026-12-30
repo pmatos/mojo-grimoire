@@ -1,0 +1,31 @@
+{
+  "issue": 2510,
+  "title": "The examples of `Mutex` and `LockGuard` in the docs of `std.experimental.sync` do not compile",
+  "ruled": null,
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "from std.experimental.sync import Mutex\n\n\ndef main():\n    var counter = Mutex[Int](0)\n    counter.lock()[] += 1\n",
+  "compiler": "rejects it, `expression must be mutable for in-place operator destination`; the other example, `var guard = names.lock()`, fails with `unexpected token in expression`, since `guard` is a keyword",
+  "fixed": "proposed, not ruled: either the examples change, and the compiler stays as it is, or `m.lock()[]` can be changed also through a guard with no name",
+  "model": "has no `Mutex` yet (#2510). The probes `mu_docs_example` and `mu_docs_guard_word` of `tests/sweep/locks/` record what the compiler does, and the model is to do the same",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [Docs] [stdlib] The examples of `Mutex` and `LockGuard` don't compile\n\n### Bug description\n\nThe docs of `std.experimental.sync` have two examples. Neither compiles.\n\n1. The module's example changes the value through a guard that has no name:\n\n   ```mojo\n   from std.experimental.sync import Mutex\n\n\n   def main():\n       var counter = Mutex[Int](0)\n       counter.lock()[] += 1\n   ```\n\n   ```\n   error: expression must be mutable for in-place operator destination\n   ```\n\n   `LockGuard.__getitem__` takes `ref self` and returns `ref[self, self._lock[]._data] T`. A guard with no name is a temporary, which is immutable, so the reference is immutable too. `counter.lock()[].append(x)` on a `Mutex[List[Int]]` fails for the same reason.\n\n2. The example of `LockGuard` names a variable `guard`, which is a keyword:\n\n   ```mojo\n   from std.experimental.sync import Mutex\n\n\n   def main():\n       var names = Mutex[List[String]](List[String]())\n       var guard = names.lock()\n       guard[].append(\"worker-1\")\n   ```\n\n   ```\n   error: unexpected token in expression\n   ```\n\n### Expected behavior\n\nBoth examples compile. For the second, another name is enough. For the first, either the example gives the guard a name, or `__getitem__` lets a temporary guard change the value, since the guard's own mutability says nothing about the mutex that it holds.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [],
+    "notes": "2026-12-29: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. Checked read-only that day: the examples are unchanged on Modular's `main`, and a search of Modular's issues for `Mutex` found no report of them."
+  },
+  "notes": [
+    "2026-12-29: found by the probes of #2510 on a guard with no name. It is a mistake in the docs, or in the signature of `LockGuard.__getitem__`, and not in the compiler."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "proposed, not ruled"
+  }
+}
