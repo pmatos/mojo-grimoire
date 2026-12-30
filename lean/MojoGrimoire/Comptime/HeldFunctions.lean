@@ -7,8 +7,8 @@ What a function type that bounds a type parameter takes beyond the types of the 
 
 `def(Int) -> Int` takes a function by its name, a closure, a constant and a value whose own type is
 such a parameter. It takes no value of the type `def(Int) thin -> Int` that the running program holds: a
-variable, a parameter, also one in brackets, a field or a conditional expression of that type. And the function given may be one that converts to the function type
-only in a way that fails (`MojoGrimoire.Parse.conversion?`).
+variable, a parameter, a field or a conditional expression of that type. And the function given may be
+one that converts to the function type only in a way that fails (`MojoGrimoire.Parse.conversion?`).
 -/
 
 namespace MojoGrimoire.Comptime
@@ -47,22 +47,19 @@ def holdsThin (named : Name → Bool) (ps : List Param) (ds : List (Name × Ty �
     | .unknown, some (.var z) => holdsThin named ps ds z || named z && !ds.any (·.1 == z) && !ps.any (·.name == z)
     | _, _ => false
 
-/-- Whether the argument `e` is a place that holds a function of the type `def(…) thin` in the running program:
-not one whose own type is a type parameter. -/
+/-- Whether the argument `e` is a place that holds a function of the type `def(…) thin` in the running program,
+not one whose own type is a type parameter, or a conditional expression. -/
 def holdsThinFunction (sc : Scope) (e : Expr) : M Bool := do
   let given := sc.names.filterMap fun (_, m) => if let .type t := m then some t else none
   let params := sc.within.params.filter fun p => !given.contains p.ty
   match argumentPlace? e with
   | some (.var x) =>
     let source := (← get).source
-    -- A parameter in brackets of a function type.
-    if ((source.signatures.lookup sc.within.name).getD {}).params.any fun p => p.name == x && p.ty matches .fn .. then
-      return true
     pure (holdsThin (fun f => source.funs.any (·.name == f)) params (Stmt.blockDeclared (sc.wrap [])).reverse x)
   | some (.field q a) =>
     let some (.struct s) ← typeOf sc (.place q) | return false
     pure (((← sourceStruct? (familyOf s)).bind (·.fields.lookup a)).any (· matches .fn ..))
-  | _ => pure (e matches .call "$if" _)
+  | _ => pure (match e with | .call f _ => f == condCall | _ => false)
 
 /-- Whether a function of the type `t` is declared `raises`, whatever it raises, and returns a reference. The call that
 a function type as a trait asks for gives a value then, so no such trait takes it (#1918). -/

@@ -1,0 +1,37 @@
+{
+  "issue": 2508,
+  "title": "Converting a run-time integer to `BFloat16` rounds twice",
+  "ruled": null,
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "def main():\n    var xs: List[Int64] = [2**40 + 2**32 + 1, 2**25 + 2**17 + 1, 2**33 + 2**25 + 1]\n    for x in xs:\n        print(Int64(BFloat16(x)))\n    comptime a = Int64(2**40 + 2**32 + 1)\n    comptime z = BFloat16(a)\n    print(Int64(z))\n",
+  "compiler": "prints 1099511627776, 33554432, 8589934592 and 1108101562368 at the default level and with -O0: an `Int64` that only the running program knows is rounded to `Float32` first, and a constant is not",
+  "fixed": "prints 1108101562368, 33816576, 8657043456 and 1108101562368: each integer is rounded once, as D-0030 says for floating-point numbers",
+  "model": "rounds once, so the probe `v_bf16_run_int` of tests/sweep/floats/ disagrees and is in the list of its folder. D-0030 rules on floating-point operands only, so no ruling covers this one yet",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] Converting a run-time integer to `BFloat16` rounds twice\n\n### Bug description\n\nAn `Int64` that is known only at run time is converted to `BFloat16` through `Float32`, so it is rounded twice. When the first rounding gives a number halfway between two `BFloat16` values, the second one goes to the even value, which can be the farther one. The same conversion at compile time rounds once, so the first and the last line of the program below differ, for one number.\n\n### Steps to reproduce\n\n```mojo\ndef main():\n    var xs: List[Int64] = [2**40 + 2**32 + 1, 2**25 + 2**17 + 1, 2**33 + 2**25 + 1]\n    for x in xs:\n        print(Int64(BFloat16(x)))\n    comptime a = Int64(2**40 + 2**32 + 1)\n    comptime z = BFloat16(a)\n    print(Int64(z))\n```\n\nRun `mojo build repro.mojo && ./repro`, or with `-O0`.\n\n### Expected behavior\n\n```text\n1108101562368\n33816576\n8657043456\n1108101562368\n```\n\nThe neighbours of the first number, 1103806595073, in `BFloat16` are 1099511627776 and 1108101562368. Halfway between them is 1103806595072, which is below the number, so 1108101562368 is nearer. In `Float32` the number is 1103806595072, exactly halfway.\n\n### Actual behavior\n\n```text\n1099511627776\n33554432\n8589934592\n1108101562368\n```\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [],
+    "notes": "2026-12-30: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. The draft of D-0030 (d0030.json) reports the same for a `Float64`; one report could name both. Checked read-only on 2026-12-30: no issue on modular/modular that a search for `bfloat16 rounding`, `bfloat16 cast` and `BFloat16` finds reports this."
+  },
+  "notes": [
+    "2026-12-30: found while probing `rand_scalar[DType.bfloat16]` for #2508. A likely bug, not ruled by the human: the draft is recorded as AGENTS.md asks, with no decision-log entry. The probes with a `Float64` (`v_bf16_run_time` and `v_bf16_vector` of tests/sweep/floats/, `rg_bfloat16_ties` of tests/sweep/property-tests/) show what D-0030 describes."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "whether the compiler should do what `fixed` says is for Modular to confirm"
+  },
+  "nightly": {
+    "version": "1.4.0.dev2026121305",
+    "checked": "2026-12-30",
+    "reproduces": true,
+    "result": "as described, at the default level and with -O0; no newer nightly was run"
+  }
+}

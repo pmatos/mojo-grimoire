@@ -62,7 +62,8 @@ and nothing else.
    `Int` when `E = Int` (`at_self_result`, `at_struct_name`,
    `at_value_name`), with no trace of the trait, and the methods are compared
    with the requirements after `Self.E` is put in (`at_result_other`,
-   `at_req_param*`, `at_req_list`, `at_array_len`). It may come from a
+   `at_req_param*`, `at_req_list`, `at_array_len`), whatever name of the
+   prelude it has (`ln_*`). It may come from a
    parameter of the struct (`at_from_param*`, `at_forward*`), and a call of the
    initializer then infers that parameter from an argument of the type `Self.E`
    (`at_from_param_self`, `at_member_*`).

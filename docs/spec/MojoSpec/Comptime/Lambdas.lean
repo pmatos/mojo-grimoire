@@ -20,11 +20,13 @@ must be known. Its result is the value of its expression, so one declared `-> re
 `typeMismatch`.
 :::
 
-:::readable MojoGrimoire.Comptime.withTypes MojoGrimoire.Comptime.expectedOf MojoGrimoire.Comptime.boundType MojoGrimoire.Comptime.withLambdas MojoGrimoire.Comptime.calleesOf MojoGrimoire.Comptime.methodsOf
+:::readable MojoGrimoire.Comptime.withTypes MojoGrimoire.Comptime.expectedOf MojoGrimoire.Comptime.boundType MojoGrimoire.Comptime.typeFromArguments MojoGrimoire.Comptime.withLambdas MojoGrimoire.Comptime.calleesOf MojoGrimoire.Comptime.methodsOf
 *Rule: the types of its parameters.* `lambda (a): e` takes the types that it
 leaves out from the function type that is expected: that of the parameter that it
 is an argument for, or the bound of its type, or that of the variable or constant that it
-initializes, if this is `thin`. The parameter is one of any declaration that the call may run.
+initializes, if this is `thin`. The parameter is one of any declaration that the call may run. If that type names a parameter in
+brackets, the arguments before it say what this is: with `def g[T: Movable, F: def(T)](x: T, f: F)`, the
+`a` of `g(1, lambda (a): print(a))` is an `Int`.
 :::
 
 :::readable MojoGrimoire.Comptime.withDefaultLambdas
@@ -33,13 +35,15 @@ initializes, if this is `thin`. The parameter is one of any declaration that the
 :::
 
 ```pins
+MojoGrimoire.Comptime.typeFromArguments 12529669291282881769
+
 MojoGrimoire.Comptime.lambdaStep 13745795307498680712
 
 MojoGrimoire.Comptime.withTypes 2408936219292815649
 
 MojoGrimoire.Comptime.boundType 18168770067861048962
 
-MojoGrimoire.Comptime.withLambdas 3317945890540339202
+MojoGrimoire.Comptime.withLambdas 3147819319631380142
 
 MojoGrimoire.Comptime.calleesOf 3130030537423448151
 

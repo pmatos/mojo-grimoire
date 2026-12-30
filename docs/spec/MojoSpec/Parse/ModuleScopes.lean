@@ -17,7 +17,7 @@ name. A struct or a trait is a block too, but the names of its members are
 not in scope inside it: a bare `f` in a method is never the member `f`.
 :::
 
-:::readable MojoGrimoire.Parse.WalkState MojoGrimoire.Parse.Walk MojoGrimoire.Parse.linkFuel MojoGrimoire.Parse.reportName MojoGrimoire.Parse.attempt MojoGrimoire.Parse.errorName
+:::readable MojoGrimoire.Parse.WalkState MojoGrimoire.Parse.Walk MojoGrimoire.Parse.reportName MojoGrimoire.Parse.attempt MojoGrimoire.Parse.errorName
 *Rule: where an error of a name is reported.* A wrong use of an imported name
 is an error at the place of the use. It is reported in the same order as the
 other errors of names in that body.
@@ -49,6 +49,12 @@ A path goes on through modules until it reaches a declaration, and what
 follows, such as `.x` in `a.f().x`, is a member of a value.
 :::
 
+:::readable MojoGrimoire.Parse.noteShown MojoGrimoire.Parse.shownMethod
+*Rule: a method of an extension.* A call `x.strategy(…)` sees the methods that the file has by then, and
+those that the imports of the blocks around it have given. Each use of a name comes before what
+stands after it in the text.
+:::
+
 :::readable MojoGrimoire.Parse.expressionWords MojoGrimoire.Parse.conventionWords MojoGrimoire.Parse.splitOutside MojoGrimoire.Parse.splitGroup MojoGrimoire.Parse.splitParts MojoGrimoire.Parse.patternNames MojoGrimoire.Parse.comprehensionNames MojoGrimoire.Parse.comprehensionNames.go MojoGrimoire.Parse.renameUses
 *Rule: what is no use of a name.* The name after a `.`, the name of an
 argument in `f(x=1)`, and the words of the language are not looked up. A word
@@ -60,15 +66,17 @@ is a name of nothing.
 :::
 
 ```pins
+MojoGrimoire.Parse.shownMethod 16190936810449981574
+
+MojoGrimoire.Parse.noteShown 10694908377403307648
+
 MojoGrimoire.Parse.LocalBinding 12355246534621889556
 
 MojoGrimoire.Parse.Block 2981848194049297193
 
-MojoGrimoire.Parse.WalkState 5740179051368923174
+MojoGrimoire.Parse.WalkState 13822520382654698973
 
 MojoGrimoire.Parse.Walk 17930313617213305941
-
-MojoGrimoire.Parse.linkFuel 3141222192107218326
 
 MojoGrimoire.Parse.reportName 17810018683813652911
 
@@ -102,7 +110,7 @@ MojoGrimoire.Parse.comprehensionNames 4179879114163461253
 
 MojoGrimoire.Parse.comprehensionNames.go 3330216829706284645
 
-MojoGrimoire.Parse.renameUses 2708036161006073568
+MojoGrimoire.Parse.renameUses 16382313606302273611
 
 MojoGrimoire.Parse.redeclaredName 4116442054572024680
 

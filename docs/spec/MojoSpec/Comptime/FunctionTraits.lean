@@ -25,7 +25,8 @@ itself, `f[def() thin](g)`, does not have the trait.
 :::readable MojoGrimoire.Comptime.callParams MojoGrimoire.Comptime.fits MojoGrimoire.Comptime.callTypes MojoGrimoire.Comptime.meets
 *Rule: what has such a trait.* A closure, a plain function given by its name and
 a struct that declares the trait have it when they take as many arguments, of
-the same types, and give the same type. A function that does not raise fits where
+the same types, and give the same type. The type is what counts, not how it is
+written, for `Tuple[Int, Bool]` and `StaticString` as for `Int`. A function that does not raise fits where
 the trait says `raises`, and none that raises fits where it does not. The type of
 the errors must be the same: none converts to another, and a function declared
 `raises Never` fits only `raises Never`. A parameter
@@ -60,7 +61,7 @@ MojoGrimoire.Comptime.bodyNames 16964592694057375469
 
 MojoGrimoire.Comptime.thinText 6169799324351638182
 
-MojoGrimoire.Comptime.traitType? 5569911682239614550
+MojoGrimoire.Comptime.traitType? 10406916454954086934
 
 MojoGrimoire.Comptime.traitOf 5096191825968847989
 
@@ -70,7 +71,7 @@ MojoGrimoire.Comptime.fits 2177421993773888286
 
 MojoGrimoire.Comptime.callTypes 4733091899004550059
 
-MojoGrimoire.Comptime.meets 10556414525976426245
+MojoGrimoire.Comptime.meets 8888379841666415199
 
 MojoGrimoire.Comptime.traitMarkers 15485539373256033940
 

@@ -26,7 +26,8 @@ names, even when nothing uses it. A `from` import whose name is not found is
 an error at its place among the declarations. The value of a constant that is
 imported by name, the signature of a function and the traits of a struct are
 checked at that place too, before what follows the import. Its body and its
-fields come later, with those of its file.
+fields come later, with those of its file. In a file with strategies, so do those of the structs
+of the main file, after its functions.
 :::
 
 :::readable MojoGrimoire.Parse.OtherFiles MojoGrimoire.Parse.joinOthers
@@ -60,13 +61,13 @@ MojoGrimoire.Parse.inFile 9109552481194828537
 
 MojoGrimoire.Parse.errorItem 9233856485660167060
 
-MojoGrimoire.Parse.joinMain 8266392724933015338
+MojoGrimoire.Parse.joinMain 17251224631585014639
 
 MojoGrimoire.Parse.OtherFiles 4851218308505766848
 
-MojoGrimoire.Parse.joinOthers 11806785654381385787
+MojoGrimoire.Parse.joinOthers 18187005065830956609
 
-MojoGrimoire.Parse.joinFiles 1210167577941607946
+MojoGrimoire.Parse.joinFiles 10547239040891204033
 
 MojoGrimoire.Parse.JoinedFiles.errorOf 2644771169377808811
 

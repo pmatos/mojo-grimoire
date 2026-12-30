@@ -37,13 +37,14 @@ initializer and are no set.
 brackets nor the arguments of the call fix takes what the type of a default
 value that the call uses tells: with `def f[X: Copyable](a: X = 5)`, the call
 `f()` has `X` equal to `Int`, and `f("a")` has `String`. A default value that
-names the parameter, such as `X()`, tells nothing of it. For `a: IntLiteral = 5` it is
+names the parameter, such as `X()` or `Scalar[dtype].MAX`, tells nothing of it. For `a: IntLiteral = 5` it is
 the literal itself.
 :::
 
 :::readable MojoGrimoire.Comptime.severalNamed?
 *Definition: an argument that names several functions.* It is the name of more than one
-function of the program, of which none was chosen for an open type.
+function of the program, or `S.f` for more than one static method `f` of `S`, of which none was chosen
+for an open type.
 :::
 
 :::readable MojoGrimoire.Comptime.initParams MojoGrimoire.Comptime.heldInBraces? MojoGrimoire.Comptime.matchBraces
@@ -65,9 +66,9 @@ MojoGrimoire.Comptime.matchOrConvert 16603922503265043208
 
 MojoGrimoire.Comptime.inferFrom 11753593587281974329
 
-MojoGrimoire.Comptime.inferDefaults 1081356050067132311
+MojoGrimoire.Comptime.inferDefaults 172920171078463516
 
-MojoGrimoire.Comptime.severalNamed? 12344983346642222447
+MojoGrimoire.Comptime.severalNamed? 13150563740012141447
 
 MojoGrimoire.Comptime.holdsFunction 15721065333476300007
 

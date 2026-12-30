@@ -137,7 +137,9 @@ def declaredRequirements (r : Reader) (sd : StructDecl) (ms : List Own) (traits 
         let some params := pairedParams source sig o | return false
         caught (do
           let want ← stub r (params ++ self) (FunDecl.renameStruct tr.name "Self" req)
-          pure (fitsRequirement (← get).out tr.name sd.name want { fd with name := req.name })) fun _ => pure true
+          -- `comptime Value = StaticString` gives the name, and a signature the type.
+          let named (fd : FunDecl) := { FunDecl.bindNames source fd with body := [] }
+          pure (fitsRequirement (← get).out tr.name sd.name (named want) (named { fd with name := req.name }))) fun _ => pure true
       unless fits do addLate sd (.traitConformance sd.name tr.name)
 
 /-- What the member `c` of the trait `tr` asks for: a type, a value of a type,

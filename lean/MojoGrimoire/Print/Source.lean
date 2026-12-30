@@ -154,10 +154,13 @@ def buildImports (prog : Program) : List (List String) :=
     small.map fun (x, m) => [s!"from {m} import {x}"]
 
 /-- The imports of the names that `prog` imports of `std.itertools`, of test
-suites and of the functions that hold a value back, each as one text. -/
+suites, of the functions that hold a value back and of property tests, each as one text. -/
 def helperImports (prog : Program) : List (List String) :=
   [("std.itertools", iterationFunctions), ("std.testing.suite", suiteNames), ("std.testing", ["assert_raises"]),
-    ("std.benchmark", heldBackFunctions ++ benchmarkNames)].filterMap fun (m, names) =>
+    ("std.benchmark", heldBackFunctions ++ benchmarkNames), ("std.testing.prop", ["PropTest", "PropTestConfig", "Rng", "Strategy"]),
+    ("std.testing.prop.runner", ["_PropTestError"]), ("std.testing.prop.strategy.simd_strategy", ["_SIMDStrategy"]),
+    ("std.testing.prop.strategy.list_strategy", ["_ListStrategy"]),
+    ("std.testing.prop.strategy.string_strategy", ["_StringStrategy", "_CodepointStrategy"])].filterMap fun (m, names) =>
       let used := prog.imported.filter names.contains
       if used.isEmpty then none else some ["from " ++ m ++ " import " ++ ", ".intercalate used]
 

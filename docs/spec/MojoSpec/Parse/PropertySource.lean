@@ -101,4 +101,19 @@ names that it imports, and may use the other names for its own.
 :::
 
 ```pins
+MojoGrimoire.Parse.propertySources 10249724327683055412
+
+MojoGrimoire.Parse.withLibraryName 6289091147308852158
+
+MojoGrimoire.Parse.propertyTestSource 14771973610457917628
+
+MojoGrimoire.Parse.textStrategySource 6537514461112292510
+
+MojoGrimoire.Parse.listStrategySource 15799609190038473949
+
+MojoGrimoire.Parse.vectorStrategySource 17763012045348393304
+
+MojoGrimoire.Parse.strategySource 17574055614068040897
+
+MojoGrimoire.Parse.rngSource 18285586466472348217
 ```

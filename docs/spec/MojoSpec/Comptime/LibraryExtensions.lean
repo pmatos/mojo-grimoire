@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.vectorStrategy? MojoGrimoire.Comptime.extensionOf?
+:::readable MojoGrimoire.Comptime.laneName MojoGrimoire.Comptime.sizeName MojoGrimoire.Comptime.vectorStrategy? MojoGrimoire.Comptime.extensionOf?
 *Definition: the types that have a strategy.* A vector, a list, a `String` and a `Codepoint` have
 the method `strategy`, and no other type of the library has it. The type of the elements
 of a vector may be a parameter in brackets.
@@ -25,4 +25,15 @@ type of its elements; both are errors.
 :::
 
 ```pins
+MojoGrimoire.Comptime.sizeName 15207447599965420737
+
+MojoGrimoire.Comptime.laneName 13380272858910729755
+
+MojoGrimoire.Comptime.extensionCall? 8588116787259125478
+
+MojoGrimoire.Comptime.receiverType? 2441098562948766094
+
+MojoGrimoire.Comptime.extensionOf? 17854556639989013406
+
+MojoGrimoire.Comptime.vectorStrategy? 4906460832186974540
 ```

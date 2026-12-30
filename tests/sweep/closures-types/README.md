@@ -96,7 +96,12 @@ lifetimes.
      the bound, not add one. A read parameter fits where the bound has
      `mut` or `var`; otherwise the conventions must be the same, and a
      `ref` parameter fits nowhere (`cv_*`, `ar_extra`, `ar_default`,
-     `ar_less`, `rs_*`, `res_*`, `ty_t7` to `ty_t10`).
+     `ar_less`, `rs_*`, `res_*`, `ty_t7` to `ty_t10`). The types are the same
+     however they are written, also those of the library (`lt_tuple` to
+     `lt_other`).
+   - A conditional expression of two functions, a parameter in brackets of a
+     function type and an overloaded static method do not conform
+     (`lt_ternary`, `lt_parameter`, `lt_static_overloaded`).
    - A call through the bound follows the names, the markers and the default
      values that the bound writes, not those of the function
      (`fk_names_swapped`, `fk_default_other`, `fk_struct_field`).
@@ -116,7 +121,8 @@ lifetimes.
       `pa_p19`).
     - The types of its parameters may be left out only where a function
       type or a bound is expected (`th_arg_lambda`, `ann_lambda_infer`,
-      `lam_infer_*`, `lam_untyped`, `de_a10`). The type of a variable or a
+      `lam_infer_*`, `lam_untyped`, `de_a10`). If the bound names a type
+      parameter, an argument before the lambda must tell it (`lt_lambda*`). The type of a variable or a
       constant gives them only when it is `thin` (`lt_*`). The result's type is that of
       the body (`lam_infer_result`, `lam_type_mismatch`).
     - One that captures nothing can be a constant, `comptime add = lambda (x: Int)
@@ -184,5 +190,5 @@ A syntax error has no class, so these are not recorded here.
 
 ## Status
 
-See [closures](../closures/README.md#status). Of the 913 probes here, the
-model agrees with 911. The others are in this folder's `behind.json`.
+See [closures](../closures/README.md#status). Of the 931 probes here, the
+model agrees with 928. The others are in this folder's `behind.json`.

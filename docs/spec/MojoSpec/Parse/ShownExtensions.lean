@@ -43,4 +43,39 @@ type before the `.` is not known yet.
 :::
 
 ```pins
+MojoGrimoire.Parse.namesStrategies 15017700192784623660
+
+MojoGrimoire.Parse.writtenMethod 122437926474531442
+
+MojoGrimoire.Parse.seenMethod? 6323221091388231515
+
+MojoGrimoire.Parse.seenMethod 12911592533473709997
+
+MojoGrimoire.Parse.seenMark 8263116074130728386
+
+MojoGrimoire.Parse.conditionWords 13827614264304806294
+
+MojoGrimoire.Parse.linkOr 16915594433710802935
+
+MojoGrimoire.Parse.fileExtensions 12170466264010034312
+
+MojoGrimoire.Parse.ShownExtensions.give 4231827018453303925
+
+MojoGrimoire.Parse.ShownExtensions 10929691530100009413
+
+MojoGrimoire.Parse.headerWords 1633876179174744365
+
+MojoGrimoire.Parse.resolveShown 5161377725897044420
+
+MojoGrimoire.Parse.givenExtensions 4895124308497092277
+
+MojoGrimoire.Parse.starExtensions 12638653599966737910
+
+MojoGrimoire.Parse.declaringExtensions 8619917156149454818
+
+MojoGrimoire.Parse.moduleExtensions 1528064059116114358
+
+MojoGrimoire.Parse.strategyMembers 6577887526223051493
+
+MojoGrimoire.Parse.strategyMethods 9297568172486331709
 ```

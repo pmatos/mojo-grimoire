@@ -118,9 +118,11 @@ past a format's largest value becomes.
    `Float64` or an `Int64` that only the running program knows rounds
    **twice** on its way to `BFloat16`, first to `Float32`, though a constant
    rounds once (`v_bf16_run_time`, `v_bf16_run_int`, `v_bf16_vector`,
-   `v_bf16_constant`); `Float16` always rounds once (`v_f16_run_time`). That
-   is a likely compiler bug, with the draft
-   [issue-2508-bfloat16-twice.json](../../../docs/conformance/compiler-bugs/issue-2508-bfloat16-twice.json).
+   `v_bf16_constant`); `Float16` always rounds once (`v_f16_run_time`). For a
+   float it is the compiler bug of
+   [D-0030](../../../docs/conformance/decision-log-d0030.md), and the model rounds
+   once. For an integer it is a likely one, with the draft
+   [issue-2508-bfloat16-integers.json](../../../docs/conformance/compiler-bugs/issue-2508-bfloat16-integers.json).
    Narrowing a run-time value
    past the largest finite value gives infinity in `Float32`, `Float16`
    and `BFloat16`, and saturates in the four FP8 formats: 448, 240 or

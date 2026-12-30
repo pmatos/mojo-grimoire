@@ -70,7 +70,7 @@ def boundType (sig : CtSig) (t : Ty) : Option Ty :=
   | _ => none
 
 /-- The function type `t`, where the parameters in brackets of `sig` that it names are what
-the arguments `args`, each with the type of its parameter, tell. -/
+the arguments `args` before the one of this type, each with the type of its parameter, tell. -/
 def typeFromArguments (r : Reader) (sc : Scope) (sig : CtSig) (args : List (Ty × Expr)) (t : Ty) : M Ty := do
   let mut names : List (Name × Meaning) := []
   for p in sig.params do
@@ -93,7 +93,7 @@ def withLambdas (r : Reader) (sc : Scope) (callees : M (List (Name × List Param
   let some (sig, given) := filled | return args
   let filled ← given.mapM fun (t, e) => do
     if !untyped e then return (t, e)
-    pure (← typeFromArguments r sc sig given ((boundType sig t).getD t), e)
+    pure (← typeFromArguments r sc sig (given.takeWhile (·.2 != e)) ((boundType sig t).getD t), e)
   pure <| args.map fun a =>
     let (x, e) := splitKeyword a
     match filled.find? (·.2 == e) with

@@ -19,7 +19,8 @@ constant. The numbers in the brackets of a method of vectors
 may be constants or parameters.
 A closure has no method that the program can name, and a member of one is a variable that it
 captures by `var`. A constant or a parameter that is declared as a `StaticString`
-has the method `unsafe_ptr` of that type, which a literal lacks.
+has the method `unsafe_ptr` of that type, which a literal lacks. A method that an extension of the
+library gives a type, such as `Int8.strategy`, stands for a function (`extensionCall?`).
 :::
 
 :::readable MojoGrimoire.Comptime.callStep MojoGrimoire.Comptime.exprStep
@@ -39,11 +40,11 @@ others choose the instance. The origins stay in the type of the value.
 :::
 
 ```pins
-MojoGrimoire.Comptime.methodCall 3363390452560319915
+MojoGrimoire.Comptime.methodCall 4556752234557038569
 
-MojoGrimoire.Comptime.methodStep 17018598399914357956
+MojoGrimoire.Comptime.methodStep 17501123116461254695
 
-MojoGrimoire.Comptime.callStep 489060307314692712
+MojoGrimoire.Comptime.callStep 17471089277745370987
 
 MojoGrimoire.Comptime.exprStep 6824419321833636272
 ```

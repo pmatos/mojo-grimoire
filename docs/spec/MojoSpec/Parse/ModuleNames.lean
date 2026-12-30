@@ -79,7 +79,7 @@ struct of the file. The order matters: after `from p import m as f`, the line
 `from a import g as f` is an error.
 :::
 
-:::readable MojoGrimoire.Parse.lookupName MojoGrimoire.Parse.lookupName.member
+:::readable MojoGrimoire.Parse.linkFuel MojoGrimoire.Parse.lookupName MojoGrimoire.Parse.lookupName.member
 *Rule: the lookup of a name in a file.* The first of these that has the name
 gives its meaning:
 
@@ -100,6 +100,8 @@ is nothing but an import of itself is an error.
 :::
 
 ```pins
+MojoGrimoire.Parse.linkFuel 3141222192107218326
+
 MojoGrimoire.Parse.Entity 759021075290926928
 
 MojoGrimoire.Parse.LinkErrorKind 12736134889554166876

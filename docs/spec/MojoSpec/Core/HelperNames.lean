@@ -10,11 +10,12 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Core.suiteNames MojoGrimoire.Core.heldBackFunctions MojoGrimoire.Core.heldInstruction MojoGrimoire.Core.measuringNames MojoGrimoire.Core.benchNames MojoGrimoire.Core.benchmarkNames MojoGrimoire.Core.helperNames
+:::readable MojoGrimoire.Core.suiteNames MojoGrimoire.Core.heldBackFunctions MojoGrimoire.Core.heldInstruction MojoGrimoire.Core.measuringNames MojoGrimoire.Core.benchNames MojoGrimoire.Core.benchmarkNames MojoGrimoire.Core.strategyTypes MojoGrimoire.Core.propertyNames MojoGrimoire.Core.helperNames
 *Definition: the names for tests and measurements.* These are the types of
 `std.testing` that run tests and report on them, `assert_raises`, the
-functions of `std.benchmark` that hold a value back, and `run` and `Bench` of
-`std.benchmark` with the types that they use. A text in the language
+functions of `std.benchmark` that hold a value back, `run` and `Bench` of
+`std.benchmark` with the types that they use, and the generator, the strategies and the
+test of `std.testing.prop`. A text in the language
 declares each of them in a program that imports it. A function that holds a value back
 calls another one, `heldInstruction`, that stands for its instruction of the machine.
 :::
@@ -26,6 +27,10 @@ it. The exceptions are `debug_assert`, `breakpoint`, `InlineLevel` and `CallingC
 :::
 
 ```pins
+MojoGrimoire.Core.propertyNames 16541485419291839481
+
+MojoGrimoire.Core.strategyTypes 1176746762182000262
+
 MojoGrimoire.Core.heldInstruction 9379448079759760238
 
 MojoGrimoire.Core.suiteNames 9376817049448738422
@@ -38,7 +43,7 @@ MojoGrimoire.Core.benchNames 733767540138240621
 
 MojoGrimoire.Core.benchmarkNames 5860060219854556419
 
-MojoGrimoire.Core.helperNames 247800102771983521
+MojoGrimoire.Core.helperNames 2894340956065135839
 
 MojoGrimoire.Core.smallNames 6985219439711230033
 

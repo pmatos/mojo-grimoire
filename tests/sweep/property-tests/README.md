@@ -53,7 +53,8 @@ one generator that the program shares, and `Rng(seed=s)` is `seed(s)` of
    `Float32` and `Float16` (`rg_float16_ties`). For `BFloat16` it rounds twice,
    first to `Float32`, as the compiler converts every `Float64` of the running
    program (`rg_bfloat16_ties`, `rg_bfloat16_cast`, and point 7 of
-   [floats](../floats/README.md)): a likely compiler bug.
+   [floats](../floats/README.md)): the compiler bug of
+   [D-0030](../../../docs/conformance/decision-log-d0030.md). The model rounds once.
    The defaults are the least and greatest finite numbers. An infinite bound
    gives an infinity or NaN, and NaN is not `min > max` (`rg_float_inf*`,
    `rg_float_nan`).
@@ -134,13 +135,14 @@ lengths above 100; `gr_*` are three of them. Both sets agreed, also at `-O0`.
 
 ## Likely compiler bugs
 
-The probes record what the compiler does. Three have a draft for the human:
+The probes record what the compiler does. Two have a draft for the human:
 
 | What | Record |
 | --- | --- |
 | Numbers outside the bounds for a type of more than 64 bits (`wi_signed`, `wi_edges`, `wi_strategy`) | [issue-2508-wide-bounds.json](../../../docs/conformance/compiler-bugs/issue-2508-wide-bounds.json) |
 | `Codepoint.strategy()` is no `Strategy` (`cp_test`) | [issue-2508-codepoint-strategy.json](../../../docs/conformance/compiler-bugs/issue-2508-codepoint-strategy.json) |
-| A `Float64` of the running program rounds twice on its way to `BFloat16` (`rg_bfloat16_ties`) | [issue-2508-bfloat16-twice.json](../../../docs/conformance/compiler-bugs/issue-2508-bfloat16-twice.json) |
+
+The model does what the compiler does for both, as no ruling says otherwise.
 
 A text strategy with a `min_len` above 100, which always raises (`st_long`), was
 reported by others as `modular/modular#8049`. Modular closed it on 2026-12-16
@@ -154,3 +156,24 @@ entirely".
 | The values of a test without a seed | nobody can say them |
 | The text of an error of an assert in `f` | it has the path of the file; `pt_assert` prints the rest |
 | `rand_scalar` of the four FP8 types | the compiler fails in its backend, since it cannot compare them ([issue-1028-float8-compare.json](../../../docs/conformance/compiler-bugs/issue-1028-float8-compare.json)) |
+
+## Status
+
+The model agrees with 576 of the 585 probes of the three folders. The other
+nine are in the lists of the sweep. None is of this feature's own rule:
+
+| Probe | What the model lacks |
+| --- | --- |
+| `rg_bfloat16_ties` | nothing: it rounds once, as D-0030 says |
+| `pt_function_param` | a parameter in brackets of a function type is no value for a bound (`lt_parameter` of [closures-types](../closures-types/README.md)) |
+| `ow_other_name` | a call through a bound follows the names that the trait writes, also when a member stands in the method's signature (`ln_keyword` of [associated-types](../associated-types/README.md)) |
+| `ow_trait_default_value`, `ow_trait_value_lambda`, `ow_trait_value_list` | a trait gives a value to a member that its parent asks for (`at_child_default` of [associated-types](../associated-types/README.md)) |
+| `sv_no_tuple` | `Tuple[Int8, Int8].f(…)` is outside the subset |
+| `tw_config_and_strategy`, `tw_conformance_and_use` | which of two errors comes first ([error-order](../error-order/README.md)) |
+
+150 more programs join strategies with structs, traits, closures, collections,
+generic functions and errors. The first run disagreed on 48. What they found is
+in the rules of function bounds: `lt_*` of
+[closures-types](../closures-types/README.md) and `ln_*` of
+[associated-types](../associated-types/README.md) keep it as small programs. All
+150 agree now.
