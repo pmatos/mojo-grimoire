@@ -19,7 +19,8 @@ Usage:
 It runs arbitrary code. It listens on 127.0.0.1 only. Every API call needs
 the session's token and the explorer's own Host, and the explorer's Origin
 when one is sent, as a POST always sends one; the spec is served on another
-origin, sandboxed (explorer_specsite.py). Each run has a fresh temporary
+origin, sandboxed (explorer_specsite.py). Each run has bubblewrap's sandbox
+(explorer_sandbox.py), without which nothing runs, a fresh temporary
 directory, a timeout, a cap on its output and resource limits
 (explorer_proc.py), and none of its processes outlives it (explorer_reap.py).
 """
@@ -42,6 +43,7 @@ from urllib.parse import parse_qs, unquote, urlsplit
 import explorer_proc
 import explorer_reap
 import explorer_run as run
+import explorer_sandbox
 import explorer_spec as spec
 from conformance import MODEL, ROOT, load_patterns
 from explorer_specsite import (
@@ -389,6 +391,9 @@ def make_servers(args):
 
 def main(argv: list[str]) -> int:
     args = parse_args(argv)
+    if why := explorer_sandbox.problem():
+        print(f"error: {why}", file=sys.stderr)
+        return 1
     server, site, explorer = make_servers(args)
     port = explorer.port
     threading.Thread(target=site.serve_forever, daemon=True).start()

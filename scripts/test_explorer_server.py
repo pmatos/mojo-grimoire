@@ -18,6 +18,7 @@ import explorer
 import explorer_proc
 from explorer_specsite import SANDBOX, contained_file
 from test_explorer import FAKE, script
+from test_explorer_sandbox import needs_sandbox
 
 
 class Security(unittest.TestCase):
@@ -164,6 +165,7 @@ class OverHttp(unittest.TestCase):
         self.assertEqual(self.site.server_address[0], "127.0.0.1")
         self.assertNotEqual(self.server.server_address[1], self.site.server_address[1])
 
+    @needs_sandbox
     def test_run(self):
         source = 'def main():\n    print("hi")\n'
         status, _, body = self.call("/api/run", {"source": source})
@@ -238,6 +240,7 @@ class OverHttp(unittest.TestCase):
         self.assertIn(f"frame-src {self.spec};", policy)
         self.assertIn("script-src 'self'", policy)
 
+    @needs_sandbox
     def test_known_applies_to_the_default_build_and_explicit_o3(self):
         name = "arrays/or_unevaluated_literal_length"
         source = (explorer.ROOT / "tests" / "conformance" / f"{name}.mojo").read_text()
