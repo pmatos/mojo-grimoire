@@ -1,7 +1,7 @@
 # Publishes the rendered Mojo spec, with the explorer at explorer/, to GitHub
 # Pages from every push to main (docs/decisions/spec.md#publishing-the-site). Pull requests never
-# deploy; CI builds the document through the spec pre-commit hook on them and
-# in the merge queue instead (docs/decisions/process-ci.md#pull-requests-and-the-queue).
+# deploy; CI builds the document through the spec pre-commit hook in the
+# merge queue instead (docs/decisions/process-ci.md#pull-requests-and-the-queue).
 name: Pages
 
 on:

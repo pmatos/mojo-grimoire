@@ -5,12 +5,13 @@
 # hook checks that each hook runs in exactly one job. The job pre-commit is
 # the required status check: it passes only when every suite passed.
 #
-# A pull request gets every suite, drafts included. Mergify's merge queue,
-# whose draft PRs have branches named mergify/merge-queue/*, runs them again
-# on main with the PR merged into it, and there the job Full suite, which
-# Mergify requires before it merges, passes only when every suite passed and
-# the spec hook ran (docs/decisions/process-ci.md#pull-requests-and-the-queue).
-# A push to main skips the spec, which pages.yml renders.
+# The spec hook runs only in Mergify's merge queue, whose draft PRs have
+# branches named mergify/merge-queue/*: there CI runs every hook on main with
+# the PR merged into it, and the job Full suite, which Mergify requires before
+# it merges, passes only when every suite passed and the spec hook ran
+# (docs/decisions/process-ci.md#pull-requests-and-the-queue). A pull request
+# gets every other hook; a push to main skips the spec too, which pages.yml
+# renders.
 name: CI
 
 on:
@@ -252,10 +253,11 @@ jobs:
           retention-days: 1
 
   # Renders the spec beside the Lean suite, not after it: the suite's checks
-  # and the rendering take about 20 minutes or more each, and neither needs the
-  # other. On main every step is skipped and the job passes at once, so that
-  # the gate can need it; Full suite checks that the hook ran. A version or
-  # key here is the same as in the job lean.
+  # and the rendering take a quarter of an hour each, and neither needs the
+  # other. On a pull request and on main every step is skipped and the job
+  # passes at once, so that the gate can need it; Full suite checks that the
+  # hook ran. A version or key here is the same as in the job lean and in
+  # spec.yml, which renders the spec of a branch on request.
   spec:
     name: Spec
     runs-on: ubuntu-26.04
@@ -264,13 +266,13 @@ jobs:
       rendered: ${{ steps.render.outcome }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: github.event_name == 'pull_request'
+        if: env.FULL_SUITE == 'true'
         with:
           persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        if: github.event_name == 'pull_request'
+        if: env.FULL_SUITE == 'true'
       - name: Restore the elan installer
-        if: github.event_name == 'pull_request'
+        if: env.FULL_SUITE == 'true'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         env:
           ELAN_VERSION: v4.2.4
@@ -279,13 +281,13 @@ jobs:
           path: ${{ runner.temp }}/elan.tar.gz
           key: elan-installer-${{ runner.os }}-${{ env.ELAN_VERSION }}-${{ env.ELAN_SHA256 }}
       - name: Install elan
-        if: github.event_name == 'pull_request'
+        if: env.FULL_SUITE == 'true'
         env:
           ELAN_VERSION: v4.2.4
           ELAN_SHA256: 42b94d4244e8353142c456ec0e4ca6528fd898a6c604d4059f494e706e431f63
         run: scripts/ci-install.sh elan
       - name: Restore the Lean toolchain and Verso build
-        if: github.event_name == 'pull_request'
+        if: env.FULL_SUITE == 'true'
         id: lean-cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -294,10 +296,10 @@ jobs:
             docs/spec/.lake/packages
           key: lean-${{ runner.os }}-${{ hashFiles('lean/lean-toolchain', 'docs/spec/lake-manifest.json') }}
       - name: Install the Lean toolchain
-        if: github.event_name == 'pull_request'
+        if: env.FULL_SUITE == 'true'
         run: elan toolchain install "$(cat lean/lean-toolchain)"
       - name: Restore the Lean build from main
-        if: github.event_name == 'pull_request'
+        if: env.FULL_SUITE == 'true'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         env:
           KEY: lean-build-${{ runner.os }}-${{ hashFiles('lean/lean-toolchain', 'lean/lake*') }}-
@@ -307,12 +309,12 @@ jobs:
           restore-keys: ${{ env.KEY }}
       # Lake first builds what the model changed (scripts/build-spec.sh).
       - id: render
-        if: github.event_name == 'pull_request'
+        if: env.FULL_SUITE == 'true'
         run: uvx pre-commit@4.6.2 run spec --all-files --hook-stage manual --verbose --show-diff-on-failure
       # Saved once per key, by the first run that built Verso, when the
       # spec rendered. Only a run that rendered the spec has Verso's build. A
-      # pull request's run saves for that pull request alone; pages.yml saves
-      # for main, whose caches every branch reads.
+      # queue run saves for its own branch alone; pages.yml saves for main,
+      # whose caches every branch reads.
       - name: Save the Lean toolchain and Verso build
         if: success() && steps.render.outcome == 'success' && steps.lean-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -363,8 +365,8 @@ jobs:
   # The check that Mergify requires before it merges (.mergify.yml). It runs
   # only in the merge queue, and passes only when every suite passed and the
   # spec hook ran; anywhere else it is skipped, which no rule counts as a
-  # pass. So a queue that checked a PR in place, without main, could never
-  # merge it. The ci-hooks hook checks that it needs every suite job.
+  # pass. So a queue that ran the PR's own reduced checks could never merge
+  # it. The ci-hooks hook checks that it needs every suite job.
   full-suite:
     name: Full suite
     needs: [static, lean, spec]

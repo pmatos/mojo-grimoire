@@ -4,8 +4,9 @@
 # with the batch merged into it, on a branch mergify/merge-queue/*. When that
 # draft PR's checks pass it squash-merges each PR of the batch; when they
 # fail it splits the batch to find the PR that broke it and merges the rest.
-# It may test a second batch on top of the first. Only there CI runs the job
-# Full suite (docs/decisions/process-ci.md#pull-requests-and-the-queue).
+# It may test a second batch on top of the first. CI renders the spec only
+# there, and only there runs the job Full suite
+# (docs/decisions/process-ci.md#pull-requests-and-the-queue).
 # Keep the draft PRs and their branch prefix: the check that Mergify waits
 # for exists nowhere else, so a change to either stops every merge.
 

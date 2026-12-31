@@ -5,10 +5,10 @@ description: Says which checks to run here before a push, and which ones to leav
 
 # Verify a change
 
-Check here what is quick. Then push, open a draft PR and let CI do the rest.
-On every PR, drafts included, it runs the slow hooks `lean-build` (the whole
-build, its tests and the axiom check), `conformance`, `probes`, `appendix` and
-`spec`. Do not run these five here first.
+Check here what is quick and what CI does not run on a pull request. Then push,
+open a draft PR and let CI do the rest. On every PR, drafts included, it runs
+the slow hooks `lean-build` (the whole build, its tests and the axiom check),
+`conformance`, `probes` and `appendix`. Do not run these four here first.
 
 This skill adds no check. Each one is also a hook that CI runs.
 
@@ -66,9 +66,6 @@ you have into one push.
   executable of step 2, run `scripts/conformance.py check --no-build` or
   `scripts/sweep.py check --no-build`. `scripts/conformance_appendix.py check`
   never builds.
-- When `spec` fails on a fingerprint, its log has the new one. Read the prose
-  of that block against the Lean before you write it. To render the spec here,
-  run `scripts/build-spec.sh`.
 
 A program that disagrees is a question about its feature's rule
 ([the rule loop](../../../docs/decisions/process-rule-loop.md)). Never change
@@ -76,7 +73,20 @@ its result, or what excuses it, to get past a check.
 
 ## Before you mark the PR ready
 
-Its own checks pass on its last commit, and its review is done.
+- Its own checks pass on its last commit.
+- **The spec** passes, when the change touches `lean/`, `docs/spec/` or
+  `scripts/build-spec.sh`. Once the review is done and the Lean has settled,
+  build it once on CI, not here:
+
+  ```sh
+  gh workflow run spec.yml --ref BRANCH
+  gh run list --workflow spec.yml --branch BRANCH --limit 1
+  ```
+
+  No push starts it, and in the merge queue a failure takes the PR out. When
+  a fingerprint changed, read the prose of that block against the Lean before
+  you write the new one. `scripts/build-spec.sh` builds it here, to work on
+  the document itself.
 
 Proofs are not part of this: the nightly run builds `proofs/`, and a change to
 `lean/` does not wait for it.
