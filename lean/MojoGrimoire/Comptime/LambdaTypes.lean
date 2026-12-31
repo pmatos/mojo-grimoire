@@ -46,14 +46,8 @@ are the parameters before that, each with its argument, or none where it takes i
 def toldBefore (r : Reader) (sc : Scope) (c : MayRun) (before : List (Param × Option Expr)) : M (List (Name × Meaning)) := do
   let bound ← givenValues r sc c.key c.sig c.own.names c.brackets c.start
   let own := c.scope bound
-  let left := (c.sig.params.map (·.name)).filter fun x => (bound.lookup x).isNone
-  let ds := ((← get).source.defaults.lookup c.key).getD []
-  let mut f : Found := { names := left, bound }
-  for (q, e) in before do
-    match e, ds.lookup q.name with
-    | some e, _ => f ← inferFrom r sc own [(q.ty, e)] f
-    | none, some e => f ← toldByDefault r c.key c.own.names q e f
-    | none, none => pure ()
+  let left := c.sig.params.filter fun p => (bound.lookup p.name).isNone
+  let f ← toldInOrder r sc own c.key c.own.names before (.of left bound)
   pure ((← throughBounds r own c.sig bound f).got ++ bound)
 
 /-- The error of a call of `c` with an argument that needs a parameter in brackets which `before`, the

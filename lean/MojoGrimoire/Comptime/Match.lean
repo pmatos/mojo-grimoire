@@ -21,20 +21,27 @@ namespace MojoGrimoire.Comptime
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 
 /-- What inference knows: the parameters that are open, and the values found
-for them. An argument tells the number of lanes of its type only to the parameters
-`lengths`, and it is a `misfit` when its number of lanes stays open after it. `hidden` are the bounds
+for them, with the declarations `params` of these. An argument tells the number of lanes of its type only to a
+parameter that `SIMDLength` bounds, and it is a `misfit` when its number of lanes stays open after it. `hidden` are the bounds
 of the type of a parameter's argument that the argument has not (`hiddenBounds`). `held` are the parameters whose argument is a
 place that holds a function (`holdsThinFunction`). `filled` are the types of the parameters that the arguments
 fill. `bound` are the values of the parameters that the call has given already. -/
 structure Found where
   names : List Name
   bound : List (Name × Meaning) := []
-  lengths : List Name := []
+  params : List CtParam := []
   misfit : Bool := false
   hidden : List (Name × List Name) := []
   held : List Name := []
   filled : List Ty := []
   got : List (Name × Meaning) := []
+
+/-- Nothing found yet for the parameters `params`, where the call has given `bound` already. -/
+def Found.of (params : List CtParam) (bound : List (Name × Meaning) := []) : Found :=
+  { names := params.map (·.name), bound, params }
+
+/-- Whether the open parameter `x` is a number of lanes. -/
+def Found.isLength (f : Found) (x : Name) : Bool := f.params.any fun p => p.name == x && p.bounds == ["SIMDLength"]
 
 /-- What `Found.hidden` holds for an argument that is a function in a variable, or a
 second function for one parameter: such a value has a function type, and no
@@ -236,7 +243,7 @@ def matchTy (r : Reader) (sc : Scope) : Nat → Ty → Ty → Found → M Found
         let f ← match u.vector? with
           | some v => do
             let f ← matchArg r sc n t (.value (st.dtypeOf v.lane) dtypeTy) f
-            pure (if f.lengths.contains x && lane v then f.add x (.value (st.sizeValue v.length) lengthTy) else f)
+            pure (if f.isLength x && lane v then f.add x (.value (st.sizeValue v.length) lengthTy) else f)
           | none => pure f
         let text := Print.exprText 0 k
         pure (if f.names.any fun x => mentions x text && (f.got.lookup x).isNone then { f with misfit := true } else f)
@@ -253,7 +260,7 @@ def matchTy (r : Reader) (sc : Scope) : Nat → Ty → Ty → Found → M Found
         if let some values := valuesOf st g u then return ← through values
         -- A constant with parameters: its value tells what they are.
         let some t := (constantAt? st.source g).bind (·.value) |>.bind writtenType? | return f
-        through (← matchTy r { sc with names := given } n t u { names := sig.params.map (·.name) }).got
+        through (← matchTy r { sc with names := given } n t u (.of sig.params)).got
     | .fn ps g _, .struct i =>
       if (appliedGeneric? g).isNone then pure f else
       if let some x := packedTypes? p then

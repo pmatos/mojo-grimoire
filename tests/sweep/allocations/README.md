@@ -110,3 +110,4 @@ itself, and the two owning pointers.
   parameter, structs that point to structs, a growing buffer over leaked
   memory, a column of a list read by address, bytes with a length, and an
   `ArcPointer` shared by two structs.
+- `ti_`: memory made thin beside an import of `std.testing`, which the model rejects (`behind.json`, #2501).

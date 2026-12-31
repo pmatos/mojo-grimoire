@@ -134,7 +134,8 @@ lifetimes.
     - Each parameter in brackets that a left-out type names must be known when the
       call comes to the lambda (`lt_lambda*`, `lu_*`). Its brackets tell it, or the type
       of the receiver, `Self.T`, or what stands before the lambda in the order of the
-      *parameters*: an argument, a default value, or a function by its own bound. Otherwise
+      *parameters*: an argument, a default value, or a function by its own bound. A vector tells its number
+      of elements too, for `n: SIMDLength` (`lu_simd_*`). Otherwise
       the call is rejected: "it depends on an unresolved parameter 'U'", but an
       error of an argument before the lambda comes first (`lu_empty`, `lu_argument_wrong`). An
       error type that is not known is `Never`, so a body that raises is
@@ -207,8 +208,8 @@ A syntax error has no class, so these are not recorded here.
 
 ## Status
 
-See [closures](../closures/README.md#status). Of the 1,055 probes here, the
-model agrees with 1,045. The others are in this folder's `behind.json`. Those of a
+See [closures](../closures/README.md#status). Of the 1,068 probes here, the
+model agrees with 1,058. The others are in this folder's `behind.json`. Those of a
 `lambda` without types (#2501) need two things that the model lacks: the choice among several
 declarations by such an argument (`lu_overloads*`), and, in a program with
 compile-time code, a type parameter told by a conversion, `T` by `3` for an

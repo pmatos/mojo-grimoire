@@ -61,8 +61,11 @@ compile time that reaches it (`MojoGrimoire.Comptime.withoutHeld`).
 An `Rng` holds nothing: it draws from the shared generator of `std.random`. So
 the texts of `MojoGrimoire.Parse.PropertySource` use the functions of
 `std.random`, and nothing of the draws is modelled twice. The names that a program can
-import end in `_` in these texts and lose it when it imports them, so that
-the program can have the others for itself.
+import end in `_` in these texts and lose it when it imports them. The others get
+names that no program writes (`MojoGrimoire.Parse.unwrittenName`), so that
+the program can have them for itself. The parameters in brackets of the texts keep plain names, such as `T`:
+these hide what the program declares under them, as in any declaration
+(`MojoGrimoire.Comptime.isParamOf`).
 
 `Int8.strategy(…)` is a method of an extension of the library. Which file sees it
 depends on what the file has needed before, by the rule of
@@ -74,7 +77,8 @@ it writes what the call sees into the name of the method.
 into one of a function of the texts. A program of one file keeps its own
 tokens and names: only its calls `.strategy(…)` are marked in this way
 (`MojoGrimoire.Parse.shownTokens?`). It is joined like several files only if it also
-declares `Strategy` itself (`MojoGrimoire.Driver.importsFiles`).
+declares a name of `MojoGrimoire.Core.strategyTypes`: `_SIMDStrategy`, `_ListStrategy` or
+`_StringStrategy` (`MojoGrimoire.Driver.importsFiles`). A `Strategy` of its own changes nothing here.
 
 This is a mechanism for four types of the library alone. When `__extension` is
 in the model (#2503), the texts can declare these methods with it, and the rule

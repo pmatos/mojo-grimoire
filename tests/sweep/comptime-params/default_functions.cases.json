@@ -1,0 +1,8 @@
+{"template": "whole.template", "cases": [
+{"name": "dk_function_uncalled", "statements": ["def g(x: Int) -> Int:\n    return x\ndef f[X: Copyable & Deinitable](a: X = g):\n    print(1)\ndef main():\n    print(2)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'def g(x: Int) thin -> Int' value to 'X'"},
+{"name": "dk_function_made", "statements": ["def g(x: Int) -> Int:\n    return x\ndef pick(k: Int) -> def(Int) thin -> Int:\n    return g\ndef f[X: Copyable & Deinitable, n: Int = 3](a: X = pick(n)):\n    print(1)\ndef main():\n    f()"], "outcome": "finished", "stdout": ["1"]},
+{"name": "dk_function_constant", "statements": ["def g(x: Int) -> Int:\n    return x\ncomptime h = g\ncomptime k: def(Int) thin -> Int = g\ndef f[X: Copyable & Deinitable](a: X = k):\n    print(1)\ndef main():\n    f()"], "outcome": "finished", "stdout": ["1"]},
+{"name": "dk_function_constant_untyped", "statements": ["def g(x: Int) -> Int:\n    return x\ncomptime h = g\ndef f[X: Copyable & Deinitable](a: X = h):\n    print(1)\ndef main():\n    f()"], "outcome": "finished", "stdout": ["1"]},
+{"name": "dk_function_bound", "statements": ["def g(x: Int) -> Int:\n    return x\ndef f[F: def(Int) -> Int](a: F = g):\n    print(a(1))\ndef main():\n    f()"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'def g(x: Int) thin -> Int' value to 'F'"},
+{"name": "dk_static_method", "statements": ["struct K:\n    @staticmethod\n    def g(x: Int) -> Int:\n        return x\ndef f[X: Copyable & Deinitable](a: X = K.g):\n    print(1)\ndef main():\n    f()"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'def g(x: Int) thin -> Int' value to 'X'"}
+]}

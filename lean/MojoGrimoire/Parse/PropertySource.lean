@@ -17,8 +17,11 @@ extensions, so a file has them only where it sees these
 (`MojoGrimoire.Parse.ShownExtensions`). Such a call stands for one of a function
 here (`strategyFunctions`).
 
-Every name that a program can import ends in `_` here. It loses the `_` in a
-program that imports it, so that a program may use the others for its own.
+Every name that a program can import ends in `_` here, and loses the `_` in a
+program that imports it. The others, and those that start with `_strategyOf`,
+become names that no program writes (`MojoGrimoire.Parse.unwrittenName`). A
+parameter in brackets keeps its plain name: it hides what the program declares
+under it (`MojoGrimoire.Comptime.isParamOf`).
 -/
 
 namespace MojoGrimoire.Parse

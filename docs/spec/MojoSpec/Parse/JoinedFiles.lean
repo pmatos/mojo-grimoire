@@ -48,6 +48,7 @@ where something needs this declaration.
 :::readable MojoGrimoire.Parse.shownTokens?
 *Rule: strategies in one file.* A program of one file keeps its own names. Only its calls of the methods that
 `std.testing.prop` gives the types of the prelude say which of these they see, by the rule for several files.
+The docstring of the file means nothing.
 :::
 
 ```pins

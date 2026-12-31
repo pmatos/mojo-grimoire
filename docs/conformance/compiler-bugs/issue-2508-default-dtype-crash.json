@@ -1,0 +1,37 @@
+{
+  "issue": 2508,
+  "title": "the compiler crashes on the default value `Scalar[dt](3)` for a parameter of an inferred type, where `dt` takes its own default value",
+  "ruled": "2026-12-22",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "def f[X: Writable & Copyable & Deinitable, dt: DType = DType.int8](a: X = Scalar[dt](3)):\n    print(a)\n\n\ndef main():\n    f()\n",
+  "compiler": "crashes while it reads the call `f()`, at the default level and at -O0, with a stack dump and no error message",
+  "fixed": "proposed, not ruled: rejects the call, as it does for `Array[Int, n](fill=1)` with `n: Int = 2`, or accepts it and prints `3`",
+  "model": "rejects the call as `typeMismatch`, by the rule that the compiler follows for the array (tests/sweep/comptime-params/README.md, point 3). No probe has the program, as a crash has no result to record",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] Compiler crash: default argument of type `Scalar[dt]` for an inferred parameter, where `dt` takes its default\n\n### Bug description\n\nThe compiler crashes on a call that leaves out an argument when three things come together: the type of the argument is a parameter `X` to be inferred, its default value has the type `Scalar[dt]`, and `dt` is a parameter that the call does not give and that has a default value of its own. A keyword argument that tells `X`, `c: X` after `*`, does not help.\n\nWith `Array[Int, n](fill=1)` and `n: Int = 2` in place of the scalar, the same call gives an error and no crash: \"cannot implicitly convert 'Array[Int, Int(2)]' value to 'Array[Int, $1|1]'\". Without the default value of `dt` it is \"failed to infer parameter 'dt'\".\n\n### Steps to reproduce\n\n```mojo\ndef f[X: Writable & Copyable & Deinitable, dt: DType = DType.int8](a: X = Scalar[dt](3)):\n    print(a)\n\n\ndef main():\n    f()\n```\n\nRun `mojo build repro.mojo`. It also crashes with `-O0`.\n\n### Actual behavior\n\n```console\nPlease submit a bug report to https://github.com/modular/modular/issues and include the crash backtrace along with all the relevant source codes.\nStack dump:\n0.\tProgram arguments: mojo build repro.mojo\n1.\tCrash resolving decl body at loc(\"repro.mojo\":5:5)\n    >> def main():\n           ^\n2.\tCrash parsing statement at loc(\"repro.mojo\":6:5)\n    >>     f()\n           ^\n```\n\n### Expected behavior\n\nIt builds and prints `3`, or gives an error, as it does for the array.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [],
+    "notes": "2026-12-31: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. Checked read-only on 2026-12-31: none of the issues on modular/modular whose titles a search for `DType crash`, `crash default argument parameter infer` and `crash Scalar default` lists first reports this."
+  },
+  "notes": [
+    "2026-12-31: the human's rule of 2026-12-22 has likely compiler bugs that the probing threads find reported under #177. So this has a draft and no decision-log entry. Found by the probes of the default values that tell a parameter (#2508)."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "a crash is a bug whatever Modular means the program to do; what is open is whether it should build"
+  },
+  "nightly": {
+    "version": "1.4.0.dev2026121305",
+    "checked": "2026-12-31",
+    "reproduces": true,
+    "result": "as described, at the default level and with -O0; no newer nightly was run"
+  }
+}

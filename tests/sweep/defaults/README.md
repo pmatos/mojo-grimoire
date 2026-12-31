@@ -227,7 +227,9 @@ with a second parameter that has a default, which is `arityMismatch`, and two
 parameters of one name with defaults. [behind.json](behind.json) lists the
 probes on which the model disagrees, by cause:
 
-- the class of an error for a `lambda` (`lf_d`, #2501).
+- the class of an error for a `lambda` (`lf_d`, #2501);
+- `c: StringSlice[ImmutAnyOrigin] = "lit"` is an error, `tv_alone`, but the model accepts it after another
+  parameter with a default value (`tv_after_other`, #2501).
 
 `random_*` and two more generators gave 1,490 calls and programs that the model
 runs as the compiler does.

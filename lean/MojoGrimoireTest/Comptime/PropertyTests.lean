@@ -20,6 +20,17 @@ def main() raises:
     print(r.rand_uint(max=9), PropTest())
 " ["8 7"]
 
+-- It may also declare those that the texts keep for themselves.
+#guard prints "from std.testing.prop import Rng
+struct T[n: Int]:
+    pass
+def _PropTestError_() -> Int:
+    return 7
+def main() raises:
+    var r = Rng(seed=1)
+    print(r.rand_uint(max=9), _PropTestError_())
+" ["8 7"]
+
 #guard withLibraryName "Rng_(seed=1)" "Rng" == "Rng(seed=1)"
 #guard withLibraryName "Rng_(seed=1)" "Strategy" == "Rng_(seed=1)"
 
@@ -61,6 +72,13 @@ def main() raises:
 def main() raises:
     var s = Int8.strategy()
 " == some [seenMethod "strategy" ["_ListStrategy"]]
+
+-- The docstring of the file goes, so the imports of the library stand first.
+#guard ((shownTokens? "main" "\"\"\"A docstring.\"\"\"
+from std.testing.prop import Strategy
+def main() raises:
+    var s = Int8.strategy()
+").bind (·.head?)).map (·.tok) == some (.ident "from")
 
 -- A default value names a parameter by itself or in brackets, not in a text, as a member or before `=`.
 #guard namesParameter "T" (.call "T" [])

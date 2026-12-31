@@ -213,7 +213,7 @@ def joinFiles (fs : ModuleFiles) : Except LinkError JoinedFiles := do
         if k == 0 then file.getLast?.getD "" else ".".intercalate file⟩
 
 /-- The tokens of the program of the one file `file` with the text `source`, which keeps its
-names, where each call of a method that an extension of `std.testing.prop` gives says which
+names, without its docstring, where each call of a method that an extension of `std.testing.prop` gives says which
 of them it sees (`seenMethod`). None where no call sees one, or when the text cannot be read. -/
 def shownTokens? (file : Name) (source : String) : Option (List Token) := do
   guard (namesStrategies [source])
@@ -224,7 +224,7 @@ def shownTokens? (file : Name) (source : String) : Option (List Token) := do
   let (.ok (renamed, w), _) :=
     ((all.run { mark := freshMark [source], shown := { active := true } }).run ⟨[([file], .file source)], [file]⟩).run.run {} | none
   guard w.shown.used
-  return libraryImports (w.library.filter strategyTypes.contains) ++ withStrategyCalls (strategyCalls renamed) lexed.tokens
+  return libraryImports (w.library.filter strategyTypes.contains) ++ withStrategyCalls (strategyCalls renamed) (afterModuleDocstring lexed.tokens)
 
 /-- The file and the line in it of the line `line` of the joined text. -/
 def JoinedFiles.place (j : JoinedFiles) (line : Nat) : List Name × Nat :=

@@ -3,8 +3,7 @@ import MojoGrimoire.Comptime.MemberValues
 
 /-!
 What the arguments of a call tell of the parameters in brackets, by their types
-or by a conversion, and what the default values that the call uses tell
-(`tests/sweep/comptime-params/README.md`).
+or by a conversion (`tests/sweep/comptime-params/README.md`).
 -/
 
 namespace MojoGrimoire.Comptime
@@ -41,7 +40,7 @@ def matchConverted (r : Reader) (own : Scope) (p u : Ty) (e : Expr) (f : Found) 
       if sd.implicitInits.contains i then
         if let some q := fd.params.find? (·.conv != .out) then
           let self : Scope := { names := given ++ [("Self", .family g given [])], within := declScope g, static := true }
-          let found ← matchTy r self 100 q.ty (settledTy u) { names := (openFrom sig (given, [])).map (·.name) }
+          let found ← matchTy r self 100 q.ty (settledTy u) (.of (openFrom sig (given, [])))
           if !found.got.isEmpty then
             return ← pairs.foldlM (init := f) fun f (x, e) => do
               if let some m := found.got.lookup x then return ← matchArg r own 100 e m f
@@ -96,7 +95,7 @@ def matchBraces (r : Reader) (sc own : Scope) (p : Ty) (es : List Expr) (f : Fou
         let source := (← get).source
         for (key, ps) in initParams sd do
           if let .ok given := filledBy source key ps es then
-            let mut found : Found := { names := sig.params.map (·.name) }
+            let mut found : Found := .of sig.params
             for (q, e) in given do
               if let some u ← typeOf sc e then
                 let q := heldMembers source sd 100 q
@@ -193,62 +192,5 @@ where
     if let .call "$braced" [.call x _] := e then
       if ((← get).structs.lookup (heldStruct x)).isSome then return some (.struct x)
     givenTy sc p e
-
-/-- Whether the expression `e` names the parameter `x`, by itself or in brackets: not in a text, as a member
-or before `=`. -/
-def namesParameter (x : Name) (e : Expr) : Bool :=
-  let toks := ((lex (Print.exprText 0 e)).toOption.getD []).map (·.tok)
-  let rec go : List Tok → Bool
-    | .ident "Self" :: .sym "." :: .ident y :: ts => y == x || go ts
-    | .sym "." :: .ident _ :: ts | .ident _ :: .sym "=" :: ts => go ts
-    | .ident y :: ts => y == x || go ts
-    | _ :: ts => go ts
-    | [] => false
-  Expr.names x e || go toks
-
-/-- What the default value `e` of the parameter `q` of the declaration `key` tells of the parameters in
-brackets that are open, unless it names one of them (#1689). `outer` are the names in scope there. -/
-def toldByDefault (r : Reader) (key : Name) (outer : List (Name × Meaning)) (q : Param) (e : Expr) (f : Found) : M Found := do
-  if f.names.any fun x => (f.got.lookup x).isNone && namesParameter x e then return f
-  if let some (x, m) := literalGiven? q.ty e then return f.add x m
-  let own : Scope := { names := f.got ++ f.bound ++ outer, within := declScope key, static := true }
-  let before ← get
-  let .ok (.value _ u, st) := (r.meaning own .unknown e).run before | return f
-  set st
-  let found ← matchTy r own 100 q.ty (settledTy u) f
-  -- A value that tells nothing, `[]`, is no value of its own either.
-  if found.got.length == f.got.length then set before
-  pure found
-
-/-- What the default values that a call with the arguments `args` of the
-declaration `key` takes, whose parameters are `ps`, tell of the parameters in
-brackets that the arguments leave open (`toldByDefault`). `outer` are the names in scope
-there. With `ahead`, only the values that stand before each argument for the same parameters tell
-something. -/
-def inferDefaults (r : Reader) (key : Name) (ps : List Param) (outer : List (Name × Meaning)) (args : List Expr)
-    (f : Found) (ahead : Bool := false) : M Found := do
-  let source := (← get).source
-  let some ds := source.defaults.lookup key | return f
-  let names := args.map (splitKeyword · |>.1)
-  let params := spreadKeywords names (spreadFormals names (formalParams source key ps))
-  let .ok taken := bindArgs (params.map (·.2)) names | return f
-  let mut f := f
-  let named (q : Param) : List Name := ((Ty.structNames q.ty).map paramName).filter f.names.contains
-  let mut given : List Name := []
-  for ((q, _), i) in params.zip taken do
-    if f.got.length == f.names.length then break
-    if ahead then
-      if i.isSome then given := named q ++ given
-      if (named q).any given.contains then continue
-    if let (none, some e) := (i, ds.lookup q.name) then f ← toldByDefault r key outer q e f
-  pure f
-
-/-- What the arguments `args` of a call of the declaration `key`, which fill its parameters `ps` as
-`filled` says, and the default values that it takes tell of the parameters in brackets, in the order
-of `ps`: a default value before an argument tells first (#1689). -/
-def inferCall (r : Reader) (sc own : Scope) (key : Name) (ps : List Param) (args : List Expr)
-    (filled : List (Ty × Expr)) (f : Found) (outer : List (Name × Meaning) := own.names) : M Found := do
-  let f ← inferDefaults r key ps outer args f true
-  inferDefaults r key ps outer args (← inferFrom r sc own filled f)
 
 end MojoGrimoire.Comptime

@@ -297,9 +297,14 @@ comptime {x}: StaticString = \"/\"
 asks for. -/
 def besideTypes : List Name := ["SourceLocation", "Level"]
 
+/-- The name `x` of a text of the library as one that no program writes: between backquotes, with
+words that say where it is from. -/
+def unwrittenName (x : Name) : Name := quotedName (x ++ " of the library")
+
 /-- The tokens of a text of `smallSource`, for a program that asks for the names
 `asked`, with the names that no program can write: those of `besideTypes` that
-it does not ask for, `source_location`, and others that start with `_`. A call of `_outside` stops the program, since
+it does not ask for, `source_location`, and others that start with `_`. Those of `propertyNames` that
+still end in `_` (`propertySources`) have an `unwrittenName`, and so do the functions beside them. A call of `_outside` stops the program, since
 what it does then is outside the subset. -/
 def smallTokens (asked : List Name) (toks : List Token) : List Token :=
   (toks.zip (toks.drop 1 ++ [⟨.newline, 0⟩])).map fun (t, after) => match t.tok with
@@ -311,6 +316,7 @@ def smallTokens (asked : List Name) (toks : List Token) : List Token :=
         { t with tok := .ident ("$" ++ (x.drop 1).toString) }
       -- A trait is declared as a struct is, which no `$` starts (`StructDecl.sourceSyntax`).
       else if x.startsWith "_trivially" then { t with tok := .ident ("`" ++ (x.drop 1).toString) }
+      else if x.startsWith "_strategyOf" || x.endsWith "_" && propertyNames.contains (x.dropEnd 1).toString then { t with tok := .ident (unwrittenName x) }
       else t
     | _ => t
 

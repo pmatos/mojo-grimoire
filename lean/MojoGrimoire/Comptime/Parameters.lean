@@ -1,4 +1,4 @@
-import MojoGrimoire.Comptime.Inferred
+import MojoGrimoire.Comptime.Arguments
 
 /-!
 The parameters in brackets of a declaration that is checked as it is declared,

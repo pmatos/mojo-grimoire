@@ -64,7 +64,10 @@ The third part of the feature of [property tests](../property-tests/README.md)
 9. **None of this changes the rest of a program.** The words `testing` and
    `strategy` may stand in a comment, in a text or as names of the program (`of_words_*`), and a
    program with property tests keeps its decorators, its targets and the names of its
-   functions (`of_*`).
+   functions (`of_*`). It may start with a docstring (`of_docstring*`). What the library
+   calls its own parameters and declarations is free: a program may have a
+   `struct T[n: Int]` or a function `Rng_` beside its property tests (`of_generic_*`, `of_where_*`,
+   `of_declares_*`).
 
 A real program meets point 3 at once: a file of property tests that another
 file imports needs `from std.testing.prop.strategy import *`.

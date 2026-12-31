@@ -18,7 +18,10 @@ same function is `valueAsType`, and calling a function that raises is
 `raisingCall`. A default value that calls its own function, directly or through
 other default values, is `recursiveStruct`. These are errors of the declaration,
 whether or not anything calls it. For `a: X = 5`, where the type `X` is a
-parameter, whether `5` is an `X` is asked only of a call that leaves `a` out. For
+parameter, whether `5` is an `X` is asked only of a call that leaves `a` out. The declaration
+compares a value with a type that names a parameter, `a: Scalar[dtype] = Int8(3)`, only if the value is a literal in
+brackets or braces. Such a literal for the type `X` itself is `noMatchingInit`, and the name of a function there is
+`typeMismatch`. For
 an argument of an open type, `x: P[3, _] = d`, the default value tells what is
 open where no argument does, and it is a `typeMismatch` if it has another type than
 the call needs. The levels that decorators compute (`namedLevels`) are found at the same place.

@@ -90,8 +90,7 @@ def completedTy (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Ty := do
     | .list _, .array u _ => if e matches .list .. then .list u else .array u 0
     | _, u => u
   let names := qs.map (·.name)
-  let lengths := (qs.filter (·.bounds == ["SIMDLength"])).map (·.name)
-  let found ← matchOrConvert r static p (settledTy u) e { names, lengths }
+  let found ← matchOrConvert r static p (settledTy u) e (.of qs)
   if found.misfit || names.any fun x => (found.got.lookup x).isNone then
     -- An error of the brackets comes first.
     if let .struct s := t then let _ ← r.known static (.var s)

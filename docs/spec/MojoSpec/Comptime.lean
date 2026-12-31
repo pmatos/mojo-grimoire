@@ -26,6 +26,7 @@ import MojoSpec.Comptime.StructNeeds
 import MojoSpec.Comptime.Arguments
 import MojoSpec.Comptime.Unread
 import MojoSpec.Comptime.Inferred
+import MojoSpec.Comptime.ToldByDefaults
 import MojoSpec.Comptime.Called
 import MojoSpec.Comptime.AddedInits
 import MojoSpec.Comptime.Apply
@@ -187,6 +188,8 @@ struct of the program, as the next chapter says.
 {includeReadable "." MojoGrimoire.Comptime.Unread "Values that nothing reads" MojoSpec.Comptime.Unread (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Inferred "What arguments tell of parameters" MojoSpec.Comptime.Inferred (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.ToldByDefaults "What default values tell of parameters" MojoSpec.Comptime.ToldByDefaults (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Questions "Questions about types" MojoSpec.Comptime.Questions (level := 1)}
 

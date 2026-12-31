@@ -47,7 +47,7 @@ type only brackets leave a parameter open: in `List[P[3, _]]` one is open, and
 `List[P]` is no type.
 :::
 
-:::readable MojoGrimoire.Comptime.openedSig MojoGrimoire.Comptime.openedParams MojoGrimoire.Comptime.openedDecls MojoGrimoire.Comptime.takesOpen MojoGrimoire.Comptime.withOpened
+:::readable MojoGrimoire.Comptime.openedSig MojoGrimoire.Comptime.openedParams MojoGrimoire.Comptime.isParamOf MojoGrimoire.Comptime.openedDecls MojoGrimoire.Comptime.takesOpen MojoGrimoire.Comptime.withOpened
 *Rule: open types in a signature.* An argument of a function, of a method or of an
 initializer may have an open
 type. Each parameter that the type leaves open is then a parameter of the
@@ -58,7 +58,8 @@ parameters of their own. So does an argument declared `Some[K]`, whose one type
 parameter `K` bounds. An open parameter that takes any number of values, as that of
 `struct S[*ns: Int]`, stays one: `def f(x: S)` means `def f[*ns: Int](x: S[*ns])`, and
 `def f(x: Tuple)` means `def f[*Ts: Movable](x: Tuple[*Ts])`, as a bare `Variant` does. The type of a parameter in brackets may be open in the same
-way, `def f[v: P[3, _]]()`, and the value of that parameter tells what is open.
+way, `def f[v: P[3, _]]()`, and the value of that parameter tells what is open. A parameter in brackets hides
+a struct of its name, so in `def f[P: AnyType](x: P)` nothing is open.
 :::
 
 ```pins

@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.laneName MojoGrimoire.Comptime.sizeName MojoGrimoire.Comptime.vectorStrategy? MojoGrimoire.Comptime.extensionOf?
+:::readable MojoGrimoire.Comptime.laneName MojoGrimoire.Comptime.sizeName MojoGrimoire.Comptime.strategyOf MojoGrimoire.Comptime.vectorStrategy? MojoGrimoire.Comptime.extensionOf?
 *Definition: the types that have a strategy.* A vector, a list, a `String` and a `Codepoint` have
 the method `strategy`, and no other type of the library has it. The type of the elements
 of a vector may be a parameter in brackets.
