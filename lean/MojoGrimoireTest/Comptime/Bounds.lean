@@ -1,4 +1,5 @@
 import MojoGrimoire.Driver.Main
+import MojoGrimoireTest.SourceText
 
 /-!
 Tests of tuples of any types (#2052), of what a claim ends (#1945), and of `Iterator`,
@@ -11,24 +12,7 @@ compiler's.
 namespace MojoGrimoireTest.Comptime.Bounds
 
 open MojoGrimoire.Check MojoGrimoire.Parse MojoGrimoire.Interp MojoGrimoire.Driver
-
-/-- What the program `source` prints, or the class of its error. -/
-private def result (source : String) : Except String (List String) :=
-  match parseSubset source with
-  | .error (.rejected r) => .error (CheckError.className r.error)
-  | .error (.syntax e) => .error s!"syntax: {e.message}"
-  | .error (.outside o) => .error s!"outside: {o.message}"
-  | .ok prog => match run prog 100000 with
-    | .rejected r => .error (CheckError.className r.error)
-    | .finished out => .ok out
-    | _ => .error "stopped"
-
-private def prints (source : String) (out : List String) : Bool := (result source).toOption == some out
-
-private def rejected (source error : String) : Bool :=
-  match result source with
-  | .error e => e == error
-  | .ok _ => false
+open MojoGrimoireTest.SourceText
 
 -- `Tuple[*Ts]` tells the types of the elements, and `Tuple` is one of any types.
 #guard prints "def f[*Ts: Writable & Movable](x: Tuple[*Ts]):
