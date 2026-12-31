@@ -20,6 +20,12 @@ the model's.
 - **A `Variant` that holds another type** (#2059). `v[T]` fails as `value()`
   does, with the program's path, and `unwrap`, `replace` and `deinit_with` as
   `take()` does, with the library's.
+- **A call of a C function that its library lacks** (#2506). The line names
+  the library's source, as that of `take()` does, and ends in
+  `symbol not found: NAME`. `NAME` is the text that the program gave, so the
+  runner takes any text there, also none.
 
 The human ruled on 2026-12-16 that the line of `value()` is the reason of the
-failure, and on 2026-12-22 that the one of `take()` is too (#1332).
+failure, and on 2026-12-22 that the one of `take()` is too (#1332). On
+2026-12-30 the human ruled that the runner may read `symbol not found` this
+way (#2506).

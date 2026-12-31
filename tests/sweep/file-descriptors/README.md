@@ -224,7 +224,27 @@ The model follows the rule (`lean/MojoGrimoire/Parse/DescriptorSource.lean`, `Co
 destructors and C, found that a view of a number was taken without its origin, also for a struct of the program.
 The checks after elaboration found that a variable could not name the origin of such a view (`gn_*`).
 
-Two probes are behind, both by a rule of another feature that also fails for a struct of the program (#2501):
+## Open: origins inside other brackets
+
+The rule, from the probes `br_*`, for a struct `V` with an origin parameter as for `BorrowedFileDescriptor`:
+
+- The name alone, `List[V]`, `Optional[V]` or `f[V]()`, is a `typeMismatch` wherever it is written, also for a value
+  that holds nothing.
+- `V[_]` is allowed only in the type of a parameter, at any depth: `def f(xs: List[V[_]])` takes any origin. In the type of
+  a variable, a field or a result, and in the brackets of a call, it is a `typeMismatch`.
+- `size_of` and `align_of` have no matching function for either.
+
+The model does not follow this rule yet: 34 of the `br_*` probes are behind under #2509. It takes most of these types, or
+gives another class of error. Three attempts at the rule failed. The first did not reach the types of a program without
+compile-time code. The second also refused `V[_]` in the type of a parameter. The third left 13 probes: the parser gives
+the name alone its open origins also inside brackets (`heldType?`), and a tuple takes its origin from the value before
+the type is checked.
+
+Five more probes are behind, each by a rule of another feature that also fails for a struct of the program (#2501):
 
 - `xr_param_default`: a struct as a parameter in brackets is compared by its text, not by its value.
 - `mo_helper`: a struct of another module that must be ended cannot end its own field in `finish(deinit self)`.
+- `br_function_type`: the type of a function that takes a view, `def(V) -> None`, is refused as the type of a parameter.
+- `br_open_generic_struct_argument`: a generic struct of the program, `Box[V[_]]`, does not take the origin from the argument.
+- `br_open_two_same_origin`: where a variable is used only in the origin of a view that is an argument,
+  `f(V[origin_of(a)](raw=1))`, the run stops at "destroying an uninitialized value".
