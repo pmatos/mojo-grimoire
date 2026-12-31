@@ -39,10 +39,12 @@ So a copy of a lock is another lock in the same state.
   unlocking give 22.
 - A program can write any number as the kind. Only what is left of it after division by 128 counts for locking, trying and
   unlocking. When that is 16 to 19, 32 to 35, 48 to 51 or 64 to 67, the lock is a special one, which is outside the subset.
-- Locking a lock that is free but has an owner, which only the program itself can have written, is outside the subset too.
+- Two answers need numbers that only the program can have written. Locking a lock of the kind 1 gives 11 to its
+  owner when the second number is -1, and unlocking a lock of the kind 2 gives 1 when it is not taken.
+- Locking a lock that is free but has an owner, which is as rare, is outside the subset too.
 
 Unlocking an ordinary lock that is free takes one from the count of its owners, and a lock whose count is
-not 0 cannot be destroyed, unless it was destroyed before.
+not 0 cannot be destroyed, unless the bit of 16 is set in its kind, as it is in -1.
 
 A thread that waits changes only the first number. An attempt in vain changes none.
 :::
@@ -58,23 +60,23 @@ The first unlock of a lock that its owner took twice hands nothing on, and neith
 ```pins
 MojoGrimoire.Interp.lockFunctions 12140808711235318585
 
-MojoGrimoire.Interp.runOnLock 10965368506088697311
+MojoGrimoire.Interp.runOnLock 12393553548639586367
 
 MojoGrimoire.Interp.makeLock 7172446812940369514
 
-MojoGrimoire.Interp.waitForLock 17156147249249568413
+MojoGrimoire.Interp.waitForLock 13170964596324285400
 
 MojoGrimoire.Interp.LockState 15862623877882104299
 
-MojoGrimoire.Interp.LockState.valid 7977555231357493380
+MojoGrimoire.Interp.LockState.valid 17666358257690913622
 
-MojoGrimoire.Interp.LockState.ask 11582980694513615342
+MojoGrimoire.Interp.LockState.ask 3337524319580885084
 
-MojoGrimoire.Interp.LockState.unlock 13012208061748174525
+MojoGrimoire.Interp.LockState.unlock 12063488334706737863
 
-MojoGrimoire.Interp.LockState.destroy 383710009147910944
+MojoGrimoire.Interp.LockState.destroy 1002335404215906209
 
-MojoGrimoire.Interp.onLock 4749749396599490930
+MojoGrimoire.Interp.onLock 3830275708973143047
 
 MojoGrimoire.Interp.lockPlace 4027387341602040705
 
@@ -89,4 +91,14 @@ MojoGrimoire.Interp.readShorts 8245473529637097258
 MojoGrimoire.Interp.writeShorts 12505417782173997536
 
 MojoGrimoire.Interp.shortTy 16795757790455634401
+
+MojoGrimoire.Interp.LockStep 6094117568954769829
+
+MojoGrimoire.Interp.LockState.plainKind 15789661530654486247
+
+MojoGrimoire.Interp.LockState.special 9226483563752784660
+
+MojoGrimoire.Interp.LockState.specialLock 13865799838838766902
+
+MojoGrimoire.Interp.lockStep 15305956552516478042
 ```
