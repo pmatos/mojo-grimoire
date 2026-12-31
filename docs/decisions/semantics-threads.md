@@ -66,6 +66,9 @@ and [tests/sweep/lock-guards](../../tests/sweep/lock-guards/README.md) (#2510).
   keeps there: whether it is taken, by whom, how often, and its kind. The model keeps nothing
   beside them, so a program may copy, clear or read a lock. A thread waits for the
   first number to be 0 (`Wait.lock`).
+- **Each step says which numbers it reads and writes** (`LockStep`), as the instructions of that
+  library do, and a race is judged by these. An unlock is noted before it hands on what the thread did, as for an
+  atomic value, so the next owner may free the lock.
 - **A spin lock is an atomic number**, whose field `counter` a program can store to. A thread
   that waits for it looks again and again, and sleeps in between, ten microseconds longer
   each time (`SpinWaiter.wait`). With equal sleeps, a thread that takes and frees the lock in a loop could

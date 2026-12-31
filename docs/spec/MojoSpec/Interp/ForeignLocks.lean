@@ -26,7 +26,7 @@ Each gives 0 when it has done its work. A thread that waits for an ordinary lock
 which no thread can go on has no result, so it is outside the subset.
 :::
 
-:::readable MojoGrimoire.Interp.LockState MojoGrimoire.Interp.LockState.valid MojoGrimoire.Interp.LockState.ask MojoGrimoire.Interp.LockState.unlock MojoGrimoire.Interp.LockState.destroy
+:::readable MojoGrimoire.Interp.LockState MojoGrimoire.Interp.LockStep MojoGrimoire.Interp.LockState.plainKind MojoGrimoire.Interp.LockState.valid MojoGrimoire.Interp.LockState.special MojoGrimoire.Interp.LockState.specialLock MojoGrimoire.Interp.LockState.ask MojoGrimoire.Interp.LockState.unlock MojoGrimoire.Interp.LockState.destroy
 *Rule: the bytes of a lock.* The first five numbers of four bytes say all that there is to know of a
 lock, and a program can read them: whether it is taken (1, or 2 once a thread has waited for it), how often its owner holds it, its owner, the count of its owners, and its kind.
 So a copy of a lock is another lock in the same state.
@@ -37,15 +37,22 @@ So a copy of a lock is another lock in the same state.
 - Only the owner can unlock a lock of the kind 1 or 2. For any other thread that gives 1.
 - A lock that was destroyed has the kind -1. On it, and on every kind not listed here, locking, trying and
   unlocking give 22.
+- A program can write any number as the kind. Only what is left of it after division by 128 counts for locking, trying and
+  unlocking. When that is 16 to 19, 32 to 35, 48 to 51 or 64 to 67, the lock is a special one, which is outside the subset.
+- Locking a lock that is free but has an owner, which only the program itself can have written, is outside the subset too.
 
 Unlocking an ordinary lock that is free takes one from the count of its owners, and a lock whose count is
 not 0 cannot be destroyed, unless it was destroyed before.
+
+A thread that waits changes only the first number. An attempt in vain changes none.
 :::
 
-:::readable MojoGrimoire.Interp.onLock MojoGrimoire.Interp.lockPlace MojoGrimoire.Interp.threadNumber MojoGrimoire.Interp.readLock MojoGrimoire.Interp.writeLock MojoGrimoire.Interp.readShorts MojoGrimoire.Interp.writeShorts MojoGrimoire.Interp.shortTy
+:::readable MojoGrimoire.Interp.onLock MojoGrimoire.Interp.lockStep MojoGrimoire.Interp.lockPlace MojoGrimoire.Interp.threadNumber MojoGrimoire.Interp.readLock MojoGrimoire.Interp.writeLock MojoGrimoire.Interp.readShorts MojoGrimoire.Interp.writeShorts MojoGrimoire.Interp.shortTy
 *Definition: what a lock hands on.* The thread that takes a lock knows all that the one that freed it
-did before. So accesses of two threads that both hold the lock do not race. The operations on the lock
-itself do not race with each other either. The owner is known by a number, which for `main` is that of the process.
+did before, the unlock included. So accesses of two threads that both hold the lock do not race, and the new
+owner can read, replace or free the lock itself. The operations on a lock do not race with each other. Any other access to one of its
+numbers races with an operation of another thread that uses the same number, unless one comes before the other.
+The first unlock of a lock that its owner took twice hands nothing on, and neither does an attempt in vain. The owner is known by a number, which for `main` is that of the process.
 :::
 
 ```pins

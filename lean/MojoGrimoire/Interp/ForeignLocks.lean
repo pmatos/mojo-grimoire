@@ -31,33 +31,61 @@ structure LockState where
   3 for one whose waiters look a few times first, and -1 for one that was destroyed. -/
   kind : Int
 
+/-- What a function does to a lock: the number that it gives, or none when the thread has to wait, the lock then, and
+which numbers of the lock it reads and writes, by their order. Each function reads the kind too. -/
+structure LockStep where
+  gives : Option Int
+  lock : LockState
+  reads : List Nat := []
+  writes : List Nat := []
+
 namespace LockState
 
+/-- The kind without what the C library of Linux does not look at when it takes or frees the lock. -/
+def plainKind (l : LockState) : Int := l.kind % 128
+
 /-- Whether the lock has a kind that can be taken. -/
-def valid (l : LockState) : Bool := 0 ≤ l.kind && l.kind ≤ 3
+def valid (l : LockState) : Bool := l.plainKind ≤ 3
 
-/-- The thread `self` asks for the lock: the number that it gets and the lock then, or none when it has to wait. With
-`tries` it does not wait. `mark` is what `taken` becomes. -/
-def ask (l : LockState) (self : Int) (tries : Bool) (mark : Int) : Option (Int × LockState) :=
-  if !l.valid then some (22, l)
-  else if l.taken == 0 then
-    some (0, { l with taken := mark, owner := self, users := l.users + 1, depth := if l.kind == 1 then 1 else l.depth })
-  else if l.kind == 1 && l.owner == self then some (0, { l with depth := l.depth + 1 })
-  else if tries then some (16, l)
-  else if l.kind == 2 && l.owner == self then some (35, l)
-  else none
+/-- Whether the kind is that of a lock that outlives its owner, or that changes how urgent it is. All other kinds
+over 3 are of no lock. -/
+def special (l : LockState) : Bool := 16 ≤ l.plainKind && l.plainKind < 68 && l.plainKind % 16 ≤ 3
 
-/-- The thread `self` unlocks the lock: the number that it gets, and the lock then. An ordinary lock does not look
-at who unlocks it, nor at whether it is taken. -/
-def unlock (l : LockState) (self : Int) : Int × LockState :=
-  if !l.valid then (22, l)
-  else if (l.kind == 1 || l.kind == 2) && l.owner != self then (1, l)
-  else if l.kind == 1 && l.depth > 1 then (0, { l with depth := l.depth - 1 })
-  else (0, { l with taken := 0, owner := 0, users := l.users - 1, depth := if l.kind == 1 then 0 else l.depth })
+/-- What a run says that ends at such a lock. -/
+def specialLock : String := "a lock of C of a special kind"
 
-/-- Destroying the lock: the number that this gives, and the lock then. -/
-def destroy (l : LockState) : Int × LockState :=
-  if l.kind ≥ 0 && l.users != 0 then (16, l) else (0, { l with kind := -1 })
+/-- The thread `self` asks for the lock, or the error says why the model has no answer. With `tries` it does not wait.
+`mark` is what `taken` becomes. A thread that waits writes nothing but `taken`, so the owner finds the rest as it left it. -/
+def ask (l : LockState) (self : Int) (tries : Bool) (mark : Int) : Except String LockStep := do
+  let owns := l.owner == self
+  let looks := if l.plainKind == 1 || l.plainKind == 2 && !tries then [2] else []
+  if l.special then throw specialLock
+  if !l.valid then return ⟨some 22, l, [], []⟩
+  if l.plainKind == 1 && owns then
+    return if l.depth == -1 then ⟨some 11, l, [1, 2], []⟩ else ⟨some 0, { l with depth := l.depth + 1 }, [2], [1]⟩
+  if l.plainKind == 2 && owns && !tries then return ⟨some 35, l, [2], []⟩
+  if l.taken != 0 then
+    return if tries then ⟨some 16, l, 0 :: looks, []⟩
+      else ⟨none, { l with taken := 2 }, 0 :: looks, if l.taken == 2 then [] else [0]⟩
+  if l.owner != 0 && !tries then throw "a lock of C that is free and has an owner"
+  let taken := { l with taken := mark, owner := self, users := l.users + 1 }
+  return if l.plainKind == 1 then ⟨some 0, { taken with depth := 1 }, [], [0, 1, 2, 3]⟩ else ⟨some 0, taken, [], [0, 2, 3]⟩
+
+/-- The thread `self` unlocks the lock. An ordinary lock does not look at who unlocks it, nor at whether it is taken. -/
+def unlock (l : LockState) (self : Int) : Except String LockStep := do
+  let free := { l with taken := 0, owner := 0, users := l.users - 1 }
+  if l.special then throw specialLock
+  if !l.valid then return ⟨some 22, l, [], []⟩
+  if l.plainKind == 1 then
+    return if l.owner != self then ⟨some 1, l, [2], []⟩
+      else if l.depth != 1 then ⟨some 0, { l with depth := l.depth - 1 }, [2], [1]⟩
+      else ⟨some 0, { free with depth := 0 }, [], [0, 1, 2, 3]⟩
+  if l.plainKind == 2 && (l.owner != self || l.taken == 0) then return ⟨some 1, l, [0, 2], []⟩
+  return ⟨some 0, free, [], [0, 2, 3]⟩
+
+/-- Destroying the lock. This does not look at whether a lock that outlives its owner is taken, nor one that was destroyed. -/
+def destroy (l : LockState) : LockStep :=
+  if l.kind / 16 % 2 == 0 && l.users != 0 then ⟨some 16, l, [3], []⟩ else ⟨some 0, { l with kind := -1 }, [3], [4]⟩
 
 end LockState
 
@@ -89,23 +117,32 @@ def lockPlace (address : Nat) : EvalM Ref := placeAt shortTy address
 /-- The number of the thread that runs, as a lock keeps it. That of `main` is the number of the process. -/
 def threadNumber : EvalM Int := do pure (processNumber + ((← get).threads.races.map (·.self)).getD 0)
 
-/-- Changes the lock at `address` by `change`, and gives the first part of its result. No other thread finds the lock half done,
-so the accesses to it are those of an atomic value. Taking a free lock learns what its last owner did, and freeing it hands that on. -/
-def onLock {α : Type} (address : Nat) (change : LockState → α × LockState) : EvalM α := do
+/-- What the step `step` does to the lock `l`, for a run. -/
+def lockStep (step : LockState → Except String LockStep) (l : LockState) : EvalM LockStep :=
+  match step l with
+  | .ok s => pure s
+  | .error e => throw (.outside e)
+
+/-- Does the step `step` to the lock at `address`, and gives its number. No other thread finds the lock half done, so
+the accesses to it are those of an atomic value, each to one number of the lock. Taking a free lock learns what its
+last owner did. Freeing it hands that on, and the step itself with it, so the next owner may do anything to the lock. -/
+def onLock (address : Nat) (step : LockState → Except String LockStep) : EvalM (Option Int) := do
   if (← get).threads.races.isNone then
-    let (r, l) := change (← readLock address)
-    writeLock address l
-    return r
+    let s ← lockStep step (← readLock address)
+    writeLock address s.lock
+    return s.gives
   let place ← lockPlace address
+  let note (k : AccessKind) (n : Nat) : EvalM Unit := do noteAccess (← placeAt shortTy (address + 4 * n)) k
   withRaces fun s => (none, { s with atomic := some { place with path := [] } })
   let old ← readLock address
-  let (r, l) := change old
-  if old.taken == 0 && l.taken != 0 then withRaces fun s => (none, s.acquire place true)
-  writeLock address l
-  if old.valid && l.taken == 0 then withRaces fun s => (none, s.release place true false)
+  let s ← lockStep step old
+  writeLock address s.lock
   withRaces fun s => (none, { s with atomic := none })
-  noteAccess (← placeAt (.array byteTy 16) address) .atomicWrite
-  pure r
+  (4 :: s.reads).forM (note .atomicRead)
+  if old.taken == 0 && s.lock.taken != 0 then withRaces fun s => (none, s.acquire place true)
+  s.writes.forM (note .atomicWrite)
+  if s.writes.contains 0 && s.lock.taken == 0 then withRaces fun s => (none, s.release place true true)
+  pure s.gives
 
 /-- `pthread_mutex_init(address, options)`, where `options` is 0 or leads to the kind of the lock. -/
 def makeLock (address options : Nat) : EvalM Int := do
@@ -115,32 +152,26 @@ def makeLock (address options : Nat) : EvalM Int := do
   pure 0
 
 /-- `pthread_mutex_lock(address)`. -/
-def waitForLock (address : Nat) : EvalM Int := do
+def waitForLock (address : Nat) : EvalM (Option Int) := do
   let self ← threadNumber
-  let ask (mark : Int) : EvalM (Option Int) := onLock address fun l => match l.ask self false mark with
-    | some (n, l) => (some n, l)
-    | none => (none, { l with taken := 2 })
-  if let some n ← ask 1 then return n
+  if let some n ← onLock address (·.ask self false 1) then return n
   if (← get).threads.others == 0 then throw (.outside "a lock that is taken already, which waits for ever")
   await (.lock (← lockPlace address))
   -- The thread goes on only when the lock is free, and no other one runs before it takes it.
-  if let some n ← ask 2 then return n
-  throw (.outside "a lock that changes while a thread waits for it")
+  onLock address (·.ask self false 2)
 
 /-- Runs the function `f` of `lockFunctions` on the lock at the first of `args`. -/
 def runOnLock (f : Name) (args : List Int) : EvalM ForeignResult := do
   let address := (args.headD 0).toNat
   turn
-  let n : Int ← match f with
-    | "pthread_mutex_init" => makeLock address (args.getD 1 0).toNat
+  let self ← threadNumber
+  let n ← match f with
+    | "pthread_mutex_init" => some <$> makeLock address (args.getD 1 0).toNat
     | "pthread_mutex_lock" => waitForLock address
-    | "pthread_mutex_trylock" => do
-      let self ← threadNumber
-      onLock address fun l => (l.ask self true 1).getD (16, l)
-    | "pthread_mutex_unlock" => do
-      let self ← threadNumber
-      onLock address (·.unlock self)
-    | _ => onLock address (·.destroy)
+    | "pthread_mutex_trylock" => onLock address (·.ask self true 1)
+    | "pthread_mutex_unlock" => onLock address (·.unlock self)
+    | _ => onLock address (pure ·.destroy)
+  let some n := n | throw (.outside "a lock that changes while a thread waits for it")
   return given .int32 n
 
 end MojoGrimoire.Interp

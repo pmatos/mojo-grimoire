@@ -110,6 +110,22 @@ def main():
     print(external_call[\"pthread_mutex_destroy\", c_int](p), external_call[\"pthread_mutex_lock\", c_int](p), m[2])
 ") ["0 16", "0 0 0 0", "0 22 4294967295"]
 
+-- The kind counts without the bit for locks of several processes, and one of a special kind is outside the subset.
+#guard prints (head ++ "def main():
+    var m = Array[Int64, 5](fill=0)
+    var p = Pointer(to=m)
+    m[2] = 129
+    print(external_call[\"pthread_mutex_lock\", c_int](p), external_call[\"pthread_mutex_lock\", c_int](p), m[0] >> 32)
+    m[2] = 5
+    print(external_call[\"pthread_mutex_lock\", c_int](p), external_call[\"pthread_mutex_destroy\", c_int](p))
+") ["0 0 2", "22 16"]
+
+#guard gives (head ++ "def main():
+    var m = Array[Int64, 5](fill=0)
+    m[2] = 50
+    print(external_call[\"pthread_mutex_lock\", c_int](Pointer(to=m)))
+") "a lock of C of a special kind"
+
 -- A guard ends after its last use, and one with no name after its operation.
 #guard prints (head ++ "def main():
     var m = Mutex(1)

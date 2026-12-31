@@ -108,7 +108,9 @@ programs, each run five times at `-O3` and five times at `-O0`. The probes are
 
 All steps of the loop are done. The threads of the model take turns
 ([semantics-threads.md](../../../docs/decisions/semantics-threads.md)). It
-agrees with every probe.
+agrees with every probe but three. Two threads that use two parts of one number, such as the two halves of an
+`Int64` through pointers to `Int32`, do not race (point 4), but the model marks the whole number and
+stops (`bytes_of_a_number`, `halves_of_a_number`, `atomic_half_of_a_number`; #2501).
 
 Random programs without a race: 150 of 150 agree in each of four orders of
 turns. Random programs with a mistake put in, such as an atomic operation made

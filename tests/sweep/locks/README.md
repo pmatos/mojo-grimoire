@@ -219,8 +219,10 @@ and point 14, `g[]` counts as a change of the whole mutex.
     - The **kind** is 0, or the number that the second argument of `pthread_mutex_init` leads to
       (`cs_1*`, `cs_2*`). Its owner can take a lock of the kind 1 again, and frees it with
       as many unlocks (`cw_recursive_*`). A second `pthread_mutex_lock` of the owner gives 35 on
-      the kind 2 (`cw_checking`), and waits for ever on the kinds 0 and 3. On another kind
-      all but `destroy` and `init` give 22 (`cs_4ltud`, `cs_kind_unknown`).
+      the kind 2 (`cw_checking`), and waits for ever on the kinds 0 and 3. A program can write the
+      kind itself, and only `kind mod 128` counts (`cn_kind_128`). On 4 to 15, and most others, all but
+      `destroy` and `init` give 22 (`cs_4ltud`, `cs_kind_unknown`). 16 to 19, 32 to 35, 48 to 51 and
+      64 to 67 are special locks (`cn_kind_special`).
     - **Unlocking** a lock of the kind 0 or 3 always gives 0, also from another thread
       (`cw_unlocked_by_other`) and when it is free. The latter makes number 3 less than 0
       (`cs_uultu`). On the kinds 1 and 2 only the owner can, and others get 1.
@@ -228,6 +230,18 @@ and point 14, `g[]` counts as a change of the whole mutex.
       (`cs_ldudltu`, `cw_destroy_waited`), and after one unlock too many (`cs_uudu`). Else it gives 0 and
       sets the kind to -1. After that locking, trying and unlocking give 22, until
       `pthread_mutex_init` makes the lock new (`cs_dltui`).
+    - `cn_lock`, `cn_try`, `cn_unlock` and `cn_destroy` run each function on up to 144 states for each of 16 kinds,
+      also states that only the program can write.
+17. **What a call touches** (`ho_*`). Each reads the kind. Beyond that:
+    - Taking the lock writes numbers 0, 2 and 3, and freeing it too, with an exchange of number 0 as its last
+      access. So the next owner knows of the whole unlock, and may replace, move, read or free the
+      mutex at once (`ho_replace`, `ho_take_value`, `ho_c_copy_after`), as the last of several users
+      does (`ho_last_frees`, `ho_c_last_frees`, `ho_spin_last_frees`).
+    - A thread that waits writes 2 to number 0 and nothing else, and a `trylock` in vain only reads. So the owner may
+      read the other numbers meanwhile (`ho_c_owner_reads*`, `ho_c_try_while_owner_reads`).
+    - These are the instructions of the C library of Linux (glibc 2.44). Reading number 0 while a thread waits is a
+      race, and so is clearing the lock without having taken it. Such programs have no result, so
+      `MojoGrimoireTest/Interp/LockRaces.lean` has them.
 
 ## Predictions
 
@@ -251,6 +265,7 @@ operations, and several threads.
   before a guard whose last use is in the same statement, so the guard lets go of a mutex
   that is gone, a compiler bug
   ([issue-2510-var-parameter.json](../../../docs/conformance/compiler-bugs/issue-2510-var-parameter.json)).
+  A field of `self` ends too early in the same way in `__deinit__(deinit self)`.
   The same happens when `main` returns, and destroys its mutex, while another thread waits for it.
 - **A compiler bug.** At `-O3` `main` can miss that a function changed a
   list through its address. It needs no lock
@@ -263,8 +278,7 @@ operations, and several threads.
 
 ## What the model lacks
 
-Each of these also fails with a struct of the program in place of the lock, so they break
-rules of other features and name #2501:
+All name #2501. Each but the special kind also fails without a lock, so it breaks a rule of another feature:
 
 - An origin in the brackets of a type that stands as a value, `conforms_to(V[origin_of(m)], Movable)`
   (`mm_guard_conforms`; `ty_conforms` and `ty_trivial` of lock-guards).
@@ -272,6 +286,9 @@ rules of other features and name #2501:
   [lock-guards](../lock-guards/README.md#what-the-model-lacks).
 - Bytes that a function of C writes into new memory for an `Array`, as `pthread_mutex_init` does there
   (`cw_init_fresh`; `fm_array` of [c-library](../c-library/README.md)).
+- A special kind of lock, which ends outside the subset (`cn_kind_special`).
+- Two threads that use two parts of one number race (`ho_c_second_number_while_waited`, for a lock in an `Array` of `Int64`;
+  `halves_of_a_number` of [threads](../threads/README.md)).
 - `{}` for the parameter of a struct that is `Defaultable` itself (`mu_dict`, `mu_dict_tmp`),
   and `T()` for the type of `None` (`mm_never`).
 - `x[]` on a struct with no `__getitem__` has another class (`mu_subscript`, `sp_subscript`).

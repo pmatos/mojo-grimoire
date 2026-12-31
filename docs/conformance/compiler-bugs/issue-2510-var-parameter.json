@@ -22,7 +22,8 @@
     "notes": "2026-12-30: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. 2026-12-30, checked read-only: searches of modular/modular's issues for `destroyed before` (8 results), `use after free deinit` and `destruction order` find no report of it."
   },
   "notes": [
-    "2026-12-30: found by a probe of a mutex as a `var` parameter. The programs that show it are not recorded among the probes, since what they print is what freed memory holds."
+    "2026-12-30: found by a probe of a mutex as a `var` parameter. The programs that show it are not recorded among the probes, since what they print is what freed memory holds.",
+    "2026-12-31: a field of `self` ends too early in the same way in `__deinit__(deinit self)`. With `print(\"closed with\", self.b.hold().get())` there, where the struct that `hold()` gives refers to `self.b`, the field `b` ends before that struct, also with -O0. The human has not been asked about this form."
   ],
   "confirmation": {
     "status": "pending",

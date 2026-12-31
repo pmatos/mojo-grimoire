@@ -75,6 +75,8 @@ comparison of floats was a surprise (point 4).
    `acquire`, `release`, `acquire_release` or `sequential`
    (`ordering_2`, `ordrmw`, `ordvals`), also for a static form
    (`ord_ptr_ord`). It changes nothing for one thread.
+   - The old names `RELAXED`, `ACQUIRE`, `RELEASE`, `ACQUIRE_RELEASE` and `SEQUENTIAL` still work, with a
+     warning (`ordering_old_names`). The model lacks them (#2501).
    - `load` refuses `release` and `acquire_release`, and `store` refuses
      `acquire` and `acquire_release`, `violatedConstraint`, in a function that
      the program calls (`ordbad`, `ordbad2`, `loadrel`, `storeacqrel`,
