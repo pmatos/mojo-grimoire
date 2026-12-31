@@ -353,7 +353,7 @@ def inputLibrary (toks : List Token) (prog : Program) : Program × Bool :=
   let stops := (boundsIterable toks ||
     toks.any fun t => [.ident stopName, .ident "Iterator", .ident "next", .ident "__next__"].contains t.tok) && !taken stopName
   let files := opens || path || handle || !system.isEmpty
-  let likePath := if imports.contains "PathLike" && !taken "PathLike" then pathSource.replace "Boolable):" "Boolable, PathLike):" else pathSource
+  let likePath := if ["PathLike", "OwnedDLHandle"].any imports.contains && !taken "PathLike" then pathSource.replace "Boolable):" "Boolable, PathLike):" else pathSource
   let sources := (if stops then [stopSource] else []) ++
     (if imports.contains "EmptyDictError" && !taken "EmptyDictError" then [emptyErrorSource "EmptyDictError()"] else []) ++
     (if files then

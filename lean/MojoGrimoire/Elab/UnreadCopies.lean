@@ -25,7 +25,8 @@ parameters that die there, and before the temporaries that the call borrowed
 moves it in once it has returned, so its temporaries die first. So they do
 before the value of an assignment, and before one that some path still uses.
 That move is made only when nothing names the variable again, neither to read it nor to
-assign it: it is then the last thing that happens to the value before it dies (`shiftedDrop`).
+assign it, and when it may run code of the program (`moveRuns`): it is then the last thing that
+happens to the value before it dies (`shiftedDrop`).
 An assignment of `T(copy=x)` that nothing uses is no move of `x` either (#1891).
 -/
 
@@ -79,11 +80,25 @@ def fillsBlock (x : Name) : List Stmt → Bool
   | s :: rest => fillsStmt x s || fillsBlock x rest
 end
 
+/-- What the name starts with of the variable that takes a value which dies at once (`shiftedDrop`). -/
+def shiftedMark : String := "%moved."
+
+/-- The variable of the program whose value dies at `p`. -/
+def unshifted (p : Place) : Place := match p with
+  | .var x => .var ((x.dropPrefix? shiftedMark).elim x (·.toString))
+  | p => p
+
+/-- Whether a move of a value of the type `t` may run code of the program. -/
+def moveRuns (prog : Program) (t : Ty) : Bool :=
+  hasMoveInit prog && match t with
+    | .struct s => !(dataStruct prog s).any passedInRegisters
+    | _ => false
+
 /-- The statements `rest`, which start with destructions, with the value of the variable `y`, of the
 type `t`, moved once more where it dies. -/
 def shiftedDrop (y : Name) (t : Ty) : List Stmt → Option (List Stmt)
   | .drop p :: rest => if p == .var y then
-      let moved := "%moved." ++ y
+      let moved := shiftedMark ++ y
       some (.decl moved t (some (.transfer (.var y))) :: .drop (.var moved) :: rest)
     else (shiftedDrop y t rest).map (.drop p :: ·)
   | _ => none
@@ -142,7 +157,7 @@ def unmadeCopy (prog : Program) (env : TyEnv) (s : Stmt) (rest : List Stmt) : Op
       (withoutDrop (.var y) rest).map (.decl y t (some (unmadeOf (.var y) e)) :: ·)
     else if buildsResult prog e && !copiesFrom prog env e && !isTempName y then
       (withoutDrop (.var y) rest).map (.decl y t (some (unreadOf (.var y) e)) :: ·)
-    else if t matches .struct _ && raisesResult prog e && !copiesFrom prog env e && !isTempName y && !fillsBlock y rest then
+    else if moveRuns prog t && raisesResult prog e && !copiesFrom prog env e && !isTempName y && !fillsBlock y rest then
       -- The call builds the value in `y`, and it moves once those that only the handler needed are gone.
       if let some moved := if e.isMovedIn then shiftedPast y t rest else none then some (.decl y t (some (.withDrops e [] [] [])) :: moved)
       else (shiftedDrop y t rest).map (.decl y t (some e) :: ·)
@@ -189,7 +204,7 @@ theorem stripBlock_shiftedDrop {y : Name} {t : Ty} {rest rest' : List Stmt} (h :
       cases eq
       split at h
       · cases h
-        simp [stripBlock, stripStmt, isTempName]
+        simp [stripBlock, stripStmt, isTempName, shiftedMark]
       · obtain ⟨mid, hm, rfl⟩ := Option.map_eq_some_iff.mp h
         simp [stripBlock, ih hm]
     · cases h

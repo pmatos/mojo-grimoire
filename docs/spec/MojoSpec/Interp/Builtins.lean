@@ -45,7 +45,7 @@ its next element both use that copy. The call `iter(r)` reads
 the current range into an independent value. The call `next(r)`
 takes an element from the place supplied by its argument, raising
 `StopIteration` if no element remains. The functions that turn a text into bytes in
-memory or back (`foreignTextResult`) read their arguments together too. A number with bytes that nothing defines
+memory or back (`foreignTextResult`), and those that work on open libraries (`dynamicResult`), read their arguments together too. A number with bytes that nothing defines
 has no text: a program that writes one is outside the subset.
 :::
 
@@ -99,7 +99,7 @@ MojoGrimoire.Interp.writingResult 3250074663283594161
 
 MojoGrimoire.Interp.printStmt 2472303028986328234
 
-MojoGrimoire.Interp.builtinResult 13319030609117956339
+MojoGrimoire.Interp.builtinResult 12247006449496251608
 
 MojoGrimoire.Interp.numInPlaceResult 12645941085430185839
 

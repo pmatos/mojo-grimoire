@@ -129,6 +129,6 @@ probes. The other 29 are in `behind.json`, each under the issue that it waits fo
   pointer to the variable of a comprehension (`f_enu`, #2501);
 - a pointer that a closure copies from the scope around it (`n3_cl_cp`, #2501);
 - a conversion to `ImmPointer`, conditionals of pointers, and generic functions that give a struct with origins back
-  (`n2_o_*`, `n7_tn`, `n1_idv`, #2501);
+  (`n2_o_*`, `n1_idv`, #2501);
 - another class of error, as for a pointer compared with itself, where the compiler names the two
   arguments (`argumentExclusivity`) and the model the reference that ended (`n8_eq`, #2501).

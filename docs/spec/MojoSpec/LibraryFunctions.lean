@@ -29,6 +29,13 @@ import MojoSpec.Parse.LoggerSource
 import MojoSpec.Parse.RandomSource
 import MojoSpec.Check.SystemCalls
 import MojoSpec.Check.InputCalls
+import MojoSpec.Core.SymbolsC
+import MojoSpec.Core.SymbolsCRest
+import MojoSpec.Core.SymbolsMath
+import MojoSpec.Core.Dynamic
+import MojoSpec.Check.DynamicCalls
+import MojoSpec.Parse.DynamicSource
+import MojoSpec.Interp.DynamicCalls
 
 open Verso.Genre Manual
 open MojoSpecSite
@@ -106,3 +113,17 @@ then hold for them too.
 {includeReadable "." MojoGrimoire.Check.SystemCalls "Signatures of the environment and the clock" MojoSpec.Check.SystemCalls (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.InputCalls "Signatures of the calls on files, input and arguments" MojoSpec.Check.InputCalls (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.DynamicSource "Libraries opened while a program runs" MojoSpec.Parse.DynamicSource (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.Dynamic "Libraries that a program opens" MojoSpec.Core.Dynamic (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.SymbolsC "The names of the C library, first half" MojoSpec.Core.SymbolsC (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.SymbolsCRest "The names of the C library, second half" MojoSpec.Core.SymbolsCRest (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.SymbolsMath "The names of the math library" MojoSpec.Core.SymbolsMath (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.DynamicCalls "Signatures of the operations on open libraries" MojoSpec.Check.DynamicCalls (level := 1)}
+
+{includeReadable "." MojoGrimoire.Interp.DynamicCalls "What open libraries do" MojoSpec.Interp.DynamicCalls (level := 1)}

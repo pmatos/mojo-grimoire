@@ -25,7 +25,7 @@ has the method `unsafe_ptr` of that type, which a literal lacks.
 :::readable MojoGrimoire.Comptime.callStep MojoGrimoire.Comptime.exprStep
 *Definition: reading an expression.* Each name of compile-time code in an
 expression is replaced by what it stands for, and each call by one of the
-declaration, or of the C function, that it runs. `external_call` with no
+declaration, of the C function or of the function at an address (`addressCall`), that it runs. `external_call` with no
 arguments after it is outside the subset. The rest of the expression stays as it is.
 A call of a value whose `__call__` has parameters in brackets is read as the
 call of that method. A function of the library that stands behind a name, such as the one that gives
@@ -43,7 +43,7 @@ MojoGrimoire.Comptime.methodCall 3363390452560319915
 
 MojoGrimoire.Comptime.methodStep 17018598399914357956
 
-MojoGrimoire.Comptime.callStep 489060307314692712
+MojoGrimoire.Comptime.callStep 4769310787572394587
 
-MojoGrimoire.Comptime.exprStep 6824419321833636272
+MojoGrimoire.Comptime.exprStep 332402361420551713
 ```

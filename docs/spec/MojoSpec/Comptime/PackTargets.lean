@@ -13,7 +13,7 @@ open MojoSpecSite
 :::readable MojoGrimoire.Comptime.nameTargets MojoGrimoire.Comptime.isMade MojoGrimoire.Comptime.methodTargets MojoGrimoire.Comptime.writtenArgs
 *Definition: what takes `*a`.* In `g(*a)`, any declaration named `g` that has a
 parameter for any number of arguments may take `*a`; `print`, `String` and
-`write` write each argument.
+`write` write each argument. A C function takes them too, and borrows each one.
 :::
 
 :::readable MojoGrimoire.Comptime.valueTarget? MojoGrimoire.Comptime.spreadArgs
@@ -33,5 +33,5 @@ MojoGrimoire.Comptime.writtenArgs 16502621183559810541
 
 MojoGrimoire.Comptime.valueTarget? 3202280456073328208
 
-MojoGrimoire.Comptime.spreadArgs 7520286923238524800
+MojoGrimoire.Comptime.spreadArgs 5580689514762811244
 ```

@@ -274,6 +274,9 @@ move.
   of its own (`pe_imm_el_list`).
   `pc_names*`: functions, a struct and a closure whose own parameters have names like those that a model could give to captured ones.
 - `kn_`: arguments by name.
+- `given_`: a pointer that a function gives for its argument, in a comprehension, and the type of one as a constant, whose size is known after `x^` too. A constant
+  type written with `origin_of(n)` is valid too, which the model misses (`given_constant_written`, #2501).
+- `reference_to_pointer*`: a use of `ref r = p` needs what `p` leads to.
 - `tx_`: the text of a pointer. `ut_`: pointers with no tracked origin.
 
 ## Status

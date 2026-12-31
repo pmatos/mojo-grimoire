@@ -14,7 +14,7 @@ open MojoSpecSite
 *Definition: the parts of a value.* A value is made of numbers and addresses, and each
 lies at a byte of the value (`typeLayout`). An `Optional` has what it holds, and after it a
 `Bool` that says whether it holds something. A `StaticString` has the address of its text and
-the number of its bytes. A variant, a vector, and what keeps its elements elsewhere have no
+the number of its bytes, and a view has the address of what it shows and its length. A variant, a vector, and what keeps its elements elsewhere have no
 parts here, so a call that passes one is outside the subset.
 :::
 
@@ -43,14 +43,13 @@ So after five arguments of type `Int`, the pair `(6, 7)` is not the same as the 
 :::
 
 ```pins
-
 MojoGrimoire.Core.ForeignPart 15670958483701025639
 
 MojoGrimoire.Core.foreignDepth 14262368236175305799
 
 MojoGrimoire.Core.layoutsIn 9685101621909312559
 
-MojoGrimoire.Core.foreignParts 53365858398137625
+MojoGrimoire.Core.foreignParts 10681407619793101032
 
 MojoGrimoire.Core.passesWhole 12970967365836348621
 

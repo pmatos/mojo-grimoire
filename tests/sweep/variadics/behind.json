@@ -2,6 +2,7 @@
   "note": "Probes of tests/sweep/variadics/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
     "variadics/fu_i": 2501,
+    "variadics/parameters_int_and_pointer": 2501,
     "variadics/pv_ad": 2501,
     "variadics/pw_c": 2501,
     "variadics/pw_f": 2501

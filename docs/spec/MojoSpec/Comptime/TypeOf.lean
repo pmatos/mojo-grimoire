@@ -31,7 +31,8 @@ view through which `a` can change is `argumentExclusivity`.
 
 :::readable MojoGrimoire.Comptime.unreadGetter MojoGrimoire.Comptime.errorOf
 *Rule: the errors of `e`.* `e` is checked as if it stood there alone: its names,
-the types of its operands, and what it may do to the variables that it names. Its error comes before those of
+the types of its operands, and what it may do to the variables that it names. A struct whose declaration is not read in
+full yet hides no error of `e`. Its error comes before those of
 the value beside it, as in `var y: type_of(e) = v`. When the types in the signatures of two
 methods `__getitem__` each need the other, as with a result `x[i]` in both, the error is
 `recursiveStruct`.
@@ -59,7 +60,7 @@ MojoGrimoire.Comptime.typeOfMeaning 18387911032366803933
 
 MojoGrimoire.Comptime.boundMethod? 17599802744758107291
 
-MojoGrimoire.Comptime.errorOf 6186385073964407976
+MojoGrimoire.Comptime.errorOf 8040410310269255771
 
 MojoGrimoire.Comptime.unreadGetter 13934751624520274763
 

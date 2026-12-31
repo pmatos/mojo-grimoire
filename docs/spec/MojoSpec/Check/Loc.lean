@@ -174,7 +174,8 @@ report its error.
 *Definition: the locations that a call passes.* They are the located operands
 whose parameters are `read`, `mut` or `ref`, but for an $`\mathsf{Int}` or a
 $`\mathsf{Bool}` passed `read`, which is copied, and the targets of the
-pointers that the call is passed. The place of a view whose type names its origin stands
+pointers that the call is passed. An argument for a parameter `*a: *Ts` that is only read counts whatever its type is, since the call
+borrows it. The place of a view whose type names its origin stands
 for the elements that the view shows (`heldLoc`). No two of them may be one place when the call
 changes one, as the rule of argument exclusivity says.
 :::
@@ -220,7 +221,7 @@ MojoGrimoire.Check.intElemBool_var 13576921191758782814
 
 MojoGrimoire.Check.intElemBool_field 12219460587641980162
 
-MojoGrimoire.Check.locationArgs 10539643885061439302
+MojoGrimoire.Check.locationArgs 15264051996532476712
 
 MojoGrimoire.Check.placeShapesOr 9461528305428048501
 

@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.DynamicCalls
 import MojoGrimoire.Check.ForeignTexts
 import MojoGrimoire.Check.HashCalls
 
@@ -44,6 +45,6 @@ def inputSig (f : Name) : Option Signature :=
   | "$philoxWord" => some (readingSig [.num (.int .uint64), .num (.int .uint64), .num (.int .uint64), .int, .int]
       (.num (.int .uint32)))
   | "$arguments" => some (readingSig [] (.list .string))
-  | _ => foreignSig f
+  | _ => if f.startsWith "$library" then dynamicSig f else foreignSig f
 
 end MojoGrimoire.Check

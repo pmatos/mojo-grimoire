@@ -40,6 +40,9 @@ def randomNames : List Name :=
   ["seed", "random_ui64", "random_si64", "random_float64", "randint", "rand", "randn", "randn_float64",
    "shuffle", "Random", "NormalRandom"]
 
+/-- The names of `std.ffi` for libraries that a program opens while it runs (`MojoGrimoire.Parse.dynamicSource`, #2506). -/
+def dynamicNames : List Name := ["OwnedDLHandle", "_DLCallable", "RTLD", "default_rtld", "DEFAULT_RTLD"]
+
 /-- The small functions and constants of the library that a text of the library
 declares (`MojoGrimoire.Parse.smallSource`, #2079), each with a module that has
 it. Every file has `debug_assert`, `breakpoint`, `InlineLevel` and `CallingConvention` without an import. -/
@@ -59,6 +62,6 @@ def smallNames : List (Name × String) :=
    ("default_level", "std.logger.logger"), ("DEFAULT_LEVEL", "std.logger.logger")] ++
     ["max_finite", "min_finite", "max_or_inf", "min_or_neg_inf", "inf", "neg_inf", "nan", "get_accum_type", "FPUtils"].map
       (·, "std.utils.numerics") ++
-    [("Endian", "std.sys"), ("abort", "std.os"), ("getuid", "std.os"), ("PathLike", "std.os"), ("sep", "std.os"), ("dir_separator", "std.pathlib.path")] ++ randomNames.map (·, "std.random")
+    [("Endian", "std.sys"), ("abort", "std.os"), ("getuid", "std.os"), ("PathLike", "std.os"), ("sep", "std.os"), ("dir_separator", "std.pathlib.path")] ++ randomNames.map (·, "std.random") ++ dynamicNames.map (·, "std.ffi")
 
 end MojoGrimoire.Core

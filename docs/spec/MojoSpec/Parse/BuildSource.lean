@@ -117,7 +117,7 @@ MojoGrimoire.Parse.callCounts 10753585658833228658
 
 MojoGrimoire.Parse.argumentCount 9258381618653035863
 
-MojoGrimoire.Parse.buildLibrary 3142883466862668538
+MojoGrimoire.Parse.buildLibrary 18078470471309138620
 
 MojoGrimoire.Parse.layoutQuestionSource 4677401879587936401
 

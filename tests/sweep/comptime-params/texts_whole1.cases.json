@@ -1,0 +1,4 @@
+{"template": "../dynamic-libraries/whole.template", "cases": [
+{"name": "string_for_static", "statements": ["def mk() -> String:\n    return \"abc\"\ndef f[name: StaticString]():\n    print(name)\ndef main():\n    f[mk()]()"], "outcome": "finished", "stdout": ["abc"]},
+{"name": "string_of_list_for_static", "statements": ["def f[name: StaticString]():\n    print(name)\ndef main():\n    comptime L = [String(\"a\"), String(\"b\")]\n    f[L[1]]()"], "outcome": "finished", "stdout": ["b"]}
+]}

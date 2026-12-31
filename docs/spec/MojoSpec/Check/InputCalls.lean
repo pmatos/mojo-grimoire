@@ -16,12 +16,12 @@ move in, close and remove a file, make, list and remove directories, say what a
 path leads to and what is known of it, give the parts of a path, make links and
 further names, change the working directory, choose the name of a temporary file,
 read a line of standard input, give the arguments of the program, and find the number
-and the parts in the text of an error. They also
+and the parts in the text of an error. They open and close libraries, and find names in them. They also
 draw random numbers. One more stands for what has no meaning here. A file is
 given by its descriptor. No program can name them: `open`, `input`, `argv` and
-the types `FileHandle` and `Path` are written with them.
+the types `FileHandle`, `Path` and `OwnedDLHandle` are written with them.
 :::
 
 ```pins
-MojoGrimoire.Check.inputSig 14112578923225071337
+MojoGrimoire.Check.inputSig 3385645013334502685
 ```

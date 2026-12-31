@@ -392,6 +392,8 @@ def requireReadable (prog : Program) (p : Place) : CheckM Unit := do
       let o ← typedPrefix prog o
       let target ← lookup (splitPlace o).1
       requireInit target o
+      -- A pointer that the reference leads to needs its targets, as one read by its own name does.
+      if holdsPointer target.ty then requireTargets target.ty false
       if let .iteratorArray sources := target.access then
         for source in sources do requireInit (← lookup (splitPlace source).1) source
   | _ =>

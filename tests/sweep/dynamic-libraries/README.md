@@ -203,8 +203,13 @@ Both are always there, and both belong to every program.
       data of that name, which can change it when `h` can change, and keeps `h` alive (`gs_*`).
       `name` is a part of a text, unlike that of `check_symbol`, or a `cstr_name=`.
     - `h.borrow()` gives a value that copies and has the same methods, but does not keep
-      `h` alive (`bo_borrow_keeps`). Its `get_function` takes the type of the function
-      (`bo_borrow*`).
+      `h` alive (`bo_borrow_keeps`). It has no `==` (`bo_equal`). Its `get_function` takes
+      the type of the whole function, `def(…) thin abi("C") -> …`, and any other type is
+      `violatedConstraint` (`bo_result_*`). It raises nothing (`bo_noraise`): a name that
+      is not there ends the program as one of `call` does. After its `close()`, its
+      `Bool` is `False` (`bo_close`).
+    - The data of a name are one through every handle, and a change of them stays
+      when the handle closes (`gs_same`, `gs_over_handles`).
     - `OwnedDLHandle(unsafe_uninitialized=True)` opens nothing. Its `Bool` is
       `False`, and it finds what `OwnedDLHandle()` finds (`op_uninit_kw`,
       `cb_uninit_null`, `bo_overload_uninit`).
@@ -242,5 +247,8 @@ like a library, uses after a move, and when a replaced library closes.
 
 ## Status
 
-Steps 1 to 3 of the loop are done. The model does not have the feature yet, so
-almost every probe is in `behind.json`.
+The model has the feature (`MojoGrimoire.Parse.dynamicSource`,
+`MojoGrimoire.Core.Dynamic`, `MojoGrimoire.Interp.callLibrary`), and every probe here agrees. What some
+probes of the [other folder](../dynamic-calls/README.md#status) still need stands there.
+Outside the subset, by the scope of the issue, are the user's own libraries, and other
+libraries of the system.

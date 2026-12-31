@@ -126,7 +126,9 @@ def checkerOf (r : Reader) (sc : Scope) (m : Meaning) : M Name := do
       match ← compute r sc m with
       | .type t =>
         let ss := Ty.structNames t
-        if !ss.isEmpty && !ss.any (fun s => isTypeOf s || ["Never", neverName].contains s || isLiteralType (.struct s)) then addExtra (.decl "check__type" t none)
+        if !ss.isEmpty && !ss.any (fun s => isTypeOf s || ["Never", neverName].contains s || isLiteralType (.struct s)) then
+          -- The variables that its origins name are not in scope there.
+          addExtra (.decl "check__type" (mapOrigins (fun k o => (k, if o matches .parts _ then .any else o)) t) none)
       | .value e .unknown => if ← isCheck e then addExtra (.expr e)
       | _ => pure ()
       pure []) fun e => do pure [Stmt.expr (.call (← marked e) [])]

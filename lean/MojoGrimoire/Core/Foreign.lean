@@ -32,6 +32,13 @@ def foreignName (f : Name) (fixed : Option Nat := none) : Name :=
 def foreignFunction? (x : Name) : Option Name :=
   (x.dropPrefix? foreignPrefix).map fun rest => (rest.takeWhile (· != '/')).toString
 
+/-- The type of the functions that an open library gives (#2506). Its origin parameter is its last. -/
+def openedFunction : Name := "_DLCallable"
+
+/-- What stands for the name of the C function when a call has its address as the first
+argument (#2506). No name of C has a star. -/
+def addressedFunction : Name := "*"
+
 /-- How many arguments the call says are fixed that calls the C function `x`. -/
 def foreignFixed? (x : Name) : Option Nat := ((x.splitOn "/")[1]?).bind (·.toNat?)
 

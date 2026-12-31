@@ -106,6 +106,8 @@ one that was removed: only the open files that stand for it still reach it. -/
 structure System where
   arguments : List String := ["program"]
   environment : List (String × String) := []
+  /-- `LD_LIBRARY_PATH` as it was at the start: where the libraries are that are opened by name (#2506). -/
+  libraryPath : String := (environment.lookup "LD_LIBRARY_PATH").getD ""
   files : Array (FilePlace × ByteArray) := #[]
   directories : List FilePlace := []
   /-- The files that have more than one name, by each further name. -/

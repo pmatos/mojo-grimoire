@@ -115,7 +115,7 @@ of `read` arguments, as `print` has, copies, deaths
      calls, nor in a branch that a constant condition rules out, `while
      False` and code after `return` included, even if the constant is in a
      variable (`sig_dead`, `reach_*`, `dead_*`). A destructor and a handler
-     count (`dead_deinit`, `dead_try`).
+     count (`dead_deinit`, `dead_try`), also the destructor of a value that nothing uses (`unused_made_by_raising`).
    - The value of an `Int` or a `Bool` in a variable is known through
      arithmetic, comparisons and other variables, after an `if` whose branches
      agree on it, and in a loop that does not change it. A handler never runs

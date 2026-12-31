@@ -10,7 +10,7 @@
   "reproducer": "from std.ffi import OwnedDLHandle, c_int, external_call\n\n\ndef main() raises:\n    with open(\"answer.c\", \"w\") as f:\n        f.write(\"int answer(void) { return 42; }\\n\")\n    _ = external_call[\"system\", c_int](\n        \"cc -shared -fPIC -o libanswer.so answer.c\".as_c_string_span()\n    )\n    var lib = OwnedDLHandle(\"./libanswer.so\")\n    var answer = lib.get_function[c_int](\"answer\")\n    print(answer())\n    lib = OwnedDLHandle(\"libm.so.6\")\n    print(\"reopened\")\n    print(answer())\n",
   "compiler": "accepts it; the program prints `42` and `reopened`, and ends with a segmentation fault, at the default level and with -O0",
   "fixed": "proposed, not ruled: rejects the second `answer()`, as it does after a move of the handle, or keeps the old library loaded until the last use of `answer`",
-  "model": "does not have `OwnedDLHandle` yet (#2506). The probes use only the C and math libraries, which the program keeps loaded itself, and there the compiler's result is defined: the function goes on working (bw_assign, lf_assign_used in tests/sweep/)",
+  "model": "a library of the user's own is outside the subset (#2506). The model has only the C and math libraries, which the program keeps loaded itself, and there the compiler's result is defined: the function goes on working (bw_assign, lf_assign_used in tests/sweep/)",
   "upstream": {
     "status": "unfiled",
     "draft": null,

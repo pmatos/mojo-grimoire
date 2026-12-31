@@ -2,6 +2,7 @@ import MojoGrimoire.Core.AtomicRules
 import MojoGrimoire.Core.Library
 import MojoGrimoire.Core.HelperNames
 import MojoGrimoire.Parse.Lexer
+import MojoGrimoire.Parse.DynamicSource
 import MojoGrimoire.Parse.NumericSource
 
 /-!
@@ -88,8 +89,8 @@ def source_location(line: Int, column: Int) -> SourceLocation:
     return SourceLocation(line, column, \"?.mojo\")
 "
 
-/-- The text of the name `x` of `smallNames`. -/
-def smallSource (x : Name) : String :=
+/-- The text of the name `x` of `smallNames`, for a program that `names` some words. -/
+def smallSource (names : Name → Bool) (x : Name) : String :=
   if let some text := numericSources.lookup x then text else match x with
   | "debug_assert" => debugAssertSource
   | "breakpoint" => s!"
@@ -291,11 +292,11 @@ comptime {x} = Level.notset
   | "sep" | "dir_separator" => s!"
 comptime {x}: StaticString = \"/\"
 "
-  | _ => ""
+  | _ => if dynamicNames.contains x then dynamicSource names x else ""
 
 /-- The types that a text of the library declares beside a name that a program
 asks for. -/
-def besideTypes : List Name := ["SourceLocation", "Level"]
+def besideTypes : List Name := ["SourceLocation", "Level", "OwnedDLHandle"]
 
 /-- The tokens of a text of `smallSource`, for a program that asks for the names
 `asked`, with the names that no program can write: those of `besideTypes` that
@@ -307,7 +308,7 @@ def smallTokens (asked : List Name) (toks : List Token) : List Token :=
       let hidden := x == "BorrowedFileDescriptor" || besideTypes.contains x && !asked.contains x
       if hidden then { t with tok := .ident (appliedName x []) }
       else if x == "source_location" && after.tok == .sym "(" && !asked.contains x then { t with tok := .ident ("$" ++ x) }
-      else if ["_outside", "_globalConstant", "_move_at", "_swap_at"].contains x || ["_log", "_random", "_philox"].any (x.startsWith ·) then
+      else if ["_outside", "_globalConstant", "_move_at", "_swap_at"].contains x || ["_log", "_random", "_philox", "_library"].any (x.startsWith ·) then
         { t with tok := .ident ("$" ++ (x.drop 1).toString) }
       -- A trait is declared as a struct is, which no `$` starts (`StructDecl.sourceSyntax`).
       else if x.startsWith "_trivially" then { t with tok := .ident ("`" ++ (x.drop 1).toString) }

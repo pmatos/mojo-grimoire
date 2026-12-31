@@ -1,5 +1,6 @@
 import MojoGrimoire.Check.FnTypes
 import MojoGrimoire.Check.Generics
+import MojoGrimoire.Check.PointerConvert
 import MojoGrimoire.Core.Library
 import MojoGrimoire.Parse.CallNames
 
@@ -30,6 +31,10 @@ def methodCaller (s f : Name) (fd : FunDecl) (marks : Markers := {}) : FunDecl :
   let own (x : Name) : Name := if x == "self" then "$self" else x
   let named (p : Param) : Param := { p with name := own p.name, conv := if p.conv == .deinit then .owned else p.conv }
   let ps := fd.params.map named
+  -- What the result borrows from the receiver goes with its name.
+  let given (k : PointerKind) : PointerOrigin → PointerKind × PointerOrigin
+    | .parts ps => (k, .parts (ps.map fun p => { p with root := own p.root }))
+    | o => (k, o)
   let give (p : Param) : Expr :=
     let e := if p.conv == .owned then .transfer (.var p.name) else .place (.var p.name)
     if (fd.params.findIdx? (·.name == p.name)).any marks.keywordOnly then keywordArg p.name e else e
@@ -38,7 +43,7 @@ def methodCaller (s f : Name) (fd : FunDecl) (marks : Markers := {}) : FunDecl :
       if p.name != "self" then .call (methodCallee s m) (ps.map give)
       else .method (if q.conv == .owned then .transferred (.var q.name) else .var q.name) m (qs.map give)
     | _, _ => .call (methodCallee s m) []
-  { name := f, params := ps, result := fd.result, raises := fd.raises
+  { name := f, params := ps, result := mapOrigins given fd.result, raises := fd.raises
     origin := fd.origin.map (·.map fun o => { o with root := own o.root })
     body := if fd.result == .noneType then [.expr call] else [.ret (some call)] }
 

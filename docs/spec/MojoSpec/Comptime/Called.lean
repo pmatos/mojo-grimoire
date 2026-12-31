@@ -21,14 +21,14 @@ type of $`x`.
 with parameters in brackets, `f(x)` is the method call `f.__call__(x)`, whose
 arguments give the parameters. `f[3](x)` is `f.__call__[3](x)` when the struct
 has no `__getitem__`. When it has one, `f[3]` is that subscript, and its value
-is called. A closure is called by its own rule, which passes the variables that it
+is called. `v.f(x)` calls the value in the field `f` of `v` in the same way. A closure is called by its own rule, which passes the variables that it
 refers to.
 :::
 
 ```pins
-MojoGrimoire.Comptime.calledStruct? 8544660765774679619
+MojoGrimoire.Comptime.calledStruct? 13234214788839782969
 
-MojoGrimoire.Comptime.calledValue? 16095696348268000590
+MojoGrimoire.Comptime.calledValue? 4480032238195076558
 
-MojoGrimoire.Comptime.onVector 1032791339596534275
+MojoGrimoire.Comptime.onVector 15567750397076993637
 ```

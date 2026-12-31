@@ -1,4 +1,5 @@
 import MojoGrimoire.Comptime.Expression
+import MojoGrimoire.Comptime.Foreign
 
 /-!
 What a call can give all the arguments for `*a: *Ts` to, as `g(*a)` does (#1917):
@@ -69,7 +70,9 @@ def spreadArgs (r : Reader) (sc : Scope) (f : Name) (args : List Expr) : M (List
     return args
   if let some target ← valueTarget? sc f k then return ← spreadPacks r sc (some [some target]) args
   let g := (bracketed? (.var f)).elim f (·.1)
-  match ← nameTargets g with
+  -- A C function takes any arguments, and borrows them.
+  let foreign := g == addressCallee || (← callsForeign sc g)
+  match ← if foreign then pure (some [some (⟨.read, g, packTy g⟩, 0)]) else nameTargets g with
   | none => writtenArgs r sc args
   | targets => spreadPacks r sc targets args ((← isMade g).map Ty.struct)
 

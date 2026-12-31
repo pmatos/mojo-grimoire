@@ -1,0 +1,3 @@
+{"template": "../dynamic-libraries/whole.template", "cases": [
+{"name": "held_struct_arms", "statements": ["@fieldwise_init\nstruct C[R: AnyType, o: ImmOrigin](ImplicitlyCopyable):\n    var p: Pointer[Int, Self.o]\ndef mk[R: AnyType](ref x: Int) -> C[R, origin_of(x)]:\n    return C[R, origin_of(x)](Pointer(to=x))\ndef main():\n    var n = 3\n    var c = mk[Int](n)\n    var b = True\n    var g = c if b else c\n    print(g.p[])"], "outcome": "finished", "stdout": ["3"]}
+]}

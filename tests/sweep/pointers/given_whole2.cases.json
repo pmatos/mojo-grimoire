@@ -1,0 +1,5 @@
+{"template": "../dynamic-libraries/whole.template", "cases": [
+{"name": "given_size_after_move", "statements": ["from std.sys import size_of\ndef main():\n    var x = String(\"a\")\n    var p = Pointer(to=x)\n    var y = x^\n    comptime T = type_of(p)\n    print(size_of[T](), y)"], "outcome": "finished", "stdout": ["8 a"]},
+{"name": "given_size_of_type_of_after_move", "statements": ["from std.sys import size_of, align_of\ndef main():\n    var x = String(\"a\")\n    var p = Pointer(to=x)\n    var y = x^\n    print(size_of[type_of(p)](), align_of[type_of(p)](), y)"], "outcome": "finished", "stdout": ["8 8 a"]},
+{"name": "given_size_of_struct_after_move", "statements": ["from std.sys import size_of\n@fieldwise_init\nstruct C[o: ImmOrigin](Movable):\n    var p: Pointer[String, Self.o]\n    var n: Int\ndef main():\n    var x = String(\"a\")\n    var c = C[origin_of(x)](Pointer(to=x), 3)\n    var y = x^\n    comptime T = type_of(c)\n    print(size_of[T](), y)"], "outcome": "finished", "stdout": ["16 a"]}
+]}

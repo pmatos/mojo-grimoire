@@ -84,7 +84,8 @@ def startAgain (arguments variables : Nat) : EvalM Int := do
   if arguments.isEmpty then throw (.outside "a program that starts with no name")
   if ((← get).system.map (·.opened.length)).getD 0 > 1 || (← get).threads.others > 0 then
     throw (.outside "open files and threads of a program that starts again")
-  modify fun m => { m with system := m.system.map fun s => { s with arguments, environment, foreign := {}, random := {} } }
+  modify fun m => { m with system := m.system.map fun s => { s with
+    arguments, environment, libraryPath := (environment.lookup "LD_LIBRARY_PATH").getD "", foreign := {}, random := {} } }
   throw .restarted
 
 /-- `execve(path, arguments, variables)`. No file of the model is a program, but for the

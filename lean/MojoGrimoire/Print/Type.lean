@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.Foreign
 import MojoGrimoire.Core.WrittenValue
 import MojoGrimoire.Core.AnyTrait
 import MojoGrimoire.Core.Optional
@@ -81,7 +82,7 @@ def effectText : Effect → String
 
 /-- The type of a value of the struct `s` with the origins `os`, each as Mojo
 writes it: the origins stand before the other arguments of `s`, as in the
-declaration (`withOriginParams`). A struct whose arguments are all left to the
+declaration (`withOriginParams`), but after them in the library's `_DLCallable[R, o]`. A struct whose arguments are all left to the
 value is written with its name alone. -/
 def heldTypeText (s : Name) (os : List String) : String :=
   -- A type of the library names its origins where they stand
@@ -89,6 +90,7 @@ def heldTypeText (s : Name) (os : List String) : String :=
   if (s.splitOn "Self.held0").length > 1 then
     os.zipIdx.foldr (fun (o, k) s => s.replace s!"Self.held{k}" o) s
   else if s.endsWith "[]" then (s.dropEnd 1).toString ++ ", ".intercalate os ++ "]"
+  else if s.startsWith (openedFunction ++ "[") then (s.dropEnd 1).toString ++ ", " ++ ", ".intercalate os ++ "]"
   else if s.endsWith "]" then
     let base := (s.takeWhile (· != '[')).toString
     base ++ "[" ++ ", ".intercalate os ++ ", " ++ (s.drop (base.length + 1)).toString

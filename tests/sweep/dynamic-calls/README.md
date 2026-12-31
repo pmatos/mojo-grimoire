@@ -82,7 +82,21 @@ that the model has. `gf_` uses `get_function`, and `mo_` is about both. `cl_` is
 kinds of the handle's own C calls, and `tw_` has programs with two errors. The rules of
 those three are in the other folder, where the `ck_` and `bw_` probes are.
 
+## Tested by programs
+
+159 programs from 53 templates put a handle, or a function of one, into settled features:
+loops, handlers, structs, traits, closures, containers, `swap`, generic functions, `match` and
+conditionals. All but one kind agreed: a conditional of two functions of one handle, as in `lf_ternary_values`.
+Any struct with an origin parameter was refused there, and in `swap`, `type_of` and a comprehension. The
+model takes them all now (`ternary/held_*`).
+
 ## Status
 
-Steps 1 to 3 of the loop are done. The model does not have the feature yet, so
-almost every probe is in `behind.json`.
+The model has the feature: the handle and its functions are a text in Mojo
+(`MojoGrimoire.Parse.dynamicSource`), and `MojoGrimoire.Interp.callLibrary` calls what an address leads
+to ([decisions](../../../docs/decisions/semantics-c-functions.md)). `behind.json` has:
+
+- a place that only the type of the result names (`mo_ret_text`, #2501), as in
+  [type-arguments](../type-arguments/README.md), point 3;
+- the class of an error (#2501): `[f]` and `(f, 1)` after a move of the handle (`lf_moved_list`,
+  `lf_moved_tuple`), as for any pointer, and `*[c_int]` in the brackets of a call (`cb_kw_types`).

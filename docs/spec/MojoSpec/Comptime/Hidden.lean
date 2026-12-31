@@ -26,7 +26,8 @@ the arguments that are written: when `f` captures `x` by `mut`, `f(x)` is
 `argumentExclusivity` where the parameter takes `x` by reference, and so is
 passing two closures that both change `x`. The `deinit_with` of a type of the library, which hands each
 value that it holds to the closure that it is given, takes the variables of that closure as well, and so does the
-`binary_search_by` of a view.
+`binary_search_by` of a view. A pointer among these variables may lead to a place that only the caller can name, so the
+function takes the origin of the pointer as a parameter too.
 :::
 
 :::readable MojoGrimoire.Comptime.keep MojoGrimoire.Comptime.rootOf MojoGrimoire.Comptime.usesAt
@@ -42,7 +43,7 @@ MojoGrimoire.Comptime.envOf 14570376831938298918
 
 MojoGrimoire.Comptime.closuresOf 8820476409400953031
 
-MojoGrimoire.Comptime.withHidden 1786343638105866827
+MojoGrimoire.Comptime.withHidden 8334382081413510960
 
 MojoGrimoire.Comptime.unusedMark 5616974042292876590
 

@@ -135,6 +135,7 @@ def constructOpen (r : Reader) (sc : Scope) (s : Name) (start : Start) (call : N
     (args : List Expr) : M Expr := do
   let some sd ← sourceStruct? s | outside "a struct that is not there"
   let sig := (signature? (← get).source s).getD {}
+  if sig.params.isEmpty && !brackets.isEmpty then reject sc (.arityMismatch s 0 brackets.length)
   let source := (← get).source
   let one (init : Name × List Param) : M Expr := do
     let .ok given := filledBy source init.1 init.2 args | reject sc (.noMatchingInit (.struct s))

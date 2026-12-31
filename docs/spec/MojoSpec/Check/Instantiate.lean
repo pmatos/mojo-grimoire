@@ -68,7 +68,7 @@ an expression's operands belong to the same statement, even at a
 `return`. Each drop of a whole variable acts on its innermost binding.
 A second occurrence of the same name sees the effect of the first.
 The destructor calls keep their order and repetitions, and a hidden
-outer binding keeps its value. Returning also destroys the owned values
+outer binding keeps its value. A value that moves once more only to die there counts as that of its variable. Returning also destroys the owned values
 the function still holds, such as a local whose field supplies the result. A value moved
 out as the result has left the function. In a condition the operands'
 drops come before control enters a branch.
@@ -128,7 +128,7 @@ MojoGrimoire.Check.stmtDrops 8098375499638887040
 
 MojoGrimoire.Check.keptDrops 2120073856334405599
 
-MojoGrimoire.Check.withDropStmt 2739427303733936703
+MojoGrimoire.Check.withDropStmt 5728888646444980174
 
 MojoGrimoire.Check.InstExits 9510275328540663986
 
@@ -141,10 +141,6 @@ MojoGrimoire.Check.instStmt 13922059231290194106
 MojoGrimoire.Check.instBody 7539725269249179753
 
 MojoGrimoire.Check.instReturnDrops 11357475521225222628
-
-
-
-
 
 MojoGrimoire.Check.synthesizedDestructors 11406849214701187321
 

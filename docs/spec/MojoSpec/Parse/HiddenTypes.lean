@@ -166,7 +166,7 @@ MojoGrimoire.Parse.FnParams.markHidden 5993336193864856924
 
 MojoGrimoire.Check.hiddenTypeError 6955283956180167342
 
-MojoGrimoire.Check.checkValueCall 6786757163674055044
+MojoGrimoire.Check.checkValueCall 7740407263845697149
 
 MojoGrimoire.Parse.TyEnv.indexResult 11534152169394748331
 
@@ -207,5 +207,6 @@ MojoGrimoire.Parse.FunDecl.withSelfSignature 10378557691941814302
 MojoGrimoire.Check.badParamOrder 5353927709105295613
 
 MojoGrimoire.Parse.Ty.withSelf 2695557693954721715
+
 MojoGrimoire.Parse.FunDecl.markNames 17981556880048030917
 ```

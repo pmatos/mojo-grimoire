@@ -65,7 +65,7 @@ when the return cuts off the rest of the block. Nothing instantiates a function
 that a statement only names, `f` or `_ = f` (#1184). -/
 def withDropStmt : Stmt → List Stmt
   | .expr (.funRef _) | .discard (.funRef _) => []
-  | .drop p => keptDrops [p]
+  | .drop p => keptDrops [unshifted p]
   | .dropIfPresent p => if isTempName (splitPlace p).1 then [] else [.dropIfPresent p]
   | s => stripStmt s ++ keptDrops (stmtDrops s)
 

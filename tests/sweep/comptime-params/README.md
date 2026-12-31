@@ -215,10 +215,11 @@ compile-time code does what the same code would do at run time.
 - `narrow*`, `where_`, `prove_`: claims. `prove_NAME` needs one claim under a
   `comptime if` of another; `prove_random_N` are random ones. `sg_`, `sh_`, `si_`,
   `sj_`: the `where` of a declaration in its own signature. `dv_`: `/` in claims.
+- `string_*_for_static`: a `String` known at compile time converts for a `StaticString` parameter.
 
 ## Status
 
-As in [comptime](../comptime/README.md#status). This folder holds 664 probes.
+As in [comptime](../comptime/README.md#status). This folder holds 666 probes.
 A function with parameters that is never called is checked all the same: a part of a value that is destroyed
 out of its middle is an error there too (`par_part_uncalled`, `sp_*`).
 

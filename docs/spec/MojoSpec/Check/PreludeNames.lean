@@ -124,7 +124,8 @@ rejected against them.
 
 :::readable MojoGrimoire.Check.refConforms
 *Definition: the traits of pointers and views.* A pointer can be copied, moved,
-destroyed, written, compared and made an integer, whatever it points to. A view can be
+destroyed, written, compared and made an integer, whatever it points to. A text for C is a pointer that has a
+length, and neither an order nor an integer. A view can be
 copied, moved and destroyed, has a truth value and can be made without arguments. A
 `Span` has a length and can be iterated, and can be written, compared or hashed when its
 elements can. A `StringSpan` can be written, compared and hashed, and is a `PathLike`.
@@ -159,7 +160,7 @@ MojoGrimoire.Check.collectionGenerics 8087544174306024662
 
 MojoGrimoire.Check.preludeStructs 1666528748339634203
 
-MojoGrimoire.Check.refConforms 4143547856014171381
+MojoGrimoire.Check.refConforms 16821991045215601172
 
 MojoGrimoire.Check.importedStructs 720764476144486123
 

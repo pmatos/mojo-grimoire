@@ -60,11 +60,20 @@ def errorOf (sc : Scope) (e : Expr) : M (Option CheckError) := do
                 init := sd.init.map bare, methods := sd.methods.map bare, replacedInits := sd.replacedInits.map bare
                 deinit := sd.deinit.map fun _ => stubBody }
     order := [.func out.funs.length] }
-  let terms := inferRaw prog
-  let check : Except Rejection Unit := do checkFlow terms false (← checkTypes terms false)
-  match check with
-  | .error r => if r.decl == askedVariable then some <$> unreadGetter r.error else pure none
-  | .ok _ => pure none
+  let rec first (prog : Program) : Nat → Option CheckError
+    | 0 => none
+    | n + 1 =>
+      let terms := inferRaw prog
+      let check : Except Rejection Unit := do checkFlow terms false (← checkTypes terms false)
+      match check with
+      | .error r =>
+        if r.decl == askedVariable then some r.error
+        -- A struct that is not read in full yet has no error of its own, and hides none of `e`.
+        else if prog.structs.any (·.name == r.decl) then
+          first { prog with structs := prog.structs.map fun sd => if sd.name == r.decl then { sd with fields := [], methods := [] } else sd } n
+        else none
+      | .ok _ => none
+  (first prog 4).mapM unreadGetter
 
 /-- The method that the place `p` names without calling it, if it is one of a
 struct of the program. -/

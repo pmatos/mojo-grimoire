@@ -54,8 +54,7 @@ def valueOf (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
     | none => match e with
       | .call f [] => if ((← get).table f).isSome then return .value e .string
       | _ => pure ()
-  -- A call that gives one runs, as that of any function does.
-  let t := if isStaticString t then staticText else t
+  let t ← evaluatedAt sc t e
   if (← get).checking then return ← unknownValue sc t e
   drainFor r e 1000000
   settleConversionsOf r t e (drainFor r e 1000000)

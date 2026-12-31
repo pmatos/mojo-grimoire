@@ -17,15 +17,29 @@ namespace MojoGrimoire.Interp
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
+/-- The address of the bytes of `text`, which a view shows. What comes after them is not known, since the
+view does not tell where in its text it starts (#1820). -/
+def shownAddress (text : String) : EvalM Nat := do
+  let bytes := text.toUTF8
+  let address ← newBlock (bytes.size + 1)
+  writeMemory address bytes
+  pure address
+
 /-- The numbers and addresses in the value `v` of the type `t`, where `fuel`
 bounds the depth of its parts: those of its fields for a struct, those of its
 elements for an array, the address for a pointer or a function, 0 for an optional pointer that
 is nothing, and nothing for `None`. An optional value has a flag after what it holds, which
-is not known when it holds nothing, and a `StaticString` is the address of its text and its length. -/
+is not known when it holds nothing, and a `StaticString`, as a view, is the address of its text and its length. -/
 def heldNumbers (prog : Program) : Nat → Ty → Value → EvalM (List (Option Number))
   | _, .listIter t (.pointer ..), v => do
     let t := if t == foreignText then byteTy else t
     pure [some (.int (.ofInt .uint64 (← pointerAddress t v)))]
+  | _, .listIter t _, v => do
+    let (address, length) ← match v with
+      | .string s => pure (← shownAddress s, s.utf8ByteSize)
+      | .view o start length => pure (← pointerAddress t (.pointer (.place { o with path := o.path ++ [.elem start] })), length)
+      | _ => throw (.outside "an argument of a C function that is no number and no address")
+    pure [some (.int (.ofInt .uint64 address)), some (.int (.ofInt .int length))]
   | _, _, .none => pure []
   | _, _, .bool b => pure [some (.bool b)]
   | _, _, .fn f => do pure [some (.int (.ofInt .uint64 (← functionAddress f)))]

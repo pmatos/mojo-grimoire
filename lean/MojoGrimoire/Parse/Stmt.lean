@@ -314,6 +314,12 @@ def decls : Nat → Program → P Program
     | some (.ident "from") => importLine n; decls n prog
     | _ => decls n (← declaration n prog)
 
+/-- The struct of the library that a file with `imports` has and that has an origin parameter: what a
+library that a program opened gives (#2506). -/
+def libraryHeld (imports : List Name) : List (Name × List HeldSlot) :=
+  let slots : List HeldSlot := [⟨"ReturnType", none, .either⟩, ⟨"origin", some .reading, .either⟩]
+  if imports.contains openedFunction then [(openedFunction, slots)] else []
+
 /-- Parses the tokens `toks` of a program, before inference, and gives each
 function, method, initializer and destructor in the order of the file, as
 declared, with the lines where its statements start, in the order that a
@@ -329,7 +335,7 @@ def parseTokens (toks : List Token) :
     { toks := withUnknownTypes imports (withConstants imports (← vectorizeTokens imports (← suiteTokens imports (afterModuleDocstring toks)))), lines := [], bodies := [], imports
       structs := structNames imports toks, noTraits := namesNoTraits toks, originNames := originConstants (toks.map (·.tok))
       ownCast := (toks.zip (toks.drop 1)).any fun (a, b) => a.tok == .ident "def" && b.tok == .ident "cast"
-      heldStructs := heldStructsOf (toks.map (·.tok)) }
+      heldStructs := heldStructsOf (toks.map (·.tok)) ++ libraryHeld imports }
   let prog := bindBuiltinNames raw
   pure (withBuildImports toks prog, st.bodies.reverse,
     st.declared.reverse.map fun d => { d with decl := FunDecl.bindBuiltin raw d.decl })

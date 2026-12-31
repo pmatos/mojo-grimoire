@@ -3,7 +3,9 @@
 A page of [semantics.md](semantics.md). The rule is in
 [tests/sweep/c-calls](../../tests/sweep/c-calls/README.md), and what each C
 function does in [tests/sweep/c-functions](../../tests/sweep/c-functions/README.md)
-(#1907).
+(#1907). That of libraries which a program opens while it runs is in
+[dynamic-libraries](../../tests/sweep/dynamic-libraries/README.md) and
+[dynamic-calls](../../tests/sweep/dynamic-calls/README.md) (#2506).
 
 - **A table defines each C function** that a program may call
   (`MojoGrimoire.Interp.runForeign`, `MojoGrimoire.Interp.memoryFunctions`), and a program that calls another one is
@@ -54,3 +56,19 @@ function does in [tests/sweep/c-functions](../../tests/sweep/c-functions/README.
 - **`abi("C")` is part of a function's effects** (`Effect`), beside whether it
   raises: no function has both. It changes the type of the function and nothing
   that a run does.
+- **`OwnedDLHandle` is a text in Mojo** (`MojoGrimoire.Parse.dynamicSource`) on five
+  hidden functions, whose names start with `$library`. So its lifetimes, its
+  origins and its errors need no rule of their own. The checks of `get_symbol` and of the handle that
+  `borrow` gives cost ten times what the rest does, so only a program that names one of these has it.
+- **A call by a name that is found while the program runs** is a call of the C function
+  `*` (`addressedFunction`), whose first argument is the address. `callLibrary` finds what
+  is there and calls it as any C function, or calls the function that the program
+  exports. Nothing about such a call is known earlier, so `checkForeign` skips it.
+- **Three libraries exist**: the program, `libc.so.6` and `libm.so.6`. Their names are
+  tables (`MojoGrimoire.Core.SymbolsC`, `SymbolsCRest`, `SymbolsMath`), taken from the
+  symbol tables of glibc 2.44. Whether the C library has a name and whether
+  the model can call it are two questions: a call of a name in the tables that
+  `runForeign` lacks is outside the subset. So is any other library that a system may have, a
+  library of the user's own, and a name that only Mojo's run-time library may have.
+- **`ld.so` reads `LD_LIBRARY_PATH` once**, at the start, so `System` keeps that value
+  apart from the environment.

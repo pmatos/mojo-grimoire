@@ -82,7 +82,8 @@ def typeModules : List (Name × String) :=
    ("Level", "std.logger.logger"), ("TestSuite", "std.testing.suite"), ("Bench", "std.benchmark.bencher"),
    ("BenchConfig", "std.benchmark.bencher"), ("BenchId", "std.benchmark.bencher"), ("BenchMetric", "std.benchmark.bencher"),
    ("FileHandle", "std.io.file"), ("BorrowedFileDescriptor", "std.io.file_descriptor"), ("Path", "std.pathlib.path"),
-   ("NamedTemporaryFile", "std.tempfile.tempfile"), ("TemporaryDirectory", "std.tempfile.tempfile")]
+   ("NamedTemporaryFile", "std.tempfile.tempfile"), ("TemporaryDirectory", "std.tempfile.tempfile"),
+   ("OwnedDLHandle", "std.ffi.__init__")]
 
 /-- The library's name of the type `s` in the program `prog`, if it is one of `typeModules`. -/
 def moduleType? (prog : Program) (s : Name) : Option Name :=

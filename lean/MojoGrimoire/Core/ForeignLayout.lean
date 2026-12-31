@@ -69,6 +69,8 @@ def foreignParts (prog : Program) (table : List (Name × TypeLayout)) : Nat → 
   | n + 1, t, start => match t with
     | .noneType => some []
     | .bool | .listIter _ (.pointer ..) => some [⟨start, t⟩]
+    -- A view is the address of what it shows, and its length.
+    | .listIter _ (.view _) | .listIter _ (.held ..) => some [⟨start, t⟩, ⟨start + 8, .int⟩]
     | .num k => if k.foreignKind?.isSome || k matches .int .int128 | .int .uint128 then some [⟨start, t⟩] else none
     | .fn _ r _ => if (appliedGeneric? r).isSome then none else some [⟨start, t⟩]
     | .array u k => do

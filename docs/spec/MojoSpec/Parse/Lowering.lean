@@ -111,12 +111,13 @@ of a conditional and the element of another comprehension expect no type.
 
 :::readable MojoGrimoire.Parse.BodyScope.elementTy
 *Rule: a comprehension of views.* When $`e` is a view, or a list or an array of them, the list, the set or
-the dictionary holds views whose type names the origin that $`e` has.
+the dictionary holds views whose type names the origin that $`e` has. A pointer, or a value of a struct with an
+origin parameter, has the origin that the arguments of its call give it: with `def f(ref x: Int) -> Pointer[Int, origin_of(x)]`,
+the elements of `[f(n) for i in range(2)]` point to `n`.
 :::
 
 ```pins
 MojoGrimoire.Parse.apartFrom 3479462044076353712
-
 
 MojoGrimoire.Parse.Lowering 3543609504857354990
 
@@ -168,7 +169,7 @@ MojoGrimoire.Parse.TyEnv.findsForStatic 5632103682097991013
 
 MojoGrimoire.Parse.BodyScope.find 17811545027701690938
 
-MojoGrimoire.Parse.BodyScope.elementTy 8291002424703423700
+MojoGrimoire.Parse.BodyScope.elementTy 12406672842906915979
 
 MojoGrimoire.Parse.ChosenArm 341117735198545607
 

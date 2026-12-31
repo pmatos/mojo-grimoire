@@ -143,6 +143,9 @@ about the cost of a literal given to a `var` parameter that converts it: it
 costs one, as a literal of the parameter's type does. That belongs to the
 rule of overloads. 45 of the programs are `random_*`.
 
+A generic `__call__` runs too when the value is in a field, `b.f(1)`, or is captured by a
+closure (`generic_call_*`).
+
 ## Not recorded
 
 - An error that has no class yet: a chain whose comparisons give a struct
@@ -152,7 +155,7 @@ rule of overloads. 45 of the programs are `random_*`.
 
 ## In the model
 
-The model agrees with 397 of the 398 probes and with 2,800 random programs
+The model agrees with 399 of the 400 probes and with 2,800 random programs
 that combine overloads, parameters in brackets, conventions and conversions.
 The `ct_*` probes are programs with compile-time code, which resolves such
 operators in another pass. A method whose `where` does not hold fits no

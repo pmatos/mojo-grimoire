@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.Foreign
 import MojoGrimoire.Core.TypeValue
 import MojoGrimoire.Core.Program
 
@@ -212,7 +213,8 @@ def refConforms (u : Ty) (l : ListTraversal) (elements : Bool) (k : Name) : Bool
   let copied := ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "RegisterPassable", "TrivialRegisterPassable"]
   let compared := ["Writable", "Equatable", "Hashable", "KeyElement"]
   match l with
-  | .pointer .. => (copied ++ ["Writable", "Equatable", "Comparable", "Intable"]).contains k
+  -- A text for C has a length, and no order.
+  | .pointer .. => if u == foreignText then (copied ++ ["Writable", "Equatable", "Sized"]).contains k else (copied ++ ["Writable", "Equatable", "Comparable", "Intable"]).contains k
   | .view _ | .held .. => (copied ++ ["Boolable", "Defaultable"]).contains k ||
     if u == .struct "$text" then ("PathLike" :: compared).contains k else
       ["Sized", "Iterable"].contains k || (compared.contains k && elements)

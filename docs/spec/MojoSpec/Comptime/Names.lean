@@ -49,7 +49,8 @@ that statement needs: in `f(zz, N)` the unknown `zz` comes before an error in
 the value of `N`. So `comptime A = B` reports the error of `B` before its own.
 A constant that is wrong is an error only once, however often it is used.
 A constant can be any type, `Never` too: a function that raises such a constant
-raises nothing.
+raises nothing. It can be a type with an origin too: after `comptime T = type_of(p)` the name `T` is
+the type of the pointer `p`, with the origin that `p` has.
 :::
 
 :::readable MojoGrimoire.Comptime.memberOf MojoGrimoire.Comptime.isMemberName
@@ -125,7 +126,7 @@ MojoGrimoire.Comptime.forceOf 8211945508216084212
 
 MojoGrimoire.Comptime.compute 14981228321074564138
 
-MojoGrimoire.Comptime.checkerOf 4062793032796219182
+MojoGrimoire.Comptime.checkerOf 9247207453612058922
 
 MojoGrimoire.Comptime.markedUse 11389480625134654546
 

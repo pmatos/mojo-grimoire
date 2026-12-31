@@ -48,7 +48,7 @@ the call, so a list is no `notMaterializable` here.
 value of the instance `Box[Int]`. In `Box(1)` the parameters come from the
 arguments, by the first initializer that they fit. When none fits, it is
 `noMatchingInit`, and without brackets so is a call of a struct whose claim does not
-hold. The initializer that `Defaultable` derives, under a condition or not, is tried
+hold. Brackets after a struct without parameters are `arityMismatch`. The initializer that `Defaultable` derives, under a condition or not, is tried
 last, for a construction without arguments, and so are those of `Box(copy=b)` and
 `Box(move=b^)`, which take the parameters from `b`. The initializers of that instance then compete as above.
 :::
@@ -64,7 +64,7 @@ MojoGrimoire.Comptime.structScope 4262812064832458511
 
 MojoGrimoire.Comptime.givenInits 7576949656544247563
 
-MojoGrimoire.Comptime.constructOpen 745987514538654455
+MojoGrimoire.Comptime.constructOpen 12386627093813119326
 
 MojoGrimoire.Comptime.memberMade? 16275778397843832078
 
