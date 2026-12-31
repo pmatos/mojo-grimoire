@@ -36,15 +36,15 @@ prints 0, and without `- f()` the value is no constant.
 :::
 
 ```pins
-MojoGrimoire.Comptime.Reduced 0
+MojoGrimoire.Comptime.Reduced 14571971207076543052
 
-MojoGrimoire.Comptime.Reduced.placed 0
+MojoGrimoire.Comptime.Reduced.placed 5773416409331635683
 
-MojoGrimoire.Comptime.convertedKind? 0
+MojoGrimoire.Comptime.convertedKind? 18256504907186987691
 
-MojoGrimoire.Comptime.reducedOperation 0
+MojoGrimoire.Comptime.reducedOperation 11537534311162812263
 
-MojoGrimoire.Comptime.reduced 0
+MojoGrimoire.Comptime.reduced 16923777856186320248
 
-MojoGrimoire.Comptime.reducedNumber? 0
+MojoGrimoire.Comptime.reducedNumber? 6441001622379847284
 ```

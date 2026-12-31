@@ -39,9 +39,9 @@ MojoGrimoire.Comptime.plainNumber 2299152235671798
 
 MojoGrimoire.Comptime.boundValues 6262120339421496352
 
-MojoGrimoire.Comptime.evaluatedFunction? 2738553539403529589
+MojoGrimoire.Comptime.evaluatedFunction? 352199128865781319
 
-MojoGrimoire.Comptime.evaluatedIn 8614865002760632826
+MojoGrimoire.Comptime.evaluatedIn 4312844077577726756
 
 MojoGrimoire.Comptime.namesIn 6812166051244423420
 

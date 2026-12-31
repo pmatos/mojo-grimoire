@@ -24,7 +24,7 @@ of these words is the name of a member, of a parameter or of what is declared: `
 `f(__mlir_attr=3)` have nothing to do with MLIR.
 :::
 
-:::readable MojoGrimoire.Parse.mlirStep MojoGrimoire.Parse.MlirBracket MojoGrimoire.Parse.callStart MojoGrimoire.Parse.integerToks MojoGrimoire.Parse.mlirToks MojoGrimoire.Parse.startPart MojoGrimoire.Parse.endsPart MojoGrimoire.Parse.quotedText? MojoGrimoire.Parse.joinedTexts MojoGrimoire.Parse.scalarInt
+:::readable MojoGrimoire.Parse.mlirStep MojoGrimoire.Parse.MlirBracket MojoGrimoire.Parse.callStart MojoGrimoire.Parse.integerToks MojoGrimoire.Parse.mlirToks MojoGrimoire.Parse.startPart MojoGrimoire.Parse.endsPart MojoGrimoire.Parse.quotedText? MojoGrimoire.Parse.joinedTexts
 *Rule: the forms.* A type is `__mlir_type.index`, with the name also between backticks, or as texts in
 brackets. A constant is `` __mlir_attr.`3:index` ``, or texts and constants in brackets that are
 joined. An operation is `` __mlir_op.`index.add` ``, then its attributes in brackets, if it has any, then its
@@ -45,9 +45,9 @@ truth value of MLIR.
 :::
 
 ```pins
-MojoGrimoire.Parse.withInlineMlir 11570289600643384670
+MojoGrimoire.Parse.withInlineMlir 14838762188217547383
 
-MojoGrimoire.Parse.ownMlirWords 15904141672728614863
+MojoGrimoire.Parse.ownMlirWords 1391312243092927755
 
 MojoGrimoire.Parse.declarationsOf 9330436629378891151
 
@@ -68,8 +68,6 @@ MojoGrimoire.Parse.endsPart 11749223452823315659
 MojoGrimoire.Parse.quotedText? 2091908979253838864
 
 MojoGrimoire.Parse.joinedTexts 8718240723109124162
-
-MojoGrimoire.Parse.scalarInt 14871745342275801879
 
 MojoGrimoire.Parse.namesInText 2911381822188041635
 

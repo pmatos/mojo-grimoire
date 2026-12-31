@@ -71,7 +71,7 @@ meaning here.
 :::
 
 ```pins
-MojoGrimoire.Core.IndexPhase 15829964894610785562
+MojoGrimoire.Core.IndexPhase 15180427489336724441
 
 MojoGrimoire.Core.unsignedIndex 8867307135327292989
 
@@ -79,23 +79,23 @@ MojoGrimoire.Core.quotientUp 1837463093554220184
 
 MojoGrimoire.Core.indexBits 13548598734921147900
 
-MojoGrimoire.Core.narrowIndex 0
+MojoGrimoire.Core.narrowIndex 13084916163333978696
 
-MojoGrimoire.Core.agreedResult? 0
+MojoGrimoire.Core.agreedResult? 8662107020041239985
 
-MojoGrimoire.Core.agreedDivision? 0
+MojoGrimoire.Core.agreedDivision? 5202142654171955974
 
-MojoGrimoire.Core.wrappedQuotientUp 0
+MojoGrimoire.Core.wrappedQuotientUp 9933383587429279622
 
-MojoGrimoire.Core.builtQuotientUp 0
+MojoGrimoire.Core.builtQuotientUp 720614964881635900
 
-MojoGrimoire.Core.inlinedQuotientUp? 0
+MojoGrimoire.Core.inlinedQuotientUp? 10271130847928572378
 
 MojoGrimoire.Core.dividedIndex 2880053009142562544
 
 MojoGrimoire.Core.shiftedIndex 5255909203555542767
 
-MojoGrimoire.Core.indexResult 9819750681859402510
+MojoGrimoire.Core.indexResult 8819148121014917019
 
 MojoGrimoire.Core.indexOperations 2592186785644835785
 

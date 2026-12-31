@@ -27,6 +27,8 @@ has the method `unsafe_ptr` of that type, which a literal lacks.
 expression is replaced by what it stands for, and each call by one of the
 declaration, or of the C function, that it runs. `external_call` with no
 arguments after it is outside the subset. The rest of the expression stays as it is.
+A call of a function with `@always_inline("builtin")` and operations on indices is replaced by its value when its
+arguments are known (`inlinedCall?`).
 A call of a value whose `__call__` has parameters in brackets is read as the
 call of that method. A function of the library that stands behind a name, such as the one that gives
 `stderr`, is reached like any other.
@@ -39,11 +41,11 @@ others choose the instance. The origins stay in the type of the value.
 :::
 
 ```pins
-MojoGrimoire.Comptime.methodCall 1097872915851484215
+MojoGrimoire.Comptime.methodCall 3410541519201321471
 
 MojoGrimoire.Comptime.methodStep 17018598399914357956
 
-MojoGrimoire.Comptime.callStep 17709818400620336842
+MojoGrimoire.Comptime.callStep 6485064199838522032
 
-MojoGrimoire.Comptime.exprStep 3749958242140486272
+MojoGrimoire.Comptime.exprStep 12651253390116435630
 ```

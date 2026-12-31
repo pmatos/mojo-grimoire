@@ -60,7 +60,7 @@ MojoGrimoire.Parse.propertyValue? 2721400409789167528
 
 MojoGrimoire.Parse.mlirOperationCall 14780089275897986349
 
-MojoGrimoire.Parse.mlirIndexCall 6437432598621641927
+MojoGrimoire.Parse.mlirIndexCall 2245064198508561282
 
 MojoGrimoire.Parse.foldedCall 10990058854321093929
 

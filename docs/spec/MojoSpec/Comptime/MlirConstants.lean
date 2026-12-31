@@ -61,23 +61,23 @@ MojoGrimoire.Comptime.mlirConstant? 10662485415638380917
 
 MojoGrimoire.Comptime.knownForm? 16942039931865026584
 
-MojoGrimoire.Comptime.knownNumber? 0
+MojoGrimoire.Comptime.knownNumber? 5733821492845520812
 
-MojoGrimoire.Comptime.plainPlace 0
+MojoGrimoire.Comptime.plainPlace 6936443441088702802
 
-MojoGrimoire.Comptime.withKnownNumbers 0
+MojoGrimoire.Comptime.withKnownNumbers 3272425842434200654
 
-MojoGrimoire.Comptime.operatesOnIndices 0
+MojoGrimoire.Comptime.operatesOnIndices 11564973030870648354
 
-MojoGrimoire.Comptime.withKnownBrackets 0
+MojoGrimoire.Comptime.withKnownBrackets 413684969933810453
 
-MojoGrimoire.Comptime.inlinedMethod? 0
+MojoGrimoire.Comptime.inlinedMethod? 14413992426948243690
 
-MojoGrimoire.Comptime.namedIndexValue? 0
+MojoGrimoire.Comptime.namedIndexValue? 2071279322113776122
 
-MojoGrimoire.Comptime.valueAttribute 11809907397204697264
+MojoGrimoire.Comptime.valueAttribute 18116051560208677813
 
-MojoGrimoire.Comptime.inlinedCall? 16099357170982592202
+MojoGrimoire.Comptime.inlinedCall? 11768108025161521708
 
 MojoGrimoire.Comptime.indexMember? 2235770340513974881
 

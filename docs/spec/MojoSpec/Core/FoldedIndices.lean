@@ -31,7 +31,7 @@ with a constant zero on its right is one too, whatever stands on the left. A con
 :::
 
 ```pins
-MojoGrimoire.Core.foldedResult? 18027154746508572143
+MojoGrimoire.Core.foldedResult? 11961899675487890779
 
 MojoGrimoire.Core.writtenResult? 18324132051868207089
 
