@@ -29,7 +29,7 @@ def main():
 This prints `[1, 2]`. The brackets after `Tuple` say that it has no elements.
 :::
 
-:::readable MojoGrimoire.Parse.typeCounts? MojoGrimoire.Parse.countedTerm MojoGrimoire.Parse.countedArray? MojoGrimoire.Parse.listTerm MojoGrimoire.Parse.unboundCallee
+:::readable MojoGrimoire.Parse.typeCounts? MojoGrimoire.Parse.extendedTerm MojoGrimoire.Parse.countedTerm MojoGrimoire.Parse.countedArray? MojoGrimoire.Parse.listTerm MojoGrimoire.Parse.unboundCallee
 *Rule: a call with another number of parameters.* `List` and `Optional` take one
 type, `Dict` two, and `Array` a type and a size. A call that gives fewer of them in brackets,
 such as `Array[Int](1, 2)`, fits no initializer, `noMatchingInit`, even where the

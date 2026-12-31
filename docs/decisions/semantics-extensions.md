@@ -43,6 +43,17 @@ the name and the extensions seen. When all uses see all there is, the view is
 dropped. Otherwise the struct gets, under the name of the view, a
 copy of just the members that it finds.
 
+A use that the program does not write by name, such as a subscript, a conversion or
+`with`, has no token to turn into a view. It asks when the body is read:
+`MojoGrimoire.Core.Program.sightOf` gives what a function sees, and
+`MojoGrimoire.Core.Program.hiding` renames the methods that it does not see
+(`MojoGrimoire.Core.unseenName`), so that every rule that looks a special method up by
+name passes over them. An expression at file scope is read with the sight of its
+file (`MojoGrimoire.Comptime.seeing`). Two constants of one name are told apart by the
+extension's number (`MojoGrimoire.Core.usedConstant`,
+`MojoGrimoire.Core.libraryConstantName`), since each file reads the first that it
+sees.
+
 Views need the type of the receiver only to tell a struct with extensions from
 any other type (`MojoGrimoire.Comptime.seenName`).
 
@@ -69,6 +80,12 @@ An implicit copy and a key of a dictionary ask for their traits like a bound
 struct can meet, such as `Movable`, still holds in the bodies, and the error
 comes after theirs (`MojoGrimoire.Comptime.withGivenValues`).
 
+A call through a type parameter runs the method that meets the requirement
+(`MojoGrimoire.Comptime.requirementOf?`), also in a program without extensions: a struct
+may have several methods of the name, and the names and default values are the
+trait's. A member type `X.E` that only an extension's trait promises stays opaque
+while the program is checked (`MojoGrimoire.Comptime.givenMember?`).
+
 A struct that is `Copyable` or `Writable` has `copy`, `write_to` and
 `write_repr_to` from the language. An extension's method of such a name gets another one
 (`MojoGrimoire.Core.madeMethods`), so that `print` and copies keep using the first.
@@ -82,6 +99,11 @@ call of that function (`MojoGrimoire.Comptime.libraryMembers`). A type can be
 extended once `MojoGrimoire.Core.libraryParams` lists it with its parameters.
 Members that call each other are generic functions that call each other with
 types still open, so a rule for library types must work on an open type too.
+
+An initializer of an extension competes with those that the parser already turns into
+other forms, so the parser keeps the arguments as they are written beside its own
+reading (`MojoGrimoire.Core.extendedMake`), only for a type that has such an
+initializer.
 
 ## Rejected
 

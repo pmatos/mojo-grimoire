@@ -42,7 +42,7 @@ def declaredConstants (r : Reader) (owner : Option Name) (names : List (Name × 
             match c.bounds.findSome? (nameError (← get).out false) with
             | some e => addError e
             | none => caught (do addExtra (.decl "check__type" (← r.ty sc c.ty) none)) addError
-      else
+      else ((← get).constantPlace name (owner.getD c.name)).elim id (seeing ·) do
         let params ← unknownParams r name c.sig names
         let facts ← declaredClaims r name c.sig params names []
         if let some e := c.value then

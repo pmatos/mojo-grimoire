@@ -83,6 +83,7 @@ structure WalkState where
   owned : List (Name × Name) := []
   signed : List (Nat × Name) := []
   views : Array MemberView := #[]
+  localStars : List (Nat × Nat × ModulePath) := []
 
 /-- The monad of the renaming of one file. -/
 abbrev Walk := ReaderT ReadModule (StateT WalkState Link)

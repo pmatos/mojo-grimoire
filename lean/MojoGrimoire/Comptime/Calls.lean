@@ -175,7 +175,9 @@ def methodCall (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List
       | k => callMember r sc t m call k args
     | none, .struct x => do
       if m == "__init__" && generic then return ← initOpen r sc x call brackets args
-      finish x (.var (namedReceiver x)) (← withTraitValues r p m (pure (some t)) args) true
+      let args ← withTraitValues r p m (pure (some t)) args
+      if let some m ← if generic then pure none else viaTraitName r p m (pure (some t)) then return .method (.var (namedReceiver x)) m args
+      finish x (.var (namedReceiver x)) args true
     | none, t => do
       if m == danglingName && args.isEmpty && isPointer t then return danglingPointer t
       pure (.method (.var (Print.tyText t)) (← if isVariantMethod m && !brackets.isEmpty then typedCallee r sc m brackets else pure m) args)

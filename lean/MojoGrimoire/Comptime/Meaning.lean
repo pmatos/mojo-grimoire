@@ -178,7 +178,7 @@ def knownStep (r : Reader) (sc : Scope) (p : Place) : M (Option Meaning) := do
         | some m, .brackets args => if m.subscripts then pure none else some <$> applied r sc m args
         | some m, .member k => do
           match ← memberMeaning r sc m k with
-          | some m => some <$> asPromised r sc h k m
+          | some v => some <$> asPromised r sc h k m v
           | none =>
             if let .type t := m then if collectionMethod t k || uncomputedMember t k then return none
             -- A call that needs a member of its type finds that a
@@ -220,7 +220,7 @@ def knownStep (r : Reader) (sc : Scope) (p : Place) : M (Option Meaning) := do
       if found.isNone && m matches .family .. then
         if !(← get).source.structs.any fun sd => sd.methods.any (·.name == k) then reject sc (.unknownAttribute (placeRoot q) k)
       match q with
-      | .var x => found.mapM (asPromised r sc x k)
+      | .var x => found.mapM (asPromised r sc x k m)
       | _ => pure found
   | .index (.var g) i => match ← if (nameParts g).isSome then r.known sc (.var g) else headOf r sc g true with
     | some m => match ← force r sc m with

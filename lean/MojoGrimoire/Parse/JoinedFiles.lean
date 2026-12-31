@@ -66,7 +66,7 @@ def importTurn (line n : Nat) (i : Item) : Walk (List Token) := do
   let mark := (← get).mark
   let r ← read
   let full := joinedName mark r.number x
-  let name := importedCheck mark full n
+  let name := joinedName mark r.number (importedCheck mark full n)
   let at_ (ts : List Tok) : List Token := ts.map (⟨·, line⟩)
   let body := at_ [.ident "while", .ident "True", .sym ":", .ident "pass", .newline, .dedent]
   let function (header : List Token) : List Token :=

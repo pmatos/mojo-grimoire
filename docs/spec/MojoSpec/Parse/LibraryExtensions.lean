@@ -16,9 +16,11 @@ open MojoSpecSite
 the value always tells what it is.
 :::
 
-:::readable MojoGrimoire.Parse.forLibrary MojoGrimoire.Parse.receiverParam MojoGrimoire.Parse.libraryMember MojoGrimoire.Parse.libraryItems
+:::readable MojoGrimoire.Parse.asksOfKeys MojoGrimoire.Parse.forLibrary MojoGrimoire.Parse.receiverParam MojoGrimoire.Parse.libraryMember MojoGrimoire.Parse.libraryItems
 *Rule: what `Self` means.* In an extension of `List`, `Self` is `List[T]`, and `Self.T` is `T`. The
-parameter `self` has the type `Self`, and `deinit self` takes the value over. Everything else is as in an
+parameter `self` has the type `Self`, and `deinit self` takes the value over. `Dict`, `Set` and `Counter` ask
+more of their keys than an extension can prove, so `Self(…)` is `unprovenConstraint` there, also when the method repeats the
+condition, while `Dict[Self.K, Self.V]()` is not. Everything else is as in an
 extension of a struct of the program.
 :::
 

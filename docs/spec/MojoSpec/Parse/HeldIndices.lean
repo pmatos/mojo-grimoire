@@ -17,7 +17,7 @@ fails when the Lean changes under it.
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.heldForRef? MojoGrimoire.Parse.convertedFrom
+:::readable MojoGrimoire.Parse.TyEnv.readingGetter MojoGrimoire.Parse.heldForRef? MojoGrimoire.Parse.convertedFrom
 *Rule: an index that a getter gives, taken by reference.* In `s[t[k]] += v`, where the getter of
 `s` declares its index `ref`, `t[k]` is read once, and what it gives is kept until the statement
 ends: the getter and the setter of `s` both take the kept value. So it is for `s[[t[k]]] += v`, where the

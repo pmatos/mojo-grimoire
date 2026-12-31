@@ -103,13 +103,14 @@ inductive Slot where
   deriving DecidableEq
 
 /-- A body that is still to be read: its place, the function as written, the
-names in scope there, and the claims that hold there. -/
+names in scope there, the claims that hold there, and its key in the source. -/
 structure Task where
   slot : Slot
   source : FunDecl
   names : List (Name × Meaning)
   facts : List Claim := []
   refs : List (Name × List Place) := []
+  key : Name := ""
 
 /-- What surrounds a function inside another: the names in scope where it
 stands, and the variables that the closures it may hold refer to. -/
@@ -272,16 +273,20 @@ structure State where
   chosen : List (String × Nat) := []
   /-- The extensions that give traits (`State.gives`), the numbers of those whose heads were
   checked, the lookups that checked one, each with the turn of its declaration (`bodyTurn`), that turn, and
-  the declaration of `source` whose body is being read. -/
+  the declaration of `source` whose body is being read, with the numbers of the extensions that this does not see. -/
   givers : List Extension := []
   headed : List Nat := []
   early : List (Nat × Nat) := []
   turn : Nat := 0
   place : Name := ""
+  unseen : List Nat := []
   /-- The types of the library that extensions extend. -/
   extended : List Name := []
   /-- The struct whose own condition the method being read, which is one of an extension, does not know. -/
   unproven : Name := ""
+
+/-- Whether the body being read does not see the declaration at `key`. -/
+def State.hides (st : State) (key : Name) : Bool := !st.unseen.isEmpty && (st.source.extensionOf key).any st.unseen.contains
 
 /-- The monad of the pass. -/
 abbrev M := StateT State (Except Stop)

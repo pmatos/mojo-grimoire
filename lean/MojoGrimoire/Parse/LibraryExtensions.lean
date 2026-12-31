@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.NumberCalls
 import MojoGrimoire.Core.LibraryExtension
 import MojoGrimoire.Parse.Extensions
 
@@ -42,12 +43,20 @@ def libraryHead (mark : String) (target : Name) (ps : List (Name × String)) : L
   (inBrackets declared, if isLiteralTarget target then applied.flatten else
     .ident target :: if applied.isEmpty then [] else [.sym "["] ++ inBrackets applied ++ [.sym "]"])
 
+/-- The types of the library whose own `where` asks something of the keys that no extension of them can prove. -/
+def asksOfKeys : List Name := ["Dict", "Set", "Counter"]
+
 /-- The tokens `ts` of a member with `type` for `Self`, and for `Self.x` the parameter `x` of the type if it is one of
-`params`. -/
+`params`. In one of `asksOfKeys` the call `Self(…)` lacks the evidence, and the type written out does not. -/
 def forLibrary (mark : String) (params : List Name) (type : List Tok) : List Token → List Token
   | ⟨.ident "Self", l⟩ :: ⟨.sym ".", d⟩ :: ⟨.ident x, k⟩ :: rest =>
     if params.contains x then ⟨.ident (typeParamName mark x), l⟩ :: forLibrary mark params type rest
     else type.map (⟨·, l⟩) ++ ⟨.sym ".", d⟩ :: ⟨.ident x, k⟩ :: forLibrary mark params type rest
+  | ⟨.ident "Self", l⟩ :: ⟨.sym "(", k⟩ :: rest =>
+    let made := match type with
+      | .ident g :: _ => if asksOfKeys.contains g then [Tok.ident (Check.unprovenMark ++ "__init__")] else type
+      | _ => type
+    made.map (⟨·, l⟩) ++ ⟨.sym "(", k⟩ :: forLibrary mark params type rest
   | t :: rest => (if t.tok == .ident "Self" then type.map (⟨·, t.line⟩) else [t]) ++ forLibrary mark params type rest
   | [] => []
 
@@ -62,8 +71,10 @@ of the file, after its extension's number. -/
 def libraryMember (e : FoundExtension) (target : Name) (m : List Token) : Walk (List Token) := do
   let mark := (← get).mark
   let ps := (libraryParams.lookup target).getD []
-  let names := ps.map fun (x, _) => ((x.dropPrefix? "*").map (·.toString)).getD x
+  let names := libraryParamNames target
   let (declared, type) := libraryHead mark target ps
+  -- The type of `self` names the target, which the file then imports.
+  if let .ok (some (.library x)) := e.target then modify fun s => { s with library := x :: s.library }
   let own ← e.block
   let block := { own with names := own.names ++ names.map fun x => (x, LocalBinding.own (typeParamName mark x)) }
   let (ts, _) ← renameLines none [block] m
@@ -72,7 +83,7 @@ def libraryMember (e : FoundExtension) (target : Name) (m : List Token) : Walk (
   let line := (body.head?.map (·.line)).getD 0
   let at_ (ts : List Tok) : List Token := ts.map (⟨·, line⟩)
   let some (x, method) := memberKind m | return []
-  let name : Token := ⟨.ident (libraryMemberName mark target x), line⟩
+  let name : Token := ⟨.ident (if method then libraryMemberName mark target x else libraryConstantName mark target x e.number), line⟩
   let ofType := !declared.isEmpty && body.any fun t => match t.tok with
     | .ident x => names.any (typeParamName mark · == x)
     | _ => false
@@ -94,6 +105,8 @@ def libraryMember (e : FoundExtension) (target : Name) (m : List Token) : Walk (
   let more := splitParts (.sym ",") brackets.length brackets
   let more : List Token := (more.intersperse (at_ [.sym ","])).flatten
   let several := ps.any (·.1.startsWith "*")
+  -- Nothing holds the origin of a view where neither the parameters nor the body name its type.
+  let declared := if isStatic && !ofType && ps.any (·.1 == "origin") then [] else declared
   let brackets := if declared.isEmpty then more else at_ declared ++
     (if several then [] else at_ [.sym ",", .sym "//"]) ++ (if more.isEmpty then [] else at_ [.sym ","] ++ more)
   let (params, after) := splitGroup (rest.drop 1)

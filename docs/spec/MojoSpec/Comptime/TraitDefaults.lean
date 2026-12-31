@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.traitGives MojoGrimoire.Comptime.namesForTrait MojoGrimoire.Comptime.filledFrom MojoGrimoire.Comptime.withTraitValues MojoGrimoire.Comptime.noteBoundError MojoGrimoire.Comptime.boundRaises MojoGrimoire.Comptime.plainError? MojoGrimoire.Comptime.declaredError?
+:::readable MojoGrimoire.Comptime.traitGives MojoGrimoire.Comptime.isOpenMethod MojoGrimoire.Comptime.severalMeet MojoGrimoire.Comptime.requirementOf? MojoGrimoire.Comptime.namesForTrait MojoGrimoire.Comptime.filledFrom MojoGrimoire.Comptime.withTraitValues MojoGrimoire.Comptime.noteBoundError MojoGrimoire.Comptime.boundRaises MojoGrimoire.Comptime.plainError? MojoGrimoire.Comptime.declaredError?
 *Rule: calls through a type parameter.* A body that takes a type parameter
 `X: Tr` is checked once, against `Tr`. So a call `x.f()` or `X.f()` in it may
 leave out what `Tr` gives a default value, and takes the value of `Tr`, also
@@ -18,7 +18,8 @@ when the method of the struct that runs declares another or none. A default
 value that only the struct declares is of no use there: leaving out its argument
 is `arityMismatch`. A call on a value of the struct itself takes the struct's
 own default values. An argument given by keyword has the name that the parameter has in `Tr`,
-whatever the struct calls it. The errors of the call are those that `Tr` declares.
+whatever the struct calls it. When the struct has several methods of the name, the call runs the one that meets the
+requirement which takes the arguments. The errors of the call are those that `Tr` declares.
 :::
 
 :::readable MojoGrimoire.Comptime.receiverTy MojoGrimoire.Comptime.withTraitBrackets

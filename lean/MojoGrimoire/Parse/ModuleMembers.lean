@@ -90,7 +90,7 @@ def holdItem (i : Item) : Walk Held := do
       conforms := header.any (·.tok == .sym "(")
       members := members.map fun ts => { name := memberNameOf ts, written := ts }
       tail := [closing] }
-  | _, _, _ => return { tokens := ← renameItem i, file := r }
+  | _, _, _ => return { tokens := ← renameItem i, file := r, struct := match i.form with | .declares .struct x => some x | _ => none }
 
 /-- The operators that call each comparison of a struct. -/
 def comparisonSymbols : List (Name × List Name) :=

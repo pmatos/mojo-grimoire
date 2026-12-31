@@ -10,10 +10,10 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.takenDefault? MojoGrimoire.Comptime.bodyName
+:::readable MojoGrimoire.Comptime.takenDefault? MojoGrimoire.Comptime.bodyName MojoGrimoire.Comptime.State.sight
 A body and its copies have one name. That of a method is made of the struct as the program declares it, of the
 method and of the types of its parameters. A default method that a struct takes from a trait has
-the name of the trait's method.
+the name of the trait's method. All copies see the same extensions.
 :::
 
 ```pins

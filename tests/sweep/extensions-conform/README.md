@@ -115,6 +115,15 @@ The third part of the feature of [extensions](../extensions/README.md)
      on it and a conditional conformance such as that of `List[P]`
      (`c_conforms_to_*`, `ct_cond_conformance`, `q_list_of_ext_writable`,
      `x_equatable_in`, `lt_copyable_list`).
+   - *A call through a trait* runs the method that meets the requirement, with
+     the names and the defaults of the trait's method, whatever other overloads
+     the struct has. A direct call uses the struct's (`kw_*`, and `tn_*` in
+     [defaults](../defaults/README.md)).
+   - *A member type of a type parameter* stays what the trait says when only an
+     extension gives the trait: `X.E` in a generic function is some type with the
+     bounds of `E`, not the type that the struct chose, so an `Int` is no `X.E`
+     (`at_*`, `at2_*`). `P.E` and `comptime A = P; A.E` are the chosen type. A
+     constant `X.N` has its value, but `Array[Int, X.N]` is not `Array[Int, 5]`.
    - In the body of a generic function `conforms_to(A, T)` is decided when the
      function is instantiated, and is true there, for any extension that
      stands in the file of the struct or the trait (`c_conforms_to_generic`,
@@ -129,11 +138,13 @@ default, and in one the struct needs the moved method for another trait.
 ## Status
 
 All probes are recorded and explained; see
-[extensions](../extensions/README.md#status). The model disagrees on four (#2501):
+[extensions](../extensions/README.md#status). The model disagrees on five (#2501):
 
 - `lt_movable_full`: the model finds the call ambiguous before it finds that
   the struct cannot be moved. Three attempts at the order of the two failed.
-- `rq_generic_struct_types`: `Self.X` as the result of a method whose trait
-  asks for `Self.E`, with `comptime E = Self.X` in the struct.
-- `q2_variadic_pack`: an element of a pack of several types as a value.
+  See #2564.
+- `at2_param_default`: a default value of the type `X.E`, where only an extension
+  gives the trait with `E`.
+- `q2_variadic_pack` and `l_pack_trait`: an element of a pack of several types as
+  a value.
 - `q2_where_assert_in_generic`: `downcast` of `std.builtin.rebind`.

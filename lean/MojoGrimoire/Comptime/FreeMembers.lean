@@ -34,6 +34,11 @@ def freeMethods (source : Program) (sd : StructDecl) (m : Name) : List (Name × 
     let key := overloadName (sd.name ++ "." ++ m) i
     (key, fd, ((source.decorators.lookup key).getD []).any fun d => d.name == extensionDecorator && (d.args.getD []).length > 1)
 
+/-- Those of `freeMethods` that the body being read sees. -/
+def seenMethods (sd : StructDecl) (m : Name) : M (List (Name × FunDecl × Bool)) := do
+  let st ← get
+  pure <| (freeMethods st.source sd m).filter (!st.hides ·.1)
+
 /-- The call of the method `m` of `p` with `args` when it is a free one, or when no declaration of that name is the only one
 that fits. -/
 def freeCall? (r : Reader) (sc : Scope) (p : Place) (m : Name) (args : List Expr) : M (Option Expr) := do
@@ -41,7 +46,7 @@ def freeCall? (r : Reader) (sc : Scope) (p : Place) (m : Name) (args : List Expr
   if !source.structs.any fun sd => (freeMethods source sd m).any (·.2.2) then return none
   if (← r.known sc p) matches some (.type _) then return none
   let some (x, sd) ← writtenStruct? (← receiverTy r sc p) | return none
-  let ms := freeMethods source sd m
+  let ms ← seenMethods sd m
   if !ms.any (·.2.2) then return none
   let types ← args.mapM (typeOf sc ·)
   let st ← get
@@ -65,11 +70,12 @@ def freeInit? (r : Reader) (sc : Scope) (t : Ty) (args : List Expr) : M (Option 
   let source := (← get).source
   let some (x, sd) ← writtenStruct? (some t) | return none
   let inits := ((sd.replacedInits ++ sd.init.toList).filter (·.name == "__init__")).zipIdx
+  let unseen := (← get).unseen
   if sd.fieldwiseInit && args.length == sd.fields.length && inits.any fun (fd, i) =>
-      (source.extensionOf (overloadName (sd.name ++ ".__init__") i)).isSome && repeatsFieldwise sd fd then
+      (source.extensionOf (overloadName (sd.name ++ ".__init__") i)).any (!unseen.contains ·) && repeatsFieldwise sd fd then
     return some (← erroneous sc (.ambiguousCall "__init__"))
   let m := freeInitName source.mark
-  let ms := freeMethods source sd m
+  let ms ← seenMethods sd m
   if ms.isEmpty then return none
   let types ← args.mapM (typeOf sc ·)
   let st ← get
@@ -90,21 +96,24 @@ def besideMade? (r : Reader) (sc : Scope) (p : Place) (m : Name) (args : List Ex
   return some (← r.expr sc (.method p own args))
 
 /-- The error of a use of the member `m` of `p`, called or not, that is a constant of one extension and a method of
-another: the first one in the text is found. -/
+another: the first one that the body sees is found. -/
 def hiddenMember? (r : Reader) (sc : Scope) (p : Place) (m : Name) (called : Bool) : M (Option Expr) := do
-  let source := (← get).source
+  let st ← get
+  let source := st.source
   let m := (memberOfView? source.mark m).getD m
   if !source.extensions.any (·.constants.contains m) then return none
   let some (_, sd) ← writtenStruct? (← receiverTy r sc p) | return none
-  let some constant := ((source.extensionsOf sd.name).find? (·.constants.contains m)).map Extension.number | return none
+  let seen := st.inSight (source.extensionsOf sd.name)
+  let some constant := (seen.find? (·.constants.contains m)).map Extension.number | return none
   -- The second one of the name in the text has a name that nothing uses (`MojoGrimoire.Parse.extensionTokens`).
-  let hidden := (source.extensionsOf sd.name).filterMap fun e =>
+  let hidden := seen.filterMap fun e =>
     if sd.methods.any (·.name == s!"{m}{source.mark}x{e.number}") then some e.number else none
-  let methods := hidden ++ (freeMethods source sd m).filterMap fun (key, _, _) => source.extensionOf key
+  let methods := hidden ++ ((freeMethods source sd m).filterMap fun (key, _, _) => source.extensionOf key).filter ((seen.map (·.number)).contains ·)
   if methods.isEmpty then return none
-  let isFirst := methods.all (constant < ·)
+  let place (n : Nat) := seen.findIdx (·.number == n)
+  let isFirst := methods.all (place constant < place ·)
   if called && isFirst then return some (← erroneous sc (.missingMethod .int "__call__"))
-  if !called && !isFirst then return some (← erroneous sc (.ambiguousCall m))
+  if !called && !isFirst then return some (.place (.var (ambiguousName m)))
   return none
 
 /-- The error of an operator on the value `a` whose method `m` only an extension declares, which it may not, or that no
@@ -123,6 +132,20 @@ def extendedOperator? (sc : Scope) (a : Expr) (m : Name) : M (Option Expr) := do
     | none => false
   if ofLibrary || ofStruct then some <$> erroneous sc e else return none
 
+/-- The error `why`, given the struct, of a use of the value at `p` that calls the method `m`, which only extensions give that
+the body being read does not see. -/
+def unseenMember? (r : Reader) (sc : Scope) (p : Place) (m : Name) (why : Name → CheckError) : M (Option Expr) := do
+  let st ← get
+  if st.unseen.isEmpty || !(st.source.structs.any fun sd => (freeMethods st.source sd m).any (st.hides ·.1)) then return none
+  if (← r.known sc p) matches some (.type _) then return none
+  let some (x, sd) ← writtenStruct? (← receiverTy r sc p) | return none
+  let ms := freeMethods st.source sd m
+  if ms.isEmpty || !ms.all (st.hides ·.1) then return none
+  match why x with
+  | .unknownAttribute _ f => if sd.fields.any (·.1 == f) || sd.methods.any (·.name == f) then return none
+  | _ => pure ()
+  return some (← erroneous sc (why x))
+
 /-- The expression `e` where it uses a member that only an extension can declare. -/
 def freeMembers (r : Reader) (sc : Scope) (e : Expr) : M (Option Expr) := do
   let source := (← get).source
@@ -134,11 +157,18 @@ def freeMembers (r : Reader) (sc : Scope) (e : Expr) : M (Option Expr) := do
     let m := ((bracketed? (.var m)).map (·.1)).getD m
     if let some e ← hiddenMember? r sc p m true then return some e
     freeCall? r sc p m args
-  | .place (.field p m) => hiddenMember? r sc p m false
+  | .place (.field p m) =>
+    if let some e ← hiddenMember? r sc p m false then return some e
+    unseenMember? r sc p "__getattr__" (.unknownAttribute · m)
+  | .callValue _ (.place p) _ => unseenMember? r sc p "__call__" fun x => .missingMethod (.struct x) "__call__"
   | .binary op a _ => extendedOperator? sc a (binaryMethod op)
   | .unary op a => extendedOperator? sc a (unaryMethod op)
-  | .call f args => match ← r.known sc (.var f) with
+  | .call f args =>
+    if let (some (_, op), .place p :: _) := (augOps.find? (·.1 == f), args) then
+      return ← unseenMember? r sc p (inPlaceMethod op) fun x => .missingMethod (.struct x) (inPlaceMethod op)
+    match ← r.known sc (.var f) with
     | some (.type t) => freeInit? r sc t args
+    | some .dynamic | some (.held _) => unseenMember? r sc (.var f) "__call__" fun x => .missingMethod (.struct x) "__call__"
     | _ => pure none
   | _ => pure none
 

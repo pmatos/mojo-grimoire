@@ -20,11 +20,23 @@ gives, those that it lists in vain, and the bodies that see it. A method knows
 from which extension it comes.
 :::
 
-:::readable MojoGrimoire.Core.fileOfName MojoGrimoire.Core.Program.orphansOf MojoGrimoire.Core.Program.sees
+:::readable MojoGrimoire.Core.fileOfName MojoGrimoire.Core.Program.orphansOf MojoGrimoire.Core.seesDecorator MojoGrimoire.Core.seesExtensions MojoGrimoire.Core.Program.functionOrigins MojoGrimoire.Core.Program.sightOf MojoGrimoire.Core.Program.sees
 *Definition: seeing an extension.* A body finds the members of an extension only when it
 sees the extension. That depends on the file of the body, and on the
 imports that stand in the body itself. An extension that stands in the file of neither the struct nor a
-trait, nor in one that these import with `*`, does not give that trait.
+trait, nor in one that these import with `*`, does not give that trait. A function that is declared in another one
+sees what that one sees, and an expression at file scope sees what its file does.
+:::
+
+:::readable MojoGrimoire.Core.usedConstant MojoGrimoire.Core.Program.constantExtension?
+*Definition: whose constant it is.* Two extensions may each declare a constant of one name. A body reads the first that it
+sees, so two files may read different ones.
+:::
+
+:::readable MojoGrimoire.Core.unseenMark MojoGrimoire.Core.withUnseen MojoGrimoire.Core.unseenIn MojoGrimoire.Core.unseenName MojoGrimoire.Core.Program.hiding
+*Rule: members that the language calls.* A subscript, a call of a value, `with`, an in-place operator, a conversion or an
+initializer uses a member of an extension only where the body sees the extension. Elsewhere it is an error, or uses the
+struct's own member, as if the extension did not exist.
 :::
 
 :::readable MojoGrimoire.Core.Program.methodOrigins MojoGrimoire.Core.Program.ownMethods MojoGrimoire.Core.Program.withOwnInits

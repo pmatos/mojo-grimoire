@@ -20,6 +20,14 @@ namespace MojoGrimoire.Comptime
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 
+/-- Whether some method of the program named `m`, or an initializer, has
+parameters in brackets. -/
+def isOpenMethod (m : Name) : M Bool := do
+  let p := (← get).source
+  let last := "." ++ m
+  let ends (key : Name) := (key.takeWhile (· != '#')).endsWith last
+  pure (p.signatures.any (ends ·.1) || p.generics.any (ends ·.1))
+
 /-- Whether a trait of the program `p` gives a default value to a parameter of
 its method `m`. -/
 def traitGives (p : Program) (m : Name) : Bool :=
@@ -36,18 +44,33 @@ def mixesStatic (p : Program) (m : Name) : Bool :=
       (ms.take k).any fun gd => fd.params.length == gd.params.length &&
         (fd.params.zip gd.params).all fun (x, y) => x.ty == y.ty)
 
+/-- Whether a trait of the program `p` asks for the method `m`, and some struct has several of that name (`mixesStatic`), or an
+extension gives a type of the library one. A call through the trait runs the one that meets the requirement
+(`tests/sweep/defaults/README.md`). -/
+def severalMeet (p : Program) (m : Name) : Bool :=
+  mixesStatic p m || (p.structs.any (fun sd => !sd.trait && sd.methods.countP (·.name == m) > 1) ||
+      !p.mark.isEmpty && p.funs.any fun fd => Core.libraryMember? p.mark fd.name == some m) &&
+    p.structs.any fun sd => sd.trait && sd.methods.any (·.name == m)
+
+/-- The requirement of the trait `tr` that a call of its method `m` with `args` is one of, with its place and its key. -/
+def requirementOf? (st : State) (tr : StructDecl) (m : Name) (args : List Expr) : Option (FunDecl × Nat × Name) :=
+  let reqs := (tr.methods.zipIdx.filter (·.1.name == m)).zipIdx.map fun ((req, k), n) => (req, k, tr.name ++ "." ++ overloadName m n)
+  let takes := fun ((req, _, key) : FunDecl × Nat × Name) =>
+    let fs := formals ((st.source.markers.lookup key).getD {}) ((st.source.defaults.lookup key).getD []) req.params
+    (bindArgs (if tr.statics.contains m then fs else fs.drop 1) (args.map (splitKeyword · |>.1))).isOk
+  (reqs.find? takes).or reqs.head?
+
 /-- Whether one of the arguments `args` of a call of the method `m` has a name, and a trait of the program `p` asks for
 such a method: the name is that of the parameter in the trait. -/
 def namesForTrait (p : Program) (m : Name) (args : List Expr) : Bool :=
   args.any (fun a => (splitKeyword a).1.isSome) && p.structs.any fun sd => sd.trait && sd.methods.any (·.name == m)
 
 /-- The arguments `args` of a call of a method that the trait `tr` declares as
-`req`, with the values that the trait gives to the parameters left over, where
+`req`, with the key `key`, with the values that the trait gives to the parameters left over, where
 `names` are in scope. The parameters have the names `own` in the struct. -/
-def filledFrom (r : Reader) (tr : StructDecl) (req : FunDecl) (names : List (Name × Meaning)) (own : List Name)
+def filledFrom (r : Reader) (key : Name) (req : FunDecl) (names : List (Name × Meaning)) (own : List Name)
     (receiver : Bool) (args : List Expr) : M (List Expr) := do
   let source := (← get).source
-  let key := tr.name ++ "." ++ req.name
   let ps := if receiver then req.params.drop 1 else req.params
   let fs := formals ((source.markers.lookup key).getD {}) ((source.defaults.lookup key).getD []) req.params
   let fs := if receiver then fs.drop 1 else fs
@@ -115,7 +138,7 @@ finds, with those that the trait of a type parameter gives. -/
 def withTraitValues (r : Reader) (p : Place) (m : Name) (ty : M (Option Ty)) (args : List Expr) : M (List Expr) := do
   noteBoundError p m ty
   let st ← get
-  if !traitGives st.source m && !mixesStatic st.source m && !namesForTrait st.source m args then return args
+  if !traitGives st.source m && !severalMeet st.source m && !namesForTrait st.source m args then return args
   let call := s!"{st.current} {Print.placeText p}.{m}"
   -- Where one trait asks for a static method and another for one of a value, `p` is a value.
   let traitsOf (sd : StructDecl) :=
@@ -129,18 +152,22 @@ def withTraitValues (r : Reader) (p : Place) (m : Name) (ty : M (Option Ty)) (ar
     if fitsTwo st.source sd m args then addExtra (.expr (.call (← marked (.ambiguousCall m)) []))
     modify fun st => { st with viaTrait := (call, tr.name) :: st.viaTrait }
     if traitGives st.source m && ((← get).out.defaults.lookup (x ++ "." ++ m)).isNone then
-      if let some req := tr.methods.find? (·.name == m) then
-        copyDefaults r (tr.name ++ "." ++ m) (x ++ "." ++ m) req.params [("Self", .type (.struct x))]
+      for (req, n) in (tr.methods.filter (·.name == m)).zipIdx do
+        copyDefaults r (tr.name ++ "." ++ overloadName m n) (x ++ "." ++ overloadName m n) req.params [("Self", .type (.struct x))]
     return args
   let some k := st.viaTrait.lookup call | return args
   let some tr ← sourceStruct? k | return args
-  let some req := tr.methods.find? (·.name == m) | return args
-  let sd := ((← get).structs.lookup x).bind fun (s, _) => st.source.structs.find? (·.name == s)
-  let owner := (sd.elim tr.name (·.name)) ++ "." ++ m
-  let method := (sd.bind fun sd => sd.methods.find? (·.name == m)).getD req
   let receiver := !tr.statics.contains m
+  let some (req, k, key) := requirementOf? st tr m args | return args
+  let sd := ((← get).structs.lookup x).bind fun (s, _) => st.source.structs.find? (·.name == s)
+  -- Of several, the call is bound to the one that meets the requirement by the names of the trait (`viaTraitName`).
+  let several := sd.any fun sd => sd.methods.countP (·.name == m) > 1
+  let witness := sd.bind fun sd => (if several then witnessAt? st.source tr sd k else none).or (sd.methods.findIdx? (·.name == m))
+  let method := if several && !(← isOpenMethod m) then req else ((sd.bind fun sd => witness.bind (sd.methods[·]?))).getD req
+  let owner := if several && !(← isOpenMethod m) then key else (sd.elim tr.name (·.name)) ++ "." ++
+    overloadName m ((sd.bind fun sd => witness.map fun j => (sd.methods.take j).countP (·.name == m)).getD 0)
   let own := if receiver then method.params.drop 1 else method.params
-  let given ← filledFrom r tr req [("Self", .type (.struct x))] (own.map (·.name)) receiver args
+  let given ← filledFrom r key req [("Self", .type (.struct x))] (own.map (·.name)) receiver args
   -- A parameter that the struct takes by its place alone has no name there.
   let kinds := formals ((st.source.markers.lookup owner).getD {}) [] method.params
   let kinds := if receiver then kinds.drop 1 else kinds
@@ -190,12 +217,14 @@ def withTraitBrackets (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets
 
 /-- The name by which a call of the method `m` of `p`, a value of the type that
 `ty` finds, runs the method that the trait of a type parameter asks for
-(`viaMethod`), where the struct has a static one of that name and another. -/
+(`viaMethod`), where the struct has several of that name. -/
 def viaTraitName (r : Reader) (p : Place) (m : Name) (ty : M (Option Ty)) : M (Option Name) := do
   let st ← get
-  if st.checking || !mixesStatic st.source m then return none
+  if st.checking || !severalMeet st.source m then return none
   let some k := st.viaTrait.lookup s!"{st.current} {Print.placeText p}.{m}" | return none
   let some (.struct x) ← ty | return none
+  let sd := (st.structs.lookup x).bind fun (s, _) => st.source.structs.find? (·.name == s)
+  if !sd.any fun sd => sd.methods.countP (·.name == m) > 1 then return none
   callMethod r none m
   pure (some (viaMethod [(x, k)] m))
 

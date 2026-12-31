@@ -1,9 +1,10 @@
 {
   "note": "Probes of tests/sweep/extensions-conform/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
+    "extensions-conform/at2_param_default": 2501,
+    "extensions-conform/l_pack_trait": 2501,
     "extensions-conform/lt_movable_full": 2501,
     "extensions-conform/q2_variadic_pack": 2501,
-    "extensions-conform/q2_where_assert_in_generic": 2501,
-    "extensions-conform/rq_generic_struct_types": 2501
+    "extensions-conform/q2_where_assert_in_generic": 2501
   }
 }

@@ -188,7 +188,8 @@ def callOpen (r : Reader) (sc : Scope) (g : Name) (start : Start) (call : Name)
   if (layoutQuestions.contains g && source.imported.contains g : Bool) then
     -- Neither declaration takes it, so the compiler says which it tried.
     if let some e := layoutMisfit? (brackets.map (·.2)) then return ← erroneous sc e
-  let cs ← candidates g
+  let st ← get
+  let cs := (← candidates g).filter fun (i, _) => !st.hides (key i)
   let [(i, fd, sig)] := cs | do
     let rivals := cs.zipIdx.map fun ((i, fd, sig), k) => (({ index := k, key := key i, params := fd.params, sig } : Rival), i, fd)
     let of (c : Rival) := (rivals.find? (·.1.index == c.index)).map (·.2)
@@ -227,9 +228,10 @@ def methodOpen (r : Reader) (sc : Scope) (x m call : Name) (receiver : Option Ex
   let x := heldStruct x
   let some (s, _) := (← get).structs.lookup x | pure m
   let some sd ← instanceDecl? x s | pure m
-  let p := (← get).source
-  let all := (sd.methods.zipIdx.filter fun (fd, _) => fd.name == m).zipIdx.map fun ((fd, i), k) =>
-    (i, fd, (signature? p (signatureKey (some s) m k)).getD {})
+  let st ← get
+  let p := st.source
+  let all := ((sd.methods.zipIdx.filter fun (fd, _) => fd.name == m).zipIdx.filter fun (_, k) => !st.hides (s ++ "." ++ overloadName m k)).map
+    fun ((fd, i), k) => (i, fd, (signature? p (signatureKey (some s) m k)).getD {})
   if all.all fun (_, _, sig) => sig == {} then return m
   let names := (← envOf s).names ++ [("Self", Meaning.type ((← get).ownStruct x))]
   let key (i : Nat) := s ++ "." ++ overloadName m ((sd.methods.take i).countP (·.name == m))
@@ -248,7 +250,7 @@ def methodOpen (r : Reader) (sc : Scope) (x m call : Name) (receiver : Option Ex
     let given ← match filled i fd with
       | .ok given => pure given
       | .error why => reject sc (misfit m ps.length args.length why)
-    let params ← bindParams r sc m sig names brackets (ps := ps) fun f =>
+    let params ← bindParams r sc m sig names brackets (ps := ps) (key := key i) fun f =>
       inferCall r sc { names, within := declScope s } (key i) ps args (telling given) f
     fitsOpened r sc fd.params (params ++ names) given
     pure params
@@ -256,7 +258,7 @@ def methodOpen (r : Reader) (sc : Scope) (x m call : Name) (receiver : Option Ex
     -- A static method that a value calls takes no receiver, which says nothing of how well the call fits (#1917).
     let receiver := if all.all fun (i, _, _) => sd.staticAt i then none else receiver
     let takesNone (i : Nat) : Bool := receiver.isSome && sd.staticAt i
-    let rivals := throughTrait (← get) receiver m <| all.zipIdx.map fun ((i, fd, sig), k) =>
+    let rivals := throughTrait st receiver m <| all.zipIdx.map fun ((i, fd, sig), k) =>
       let ps := (withSelf s fd).params
       let ps := if takesNone i then ⟨.read, "$receiver", .struct "Self"⟩ :: ps else ps
       (({ index := k, key := key i, params := ps, added := if takesNone i then 1 else 0, sig } : Rival), i, fd)

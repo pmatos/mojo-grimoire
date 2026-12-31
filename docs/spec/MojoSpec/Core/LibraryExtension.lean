@@ -10,22 +10,27 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Core.libraryParams MojoGrimoire.Core.isLiteralTarget MojoGrimoire.Core.libraryName? MojoGrimoire.Core.Program.extendedLibrary
+:::readable MojoGrimoire.Core.libraryParams MojoGrimoire.Core.libraryParamNames MojoGrimoire.Core.isLiteralTarget MojoGrimoire.Core.libraryName? MojoGrimoire.Core.Program.extendedLibrary
 *Definition: the types of the library that can be extended.* An extension may name a
 struct of the library, such as `List`, `Dict`, `Optional`, `Tuple` or `String`. `Int`,
 `UInt8` and `Float64` are no structs but other names of `SIMD`, so they cannot be
 extended, while an extension of `SIMD` adds its members to all of them. In the
 extension, `Self.T` is the parameter `T` of the type, with the names that the
-table gives. The type of a literal can be extended too, and a literal has these
+table gives. A member cannot have the name of such a parameter: it is `duplicate`. The type of a literal can be extended too, and a literal has these
 members beside those of the type that it becomes.
 :::
 
-:::readable MojoGrimoire.Core.libraryMemberName MojoGrimoire.Core.libraryMember? MojoGrimoire.Core.freeInitName MojoGrimoire.Core.madeMethods MojoGrimoire.Core.besideMadeName
+:::readable MojoGrimoire.Core.libraryMemberName MojoGrimoire.Core.libraryConstantName MojoGrimoire.Core.extendedBy? MojoGrimoire.Core.libraryMember? MojoGrimoire.Core.freeInitName MojoGrimoire.Core.madeMethods MojoGrimoire.Core.besideMadeName
 *Definition: names of added members.* Each member that extensions add to a type of
 the library has a name of its own here, which no program can write. So have an
 initializer that is a static method and a method called `copy`, `write_to` or `write_repr_to`: a struct with the
 trait `Copyable` or `Writable` has one of these from the language, which goes on being
 used where the program does not call the method by its name.
+:::
+
+:::readable MojoGrimoire.Core.extendedMake
+*Convention.* A value that an initializer of an extension may make, such as `Set[Int](3, True)`, is kept in two forms: as the
+type itself makes it, and as the type and the arguments are written.
 :::
 
 ```pins

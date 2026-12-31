@@ -18,6 +18,10 @@ namespace MojoGrimoire.Core
 /-- The name of the member `m` that extensions give the type `target` of the library. -/
 def libraryMemberName (mark : String) (target m : Name) : Name := m ++ mark ++ "l" ++ target
 
+/-- The name of the constant `m` that the extension number `e` gives the type `target` of the library. -/
+def libraryConstantName (mark : String) (target m : Name) (e : Nat) : Name :=
+  libraryMemberName mark target m ++ mark ++ "e" ++ toString e
+
 /-- The name of the initializers of an extension that are static methods, or make a value of another type. -/
 def freeInitName (mark : String) : Name := "init" ++ mark ++ "s"
 
@@ -33,6 +37,17 @@ def libraryMember? (mark : String) (g : Name) : Option Name :=
   | [m, target] => if m.isEmpty || target.isEmpty then none else some m
   | _ => none
 
+/-- The type of the library whose member the declaration `x` is that an extension gives it, and whether that is an
+initializer. -/
+def extendedBy? (x : Name) : Option (Name × Bool) :=
+  match x.splitOn "__l" with
+  | [m, rest] => some ((rest.takeWhile (· != '_')).toString, m.startsWith "__init__")
+  | _ => none
+
+/-- The callee that holds a value as the language reads it, then its type and the arguments as they are written, where
+an initializer of an extension may make it. -/
+def extendedMake : Name := "$extendedmake"
+
 /-- The parameters of the types of the library that an extension names, each with its bounds; one that starts
 with `*` takes any number. A literal's type has one that is the type itself. -/
 def libraryParams : List (Name × List (Name × String)) :=
@@ -41,12 +56,16 @@ def libraryParams : List (Name × List (Name × String)) :=
   [("List", [("T", "AnyType")]), ("Optional", [("T", "AnyType")]), ("Dict", [("K", element), ("V", "Movable")]),
    ("Array", [("T", "AnyType"), ("length", "Int")]), ("SIMD", [("dtype", "DType"), ("length", "Int")]),
    ("Tuple", [("*Ts", "Movable")]), ("Variant", [("*Ts", "Movable")]), ("Set", [("T", element)]),
-   ("Deque", [("T", "Movable")]), ("LinkedList", [("T", "Movable")]), ("Counter", [("V", key)]),
-   ("OwnedPointer", [("T", "AnyType")]), ("ArcPointer", [("T", "AnyType")]), ("ComplexSIMD", [("dtype", "DType"), ("size", "Int")]),
+   ("Deque", [("ElementType", "Movable")]), ("LinkedList", [("ElementType", "Movable")]), ("Counter", [("V", key)]),
+   ("OwnedPointer", [("T", "AnyType")]), ("ArcPointer", [("T", "AnyType")]), ("ComplexSIMD", [("dtype", "DType"), ("length", "Int")]),
    ("Span", [("mut", "Bool"), ("T", "AnyType"), ("origin", "Origin[mut=mut]")]),
    ("Pointer", [("mut", "Bool"), ("T", "AnyType"), ("origin", "Origin[mut=mut]")]),
    ("IntLiteral", [("value", "AnyType")]), ("FloatLiteral", [("value", "AnyType")]), ("StringLiteral", [("value", "AnyType")]),
    ("String", []), ("Bool", []), ("NoneType", []), ("Error", []), ("Codepoint", []), ("Path", []), ("DType", []), ("Slice", [])]
+
+/-- The names of the parameters of the type `target` of the library. -/
+def libraryParamNames (target : Name) : List Name :=
+  ((libraryParams.lookup target).getD []).map fun (x, _) => ((x.dropPrefix? "*").map (·.toString)).getD x
 
 /-- Whether the type `target` of the library is that of a literal. -/
 def isLiteralTarget (target : Name) : Bool := ["IntLiteral", "FloatLiteral", "StringLiteral"].contains target

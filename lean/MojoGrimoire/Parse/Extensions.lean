@@ -196,7 +196,10 @@ is none, or one that has the name of another. -/
 def bodyErrors (e : FoundExtension) : List LinkError := Id.run do
   let file := e.file.found.file
   let mut errors : List LinkError := ((shapeError e).map fun (line, why) => ⟨file, line, .syntax, why⟩).toList
-  let mut seen : List (Name × Bool) := e.struct.members ++ e.struct.params.map (·, false)
+  let params := match e.target with
+    | .ok (some (.prelude x)) | .ok (some (.library x)) => libraryParamNames x
+    | _ => e.struct.params
+  let mut seen : List (Name × Bool) := e.struct.members ++ params.map (·, false)
   for m in e.parts.members do
     let line := (((afterDecorators m.length m).head?).map (·.line)).getD 0
     match memberKind m with
@@ -212,10 +215,15 @@ def bodyErrors (e : FoundExtension) : List LinkError := Id.run do
   return errors
 
 /-- The members of the extension `e` that the struct takes: those that no error in its body is
-about. -/
+about, and the constants of a type of the library that have the name of a parameter of it. -/
 def takenMembers (e : FoundExtension) : List (List Token) :=
   let wrong := (bodyErrors e).map (·.line)
-  e.parts.members.filter fun m => (memberKind m).isSome && !m.any fun t => wrong.contains t.line
+  let ofLibrary (x : Name) : Bool := match e.target with
+    | .ok (some (.prelude y)) | .ok (some (.library y)) => (libraryParamNames y).contains x
+    | _ => false
+  e.parts.members.filter fun m => match memberKind m with
+    | some (x, method) => !(m.any fun t => wrong.contains t.line) || !method && ofLibrary x
+    | none => false
 
 /-- Whether `x` names a trait, or a constant, which may be one, in the file being read. -/
 def namesTrait (x : Name) : Walk Bool := do

@@ -93,7 +93,7 @@ only by a static method, and any other only by a method that is not. This comes 
 been through the type phase, and before the flow phase.
 :::
 
-:::readable MojoGrimoire.Check.givenRequirements MojoGrimoire.Check.givenBounds MojoGrimoire.Check.givenDecls MojoGrimoire.Check.unmetGiven
+:::readable MojoGrimoire.Check.givenRequirements MojoGrimoire.Check.givenBounds MojoGrimoire.Check.givenDecls MojoGrimoire.Check.witnessAt? MojoGrimoire.Check.unmetGiven
 *Rule: a trait that an extension gives.* Each method that the trait requires must be met by exactly one method,
 of the struct or of that extension. One in another extension counts only against it, when that one gives the
 trait too. The defaults of the trait are not taken, so an extension that gives `Writable` needs

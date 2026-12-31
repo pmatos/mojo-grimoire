@@ -67,7 +67,8 @@ A probe that a README cites and its folder lacks is in another of these.
      (`u_two_const_self_and_bare`). For extensions of several files see
      [extensions-files](../extensions-files/README.md#rule). A method
      and then a constant crashes the compiler when it is called, and is an
-     overloaded name when it is read (`cl_method_then_const_exts_read`).
+     overloaded name when it is read (`cl_method_then_const_exts_read`):
+     `typeMismatch` in `print` and `ambiguousCall` elsewhere.
 4. **Copies and moves.** A copy initializer in an extension of a `Copyable`
    struct is never called by `copy()` or an implicit copy, which use the
    struct's own (`d_copy_ext`, `d_copy_ext_implicit`). `P(copy=p)` calls it
@@ -94,7 +95,24 @@ A probe that a README cites and its folder lacks is in another of these.
      (`z_list_pair_T`), and with `U` for `T` any type (`g4_list_other`).
      Through the bare name of the method it is inferred as usual
      (`g4_bare_name_call`).
-6. **The order of errors** is in [extensions-order](../extensions-order/README.md).
+6. **Types of the library.**
+   - Static methods and constants work on each of them, also on one with a pack
+     of types (`Tuple`, `Variant`), a `Span`, a `Pointer` and an owner, and on
+     the type in parentheses, `(List[Int]).one()` (`tp_*`, `l_tuple_ext`).
+   - A member with the name of a parameter of the type is `duplicate`, as in a
+     struct: `T` for `List`, `K` and `V` for `Dict`, `dtype` and `length` for
+     `SIMD`, `ElementType` for `Deque` and `LinkedList` (`pname_*`, `pname2_*`).
+   - A constant and a method of one name in two extensions are as for a struct
+     (`cl_list_*`, `cl_string_*`).
+   - An initializer joins the overloads of the type (`li_*`, `li2_*`). It wins
+     over an own one that is generic or takes any number of arguments, as in
+     `String(True)`, while `Int(3)` keeps its own. Two that fit equally well are
+     ambiguous. A literal such as `[1, 2]` does not use it.
+   - `Dict`, `Set` and `Counter` ask more of their keys than an extension can
+     prove (`li3_*`). `Self()` in one is `unprovenConstraint`, also where the
+     method repeats the condition or is not used, and so is a method such as
+     `copy`, `add` or `pop`. `Dict[Self.K, Self.V]()` and `k in self` work.
+7. **The order of errors** is in [extensions-order](../extensions-order/README.md).
    The heads of all extensions of the `main` file are checked together, at the
    turn of the first, which also decides when their conformances are there.
 
@@ -132,11 +150,14 @@ second and the third are new here: no other probe has them
 
 ## Status
 
-All 1892 probes of the six folders are recorded, and the model agrees on all but 24.
+All 2561 probes of the six folders are recorded, and the model agrees on all but 40.
 Those are listed in the folders' `behind.json`, and the other five folders say
-why they are there. In this one three wait for other features (#2501):
+why they are there. In this one eight wait for other features (#2501):
 
 - `u_generic_self_in_struct` has no extension: two methods of a struct, the
   second with `self: Box[Int]`. The model finds the repeated name first.
 - `y_list_new_init2` makes a `List[T](capacity=...)` where `T` is only `AnyType`.
-- `y_stringspan` imports `StringSlice`, which the model does not cover.
+- `y_stringspan` imports `StringSlice`, and `pname2_const_complexsimd_*` import
+  `ComplexSIMD`, which the model does not cover.
+- `li3_set_literal` and `li3_set_union` make or join a set whose type of elements
+  is open. The model rejects them with another class.

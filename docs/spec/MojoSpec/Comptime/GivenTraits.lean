@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.State.givenTo MojoGrimoire.Comptime.State.extendedName? MojoGrimoire.Comptime.State.gives MojoGrimoire.Comptime.State.meetsHere
+:::readable MojoGrimoire.Comptime.State.extendedName? MojoGrimoire.Comptime.State.gives MojoGrimoire.Comptime.State.meetsHere
 *Rule: where a struct has a trait from an extension.* `__extension P(T):` makes `P` conform to `T` in the
 bodies that see the extension, once its head has been checked. There a bound `A: T` accepts `P`. The struct
 itself does not conform, so a type that holds it does not see the trait either. In the body of a generic
@@ -41,8 +41,6 @@ then the members of structs and extensions, and then the other files.
 :::
 
 ```pins
-
-MojoGrimoire.Comptime.State.givenTo 17176315586305466736
 
 MojoGrimoire.Comptime.State.extendedName? 15032943109768653811
 

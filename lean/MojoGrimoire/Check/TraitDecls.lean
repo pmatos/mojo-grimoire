@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.StaticMethods
 import MojoGrimoire.Check.Env
 import MojoGrimoire.Core.Extension
 
@@ -108,6 +109,15 @@ def fitsRequirement (prog : Program) (k s : Name) (req fd : FunDecl) : Bool :=
     (req.params.zip fd.params).all (fun (r, p) => isPack r.name == isPack p.name) &&
     keywordsAgree (methodMarkers prog k req.name) (methodMarkers prog s fd.name) req.params fd.params
 
+/-- The place among the methods of the struct `sd` of the one that meets the requirement number `k` of the trait `tr`: one of the
+struct, or of an extension that gives a trait. -/
+def witnessAt? (prog : Program) (tr sd : StructDecl) (k : Nat) : Option Nat := do
+  let req ← tr.methods[k]?
+  let nth (j : Nat) : Name := overloadName req.name ((sd.methods.take j).countP (·.name == req.name))
+  let fitting := sd.methods.zipIdx.filter fun (fd, j) => fd.name == req.name && tr.staticAt k == sd.staticAt j &&
+    fitsRequirement prog tr.name sd.name req { fd with name := nth j }
+  (fitting.find? fun (_, j) => prog.isWitness (sd.name ++ "." ++ nth j)) <|> fitting.head? |>.map (·.2)
+
 /-- What a prelude trait of one method requires of the type `a`, a method that
 reads the value: `Sized` a `__len__` that gives an `Int`, and so on for the
 method of each other trait, which may raise under a `Raising` one (#2047).
@@ -179,17 +189,17 @@ the methods itself (#2503). -/
 def unmetGiven (prog : Program) (sd : StructDecl) : Option Name :=
   let extensions := prog.extensionsOf sd.name
   if extensions.all fun e => e.traits.isEmpty && e.orphans.isEmpty then none else
-  let methods := sd.methods.zip (prog.methodOrigins sd)
-  let first (names : List Name) (decls : List StructDecl) (met : Name → (FunDecl → Bool) → Bool) : Option Name :=
+  let methods := (sd.methods.zipIdx.map fun (fd, i) => (fd, sd.staticAt i)).zip (prog.methodOrigins sd)
+  let first (names : List Name) (decls : List StructDecl) (met : Name → (FunDecl → Bool → Bool) → Bool) : Option Name :=
     let unmetPrelude := (names.filter fun k => !prog.structs.any (·.name == k)).find? fun k =>
-      (preludeRequirement sd.name k).any (fun req => !met k fun fd => fitsRequirement prog k sd.name req fd && !sd.statics.contains fd.name) ||
-        (givenRequirements k).any fun m => !met k (baseName ·.name == m)
+      (preludeRequirement sd.name k).any (fun req => !met k fun fd static => fitsRequirement prog k sd.name req fd && !static) ||
+        (givenRequirements k).any fun m => !met k fun fd _ => baseName fd.name == m
     let unmet := decls.filter fun t => !(t.methods.all fun req =>
-      met t.name (fun fd => fitsRequirement prog t.name sd.name req fd && t.statics.contains req.name == sd.statics.contains fd.name) ||
+      met t.name (fun fd static => fitsRequirement prog t.name sd.name req fd && t.statics.contains req.name == static) ||
         req.name == "__init__" && (ownInits sd).any (fitsRequirement prog t.name sd.name req))
     ((unmetPrelude.toList ++ unmet.map (·.name)).mergeSort (· ≤ ·)).head?
   extensions.findSome? fun e =>
-    let of (n : Option Nat) (fits : FunDecl → Bool) : Nat := methods.countP fun (fd, origin) => origin == n && fits fd
+    let of (n : Option Nat) (fits : FunDecl → Bool → Bool) : Nat := methods.countP fun ((fd, static), origin) => origin == n && fits fd static
     let away := { e with traits := e.orphans, orphans := [] }
     let vain := if e.orphans.isEmpty then none else first (givenBounds prog away) (givenDecls prog sd away) fun _ fits =>
       of none fits == 1 && of (some e.number) fits == 0

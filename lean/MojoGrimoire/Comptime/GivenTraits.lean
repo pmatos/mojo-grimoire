@@ -1,4 +1,5 @@
 import MojoGrimoire.Core.LibraryExtension
+import MojoGrimoire.Comptime.MemberValues
 import MojoGrimoire.Comptime.PrintedName
 
 /-!
@@ -18,12 +19,6 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 /-- What the head of the extension `e` checks: nothing when its members and its traits are all right. -/
 def headErrors (source : Program) (e : Extension) : List Stmt :=
   (((source.funs.find? (·.name == e.head)).map (·.body)).getD []).filter (· != .pass)
-
-/-- The extensions that may give the type named `s` of the program so far a trait. -/
-def State.givenTo (st : State) (s : Name) : List Extension :=
-  if st.givers.isEmpty then [] else
-  let written := ((st.structs.lookup s).map (·.1)).getD s
-  st.givers.filter (·.target == written)
 
 /-- The name by which an extension names the type `t`. -/
 def State.extendedName? (st : State) (t : Ty) : Option Name :=

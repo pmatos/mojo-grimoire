@@ -71,7 +71,7 @@ does not stand in for it. The error of a struct without the method comes before 
 a member `b` of the expected type.
 :::
 
-:::readable MojoGrimoire.Parse.inPlaceStruct MojoGrimoire.Parse.inPlaceThrough MojoGrimoire.Parse.partGetter
+:::readable MojoGrimoire.Parse.inPlaceStruct MojoGrimoire.Parse.inPlaceThrough
 *Rule: an in-place operator through a getter.* `s[i] op= e`, where the
 struct of `s` declares `__getitem__` and `__setitem__` but the element is
 not one that `lateElement` takes, or declares a getter alone that returns
@@ -169,8 +169,6 @@ MojoGrimoire.Parse.elementAfterValue 14475466468648047812
 MojoGrimoire.Parse.lateStore 10931179568155429279
 
 MojoGrimoire.Parse.lateBase 5101798957285132128
-
-MojoGrimoire.Parse.partGetter 5336134482175344878
 
 MojoGrimoire.Parse.lateSave 18320752891006296665
 

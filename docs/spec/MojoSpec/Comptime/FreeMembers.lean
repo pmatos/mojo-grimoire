@@ -29,9 +29,11 @@ such an operator is an error too. So is `==` on a struct to which an extension g
 `__eq__`.
 :::
 
-:::readable MojoGrimoire.Comptime.hiddenMember? MojoGrimoire.Comptime.freeMembers
-*Rule: a constant and a method of one name.* When one extension declares a constant and another a method of the same name, the first in the text is found. So
-calling the constant is an error, and so is reading the method without a call.
+:::readable MojoGrimoire.Comptime.seenMethods MojoGrimoire.Comptime.unseenMember? MojoGrimoire.Comptime.hiddenMember? MojoGrimoire.Comptime.freeMembers
+*Rule: a constant and a method of one name.* When one extension declares a constant and another a method of the same name, the
+first that the body sees is found. If it is the constant, reading it gives its value and calling it is an error. If it is
+the method, reading the name without a call is an error. A method that the body does not see is not there:
+`unknownAttribute`.
 :::
 
 ```pins

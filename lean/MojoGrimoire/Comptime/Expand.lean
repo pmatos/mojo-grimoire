@@ -297,7 +297,7 @@ def expand (uncovered : Program → Option String) (source : Program) : Except S
   let source := withEqualMarks (withNamedTraits (withLiteralTexts (withDefaultLambdas (numbered (withIteratorTrait source.withGiven)))))
   let found ← checkDeclared uncovered source
   let (prog, st) ← (reached (reader readerFuel) indexError?).run
-    { source := { (withAnyWriters (withOpened (withHasherMethods (withDefaults source false)))) with copied := found.out.copied }.indexed, checking := false, decided := found.decided, viaTrait := found.viaTrait
+    { source := { (withAnyWriters (withOpened (withHasherMethods (withDefaults (withLibraryWitnesses source) false)))) with copied := found.out.copied }.indexed, checking := false, decided := found.decided, viaTrait := found.viaTrait
       chosen := found.chosen, givers := found.givers, extended := found.extended }
   let prog := withStrings (withConventions computedEffect prog)
   if let some r := usedMark prog st.marks then throw (.rejected r)

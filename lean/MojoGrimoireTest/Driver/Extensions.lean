@@ -70,4 +70,29 @@ private def extensionFile : String × List String :=
 #guard runFiles [("main", ["from a import P", "import b"] ++ printing "P(1).f()"), structFile, extensionFile]
   == .rejected "unknownAttribute"
 
+private def getterFile (n : Nat) (m : String) : String × List String := (m, ["from a import P", "__extension P:",
+  s!"    def __getitem__(self, i: Int) -> Int: return self.x + i + {n}", s!"    comptime K = {n}",
+  s!"def g{m}() -> Int: return P(10)[5] + P.K"])
+
+-- So is what the language calls, and each file reads its own constant (`sy_getitem_*`, `hc_*`).
+#guard runFiles [("main", ["from a import P", "import b", "def main(): print(P(10)[5])"]), structFile, getterFile 3 "b"]
+  == .rejected "notAList"
+#guard runFiles [("main", ["import b", "import c", "def main(): print(b.gb(), c.gc())"]), structFile, getterFile 3 "b",
+  getterFile 4 "c"] == .prints ["21 23"]
+
+-- A call through a trait runs the method that meets the requirement, by the trait's names (`kw_*`, `tn_*`).
+#guard run (["trait T:", "    def f(self, a: Int, b: Int) -> Int: ...", "__extension P(T):",
+  "    def f(self, b: Int, a: Int, c: Int) -> Int: return 100", "    def f(self, b: Int, a: Int) -> Int: return b * 10 + a",
+  "def g[X: T](x: X) -> Int: return x.f(a=3, b=4)"] ++ printing "g(P(1))") == .prints ["34"]
+
+-- A member type that only an extension's trait promises is what the trait says (`at_*`, `at2_*`).
+#guard run (["    comptime E = Int", "trait C:", "    comptime E: Copyable", "__extension P(C): pass",
+  "def g[X: C](x: X):", "    var e: X.E = 5"] ++ printing "g(P(1))") == .rejected "typeMismatch"
+
+-- An initializer of a library type, and a constant with the name of a parameter of it (`li_*`, `pname_*`).
+#guard runFiles [("main", ["__extension List:", "    def __init__(out self, a: Int, b: Bool): self = Self()",
+  "def main(): print(len(List[Int](3, True)))"])] == .prints ["0"]
+#guard runFiles [("main", ["__extension Dict:", "    comptime K = 3", "def main(): print(1)"])]
+  == .linkError .duplicate "main.mojo" 2
+
 end MojoGrimoireTest.Driver.Extensions

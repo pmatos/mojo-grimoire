@@ -78,7 +78,20 @@ and checked is that of [modules-order](../modules-order/README.md).
    added, here or in a file of a star import, in the order in which their names
    were resolved (`v_clash_same_const_two_files*`, `s_from_bcd`, `s_from_dcb`,
    `s_used_order_from`, `x2_order_*`, `x3_two_stars_*`).
-6. **What is checked of an imported extension.** Its head, a field in its body
+   Between a constant and a method of one name the first of this order decides
+   too, not the text (`cs_*`). If it is the constant, a read gives its value
+   and a call is `missingMethod`. If it is the method, a read is an overloaded
+   name. Each file reads its own (`hc_*`).
+6. **What the language calls is looked up in the body's list too** (`sy_*`,
+   and `lb_*` for the types of the library). Where a body does not see the
+   extension, the use is the error that it is without one: `noMatchingInit` for
+   an initializer, `typeMismatch` for an implicit conversion, `notAList` for a
+   subscript, `missingMethod` for a call, an in-place operator and `with`,
+   `unknownAttribute` for a method. The struct's own member is used where one of
+   an extension is not seen. An expression at file scope, a nested function and
+   a closure see what their file or the function around them sees (`fn_*`,
+   `ni_*`).
+7. **What is checked of an imported extension.** Its head, a field in its body
    and what its traits miss, once it is in the list of a file that is checked,
    and after the bodies of the `main` file unless a lookup needs it before
    (`v_err_target_*`, `m_err_missing_req_*`, `tests/parse/extension_files.cases.json`,
@@ -109,5 +122,9 @@ in the other cycles of star imports (`y2_*`, `y3_*`).
 The human ruled on 2026-12-30 that this is the bug of
 `docs/conformance/compiler-bugs/issue-2503-import-order.json`: such an extension
 is seen from the start. The model accepts the five programs, as the fixed
-compiler would, so they wait in `behind.json` for that bug (#177). See also
+compiler would, so they wait in `behind.json` for that bug (#177). So do nine that use a member
+without naming it, such as a subscript, before the `from` import that brings the
+extension (`sy_above_import`, `sy_in_c_before`, `fn_nested_from_import` and six of
+`ni_*`): the compiler rejects them, and the model already sees the extension there.
+`ol_const_plain` waits for a constant in a struct of one line (#2501). See also
 [extensions](../extensions/README.md#status).

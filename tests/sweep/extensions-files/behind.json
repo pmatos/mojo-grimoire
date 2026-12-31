@@ -1,6 +1,16 @@
 {
   "note": "Probes of tests/sweep/extensions-files/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
+    "extensions-files/fn_nested_from_import": 177,
+    "extensions-files/ni_closure": 177,
+    "extensions-files/ni_direct": 177,
+    "extensions-files/ni_lambda_none": 177,
+    "extensions-files/ni_own_import": 177,
+    "extensions-files/ni_own_import_outer": 177,
+    "extensions-files/ni_plain": 177,
+    "extensions-files/ol_const_plain": 2501,
+    "extensions-files/sy_above_import": 177,
+    "extensions-files/sy_in_c_before": 177,
     "extensions-files/y4_c_P_from_a": 177,
     "extensions-files/y4_c_uses_fd": 177,
     "extensions-files/y4_d_uses_fb": 177,

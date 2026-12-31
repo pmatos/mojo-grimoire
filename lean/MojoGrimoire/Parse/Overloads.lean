@@ -125,7 +125,7 @@ def supportedOverloads (prog : Program) (owner : Option Name) (ds : List FunDecl
     overloads prog { owner, line := 0, decl := d, raises := false } (ds.zipIdx.map fun (fd, i) =>
         { owner, line := 0, decl := fd, raises := false, static := statics.contains (overloadName d.name i)
           markers := (prog.markers.lookup (overloadName key i)).getD {} })
-      (if owner.isNone then [] else (List.range ds.length).map fun i => prog.extensionOf (overloadName key i))
+      ((List.range ds.length).map fun i => prog.extensionOf (overloadName key i))
 
 /-- A supported overload set: its scope and the name the program wrote,
 under which its declarations stand as `overloadName` names them. -/
@@ -187,6 +187,6 @@ def callCandidates (prog : Program) (f : Name) : Name × List Candidate :=
   | some sd =>
     if (overloadIndex f).isSome then (f, []) else
     let cands := initCandidates prog sd
-    if cands.length < 2 && !sd.fields.any (·.1 == tagField) then (f, []) else (methodCallee f "__init__", cands)
+    if cands.length < 2 && !sd.fields.any (·.1 == tagField) && !cands.any (·.fd.params.any (·.name == unseenMark)) then (f, []) else (methodCallee f "__init__", cands)
 
 end MojoGrimoire.Parse

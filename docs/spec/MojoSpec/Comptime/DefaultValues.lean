@@ -33,6 +33,11 @@ reference names is known there, but it has no place (`MojoGrimoire.Check.originN
 program that runs has no such names, so the origin keeps them with a mark.
 :::
 
+:::readable MojoGrimoire.Comptime.withSelf MojoGrimoire.Comptime.selfName MojoGrimoire.Comptime.calledIn MojoGrimoire.Comptime.copyDecorators MojoGrimoire.Comptime.State.siteKey
+*Convention: the scope of a declaration's copy.* A method with values for its parameters keeps the meaning that `Self` has in the
+struct, the name that calls use for it, and the extensions that the method itself sees.
+:::
+
 :::readable MojoGrimoire.Comptime.stub
 *Definition: a signature.* The types of a signature are read one after the
 other: that of a parameter may ask for the type of one before it, `type_of(a)`.

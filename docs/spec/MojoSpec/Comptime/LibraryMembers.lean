@@ -10,15 +10,22 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.State.libraryDecls MojoGrimoire.Comptime.extendedAt MojoGrimoire.Comptime.typeArguments
+:::readable MojoGrimoire.Comptime.State.seesExtension MojoGrimoire.Comptime.State.inSight MojoGrimoire.Comptime.State.libraryDecls MojoGrimoire.Comptime.extendedAt MojoGrimoire.Comptime.typeArguments
 *Definition: the members that a value has from extensions.* A value of a type of the library has the members of the extensions of that
-type that the body sees, with its own type for `Self`.
+type that the body sees, with its own type for `Self`. So has the type itself, also in parentheses, as in `(List[Int]).one()`.
 :::
 
-:::readable MojoGrimoire.Comptime.takesArguments MojoGrimoire.Comptime.ownTakes MojoGrimoire.Comptime.extendedCall? MojoGrimoire.Comptime.extendedConstant? MojoGrimoire.Comptime.libraryPlace MojoGrimoire.Comptime.extendedInit? MojoGrimoire.Comptime.libraryMembers
+:::readable MojoGrimoire.Comptime.takesArguments MojoGrimoire.Comptime.ownTakes MojoGrimoire.Comptime.extendedCall? MojoGrimoire.Comptime.extendedConstant? MojoGrimoire.Comptime.libraryPlace MojoGrimoire.Comptime.isOtherType MojoGrimoire.Comptime.extendedInit? MojoGrimoire.Comptime.libraryMembers
 *Rule: the type's own members.* Where the type has a method of the same name itself, a call goes to the
 one that takes its arguments, and is ambiguous when both do. An initializer that an extension adds is
-used where it takes the arguments and is given one by keyword.
+used where it takes the arguments. It goes before an initializer of the type that takes any values, so
+`String(True)` runs one with the parameter `a: Bool`, but a number made of a literal, as in `Int(3)`, keeps the type's own.
+When one extension adds a constant and another a method of the same name, the first that the body sees is found.
+:::
+
+:::readable MojoGrimoire.Comptime.witnessName MojoGrimoire.Comptime.withLibraryWitnesses
+*Rule: calls through a trait.* When an extension gives `List` a trait, a call through a type parameter with that trait runs the method that
+meets the requirement, also when a body that is reached so does not see the extension.
 :::
 
 :::readable MojoGrimoire.Comptime.bracketCall MojoGrimoire.Comptime.placeArgument

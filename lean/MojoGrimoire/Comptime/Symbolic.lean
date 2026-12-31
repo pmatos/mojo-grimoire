@@ -135,7 +135,7 @@ def declared (r : Reader) : M Program := do
     if o.repeats source none funs' then addError (.duplicate o.source.name)
     if let some a := o.source.params.find? (params.lookup ·.name |>.isSome) then addError (.duplicate a.name)
     else if let some shape ← signatureShape r o.source o.sig then
-      let earlier := (funs.take i).filter fun q => q.source.name == o.source.name && (q.sig != {} || o.sig != {})
+      let earlier := (funs.take i).filter fun q => q.source.name == o.source.name && q.giver source == o.giver source && (q.sig != {} || o.sig != {})
       if ← earlier.anyM fun q => return (← signatureShape r q.source q.sig) == some shape then addError (.duplicate o.source.name)
     let key ← instanceKey s!"{o.source.name}#{i}" params
     modify fun st => { st with instances := (key, o.name) :: st.instances }
@@ -171,7 +171,7 @@ def declared (r : Reader) : M Program := do
       let names := [("Self", Meaning.type (.struct sd.name))]
       let sc : Scope := { names, within := declScope sd.name, static := true, facts := ← structFacts sd i }
       let fields ← sd.fields.mapM fun (f, t) => do
-        pure (f, ← noting (.fields sd.name) f do storedField sd.name sd f (← readFieldTy (r.ty sc) f t))
+        pure (f, ← noting (.fields sd.name) f <| seeing sd.name do storedField sd.name sd f (← readFieldTy (r.ty sc) f t))
       let outer := (((← get).structs.lookup sd.name).map (·.2)).getD []
       let twice ← repeatedFields ((source.structs[i]?).getD sd) (outer.map (·.1))
       -- The conditions of its head have their errors at the turn of the struct.

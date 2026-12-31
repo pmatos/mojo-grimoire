@@ -169,7 +169,7 @@ what `on` says (`unknownDecorator`). -/
 def checkUnknownDecorators (on : Decorated) (declares : Name → Bool) (misfits : Decorator → Option CheckError)
     (ds : List Decorator) : Except CheckError Unit :=
   match ds.reverse.find? fun d =>
-    !(knownDecorators on).contains d.name && d != unfitBody && ![extensionDecorator, extendsDecorator].contains d.name with
+    !(knownDecorators on).contains d.name && d != unfitBody && ![extensionDecorator, extendsDecorator, seesDecorator].contains d.name with
   | none => pure ()
   | some d => throw (unknownDecorator declares misfits d)
 

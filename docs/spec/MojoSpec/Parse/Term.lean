@@ -46,11 +46,11 @@ is an argument too many. `Variant(copy=v)` and `Variant(move=v^)` have the type 
 static tuple may be named, `fill=x`. Any other name is `noMatchingInit`.
 :::
 
-:::readable MojoGrimoire.Parse.collectionNames MojoGrimoire.Parse.memberTypes MojoGrimoire.Parse.collectionValue
+:::readable MojoGrimoire.Parse.collectionNames MojoGrimoire.Parse.memberTypes MojoGrimoire.Parse.extendedMember MojoGrimoire.Parse.collectionValue
 *Rule: arguments of a collection.* A deque or a linked list is made of its elements, or a deque
 and a dictionary by keywords alone (`makerNames`). `elements=` takes a value that is a list, but no list literal.
 A dictionary, a heap, a `BitSet[n]` and a `DefaultHashBuilder[H]` take no positional argument. Any other argument is
-`noMatchingInit`. After the name of such a type, of `Optional` or of `Set`, a `.` begins the name of a member, as in `Counter[Int].fromkeys(xs, 1)`.
+`noMatchingInit`. After the name of such a type, of `Optional`, of `Set` or of a type that an extension adds members to, a `.` begins the name of a member, as in `Counter[Int].fromkeys(xs, 1)`.
 :::
 
 :::readable MojoGrimoire.Parse.appliedCallee

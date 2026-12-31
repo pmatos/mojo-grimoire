@@ -4,7 +4,7 @@ import MojoGrimoire.Parse.ExtensionMembers
 The declarations of the joined program with what the extensions give their structs (#2503).
 
 A struct holds its own members, then those of its extensions that some use can see, and each
-head tells who sees the extension.
+head tells which files see the extension. A function whose own imports let it see more says so itself.
 -/
 
 namespace MojoGrimoire.Parse
@@ -36,13 +36,55 @@ structure Extended where
 def Extended.using (x : Extended) (mark : String) (ts : List Token) : Extended :=
   { x with views := x.views.insertMany (viewsIn mark ts) }
 
-/-- The functions of the file `r` whose own imports let them see the extension number `e`. -/
-def functionsSeeing (mark : String) (s : LinkState) (r : ReadModule) (e : Nat) : List Name :=
-  let lines := (s.added.filter (·.2 == e)).filterMap fun (f, _) =>
-    if localList r.number 0 ≤ f && f < localList (r.number + 1) 0 then some (f - localList r.number 0) else none
-  if lines.isEmpty then [] else r.items.filterMap fun i => match i.form with
-    | .declares _ x => if lines.any fun l => i.tokens.any (·.line == l) then some (joinedName mark r.number x) else none
-    | _ => none
+/-- The lines of the joined text with an import in a function, each with the extensions that it lets the function
+see. -/
+def localSights : Join (List (Nat × List Nat)) := do
+  let s ← getThe LinkState
+  let mut out : List (Nat × List Nat) := []
+  for (r, _) in s.read do
+    for (f, e) in s.added do
+      if localList r.number 0 ≤ f && f < localList (r.number + 1) 0 then
+        out := (r.offset + (f - localList r.number 0), [e]) :: out
+    for (n, line, m) in (← get).localStars do
+      if n == r.number then
+        if let some f ← inFile r (starModule? m line) then out := (r.offset + line, s.sees f) :: out
+  return out
+
+/-- The tokens `ts` of the program with a decorator (`seesDecorator`) for each function of a file, or method, in which one
+of the lines of `sights` stands. -/
+def withLocalSights (sights : List (Nat × List Nat)) (ts : List Token) : List Token := Id.run do
+  if sights.isEmpty then return ts
+  let mut out : Array Token := #[]
+  let mut depth := 0
+  let mut type := false
+  let mut last : Option (Nat × Nat) := none
+  let mut found : Std.HashMap Nat (Nat × List Nat) := {}
+  for (t, i) in ts.zipIdx do
+    match t.tok with
+    | .indent _ => depth := depth + 1
+    | .dedent => depth := depth - 1
+    | .ident x =>
+      if depth == 0 && (x == "struct" || x == "trait") then type := true
+      if x == "def" && (depth == 0 || depth == 1 && type) then
+        last := some (i, t.line)
+        if depth == 0 then type := false
+    | _ => pure ()
+    if let some (at_, line) := last then
+      for (l, es) in sights do
+        if l == t.line then found := found.insert at_ (line, ((found.getD at_ (0, [])).2 ++ es).eraseDups)
+  for (t, i) in ts.zipIdx do
+    if let some (line, es) := found[i]? then
+      out := out ++ (hiddenDecorator line seesDecorator (es.map fun e => .int e)).toArray
+    out := out.push t
+  return out.toList
+
+/-- The head `ts` of the extension number `e` with the names in `named` that uses of its constants have, of its struct with
+the members `ms`. -/
+def withUsedConstants (e : Nat) (ms : List StructMember) (named : List (Name × MemberView)) (ts : List Token) : List Token :=
+  let used := named.filter fun (_, v) => (v.finds ms).any fun m => m.extension == some e && !m.method
+  if used.isEmpty then ts else ts.zipIdx.map fun (t, i) => match i, t.tok with
+    | 11, .str cs => { t with tok := .str (" ".intercalate (cs :: used.map (usedConstant ·.1))) }
+    | _, _ => t
 
 /-- The declarations `is` with what the extensions `x` give their structs. -/
 def joinExtensions (is : List JoinedItem) (x : Extended) : Join (List Token) := do
@@ -62,10 +104,11 @@ def joinExtensions (is : List JoinedItem) (x : Extended) : Join (List Token) := 
     let ts := match i.struct, i.head.bind fun k => x.extensions.find? (·.number == k) with
       | some at_, _ => withExtensions i.tokens (extensionTokens mark ((structs.lookup at_).getD []) named)
       | none, some e =>
-        let files := (seen.filter (·.2.contains e.number)).map (toString ·.1.number)
-        withSight mark s e (files ++ seen.flatMap fun (r, _) => functionsSeeing mark s r e.number) i.tokens
+        let files := seen.filterMap fun (r, es) => (es.findIdx? (· == e.number)).map fun k => s!"{r.number}:{k}"
+        let ms := (e.structAt.bind (structs.lookup ·)).getD []
+        withUsedConstants e.number ms named (withSight mark s e files i.tokens)
       | none, none => i.tokens
     out := out ++ (withoutViews mark views kept ts).toArray
-  return out.toList
+  return withLocalSights (← localSights) out.toList
 
 end MojoGrimoire.Parse

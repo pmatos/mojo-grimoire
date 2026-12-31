@@ -138,7 +138,9 @@ def renameImport (b : Block) (bs : List Block) (ts : List Token) : Walk (List To
     | .names m ns => ns.map fun (n, k) => (k.getD n, .name m n line)
     | .star _ => []
   let mut b := b
-  if let .star m := form then b := { b with stars := (m, line) :: b.stars }
+  if let .star m := form then
+    b := { b with stars := (m, line) :: b.stars }
+    modify fun s => { s with localStars := (r.number, line, m) :: s.localStars }
   let mut out : List Token := [⟨.ident "pass", line⟩]
   for (x, n) in new do
     let clash := b.names.any fun (y, old) => y == x && match old, n with

@@ -59,6 +59,12 @@ of the type of the value `p`. A constant that a trait gives a value belongs to
 every struct with the trait that gives none of its own.
 :::
 
+:::readable MojoGrimoire.Comptime.State.hiddenFrom MojoGrimoire.Comptime.State.nestedSight MojoGrimoire.Comptime.seeing MojoGrimoire.Comptime.State.constantPlace
+*Rule: what an expression outside a body sees.* The value of a constant, a default value and a type at file scope find the
+members of the extensions that their file sees. In a function that is declared in another one, they find those that
+the outer one sees.
+:::
+
 :::readable MojoGrimoire.Comptime.unknownIn MojoGrimoire.Comptime.notType
 *Rule: no type where a type is expected.* What stands in the place of a type and
 is none is `typeMismatch`, but a name that nothing declares is

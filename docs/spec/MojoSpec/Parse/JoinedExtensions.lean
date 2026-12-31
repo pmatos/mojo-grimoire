@@ -15,7 +15,7 @@ open MojoSpecSite
 declarations that it needs, of which some are structs and some are heads of extensions.
 :::
 
-:::readable MojoGrimoire.Parse.Extended MojoGrimoire.Parse.Extended.using MojoGrimoire.Parse.functionsSeeing MojoGrimoire.Parse.joinExtensions
+:::readable MojoGrimoire.Parse.Extended MojoGrimoire.Parse.Extended.using MojoGrimoire.Parse.localSights MojoGrimoire.Parse.withLocalSights MojoGrimoire.Parse.withUsedConstants MojoGrimoire.Parse.joinExtensions
 *Rule: the extensions of a program.* The program has every extension of the main file. Of another file it has those
 that a file or a function of the program sees. Of the members of such an extension
 only those count that a use finds, that a trait asks for, or that the language itself calls.
@@ -32,8 +32,6 @@ MojoGrimoire.Parse.JoinedItem 7742574383069354749
 MojoGrimoire.Parse.Extended 2296352956121192042
 
 MojoGrimoire.Parse.Extended.using 14771856204027609506
-
-MojoGrimoire.Parse.functionsSeeing 9683890227002363204
 
 MojoGrimoire.Parse.joinExtensions 12437823353231657654
 

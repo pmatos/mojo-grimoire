@@ -239,7 +239,7 @@ def signatureFacts (r : Reader) (key : Name) (names : List (Name × Meaning)) (s
   let sc : Scope := { names, within := declScope key, static := true, facts }
   let extra := (← get).extra
   let claims ← sig.claims.mapM fun c =>
-    caught (do pure [← conditionClaim (← r.expr sc c)]) fun _ => pure []
+    caught (seeing key do pure [← conditionClaim (← r.expr sc c)]) fun _ => pure []
   modify fun st => { st with extra }
   pure (← withFacts r sc claims.flatten).facts
 
