@@ -43,8 +43,8 @@ whose signature has an error, that error is the one of `e` too. When that signat
 :::
 
 :::readable MojoGrimoire.Comptime.unreadMark MojoGrimoire.Comptime.unreadResult MojoGrimoire.Comptime.lacksSignature MojoGrimoire.Comptime.asksInSignature MojoGrimoire.Comptime.unreadSignature MojoGrimoire.Comptime.readOnly
-*Definition: a declaration without its signature.* A signature that asks for the type of an expression is read after its
-declaration is known. Until then the declaration has no parameters, and a result that no
+*Definition: a declaration without its signature.* A signature that asks for the type of an expression, or that holds other
+compile-time code, is read after its declaration is known. Until then the declaration has no parameters, and a result that no
 type is. A call chooses among all functions of its name, so it needs the signatures of them all.
 :::
 
@@ -64,7 +64,7 @@ MojoGrimoire.Comptime.fieldTypes? 13501067356709359151
 
 MojoGrimoire.Comptime.typeOfOperands 1055279082788786791
 
-MojoGrimoire.Comptime.typeOfValue? 17490508911285184085
+MojoGrimoire.Comptime.typeOfValue? 12913226312555325076
 
 MojoGrimoire.Comptime.typeOfMeaning 18387911032366803933
 
@@ -72,15 +72,15 @@ MojoGrimoire.Comptime.boundMethod? 17599802744758107291
 
 MojoGrimoire.Comptime.errorOf 938329411887006590
 
-MojoGrimoire.Comptime.unreadResult 333365820076503200
+MojoGrimoire.Comptime.unreadResult 374481001952810698
 
 MojoGrimoire.Comptime.asksInSignature 1968448946070072086
 
-MojoGrimoire.Comptime.unreadSignature 4154768235989612811
+MojoGrimoire.Comptime.unreadSignature 2891128914715270433
 
-MojoGrimoire.Comptime.readOnly 13149466314246572609
+MojoGrimoire.Comptime.readOnly 6381863806434421776
 
-MojoGrimoire.Comptime.unreadError 8476624893144142553
+MojoGrimoire.Comptime.unreadError 12425430373900509954
 
 MojoGrimoire.Comptime.literalPlace? 3842519330983409748
 
@@ -88,13 +88,13 @@ MojoGrimoire.Comptime.outputTy? 14766449249548981074
 
 MojoGrimoire.Comptime.viewWithOrigin 17672812222709520537
 
-MojoGrimoire.Comptime.State.unreadUse 0
+MojoGrimoire.Comptime.State.unreadUse 3242804104450105037
 
-MojoGrimoire.Comptime.State.unreadType? 0
+MojoGrimoire.Comptime.State.unreadType? 4821097665974662862
 
-MojoGrimoire.Comptime.unreadValue? 0
+MojoGrimoire.Comptime.unreadValue? 3450306845233280206
 
-MojoGrimoire.Comptime.unreadMark 0
+MojoGrimoire.Comptime.unreadMark 1007584608021455067
 
-MojoGrimoire.Comptime.lacksSignature 0
+MojoGrimoire.Comptime.lacksSignature 2395403208002791568
 ```

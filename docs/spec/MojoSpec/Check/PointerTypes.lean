@@ -138,9 +138,9 @@ MojoGrimoire.Check.pointedPlaces 9495768056216251036
 
 MojoGrimoire.Check.loopedOver? 4800713883809749966
 
-MojoGrimoire.Check.narrowsHeld 0
+MojoGrimoire.Check.narrowsHeld 4710432244349315683
 
-MojoGrimoire.Check.narrowedError? 0
+MojoGrimoire.Check.narrowedError? 16483467451513285485
 
 MojoGrimoire.Check.PassedOrigin.places 970256174701725577
 

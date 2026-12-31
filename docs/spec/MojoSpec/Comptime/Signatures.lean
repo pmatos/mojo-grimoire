@@ -47,25 +47,25 @@ one that needs itself, are `recursiveStruct`.
 ```pins
 MojoGrimoire.Comptime.ofSelf 15603950377487511782
 
-MojoGrimoire.Comptime.Own.unread 0
+MojoGrimoire.Comptime.Own.unread 6608048731296493757
 
-MojoGrimoire.Comptime.Own.isPlain 0
+MojoGrimoire.Comptime.Own.isPlain 7538582858783812861
 
-MojoGrimoire.Comptime.endWait 0
+MojoGrimoire.Comptime.endWait 14400753521464106272
 
-MojoGrimoire.Comptime.wait 0
+MojoGrimoire.Comptime.wait 7455825258243814517
 
-MojoGrimoire.Comptime.signatureOf 0
+MojoGrimoire.Comptime.signatureOf 5317571842640590332
 
-MojoGrimoire.Comptime.placeSignature 0
+MojoGrimoire.Comptime.placeSignature 12637403781646254826
 
-MojoGrimoire.Comptime.State.withUnread 0
+MojoGrimoire.Comptime.State.withUnread 6981180090267486571
 
-MojoGrimoire.Comptime.readUnread 0
+MojoGrimoire.Comptime.readUnread 8444243308283096380
 
-MojoGrimoire.Comptime.retryUnread 0
+MojoGrimoire.Comptime.retryUnread 9654828972520984532
 
-MojoGrimoire.Comptime.readNeeded 0
+MojoGrimoire.Comptime.readNeeded 10203431396459044350
 
-MojoGrimoire.Comptime.readRest 0
+MojoGrimoire.Comptime.readRest 8079763167267031769
 ```

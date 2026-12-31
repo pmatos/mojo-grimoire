@@ -90,7 +90,7 @@ MojoGrimoire.Comptime.isPlainType 9481613131335148780
 
 MojoGrimoire.Comptime.isBasic 6723348988203480327
 
-MojoGrimoire.Comptime.Reader 253276997090287296
+MojoGrimoire.Comptime.Reader 13075655388740886656
 
 MojoGrimoire.Comptime.sourceStruct? 9385721607632723159
 
