@@ -78,13 +78,13 @@ MojoGrimoire.Elab.clearEdge 4401274745633330233
 
 MojoGrimoire.Elab.clearEdges 8052090757331155420
 
-MojoGrimoire.Elab.storedLast 12087165758831542553
+MojoGrimoire.Elab.storedLast 3409873385614067371
 
-MojoGrimoire.Elab.storedPointed 0
+MojoGrimoire.Elab.storedPointed 16819505473982861105
 
-MojoGrimoire.Elab.settleStmt 14129602530003746471
+MojoGrimoire.Elab.settleStmt 14596655180063719568
 
-MojoGrimoire.Elab.settleBlock 1403961480737177932
+MojoGrimoire.Elab.settleBlock 66027041739270113
 
 MojoGrimoire.Elab.edgedStmt 14559680556947754861
 

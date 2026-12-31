@@ -113,5 +113,5 @@ MojoGrimoire.Core.addressedFunction 3119633051523629746
 
 MojoGrimoire.Core.openedFunction 13758868545644172774
 
-MojoGrimoire.Core.isOpenedFunction 0
+MojoGrimoire.Core.isOpenedFunction 4363251115731468197
 ```

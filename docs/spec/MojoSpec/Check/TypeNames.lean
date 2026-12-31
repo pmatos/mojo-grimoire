@@ -204,7 +204,7 @@ MojoGrimoire.Check.argumentError 3138904413754854658
 
 MojoGrimoire.Check.calleeStruct 13830329785833644662
 
-MojoGrimoire.Check.archetypeName 15880518158240584641
+MojoGrimoire.Check.archetypeName 1236219513878227231
 
 MojoGrimoire.Check.needlessBrackets 9725511738918276564
 
@@ -218,5 +218,5 @@ MojoGrimoire.Check.stepsError 3853807554415909458
 
 MojoGrimoire.Check.makesHasher 4519975920968207628
 
-MojoGrimoire.Check.joinedName 0
+MojoGrimoire.Check.joinedName 16225668580394137388
 ```

@@ -78,19 +78,19 @@ MojoGrimoire.Comptime.typeOfMeaning 18387911032366803933
 
 MojoGrimoire.Comptime.boundMethod? 17599802744758107291
 
-MojoGrimoire.Comptime.errorOf 8040410310269255771
+MojoGrimoire.Comptime.errorOf 938329411887006590
 
-MojoGrimoire.Comptime.unreadResult 0
+MojoGrimoire.Comptime.unreadResult 333365820076503200
 
-MojoGrimoire.Comptime.asksInSignature 0
+MojoGrimoire.Comptime.asksInSignature 1968448946070072086
 
-MojoGrimoire.Comptime.unreadSignature 0
+MojoGrimoire.Comptime.unreadSignature 4154768235989612811
 
-MojoGrimoire.Comptime.readOnly 0
+MojoGrimoire.Comptime.readOnly 13149466314246572609
 
-MojoGrimoire.Comptime.readAsking 0
+MojoGrimoire.Comptime.readAsking 18324818831205621366
 
-MojoGrimoire.Comptime.unreadError 0
+MojoGrimoire.Comptime.unreadError 8476624893144142553
 
 MojoGrimoire.Comptime.literalPlace? 3842519330983409748
 

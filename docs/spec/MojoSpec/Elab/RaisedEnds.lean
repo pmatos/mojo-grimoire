@@ -130,7 +130,7 @@ MojoGrimoire.Elab.apartFrom 12223154722469182180
 
 MojoGrimoire.Elab.reachUses 10242481363483957888
 
-MojoGrimoire.Elab.endAt 9077586050526840044
+MojoGrimoire.Elab.endAt 11798058319451985415
 
 MojoGrimoire.Elab.valueRaises 4736662029137510196
 
@@ -166,7 +166,7 @@ MojoGrimoire.Elab.replacesNeeded 3960244768340940520
 
 MojoGrimoire.Elab.endBlock 18181852921801930309
 
-MojoGrimoire.Elab.withEdges 9107498966313815812
+MojoGrimoire.Elab.withEdges 12043649692061667242
 
 MojoGrimoire.Elab.sparingOld 1590673812516324106
 

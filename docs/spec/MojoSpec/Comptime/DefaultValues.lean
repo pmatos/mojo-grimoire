@@ -41,7 +41,7 @@ receives the text of its literal, a `StaticString`.
 :::
 
 ```pins
-MojoGrimoire.Comptime.defaultValue 4217390165280181190
+MojoGrimoire.Comptime.defaultValue 7556377358146063540
 
 MojoGrimoire.Comptime.copyDefaults 12745205411218320848
 

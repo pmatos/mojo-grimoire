@@ -158,7 +158,7 @@ MojoGrimoire.Parse.TyEnv.namesStorage 4182632393019395239
 
 MojoGrimoire.Parse.TyEnv.picked 8164939392928784747
 
-MojoGrimoire.Parse.TyEnv.conditional 16433614148338396766
+MojoGrimoire.Parse.TyEnv.conditional 3619347926579651750
 
 MojoGrimoire.Parse.functionArm? 13327366558156344734
 
@@ -186,5 +186,5 @@ MojoGrimoire.Parse.joinViews 15207555502651112901
 
 MojoGrimoire.Parse.noList 11668630072446524860
 
-MojoGrimoire.Parse.pickedText 0
+MojoGrimoire.Parse.pickedText 595112086908620611
 ```

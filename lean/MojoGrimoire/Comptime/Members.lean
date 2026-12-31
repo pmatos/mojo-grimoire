@@ -106,10 +106,12 @@ def methodKey (sd : StructDecl) (k : Nat) : Name :=
   let m := (sd.methods[k]?).elim "" (·.name)
   signatureKey (some sd.name) m ((sd.methods.take k).countP (·.name == m))
 
-/-- The words of the text `s` of a type or an expression. A name between backticks, of whatever characters
-`Name.hidden` leaves there, is one word. -/
-def nameWords (s : String) : List Name :=
-  s.splitToList fun c => !(Name.isContinue c || c == '`' || c.toNat ≥ 128)
+/-- Whether `c` is a part of a word in the text of a type or an expression. A name between backticks, of
+whatever characters `Name.hidden` leaves there, is one word. -/
+def isWordPart (c : Char) : Bool := Name.isContinue c || c == '`' || c.toNat ≥ 128
+
+/-- The words of the text `s` of a type or an expression. -/
+def nameWords (s : String) : List Name := s.splitToList (!isWordPart ·)
 
 /-- Whether a type in the signature of `fd` names a constant of the file. -/
 def namesConstant (p : Program) (fd : FunDecl) : Bool :=

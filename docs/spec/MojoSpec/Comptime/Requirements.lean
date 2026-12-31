@@ -65,7 +65,7 @@ MojoGrimoire.Comptime.memberKind 17918644917542164974
 
 MojoGrimoire.Comptime.clashingMembers 12653891056474940687
 
-MojoGrimoire.Comptime.timesNamed 11849415851899693491
+MojoGrimoire.Comptime.timesNamed 15719512869850154126
 
 MojoGrimoire.Comptime.declaredBounds 15079036382972346391
 

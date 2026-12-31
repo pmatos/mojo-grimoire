@@ -29,9 +29,9 @@ refers to.
 ```pins
 MojoGrimoire.Comptime.calledStruct? 13234214788839782969
 
-MojoGrimoire.Comptime.calledValue? 4480032238195076558
+MojoGrimoire.Comptime.calledValue? 10173359865493495575
 
-MojoGrimoire.Comptime.entryFields 0
+MojoGrimoire.Comptime.entryFields 5168432970270601140
 
 MojoGrimoire.Comptime.onVector 15567750397076993637
 ```

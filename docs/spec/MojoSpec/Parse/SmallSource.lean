@@ -74,7 +74,7 @@ MojoGrimoire.Parse.smallSource 4624034651821185958
 
 MojoGrimoire.Parse.besideTypes 8716083775224229678
 
-MojoGrimoire.Parse.smallTokens 8218587393339090298
+MojoGrimoire.Parse.smallTokens 12691224279132444496
 
 MojoGrimoire.Parse.debugAssertSource 4410304240678824124
 

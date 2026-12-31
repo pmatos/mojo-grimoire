@@ -160,7 +160,7 @@ MojoGrimoire.Check.collectionGenerics 8087544174306024662
 
 MojoGrimoire.Check.preludeStructs 1666528748339634203
 
-MojoGrimoire.Check.refConforms 16821991045215601172
+MojoGrimoire.Check.refConforms 15623648953334348510
 
 MojoGrimoire.Check.importedStructs 720764476144486123
 

@@ -70,5 +70,5 @@ MojoGrimoire.Parse.declareTypes 16284161906289490473
 
 MojoGrimoire.Parse.givenViews 11396552564161253512
 
-MojoGrimoire.Parse.originDecl? 463804885374132994
+MojoGrimoire.Parse.originDecl? 9309769984369462682
 ```
