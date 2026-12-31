@@ -35,7 +35,7 @@ type itself makes it, and as the type and the arguments are written.
 
 ```pins
 
-MojoGrimoire.Core.libraryParams 15325219455450409027
+MojoGrimoire.Core.libraryParams 2301480336245159508
 
 MojoGrimoire.Core.isLiteralTarget 3117605274643549517
 
@@ -52,5 +52,13 @@ MojoGrimoire.Core.freeInitName 10629906426489973804
 MojoGrimoire.Core.madeMethods 2451354206973692022
 
 MojoGrimoire.Core.besideMadeName 5615442854529077978
+
+MojoGrimoire.Core.libraryParamNames 3133566921773443002
+
+MojoGrimoire.Core.libraryConstantName 7648866264714433801
+
+MojoGrimoire.Core.extendedBy? 888143152550454089
+
+MojoGrimoire.Core.extendedMake 3079347908868694000
 
 ```

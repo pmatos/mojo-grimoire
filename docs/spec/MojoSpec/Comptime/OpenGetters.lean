@@ -23,5 +23,5 @@ MojoGrimoire.Comptime.OpenPart 1198378687033142542
 
 MojoGrimoire.Comptime.OpenPart.method 1528407224951680703
 
-MojoGrimoire.Comptime.openPart? 12554313458003197560
+MojoGrimoire.Comptime.openPart? 6029605630919080720
 ```

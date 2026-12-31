@@ -33,5 +33,12 @@ generic code, while `A.k` is the literal.
 
 MojoGrimoire.Comptime.heldMembers 10586652392261363386
 
-MojoGrimoire.Comptime.asPromised 8523836425958668178
+MojoGrimoire.Comptime.asPromised 9159865648099612740
+
+MojoGrimoire.Comptime.State.givenTo 17176315586305466736
+
+MojoGrimoire.Comptime.isParameterIn 9842337981171110780
+
+MojoGrimoire.Comptime.givenMember? 15671298200643447661
+
 ```

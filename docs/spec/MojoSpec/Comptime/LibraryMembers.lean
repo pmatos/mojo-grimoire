@@ -34,9 +34,9 @@ meets the requirement, also when a body that is reached so does not see the exte
 
 ```pins
 
-MojoGrimoire.Comptime.State.libraryDecls 13793030084745556526
+MojoGrimoire.Comptime.State.libraryDecls 14115747475009937811
 
-MojoGrimoire.Comptime.extendedAt 4720801376266081556
+MojoGrimoire.Comptime.extendedAt 12554045137473997971
 
 MojoGrimoire.Comptime.typeArguments 14254951610459690
 
@@ -44,18 +44,28 @@ MojoGrimoire.Comptime.takesArguments 8848458489619282906
 
 MojoGrimoire.Comptime.ownTakes 15307904599055111587
 
-MojoGrimoire.Comptime.extendedCall? 9622174302778108294
+MojoGrimoire.Comptime.extendedCall? 18319576836108573628
 
-MojoGrimoire.Comptime.extendedConstant? 12665505904006675247
+MojoGrimoire.Comptime.extendedConstant? 15242594043865018694
 
 MojoGrimoire.Comptime.libraryPlace 14555598793955073247
 
-MojoGrimoire.Comptime.extendedInit? 865259461775102571
+MojoGrimoire.Comptime.extendedInit? 1017623694807502021
 
-MojoGrimoire.Comptime.libraryMembers 2260784763432468744
+MojoGrimoire.Comptime.libraryMembers 624489426206191243
 
 MojoGrimoire.Comptime.bracketCall 12301290656807355364
 
 MojoGrimoire.Comptime.placeArgument 6279057756395057167
+
+MojoGrimoire.Comptime.State.seesExtension 12303644203696098374
+
+MojoGrimoire.Comptime.State.inSight 3702811579350080063
+
+MojoGrimoire.Comptime.isOtherType 4926477866512353313
+
+MojoGrimoire.Comptime.witnessName 2885528256509431772
+
+MojoGrimoire.Comptime.withLibraryWitnesses 4231305594380736795
 
 ```

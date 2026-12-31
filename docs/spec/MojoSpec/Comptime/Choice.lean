@@ -80,7 +80,7 @@ MojoGrimoire.Comptime.Rival.markers 11876418133872436731
 
 MojoGrimoire.Comptime.chooseRival 4349338463684746532
 
-MojoGrimoire.Comptime.chosenRival 12082555614867693606
+MojoGrimoire.Comptime.chosenRival 3634744230457656210
 
 MojoGrimoire.Comptime.Own 16539944587856765676
 
@@ -88,11 +88,11 @@ MojoGrimoire.Comptime.ownSignatures 4501607806284670426
 
 MojoGrimoire.Comptime.Own.unnamed 8096578006951268727
 
-MojoGrimoire.Comptime.Own.repeats 8781981990311788611
+MojoGrimoire.Comptime.Own.repeats 6491590056294765518
 
 MojoGrimoire.Comptime.Own.markerKey 4253624153197689294
 
-MojoGrimoire.Comptime.throughTrait 15068861603631397687
+MojoGrimoire.Comptime.throughTrait 11107753339916982061
 MojoGrimoire.Comptime.noRival 966653924983077668
 
 MojoGrimoire.Comptime.functionBound? 4569933937450860164
@@ -104,4 +104,7 @@ MojoGrimoire.Comptime.widerCost 7250618412998028102
 MojoGrimoire.Comptime.telling 1739637887160614711
 
 MojoGrimoire.Comptime.misfitCall 16613935837424949163
+
+MojoGrimoire.Comptime.Own.giver 9896307662240161252
+
 ```

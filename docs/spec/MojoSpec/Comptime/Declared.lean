@@ -59,5 +59,5 @@ MojoGrimoire.Comptime.repeatedConstants 13991011957259315855
 
 MojoGrimoire.Comptime.blockNames 10620338399782375815
 
-MojoGrimoire.Comptime.signatureFacts 12958379613215613238
+MojoGrimoire.Comptime.signatureFacts 6459208212455091975
 ```

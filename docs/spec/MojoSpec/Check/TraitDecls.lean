@@ -142,6 +142,8 @@ MojoGrimoire.Check.givenBounds 9182438964093336952
 
 MojoGrimoire.Check.givenDecls 8754141318629061346
 
-MojoGrimoire.Check.unmetGiven 697195504110824921
+MojoGrimoire.Check.unmetGiven 9542619032538941659
+
+MojoGrimoire.Check.witnessAt? 15808044516056114206
 
 ```

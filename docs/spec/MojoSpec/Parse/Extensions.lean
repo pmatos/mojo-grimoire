@@ -35,7 +35,8 @@ members of the struct itself, and those of its other extensions, are unknown wit
 they stand in the struct or in extensions, and two with the same signature are no
 error until a call fits both. Any other member that has the name of a field, a
 member or a parameter of the struct, or of an earlier member of the same extension, is a duplicate. A
-constant and a method in two different extensions are no error. Brackets after the name of the struct
+constant and a method in two different extensions are no error. A constant with the name of a parameter of a type of the
+library is a duplicate too, and its uses still find it. Brackets after the name of the struct
 and lines that declare no member are errors. So are a decorator above an extension, an empty entry in its list of traits, a body without a line, and a
 method on the line of the `:`.
 :::
@@ -86,9 +87,9 @@ MojoGrimoire.Parse.lineAbove 8310048742050204216
 
 MojoGrimoire.Parse.shapeError 9687335299487465948
 
-MojoGrimoire.Parse.bodyErrors 9975254985234824538
+MojoGrimoire.Parse.bodyErrors 10338344274731247089
 
-MojoGrimoire.Parse.takenMembers 5813237765598062717
+MojoGrimoire.Parse.takenMembers 10994080007259651451
 
 MojoGrimoire.Parse.namesTrait 7316771801563432674
 

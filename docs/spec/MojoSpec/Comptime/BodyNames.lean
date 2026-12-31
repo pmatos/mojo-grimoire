@@ -20,4 +20,7 @@ the name of the trait's method. All copies see the same extensions.
 MojoGrimoire.Comptime.takenDefault? 11832876193959960112
 
 MojoGrimoire.Comptime.bodyName 13061033744181226663
+
+MojoGrimoire.Comptime.State.sight 16855385280446174951
+
 ```

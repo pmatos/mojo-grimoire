@@ -36,7 +36,7 @@ MojoGrimoire.Comptime.ordered 9259780124573370634
 
 MojoGrimoire.Comptime.ofSelf 15603950377487511782
 
-MojoGrimoire.Comptime.declared 3173552359975252174
+MojoGrimoire.Comptime.declared 18092582833380180228
 
 MojoGrimoire.Comptime.declareOwn 3819998979845559866
 

@@ -49,7 +49,7 @@ MojoGrimoire.Parse.dropEmptyBrackets 12529239736556758765
 
 MojoGrimoire.Parse.typeCounts? 7951600429152990271
 
-MojoGrimoire.Parse.countedTerm 13172956038270428843
+MojoGrimoire.Parse.countedTerm 15870383986499701487
 
 MojoGrimoire.Parse.countedArray? 3253208197688270053
 
@@ -58,4 +58,7 @@ MojoGrimoire.Parse.listTerm 5718661281988098090
 MojoGrimoire.Parse.unboundCallee 10619649295459565892
 
 MojoGrimoire.Parse.emptyBracketsCall 17058793970279199601
+
+MojoGrimoire.Parse.extendedTerm 7803137905594977547
+
 ```

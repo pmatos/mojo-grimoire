@@ -103,9 +103,9 @@ MojoGrimoire.Comptime.Scope.after 9891685592252611618
 
 MojoGrimoire.Comptime.Slot 2406046419497958735
 
-MojoGrimoire.Comptime.Task 7608495314568406542
+MojoGrimoire.Comptime.Task 1493211045005418146
 
-MojoGrimoire.Comptime.State 13210932247619169817
+MojoGrimoire.Comptime.State 1327535555161730082
 
 MojoGrimoire.Comptime.M 10323409292544954956
 
@@ -154,4 +154,7 @@ MojoGrimoire.Comptime.Referred 10127931062840668553
 MojoGrimoire.Comptime.addMove 334508306560860616
 
 MojoGrimoire.Comptime.isStaticString 2492927559524165354
+
+MojoGrimoire.Comptime.State.hides 6469187120017149074
+
 ```

@@ -86,7 +86,8 @@ place, so that the order of its declarations is the same.
 among the declarations of that name, and a call of a struct's name among its
 initializers when it has several. An `enum` or a `union` always makes this
 choice, since a program does not see the initializer that its cases use.
-A name that already says which initializer it is chooses among none.
+A name that already says which initializer it is chooses among none. An initializer of an extension that the
+body does not see does not take part.
 :::
 
 ```pins
@@ -104,7 +105,7 @@ MojoGrimoire.Parse.overloads 14044154982644548444
 
 MojoGrimoire.Check.methodOnlyOperator 93320746387488202
 
-MojoGrimoire.Parse.supportedOverloads 966940719215807623
+MojoGrimoire.Parse.supportedOverloads 9579945480403820555
 
 MojoGrimoire.Parse.OverloadGroup 12755788902898043509
 
@@ -116,5 +117,5 @@ MojoGrimoire.Parse.renameDecls 2936343014872744319
 
 MojoGrimoire.Parse.renameOverloads 2273372508780619059
 
-MojoGrimoire.Parse.callCandidates 6231691473266668766
+MojoGrimoire.Parse.callCandidates 2778587108055967433
 ```

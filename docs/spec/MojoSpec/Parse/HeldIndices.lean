@@ -31,4 +31,7 @@ converted once and kept in the same way, unless the setter owns its index and th
 MojoGrimoire.Parse.heldForRef? 9089481308693968437
 
 MojoGrimoire.Parse.convertedFrom 2979626539638213532
+
+MojoGrimoire.Parse.TyEnv.readingGetter 5149691986674825271
+
 ```

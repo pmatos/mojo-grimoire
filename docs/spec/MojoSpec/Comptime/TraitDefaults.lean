@@ -48,11 +48,11 @@ MojoGrimoire.Comptime.traitGives 3785093060603504028
 
 MojoGrimoire.Comptime.mixesStatic 2349828869089079077
 
-MojoGrimoire.Comptime.viaTraitName 1498520722923136330
+MojoGrimoire.Comptime.viaTraitName 10124020985917145410
 
-MojoGrimoire.Comptime.filledFrom 3603307059324128900
+MojoGrimoire.Comptime.filledFrom 11560518423337507360
 
-MojoGrimoire.Comptime.withTraitValues 15250196718759904822
+MojoGrimoire.Comptime.withTraitValues 16818790477281969724
 
 MojoGrimoire.Comptime.fitsTwo 9350815492837373265
 
@@ -69,5 +69,11 @@ MojoGrimoire.Comptime.receiverTy 1452441920775699653
 MojoGrimoire.Comptime.withTraitBrackets 3640252283103362178
 
 MojoGrimoire.Comptime.namesForTrait 15942159721751748344
+
+MojoGrimoire.Comptime.isOpenMethod 4362560744495694969
+
+MojoGrimoire.Comptime.severalMeet 17705244203320421961
+
+MojoGrimoire.Comptime.requirementOf? 15590859345116148397
 
 ```

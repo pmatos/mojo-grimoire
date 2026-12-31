@@ -46,16 +46,20 @@ MojoGrimoire.Comptime.writtenStruct? 6511953667020060468
 
 MojoGrimoire.Comptime.freeMethods 3791094836589237711
 
-MojoGrimoire.Comptime.freeCall? 8972996342230985868
+MojoGrimoire.Comptime.freeCall? 8935508341891771309
 
-MojoGrimoire.Comptime.freeInit? 5134003180141208159
+MojoGrimoire.Comptime.freeInit? 2545006111093127117
 
 MojoGrimoire.Comptime.besideMade? 2845085439547540725
 
 MojoGrimoire.Comptime.extendedOperator? 7883223918087596548
 
-MojoGrimoire.Comptime.hiddenMember? 15131993770642121288
+MojoGrimoire.Comptime.hiddenMember? 7342813182406283145
 
-MojoGrimoire.Comptime.freeMembers 3895708512841313745
+MojoGrimoire.Comptime.freeMembers 9090538233691067168
+
+MojoGrimoire.Comptime.seenMethods 2640880282820973402
+
+MojoGrimoire.Comptime.unseenMember? 11063828073804258074
 
 ```

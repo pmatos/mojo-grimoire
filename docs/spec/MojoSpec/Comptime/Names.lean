@@ -129,9 +129,9 @@ MojoGrimoire.Comptime.memberKey 13573109357443811778
 
 MojoGrimoire.Comptime.forceOf 8211945508216084212
 
-MojoGrimoire.Comptime.compute 14981228321074564138
+MojoGrimoire.Comptime.compute 1872923467671664553
 
-MojoGrimoire.Comptime.checkerOf 4062793032796219182
+MojoGrimoire.Comptime.checkerOf 8285619375324889740
 
 MojoGrimoire.Comptime.markedUse 11389480625134654546
 
@@ -140,4 +140,13 @@ MojoGrimoire.Comptime.nestedLimit 6020195918978852370
 MojoGrimoire.Comptime.declaredMeaning 13008362897799805142
 
 MojoGrimoire.Comptime.isGiven 15779551801077839283
+
+MojoGrimoire.Comptime.State.hiddenFrom 9657941552299622411
+
+MojoGrimoire.Comptime.State.nestedSight 3830979797541197215
+
+MojoGrimoire.Comptime.seeing 8470793841358516674
+
+MojoGrimoire.Comptime.State.constantPlace 13891336326144690342
+
 ```
