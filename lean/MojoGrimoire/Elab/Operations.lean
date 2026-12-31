@@ -324,7 +324,7 @@ def elabPlaceSum (ctx : Ctx) (p : Place) (after : List Place) (defer : Bool) :
     let owned := union ctx.owned temps
     let i := elabExpr { ctx with owned, indexOwned := true } true e keep
     let base := (elabPlaceSum ctx q (union keep i.uses) false).1
-    let due := (if defer then [] else referents ctx e (keep ++ i.dropped ++ i.transferred)) ++ diff (diff temps i.dropped) after
+    let due := union (if defer then [] else referents ctx e (keep ++ i.dropped ++ i.transferred)) (diff (diff temps i.dropped) after)
     let early := indexEarlyOf ctx (isPlace e) i keep true
     let dropped := base.dropped ++ (i.dropped ++ early ++
       if !defer && early.isEmpty then due else [])

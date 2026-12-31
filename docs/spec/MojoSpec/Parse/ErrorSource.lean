@@ -45,9 +45,9 @@ error has no parts. A program makes one with `()`. It copies implicitly, does no
 written, and shown by `repr`, as its type and `()`, such as `DictKeyError[String]()`.
 :::
 
-:::readable MojoGrimoire.Parse.typeModules MojoGrimoire.Parse.moduleType? MojoGrimoire.Parse.hasModule MojoGrimoire.Parse.moduleText
+:::readable MojoGrimoire.Parse.typeModules MojoGrimoire.Parse.moduleType? MojoGrimoire.Parse.hasModule MojoGrimoire.Parse.moduleText MojoGrimoire.Parse.homeOf
 *Definition: the names of these types.* This holds for these types, for those of files, paths and outputs, and for the small types of the
-library without parameters, such as `Level` and `SourceLocation`. Two types deep in the name of another, or as the
+library, such as `Level`, `SourceLocation` and `Mutex[Int]`. Two types deep in the name of another, or as the
 full name that reflection gives, the type stands with the module that declares it:
 `std.collections.dict.DictKeyError[String]`. That of an output has two parameters, which
 stand as `{}`. A type that a program declares under one of
@@ -70,11 +70,13 @@ MojoGrimoire.Parse.emptyErrors 16653773205210112802
 
 MojoGrimoire.Parse.emptyDictName 16186825977553367249
 
-MojoGrimoire.Parse.typeModules 6774553523640022248
+MojoGrimoire.Parse.typeModules 11042035757137723479
 
 MojoGrimoire.Parse.moduleType? 16831351090282875595
 
 MojoGrimoire.Parse.hasModule 15327656952048942551
 
 MojoGrimoire.Parse.moduleText 15395502946987179725
+
+MojoGrimoire.Parse.homeOf 9802324453464999161
 ```

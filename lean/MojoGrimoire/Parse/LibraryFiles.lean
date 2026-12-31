@@ -129,6 +129,7 @@ def libraryFiles : List (String × String) :=
    ("std.complex.complex",
     "ComplexFloat32 ComplexFloat64 ComplexSIMD ComplexScalar FormatStruct llvm_intrinsic"),
    ("std.documentation.documentation", "doc_hidden"),
+   ("std.experimental.sync.mutex", "LockGuard Mutex pthread"),
    ("std.ffi.cstring", "CStringSpan MaybeUninit NicheIndex UnsafeNicheable c_char size_of"),
    ("std.ffi.unsafe_union",
     "FormatStruct Named TypeNames UnsafeUnion align_of is_trivially_copyable is_trivially_deinitable \

@@ -49,7 +49,7 @@ more, the rights to a new file, when it makes one.
 Those from `syscall` on call the system, and give -1 for each of its errors, whose number
 they note.
 
-Those that work on memory, texts, files and floating-point numbers follow in
+Those that work on memory, texts, files, locks and floating-point numbers follow in
 the next sections, and so do the instructions that set a mark and jump to it.
 Any other C function is outside the subset, and so is a call with fewer
 arguments than the function takes. Further arguments change nothing. Words and
@@ -92,7 +92,7 @@ MojoGrimoire.Interp.callForeign 4908085014914498631
 
 MojoGrimoire.Interp.runSystemCall 5263203178589838031
 
-MojoGrimoire.Interp.foreignTables 15534730832816203052
+MojoGrimoire.Interp.foreignTables 9710185802061574700
 
 MojoGrimoire.Interp.startThread 11295307136697396335
 

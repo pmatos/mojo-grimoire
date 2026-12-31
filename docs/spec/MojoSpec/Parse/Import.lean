@@ -121,6 +121,11 @@ member of it without its parameters, `Set.x`, as one may of a generic type that 
 import.
 :::
 
+:::readable MojoGrimoire.Parse.opaqueImports
+*Definition: pointers of C.* A program keeps all of `OpaquePointer`, `MutOpaquePointer` and
+`ImmOpaquePointer` when the file imports one, because its text says of each such type what it may do.
+:::
+
 ```pins
 MojoGrimoire.Parse.boundConstants 7285242119556592829
 
@@ -165,4 +170,6 @@ MojoGrimoire.Parse.memberGenerics 16845549266309967717
 MojoGrimoire.Parse.literalName? 15797598708261011805
 
 MojoGrimoire.Parse.namesNoTraits 7311443093159088134
+
+MojoGrimoire.Parse.opaqueImports 12333020448051110341
 ```

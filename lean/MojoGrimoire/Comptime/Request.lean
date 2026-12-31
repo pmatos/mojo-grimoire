@@ -82,10 +82,16 @@ def requestPlain (r : Reader) (x : Name) : M Unit := do
       if (signature? p (signatureKey none fd.name earlier)).isNone then
         let _ ← requestFun r i []
 
+/-- The type `t` with `self` for the struct `s`, which keeps its origins, as those of an initializer whose `self`
+names the places of other parameters (`MojoGrimoire.Parse.withPlaces`). -/
+def withSelfTy (s : Name) (self : Name) (t : Ty) : Ty := match t with
+  | .struct u => if heldStruct u == s then .struct (heldName self (heldParts u).2) else t
+  | _ => t
+
 /-- The declaration `fd` of the struct `s` with the type `self` for each
-parameter of the type `s`, such as the receiver. -/
+parameter of the type `s`, such as the receiver (`withSelfTy`). -/
 def withSelf (s : Name) (fd : FunDecl) (self : Name := "Self") : FunDecl :=
-  { fd with params := fd.params.map fun p => if p.ty == .struct s then { p with ty := .struct self } else p }
+  { fd with params := fd.params.map fun p => { p with ty := withSelfTy s self p.ty } }
 
 /-- The name of the type of the receiver where the names `env` surround the
 struct `x`: `Self`, but in a closure that is the struct around it. -/

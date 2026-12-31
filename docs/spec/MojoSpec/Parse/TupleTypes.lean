@@ -59,7 +59,7 @@ type, `3 : SIMD[DType.int, 1]`. A struct of
 the program has its own name, with the values of its parameters if it has any:
 `Box[Int]` is `Box[SIMD[DType.int, 1]]`. Two types deep or more, that name
 starts with the name of its file, as in `List[List[main.P]]` for a struct `P`
-of the file `main.mojo`.
+of the file `main.mojo`. The name of a struct that has an origin is outside the subset.
 :::
 
 :::readable MojoGrimoire.Parse.tableText
@@ -115,7 +115,7 @@ MojoGrimoire.Parse.writtenTuples 12946784319694470705
 
 MojoGrimoire.Parse.staticCall 16161573606102691999
 
-MojoGrimoire.Parse.structText 14665573590418845442
+MojoGrimoire.Parse.structText 10293399835196190995
 
 MojoGrimoire.Parse.tableText 15768016028553111037
 

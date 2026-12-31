@@ -25,6 +25,7 @@ import MojoSpec.Check.LibraryForeign
 import MojoSpec.Check.MathTypes
 import MojoSpec.Parse.SmallSource
 import MojoSpec.Parse.NumericSource
+import MojoSpec.Parse.LockSource
 import MojoSpec.Parse.LoggerSource
 import MojoSpec.Parse.RandomSource
 import MojoSpec.Check.SystemCalls
@@ -98,6 +99,8 @@ then hold for them too.
 {includeReadable "." MojoGrimoire.Parse.SmallSource "Small functions of the library" MojoSpec.Parse.SmallSource (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.NumericSource "Limits and parts of numbers" MojoSpec.Parse.NumericSource (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.LockSource "Locks" MojoSpec.Parse.LockSource (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.LoggerSource "The logger" MojoSpec.Parse.LoggerSource (level := 1)}
 

@@ -6,12 +6,12 @@ import MojoGrimoire.Parse.PowerInPlace
 What a write evaluates once, before its value. An assignment
 `p += e` is read as `p = p + e`, which names `p` twice, while the compiler
 reads the indices of `p` once. So an index that runs a
-call is saved in a variable first (`bindTarget`), and the read and the
-write both use the variable. A call that returns the reference in which the
-target lies is saved in the same way.
+call is saved in a variable first (`bindTarget`), which the read and the
+write both use. A call that returns the reference in which the
+target lies is saved too.
 
-When no index runs a call, each stays where it is, since evaluating it
-again has no effect of its own. So does a constant, and a place that is the
+When no index runs a call, each stays, since evaluating it
+again has no effect. So does a constant, and a place that is the
 index of a subscript read late, of an `Int` or of a struct with a getter and
 a setter, which the compiler reads after the value. A subscript read late
 in such an index stays too, so its getter runs twice, with the element's
@@ -354,9 +354,10 @@ def bindTarget (prog : Program) (env : TyEnv) : Stmt → Option (List Stmt × St
       else (fun q => .expr (.call f [.place q, rhs]), id)
     let p := if through.isNone && writesThrough prog env p
       then writtenCalls prog env (toString env.vars.length) p else p
-    if (p.refCalls []).head?.any fun (_, e) => !(e matches .call "$if" _) && !env.refResult prog e then none
+    let refers := fun ((_, e) : Name × Expr) => e matches .call "$if" _ || env.refResult prog e
+    if (targetCall p).any (!refers ·) then none
     if let some (bs, q) := heldForRef? prog env late (toString env.vars.length) p then return (bs, store q, after)
-    let key := match (p.refCalls []).head? with
+    let key := match (p.refCalls []).head?.filter refers with
       | some (x, _) => some x
       | none => if savesIndices prog env late p then some (toString env.vars.length) else none
     match key with

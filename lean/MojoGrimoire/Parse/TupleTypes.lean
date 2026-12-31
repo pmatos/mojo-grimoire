@@ -258,8 +258,9 @@ def structText (prog : Program) : Nat → Nat → Name → Option String
     else do
       guard (depth ≤ 1 || (findStruct prog s).isSome)
       let name := prog.shownName s
-      guard (name != "")
-      pure (namedInModule depth (prog.moduleOf s) name)
+      -- The name of a struct with origins is not known here.
+      guard (name != "" && !name.contains "${")
+      pure (namedInModule depth (homeOf prog s name) name)
 
 /-- The name of the type `t` in the text of an error that says what a dictionary
 or an optional value holds: that inside the name of another type. -/

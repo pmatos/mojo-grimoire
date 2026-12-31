@@ -33,7 +33,7 @@ that repeats another, or the one that `@fieldwise_init` gives, is `duplicate`.
 ```pins
 MojoGrimoire.Comptime.ordered 9259780124573370634
 
-MojoGrimoire.Comptime.ofSelf 15603950377487511782
+MojoGrimoire.Comptime.ofSelf 8520759711188392349
 
 MojoGrimoire.Comptime.declared 9819653839030991906
 

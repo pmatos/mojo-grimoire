@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.HelperNames
 import MojoGrimoire.Core.Library
 import MojoGrimoire.Core.Program
 import MojoGrimoire.Core.TypeText
@@ -82,11 +83,19 @@ def typeModules : List (Name × String) :=
    ("Level", "std.logger.logger"), ("TestSuite", "std.testing.suite"), ("Bench", "std.benchmark.bencher"),
    ("BenchConfig", "std.benchmark.bencher"), ("BenchId", "std.benchmark.bencher"), ("BenchMetric", "std.benchmark.bencher"),
    ("FileHandle", "std.io.file"), ("BorrowedFileDescriptor", "std.io.file_descriptor"), ("Path", "std.pathlib.path"),
-   ("NamedTemporaryFile", "std.tempfile.tempfile"), ("TemporaryDirectory", "std.tempfile.tempfile")]
+   ("NamedTemporaryFile", "std.tempfile.tempfile"), ("TemporaryDirectory", "std.tempfile.tempfile")] ++
+    spinLockNames.map (·, "std.utils.lock") ++ mutexNames.map (·, "std.experimental.sync.mutex")
 
 /-- The library's name of the type `s` in the program `prog`, if it is one of `typeModules`. -/
 def moduleType? (prog : Program) (s : Name) : Option Name :=
   (prog.shown.lookup s <|> genericOf? s).filter fun x => (typeModules.lookup x).isSome
+
+/-- The module that declares the struct `s`, which writes itself as `name`, in the program `prog`. An instance `g__v…` of
+one of `typeModules` that the program has from the library is of its module; a struct of the program with that name
+has another one here. -/
+def homeOf (prog : Program) (s : Name) (name : String) : String :=
+  let g := (name.splitOn "[").headD ""
+  (guard (s.startsWith (g ++ "__v") && prog.shown.lookup g == some g) *> typeModules.lookup g).getD (prog.moduleOf s)
 
 /-- Whether `s` is such a type. -/
 def hasModule (prog : Program) (s : Name) : Bool := (moduleType? prog s).isSome

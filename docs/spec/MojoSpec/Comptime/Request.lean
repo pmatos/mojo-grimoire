@@ -26,7 +26,7 @@ system has a meaning. Also outside is a program that gives a function `type_of(e
 With a function on paths comes its form for a `String`.
 :::
 
-:::readable MojoGrimoire.Comptime.withSelf MojoGrimoire.Comptime.selfName MojoGrimoire.Comptime.calledIn MojoGrimoire.Comptime.installMethod MojoGrimoire.Comptime.callMethod MojoGrimoire.Comptime.mostInstances MojoGrimoire.Comptime.requestStruct MojoGrimoire.Comptime.requestMethod MojoGrimoire.Comptime.requestInit MojoGrimoire.Comptime.readOperations
+:::readable MojoGrimoire.Comptime.withSelfTy MojoGrimoire.Comptime.withSelf MojoGrimoire.Comptime.selfName MojoGrimoire.Comptime.calledIn MojoGrimoire.Comptime.installMethod MojoGrimoire.Comptime.callMethod MojoGrimoire.Comptime.mostInstances MojoGrimoire.Comptime.requestStruct MojoGrimoire.Comptime.requestMethod MojoGrimoire.Comptime.requestInit MojoGrimoire.Comptime.readOperations
 *Rule: structs and methods that are reached.* A struct is reached when
 reached code names its type with all its parameters known. Its destructor, its
 initializers and the methods that the language calls by an operator, or that a
@@ -34,7 +34,7 @@ trait promises, with the `bounds` of an `Iterator`, come with it, and so do the 
 in brackets of its own, is reached when something calls
 it. The struct writes itself under the name that says its parameters. So a method of `P[n]` that gives a `P[n + 1]` does no harm until it is
 called. In a struct with parameters, its own name as the type of a parameter, such
-as the receiver, is `Self`. A closure in a method keeps `Self` as the type of the method's receiver, so its own receiver
+as the receiver, is `Self`, with the origins that the receiver has. A closure in a method keeps `Self` as the type of the method's receiver, so its own receiver
 has the closure's name.
 A loop, `in` or a `with` calls a method that the program does not name, and so does what writes or hashes a value. When
 several have that name and one has parameters in brackets, this specification does
@@ -70,7 +70,9 @@ MojoGrimoire.Comptime.callMethod 4180040303622043728
 
 MojoGrimoire.Comptime.signature 4654701159532102078
 
-MojoGrimoire.Comptime.withSelf 7472261009514382392
+MojoGrimoire.Comptime.withSelf 12159366886742609444
+
+MojoGrimoire.Comptime.withSelfTy 5157732180873622497
 
 MojoGrimoire.Comptime.requestInit 5166060439788818557
 

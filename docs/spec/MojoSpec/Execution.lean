@@ -27,6 +27,7 @@ import MojoSpec.Interp.Thunk
 import MojoSpec.Interp.Foreign
 import MojoSpec.Interp.ForeignValues
 import MojoSpec.Interp.ForeignMemory
+import MojoSpec.Interp.ForeignLocks
 import MojoSpec.Core.SystemCall
 import MojoSpec.Core.OpenFlags
 import MojoSpec.Interp.SystemCall
@@ -154,6 +155,8 @@ explicit, step by step: what it prints, and how the run ends.
 {includeReadable "." MojoGrimoire.Interp.Foreign "What C functions do" MojoSpec.Interp.Foreign (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.ForeignMemory "C functions on memory" MojoSpec.Interp.ForeignMemory (level := 1)}
+
+{includeReadable "." MojoGrimoire.Interp.ForeignLocks "Locks of C" MojoSpec.Interp.ForeignLocks (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.SystemCall "Calls of the system" MojoSpec.Core.SystemCall (level := 1)}
 

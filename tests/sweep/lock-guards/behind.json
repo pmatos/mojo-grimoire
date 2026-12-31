@@ -2,7 +2,6 @@
   "note": "Probes of tests/sweep/lock-guards/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
     "lock-guards/ex_dict_store_text_key": 2501,
-    "lock-guards/ex_index_iadd_bump": 2501,
     "lock-guards/ex_or_value": 2501,
     "lock-guards/ex_owned_pointer_guard": 2501,
     "lock-guards/li_closure_owns_guard": 2501,

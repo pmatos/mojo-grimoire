@@ -5,6 +5,7 @@ import MojoGrimoire.Parse.Brackets
 import MojoGrimoire.Parse.CaseTypes
 import MojoGrimoire.Parse.Generics
 import MojoGrimoire.Parse.InputSource
+import MojoGrimoire.Parse.LockSource
 import MojoGrimoire.Parse.LoggerSource
 import MojoGrimoire.Parse.RandomSource
 import MojoGrimoire.Parse.SmallSource
@@ -187,7 +188,7 @@ def buildLibrary (toks : List Token) (asked : List Name) (helpers : List String)
       !small.any ["SourceLocation", "source_location"].contains then [locationSource] else []) ++
     (if small.contains "Logger" then [levelSource, loggerSource]
       else if small.any ["Level", "default_level", "DEFAULT_LEVEL"].contains then [levelSource] else []) ++
-    randomSource small
+    randomSource small ++ lockSource small
   pure (← parseTokens (smallTokens asked (← lex ("\n".intercalate texts)))).1
 
 /-- The program `prog` where the construction of a `CallingConvention` from a text that names
@@ -220,7 +221,7 @@ def withBuildSources (toks : List Token) (prog : Program) : Program :=
       | .call "_arguments" [] => .call argumentsVar []
       | .call "perf_counter_ns" [] => .call (Check.systemCallee "perf_counter_ns") []
       | .call "sleep" [e] => .call (Check.systemCallee "sleep") [e]
-      | .call f args => .call (((randomNumberCalls.lookup f).map fun (g, double) =>
+      | .call f args => (foreignLockCall? f args).getD <| .call (((randomNumberCalls.lookup f).map fun (g, double) =>
           Check.numberCallee g (.float (if double then .float64 else .float32))).getD f) args
       | e => e)
     let shifted := own.order.map fun
@@ -237,6 +238,8 @@ def withBuildSources (toks : List Token) (prog : Program) : Program :=
       constants := prog.constants ++ own.constants.map fun c =>
         if c.owner.isNone then { c with before := c.before + prog.order.length } else c
       signatures := prog.signatures ++ own.signatures
-      shown := prog.shown ++ (own.structs.filter fun sd => (typeModules.lookup sd.name).isSome).map fun sd => (sd.name, sd.name) }
+      shown := prog.shown ++ own.structs.filterMap fun sd =>
+        if (typeModules.lookup sd.name).isSome then some (sd.name, sd.name) else
+        (lockTypes.find? fun x => hiddenLock x == sd.name && (typeModules.lookup x).isSome).map (sd.name, ·) }
 
 end MojoGrimoire.Parse

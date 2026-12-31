@@ -297,6 +297,13 @@ comptime {x}: StaticString = \"/\"
 asks for. -/
 def besideTypes : List Name := ["SourceLocation", "Level"]
 
+/-- The types of the texts of locks (`MojoGrimoire.Parse.lockSource`), one of which no program can import. -/
+def lockTypes : List Name := "SysMutex" :: spinLockNames ++ mutexNames
+
+/-- The name of the type `x` of `lockTypes` in a program that does not ask for it. No program can write it: a name
+between backticks ends before the end of its line. -/
+def hiddenLock (x : Name) : Name := s!"`{x}{Name.hidden '\n'}`"
+
 /-- The tokens of a text of `smallSource`, for a program that asks for the names
 `asked`, with the names that no program can write: those of `besideTypes` that
 it does not ask for, `source_location`, and others that start with `_`. A call of `_outside` stops the program, since
@@ -306,6 +313,7 @@ def smallTokens (asked : List Name) (toks : List Token) : List Token :=
     | .ident x =>
       let hidden := x == "BorrowedFileDescriptor" || besideTypes.contains x && !asked.contains x
       if hidden then { t with tok := .ident (appliedName x []) }
+      else if lockTypes.contains x && !asked.contains x then { t with tok := .ident (hiddenLock x) }
       else if x == "source_location" && after.tok == .sym "(" && !asked.contains x then { t with tok := .ident ("$" ++ x) }
       else if ["_outside", "_globalConstant", "_move_at", "_swap_at"].contains x || ["_log", "_random", "_philox"].any (x.startsWith ·) then
         { t with tok := .ident ("$" ++ (x.drop 1).toString) }

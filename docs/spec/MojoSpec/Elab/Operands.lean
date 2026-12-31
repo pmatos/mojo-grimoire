@@ -47,8 +47,8 @@ is evaluated. A literal $`[e]_{\mathsf{Int}}` uses what $`e` uses, by
 value, since Mojo reads it as it reads $`e`. A literal that is not of
 that type reads its elements' places once every operand of its operation
 is read (`literalReads`), so they stay live while the operands after it
-are evaluated and until it is built: a place's slot, also where the place is transferred, the slots a call
-that returns a reference points into, those that the getter of a
+are evaluated and until it is built: a place's slot, also where the place is transferred, the slots a call,
+of a method too, that returns a reference points into, those that the getter of a
 subscript read late reads, those that a marked element of an `Int` reads
 through its base and its index, and those that a literal among the
 elements reads, at any depth (`leaves`). So does a literal that fills a hidden
@@ -150,7 +150,7 @@ MojoGrimoire.Elab.Ctx 14373941751466331731
 
 MojoGrimoire.Elab.locOperand 2673416528267241083
 
-MojoGrimoire.Elab.loadPlaces 18387929252221868895
+MojoGrimoire.Elab.loadPlaces 17780275388404167330
 
 MojoGrimoire.Elab.leaves 13481042077148391863
 

@@ -188,10 +188,9 @@ def locOperand (ctx : Ctx) (e : Expr) (m : Bool) : List Place × Bool :=
   (if m then ctx.owned.filter (ls.contains ·) else ls, m)
 
 /-- The slots that the element `e` of a literal reads once every operand of
-its operation is evaluated (`literalReads`): a place uses its slot, whose
-indices were read when it was evaluated, a call that returns a reference
-those it points into, a subscript read late those of its getter's
-arguments, which the getter reads then, an element of an `Int` read late
+its operation is evaluated (`literalReads`): a place uses its slot, a call
+that returns a reference those it points into, a subscript read late those
+of its getter's arguments, an element of an `Int` read late
 its base and what its index reads (`argSlots`), and a transfer the place
 that it moves. One whose getter returns a reference uses both. -/
 def loadPlaces (ctx : Ctx) (e : Expr) : List Place :=
@@ -203,6 +202,7 @@ def loadPlaces (ctx : Ctx) (e : Expr) : List Place :=
     if lateValue ctx.prog (.call f args) then index
     else union index (locSlots ctx.prog ctx.sl ctx.env (.call f args))
   | .withDrops (.place (.index _ _)) _ _ _ => argSlots ctx.prog ctx.sl ctx.env e
+  | .method .. => locSlots ctx.prog ctx.sl ctx.env e
   | _ => []
 
 mutual

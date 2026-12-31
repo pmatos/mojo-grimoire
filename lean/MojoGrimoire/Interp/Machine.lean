@@ -112,9 +112,9 @@ inductive Signal where
 /-- The signal of an `Error` of the library with the text `message`. -/
 def raiseText (message : String) : Signal := .raised (.error message) builtinErrorType
 
-/-- What a thread waits for: the end of the thread whose result comes to the
-location `result`, or the time `time` on the clock. A thread that sets the mark
-`mark` in the buffer at `buffer`, or jumps to it, waits only to be told (#1947). -/
+/-- What a thread waits for: that the location `result` is not `False`, as when a thread
+ended or a lock is free, or the time `time`. A thread that sets the mark `mark` in
+the buffer `buffer`, or jumps to it, waits only to be told (#1947). -/
 inductive Wait where
   | thread (result : Nat)
   | clock (time : Nat)

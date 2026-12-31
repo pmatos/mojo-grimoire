@@ -5,6 +5,7 @@ import MojoGrimoire.Parse.FunDecl
 import MojoGrimoire.Parse.SmallCalls
 import MojoGrimoire.Parse.SortClosures
 import MojoGrimoire.Parse.FileScope
+import MojoGrimoire.Parse.LockSource
 import MojoGrimoire.Parse.OriginMembers
 import MojoGrimoire.Parse.SuiteTokens
 import MojoGrimoire.Parse.Vectorize
@@ -329,7 +330,7 @@ def parseTokens (toks : List Token) :
     { toks := withUnknownTypes imports (withConstants imports (← vectorizeTokens imports (← suiteTokens imports (afterModuleDocstring toks)))), lines := [], bodies := [], imports
       structs := structNames imports toks, noTraits := namesNoTraits toks, originNames := originConstants (toks.map (·.tok))
       ownCast := (toks.zip (toks.drop 1)).any fun (a, b) => a.tok == .ident "def" && b.tok == .ident "cast"
-      heldStructs := heldStructsOf (toks.map (·.tok)) }
+      heldStructs := heldStructsOf (toks.map (·.tok)) ++ lockSlots imports }
   let prog := bindBuiltinNames raw
   pure (withBuildImports toks prog, st.bodies.reverse,
     st.declared.reverse.map fun d => { d with decl := FunDecl.bindBuiltin raw d.decl })

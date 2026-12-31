@@ -167,7 +167,7 @@ names #2501:
 - A struct whose type has an origin, moved into an `ArcPointer`, a closure or `swap`
   (`ex_owned_pointer_guard`, `li_closure_owns_guard`, `li_swap_guards`).
 - `a or f(x)` where `a` is a reference into `x` through a temporary, which dies too late
-  (`ex_or_value`), and `xs[…] += f(x)` with such an index (`ex_index_iadd_bump`).
+  (`ex_or_value`).
 - `len(s.bytes())` where `s` is a reference that a getter gives (`ex_dict_store_text_key`).
 - Three errors: `Mutex[T]()` for a `T` that may not be `Defaultable`
   (`ty_generic_default_missing`), a reference that outlives a moved value

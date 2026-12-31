@@ -23,7 +23,7 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 /-- The method `fd` of the struct `s` with its receiver of the type `Self`. -/
 def ofSelf (s : Name) (fd : FunDecl) : FunDecl :=
   { fd with params := fd.params.map fun p =>
-      if p.name == "self" && p.ty == .struct s then { p with ty := .struct "Self" } else p }
+      if p.name == "self" then { p with ty := withSelfTy s "Self" p.ty } else p }
 
 /-- Runs `x`, and gives the declarations that it puts next in the order. -/
 def ordered (x : M Unit) : M (List Decl) := do
