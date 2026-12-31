@@ -27,9 +27,12 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
+import explorer_sandbox
 from explorer_reap import LOCK, MARKER, TRACKED, contain, reap_orphans
 
 PROC = Path("/proc")
+# Where the wrapper of scripts/install-mojo.sh puts the compiler's cache.
+CACHE = "MOJO_GRIMOIRE_CACHE_DIR"
 
 # Sets each limit, never above its hard limit, then runs the command. The
 # pipe `sys.argv[1]` closes when the command starts; a command that cannot
@@ -159,19 +162,30 @@ def _text(data: bytearray) -> str:
 
 
 def run_capped(
-    argv: list[str], cwd: Path, timeout: float, cap: int, limits: dict[str, int]
+    argv: list[str],
+    cwd: Path,
+    timeout: float,
+    cap: int,
+    limits: dict[str, int],
+    reads: list[Path] | None = None,
 ) -> Proc:
     """Runs `argv` in `cwd` under `limits`, for at most `timeout` seconds and
     `cap` bytes on each stream, then contains it, once the gate has a slot.
-    OSError when it cannot start."""
+    Given `reads`, it runs in the sandbox, where it can read only those; the
+    explorer's own runs always do. OSError when it cannot start."""
     marker = secrets.token_hex(12)
     env = {**os.environ, MARKER: marker}
     with GATE.slots:
         report, report_w = os.pipe()
-        command = [sys.executable, "-I", "-c", TRAMPOLINE, str(report_w)]
-        command += [json.dumps(limits), *argv]
+        status, status_w = os.pipe()
+        os.set_blocking(status, False)
         start = time.monotonic()
         try:
+            if reads is not None:
+                inner = {MARKER: marker, CACHE: ".mojo-cache"}
+                argv = explorer_sandbox.command(reads, cwd, status_w, inner) + argv
+            command = [sys.executable, "-I", "-c", TRAMPOLINE, str(report_w)]
+            command += [json.dumps(limits), *argv]
             with LOCK:
                 proc = subprocess.Popen(
                     command,
@@ -181,14 +195,16 @@ def run_capped(
                     stdout=subprocess.PIPE,
                     stderr=subprocess.PIPE,
                     start_new_session=True,
-                    pass_fds=(report_w,),
+                    pass_fds=(report_w, status_w),
                 )
                 TRACKED.add(proc.pid)
         except BaseException:
             os.close(report)
+            os.close(status)
             raise
         finally:
             os.close(report_w)
+            os.close(status_w)
         out, err = bytearray(), bytearray()
         sel = selectors.DefaultSelector()
         sel.register(proc.stdout, selectors.EVENT_READ)
@@ -215,20 +231,26 @@ def run_capped(
             proc.stdout.close()
             proc.stderr.close()
             failure = _read_all(report)
+            told = _read_all(status)
             reap_orphans()
         seconds = time.monotonic() - start
     if failure:
         raise OSError(failure.decode("utf-8", "replace"))
     code = None if timed_out or over else proc.returncode
+    if reads is not None and code is not None and not explorer_sandbox.ran(told):
+        raise OSError(f"the sandbox did not start it: {_text(err).strip()}")
     return Proc(code, _text(out), _text(err), seconds, timed_out, over)
 
 
 def _read_all(fd: int) -> bytes:
-    """What the launcher wrote on its pipe, whose writers are all gone."""
+    """What was written on a pipe whose writers are gone, or, on one that
+    does not block, what was written so far."""
     data = b""
     try:
         while chunk := os.read(fd, 4096):
             data += chunk
+    except BlockingIOError:
+        pass
     finally:
         os.close(fd)
     return data
