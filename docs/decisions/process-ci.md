@@ -16,8 +16,8 @@ one step of one job:
   ([conformance.md](conformance.md#the-suite)); `appendix`, which finds the
   [entries of Appendix A](conformance-pin.md#the-examples-of-appendix-a) that
   are out of date;
-- `spec`: the hook `spec`, which renders the spec, only in the merge queue,
-  below.
+- `spec`: the hook `spec`, which renders the spec, on pull requests and in the
+  merge queue, below.
 
 No job of `ci.yml` runs the pinned-statement check. The nightly `proofs` hook
 checks the texts of the soundness statements
@@ -53,22 +53,22 @@ would need a ruleset change.
 ## Pull requests and the queue
 
 CI runs in two steps, as Mergify's two-step CI does
-(ADR-2026-11-15-1903). On a pull request, `ci.yml` runs every hook but
-`spec`, 74 minutes for a feature on 2026-12-31, so that the PR's author learns soon whether the
-model builds, its kernels replay, the conformance suite agrees and the pinned
-statements hold. Mergify queues a ready PR only once its `pre-commit` and
+(ADR-2026-11-15-1903). On a pull request, drafts included, `ci.yml` runs every
+suite, so that the PR's author learns whether the model builds, its kernels
+replay, the conformance suite agrees and the spec matches the Lean. For a
+feature that took 74 minutes on 2026-12-31. Mergify queues a ready PR only once its `pre-commit` and
 `PR title` checks passed.
 
 Mergify then checks it in a draft PR of `main` with its batch, up to four
 queued PRs, merged into it, on a branch `mergify/merge-queue/*`; a second
-batch may run on top of the first. There `ci.yml` runs every hook, `spec`
-included, in a job `Spec` beside the Lean suite, and the job `Full suite`, which
-passes only when every suite passed and `spec` ran. Mergify merges the batch's PRs only when
+batch may run on top of the first. There `ci.yml` runs every suite again, and
+the job `Full suite`, which passes only when every suite passed and `spec`
+ran. Mergify merges the batch's PRs only when
 `Full suite` passed on the draft PR; when it fails, Mergify splits the batch
 to find the PR that broke it. Anywhere else that job is skipped, which
 no rule counts as a pass, so if Mergify ever checked a PR in place, or its
 queue branches changed their prefix, nothing would merge rather than merge
-unrendered. The `ci-hooks` hook checks that `Full suite` needs every suite
+unchecked against `main`. The `ci-hooks` hook checks that `Full suite` needs every suite
 job and runs on queue branches alone. The ruleset still requires `pre-commit`,
 which on the PR's own head is the first step.
 
@@ -84,7 +84,7 @@ jobs, which made 1,272 of their 1,510 runs. The ruleset takes a skipped
 must stay out of the `merge_conditions`, which read the draft PR: there it
 would stop every merge.
 
-A push to `main` runs `ci.yml` without `spec` too: it rebuilds `lean/` from
+A push to `main` runs `ci.yml` without `spec`: it rebuilds `lean/` from
 scratch and saves the build for pull requests, and re-runs the cheap checks.
 A newer push never cancels it, but waits, and replaces any push that waited
 before it. While it did cancel, eight pushes in a row on 2026-12-22 saved no
@@ -99,15 +99,21 @@ batches held a second PR.
 
 Measured on 2026-12-09 over 300 runs: the `static` job took a minute,
 `lean-build` five, `spec` ten, and every PR ran the full suite about four
-times, on its pushes, in the queue and on `main`. The human chose this split
-on 2026-12-09.
+times, on its pushes, in the queue and on `main`. So the human ruled on
+2026-12-09 that only the queue renders the spec.
+
+They ended that on 2026-12-31: agents leave the slow checks to CI
+([why](process-verification.md#one-skill-for-the-checks)), and the spec was the
+one slow check that they still had to run themselves before a PR was ready.
+In the queue the job `Spec` took 18 to 28 minutes that week, beside a
+`Lean suite` of 25 to 79, so a PR rarely waits longer for it.
 
 `spec` ran at the end of the `Lean suite` job until 2026-12-25. By then that
 job took 70 minutes in the queue for a change of a core module: `lean-build`
 32, `conformance` 4, `probes` 15 and `spec` 18. The job `Spec` builds
 the model once more, without its tests, so that the queue waits for the longer
-of the two jobs, not for their sum. Off the queue it skips every step and
-passes, since `pre-commit` counts a skipped job as a failure. Rejected: handing
+of the two jobs, not for their sum. On `main` it skips every step and passes,
+since `pre-commit` counts a skipped job as a failure. Rejected: handing
 the Lean suite's build to the job `Spec`, which would start only when
 `lean-build` is done and copy a gigabyte.
 
@@ -142,10 +148,9 @@ on every file.
 The human moved `lean-build`, `spec`, `conformance` and `pinned-statements`
 to the manual stage on 2026-12-11 (#1045); `pinned-statements` left the
 hooks on 2026-12-13, with the proofs (ADR-2026-12-13-1321). CI runs them as described above.
-Their feedback arrives after a push, when their CI steps run. Agents leave
-them to CI, but for `spec`, which they run before they mark a PR ready
-([the skill](process-verification.md#one-skill-for-the-checks)). To reproduce
-a failure, the skill has commands that do not build everything again.
+Their feedback arrives after a push, when their CI steps run, and agents leave
+them to CI ([the skill](process-verification.md#one-skill-for-the-checks)). To
+reproduce a failure, the skill has commands that do not build everything again.
 
 ## The Python test runner
 

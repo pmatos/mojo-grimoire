@@ -88,8 +88,8 @@ included. Eight features at once then waited hours for one another on one
 machine, for checks that CI ran again in 74 minutes. The human ruled that day
 that GitHub's runners do that work: an agent builds the executable, runs its
 feature's probes and the fast hooks, opens a draft PR, and repairs here only
-what CI finds. The spec stays a check of the agent's own, before the PR is
-marked ready, because CI builds it only in the merge queue.
+what CI finds. The spec moved to the checks of a PR on the same day
+([when](process-ci.md#pull-requests-and-the-queue)).
 
 ## Three failed rounds, then stop
 
