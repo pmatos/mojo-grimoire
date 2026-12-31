@@ -1,4 +1,5 @@
 import MojoGrimoire.Driver.Main
+import MojoGrimoireTest.SourceText
 
 /-!
 Tests of values that a program puts into raw memory (#1822). The rule is checked by the
@@ -8,21 +9,7 @@ probes `pv_*` of `tests/sweep/memory-library/`; each output is the pinned compil
 namespace MojoGrimoireTest.Interp.PlacedValues
 
 open MojoGrimoire.Check MojoGrimoire.Parse MojoGrimoire.Interp MojoGrimoire.Driver
-
-/-- What the program `source` prints, or the class of its error and the
-declaration that it is in. -/
-private def result (source : String) : Except (String × String) (List String) :=
-  let bad (r : Rejection) := .error (CheckError.className r.error, r.decl)
-  match parseSubset source with
-  | .error (.rejected r) => bad r
-  | .error (.syntax e) => .error ("syntax", e.message)
-  | .error (.outside o) => .error ("outside", o.message)
-  | .ok prog => match run prog 100000 with
-    | .rejected r => bad r
-    | .finished out => .ok out
-    | _ => .error ("stopped", "")
-
-private def prints (source : String) (out : List String) : Bool := (result source).toOption == some out
+open MojoGrimoireTest.SourceText.InDeclaration
 
 -- In the bytes of an array and of a list, which go on beside it.
 #guard prints "def main():
