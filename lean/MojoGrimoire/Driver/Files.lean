@@ -15,8 +15,8 @@ open MojoGrimoire.Core MojoGrimoire.Parse
 library that the model has, each under its own name, at file scope and not
 after a struct of that name, where the file gives no constant that name: its
 program is then one of several files. One that declares a name again is read
-like these (`needsOwnNames`), and so is one that may use an extension of
-`std.testing.prop`, since what sees it depends on the imports. -/
+like these (`needsOwnNames`), and so is one that uses an extension of
+`std.testing.prop` and declares the name of what that makes. -/
 def importsFiles (source : String) : Bool :=
   let text := fileItems source
   let written := (lexAll source).tokens.filter fun t => t.tok == .ident "import"
@@ -29,7 +29,10 @@ def importsFiles (source : String) : Bool :=
         !text.items.any (·.form == .declares .constant n) &&
         !structs.any fun (x, line) => x == n && line < i.line
     | _ => false
-  known.length < written.length || needsOwnNames text || namesStrategies [source]
+  known.length < written.length || needsOwnNames text ||
+    text.items.any (match ·.form with
+      | .declares _ x => strategyTypes.contains x
+      | _ => false) && namesStrategies [source]
 
 /-- The paths at which something may stand that the imports of a file name,
 wherever they stand in its text `source`: each package on the way to a

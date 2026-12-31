@@ -157,10 +157,44 @@ def seenMethod? (m : Name) : Option (Name × List Name) :=
 /-- The method `m` as the program writes it. -/
 def writtenMethod (m : Name) : Name := ((seenMethod? m).map (·.1)).getD m
 
-/-- Whether the program of the texts `sources` may use an extension of `std.testing.prop`. -/
+/-- Whether the tokens `ts`, where the last one before them is `before`, start with the name
+of a method that is called and that may be one of an extension. -/
+def callsStrategy (before : Option Tok) (ts : List Token) : Bool :=
+  match before, ts with
+  | some (.sym "."), t :: after :: _ => after.tok == .sym "(" && match t.tok with
+    | .ident x => (seenMethod? x).isSome
+    | _ => false
+  | _, _ => false
+
+/-- Each call of such a method in the tokens `ts`, by its name there. -/
+def strategyCalls (ts : List Token) : List Name :=
+  go none ts
+where
+  /-- Those in the rest of the tokens, after `before`. -/
+  go (before : Option Tok) : List Token → List Name
+    | [] => []
+    | t :: ts => match callsStrategy before (t :: ts), t.tok with
+      | true, .ident x => x :: go (some t.tok) ts
+      | _, _ => go (some t.tok) ts
+
+/-- The tokens `ts` where the calls of such methods have the names `names` instead, in order. -/
+def withStrategyCalls (names : List Name) (ts : List Token) : List Token :=
+  go names none ts
+where
+  /-- The rest of the tokens, after `before`, with the names that are left. -/
+  go (names : List Name) (before : Option Tok) : List Token → List Token
+    | [] => []
+    | t :: ts => match callsStrategy before (t :: ts), names with
+      | true, x :: names => { t with tok := .ident x } :: go names (some t.tok) ts
+      | _, _ => t :: go names (some t.tok) ts
+
+/-- Whether the program of the texts `sources` may use an extension of `std.testing.prop`:
+one calls a method of that name, and one names the package. -/
 def namesStrategies (sources : List String) : Bool :=
   let names (word : String) := sources.any fun s => (s.splitOn word).length > 1
-  names "strategy" && names "testing"
+  if !(names "strategy" && names "testing") then false else
+  let read := sources.map (lexAll · |>.tokens)
+  read.any (fun ts => !(strategyCalls ts).isEmpty) && read.any (·.any (·.tok == .ident "testing"))
 
 /-- The names that the condition of a conditional expression holds, which is
 read before the value whose rest the tokens `ts` are. -/

@@ -25,9 +25,10 @@ for them. An argument tells the number of lanes of its type only to the paramete
 `lengths`, and it is a `misfit` when its number of lanes stays open after it. `hidden` are the bounds
 of the type of a parameter's argument that the argument has not (`hiddenBounds`). `held` are the parameters whose argument is a
 place that holds a function (`holdsThinFunction`). `filled` are the types of the parameters that the arguments
-fill. -/
+fill. `bound` are the values of the parameters that the call has given already. -/
 structure Found where
   names : List Name
+  bound : List (Name × Meaning) := []
   lengths : List Name := []
   misfit : Bool := false
   hidden : List (Name × List Name) := []

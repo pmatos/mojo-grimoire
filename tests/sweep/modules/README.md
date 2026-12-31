@@ -221,14 +221,20 @@ No probe showed a likely compiler bug.
 
 ## Status
 
-Steps 1 to 4 of the loop are done: all 1,043 probes of the three folders, 487
+Steps 1 to 4 of the loop are done: all 1,058 probes of the three folders, 502
 of them here, are recorded, at both of the suite's compiler settings, and the
 rule explains each result. The model joins the declarations that a program
 needs, from all its files, into one program
-(`lean/MojoGrimoire/Parse/JoinedFiles.lean`) and agrees on 1,042 probes, those with
+(`lean/MojoGrimoire/Parse/JoinedFiles.lean`) and agrees on 1,047 probes, those with
 compile-time code (#1814) such as `docs_lojok` included. The
-`behind.json` here lists the other one. It needs something the model lacks in one file
-too: a name between backticks with a sign in it (`mod_tick`, #2501).
+`behind.json` here lists the other 11 (#2501). One needs something the model lacks in one file
+too: a name between backticks with a sign in it (`mod_tick`). Ten are programs that the model has
+right as one file and not as several, since it gives each declaration a name of its own then
+(`mf_*`): an argument of a decorator, `@align(size_of[Int]())` or
+`@inline(Level)`, and a call among the targets of a `var`, `var (g(n), g(m)) = …`,
+keep the old name; `get_function_name` gives the new one; `__add__` at file
+scope is accepted; and the result type of `external_call["fopen", Optional[FILE]]` is not
+found.
 Another 41 programs of several files with a syntax error, which has no class, are in
 [tests/parse](../../parse/files.cases.json), with the line and the file of the
 error ([design](../../../docs/decisions/conformance-parse-files.md)).

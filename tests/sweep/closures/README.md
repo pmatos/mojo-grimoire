@@ -257,7 +257,7 @@ move adds 1000), `M` can only be moved, and `P` holds two of `T`.
 
 ## Status
 
-Steps 1 to 5 of the loop are done. The model agrees with 1,769 of the 1,772
+Steps 1 to 5 of the loop are done. The model agrees with 1,886 of the 1,896
 probes of the two folders. `Comptime/Closures` and the modules beside it
 replace each closure by a struct whose method takes the variables that it
 refers to ([the design](../../../docs/decisions/semantics-closures.md)).
@@ -265,6 +265,8 @@ The others are in the `behind.json` of their folder:
 
 - One uses a form that the model reads as a syntax error, a function type with
   parameters of its own in brackets, `def[N: Int](Int) -> None` (`fk_brackets`, #2501).
+- Seven have a `lambda` without types as an argument (#2501): see
+  [closures-types](../closures-types/README.md#status).
 - In a loop that only discards a closure and then ends by a `break` or a `return`, what the closure
   refers to is destroyed twice, a likely compiler bug
   ([record](../../../docs/conformance/compiler-bugs/issue-1594-discarded-pointer-loop.json),

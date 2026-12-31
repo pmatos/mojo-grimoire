@@ -1,7 +1,7 @@
 {
   "issue": 2508,
   "title": "`Codepoint.strategy()` cannot be used in a property test: its type does not conform to `Strategy`",
-  "ruled": null,
+  "ruled": "2026-12-30",
   "decision_log": null,
   "reference": {
     "release": "1.4.0.dev2026121305",
@@ -10,7 +10,7 @@
   "reproducer": "from std.testing.prop import PropTest, PropTestConfig, Strategy\n\n\ndef check(c: Codepoint) raises:\n    print(c)\n\n\ndef main() raises:\n    PropTest(config=PropTestConfig(runs=3, seed=1)).test(Codepoint.strategy(), check)\n",
   "compiler": "rejects it, at the default level and at -O0: \"invalid call to 'test': value passed to 'strategy' cannot be converted from '_CodepointStrategy' to 'StrategyType', argument type '_CodepointStrategy' does not conform to trait 'Strategy'\"",
   "fixed": "builds it, and the program prints three code points",
-  "model": "knows `std.testing.prop` as #2508 lands, and rejects the program as the compiler does (tests/sweep/property-tests-strategies/README.md, point 2)",
+  "model": "rejects the program as the compiler does (tests/sweep/property-tests-strategies/README.md, point 2). The human ruled that it accepts such tests: this waits for an entry in the decision log",
   "upstream": {
     "status": "unfiled",
     "draft": null,
@@ -24,7 +24,8 @@
     "notes": "2026-12-30: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. Checked read-only on 2026-12-30: no issue on modular/modular that a search for `Codepoint.strategy`, `Strategy codepoint` and `std.testing.prop` finds reports this. The human may not want to file it: modular/modular#8049, another bug of `std.testing.prop`, was closed on 2026-12-16 without a fix, because \"the property testing party of the mojo testing library is very early and experimental and will likely be replaced entirely\"."
   },
   "notes": [
-    "2026-12-30: found by the probes of #2508. A likely bug, not ruled by the human: the draft is recorded as AGENTS.md asks, with no decision-log entry, and the model does what the compiler does."
+    "2026-12-30: found by the probes of #2508.",
+    "2026-12-30, the human (#2508): a compiler bug, and the model accepts such tests. The ruling is provisional until Modular has discussed it. The entry in the decision log lands first, and the model follows in a PR of its own."
   ],
   "confirmation": {
     "status": "pending",

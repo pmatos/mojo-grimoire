@@ -37,13 +37,20 @@ the program uses. A file that imports a name from another file gets what that fi
 files need them. In `a if c else b` the condition comes first. An import in a function counts in that function alone.
 :::
 
-:::readable MojoGrimoire.Parse.seenMark MojoGrimoire.Parse.seenMethod MojoGrimoire.Parse.seenMethod? MojoGrimoire.Parse.writtenMethod MojoGrimoire.Parse.namesStrategies
+:::readable MojoGrimoire.Parse.seenMark MojoGrimoire.Parse.seenMethod MojoGrimoire.Parse.seenMethod? MojoGrimoire.Parse.writtenMethod MojoGrimoire.Parse.namesStrategies MojoGrimoire.Parse.callsStrategy MojoGrimoire.Parse.strategyCalls MojoGrimoire.Parse.withStrategyCalls
 *Definition: the name of a call.* A call of such a method carries which of the methods it sees, since the
-type before the `.` is not known yet.
+type before the `.` is not known yet. Only a program that calls one, `.strategy(…)`, and names the package
+`testing` needs this. These words in a comment, in a text or as other names mean nothing.
 :::
 
 ```pins
-MojoGrimoire.Parse.namesStrategies 15017700192784623660
+MojoGrimoire.Parse.withStrategyCalls 12172308046373006409
+
+MojoGrimoire.Parse.strategyCalls 46689979165471305
+
+MojoGrimoire.Parse.callsStrategy 5957799324284047557
+
+MojoGrimoire.Parse.namesStrategies 2004443833888625937
 
 MojoGrimoire.Parse.writtenMethod 122437926474531442
 

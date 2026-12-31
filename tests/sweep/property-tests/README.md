@@ -135,14 +135,16 @@ lengths above 100; `gr_*` are three of them. Both sets agreed, also at `-O0`.
 
 ## Likely compiler bugs
 
-The probes record what the compiler does. Two have a draft for the human:
+The probes record what the compiler does. Two have a draft for the human, who
+ruled on both on 2026-12-30:
 
-| What | Record |
-| --- | --- |
-| Numbers outside the bounds for a type of more than 64 bits (`wi_signed`, `wi_edges`, `wi_strategy`) | [issue-2508-wide-bounds.json](../../../docs/conformance/compiler-bugs/issue-2508-wide-bounds.json) |
-| `Codepoint.strategy()` is no `Strategy` (`cp_test`) | [issue-2508-codepoint-strategy.json](../../../docs/conformance/compiler-bugs/issue-2508-codepoint-strategy.json) |
+| What | Ruling | Record |
+| --- | --- | --- |
+| Numbers outside the bounds for a type of more than 64 bits (`wi_signed`, `wi_edges`, `wi_strategy`) | the model follows the compiler, since nobody can know which numbers a fixed library would draw | [issue-2508-wide-bounds.json](../../../docs/conformance/compiler-bugs/issue-2508-wide-bounds.json) |
+| `Codepoint.strategy()` is no `Strategy` (`cp_test`) | a compiler bug: the model is to accept such tests | [issue-2508-codepoint-strategy.json](../../../docs/conformance/compiler-bugs/issue-2508-codepoint-strategy.json) |
 
-The model does what the compiler does for both, as no ruling says otherwise.
+The model still rejects `cp_test`, as the compiler does. The departure needs its entry in
+the decision log on `main` first, and then lands in a PR of its own.
 
 A text strategy with a `min_len` above 100, which always raises (`st_long`), was
 reported by others as `modular/modular#8049`. Modular closed it on 2026-12-16
@@ -159,7 +161,7 @@ entirely".
 
 ## Status
 
-The model agrees with 576 of the 585 probes of the three folders. The other
+The model agrees with 589 of the 598 probes of the three folders. The other
 nine are in the lists of the sweep. None is of this feature's own rule:
 
 | Probe | What the model lacks |

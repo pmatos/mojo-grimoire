@@ -259,7 +259,7 @@ def bindParams (r : Reader) (sc : Scope) (g : Name) (sig : CtSig) (outer : List 
   let bound ← givenValues r sc g sig outer args start
   let left := (sig.params.map (·.name)).filter fun x => (bound.lookup x).isNone && !start.2.contains x
   let lengths := (sig.params.filter (·.bounds == ["SIMDLength"])).map (·.name)
-  let found ← if left.isEmpty then pure { names := [] } else infer { names := left, lengths }
+  let found ← if left.isEmpty then pure { names := [] } else infer { names := left, lengths, bound }
   let found ← if found.got.length == found.names.length then pure found else throughBounds r (own bound) sig bound found
   if found.misfit then reject sc (lost.getD (.typeMismatch .unknown .unknown))
   let mut all : List (Name × Meaning) := []

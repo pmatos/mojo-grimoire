@@ -3,6 +3,13 @@
   "behind": {
     "closures-types/fk_brackets": 2501,
     "closures-types/lt_parameter": 2501,
+    "closures-types/lu_converted": 2501,
+    "closures-types/lu_nested_list": 2501,
+    "closures-types/lu_overloads": 2501,
+    "closures-types/lu_overloads_bounds": 2501,
+    "closures-types/lu_overloads_methods": 2501,
+    "closures-types/lu_overloads_same": 2501,
+    "closures-types/lu_overloads_types": 2501,
     "closures-types/sc_nested_mut_in_var": 177
   }
 }

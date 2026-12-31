@@ -61,5 +61,10 @@ The third part of the feature of [property tests](../property-tests/README.md)
    that is still open, `Scalar[dtype]` (`vi_unused_*`). One of an imported file
    only when it is used (`vm_unused_module_error`).
 
+9. **None of this changes the rest of a program.** The words `testing` and
+   `strategy` may stand in a comment, in a text or as names of the program (`of_words_*`), and a
+   program with property tests keeps its decorators, its targets and the names of its
+   functions (`of_*`).
+
 A real program meets point 3 at once: a file of property tests that another
 file imports needs `from std.testing.prop.strategy import *`.

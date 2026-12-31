@@ -71,8 +71,10 @@ renaming of a program of several files goes through its names in that order
 (`MojoGrimoire.Parse.ShownExtensions`). It cannot know the type before the `.`, so
 it writes what the call sees into the name of the method.
 `MojoGrimoire.Comptime.extensionCall?` knows the type, and turns the call
-into one of a function of the texts. A program of one file goes this way too
-once it may name a strategy (`MojoGrimoire.Driver.importsFiles`).
+into one of a function of the texts. A program of one file keeps its own
+tokens and names: only its calls `.strategy(…)` are marked in this way
+(`MojoGrimoire.Parse.shownTokens?`). It is joined like several files only if it also
+declares `Strategy` itself (`MojoGrimoire.Driver.importsFiles`).
 
 This is a mechanism for four types of the library alone. When `__extension` is
 in the model (#2503), the texts can declare these methods with it, and the rule

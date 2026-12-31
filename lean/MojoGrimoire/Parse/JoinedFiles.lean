@@ -178,6 +178,13 @@ def joinOthers : Nat → OtherFiles → Join (Array Held)
     o := { o with held }
     if new then joinOthers n o else return o.held
 
+/-- The import of each name of `names` that a module of the library has. -/
+def libraryImports (names : List Name) : List Token :=
+  (names.eraseDups.filterMap fun n =>
+    (importable.find? (·.2.contains n)).map fun (m, _) =>
+      let path := ((m.splitOn ".").flatMap fun x => [Tok.ident x, .sym "."]).dropLast
+      ([Tok.ident "from"] ++ path ++ [Tok.ident "import", Tok.ident n, Tok.newline]).map (⟨·, 0⟩)).flatten
+
 /-- Joins the files of a program, or gives the error of reading its main
 file. -/
 def joinFiles (fs : ModuleFiles) : Except LinkError JoinedFiles := do
@@ -200,14 +207,24 @@ def joinFiles (fs : ModuleFiles) : Except LinkError JoinedFiles := do
     let tokens := if w.shown.used || !w.shown.active then tokens else tokens.map fun t => match t.tok with
       | .ident x => { t with tok := .ident (writtenMethod x) }
       | _ => t
-    let library := w.library.eraseDups.filterMap fun n =>
-      (importable.find? (·.2.contains n)).map fun (m, _) =>
-        let path := ((m.splitOn ".").flatMap fun x => [Tok.ident x, .sym "."]).dropLast
-        ([Tok.ident "from"] ++ path ++ [Tok.ident "import", Tok.ident n, Tok.newline]).map (⟨·, 0⟩)
-    return ⟨library.flatten ++ tokens, mark, w.errors.toList, s.read.map fun (r, _) => (r.offset, r.found.file),
+    return ⟨libraryImports w.library ++ tokens, mark, w.errors.toList, s.read.map fun (r, _) => (r.offset, r.found.file),
       (List.range s.read.length).map fun k =>
         let file := ((s.read.find? (·.1.number == k)).map (·.1.found.file)).getD []
         if k == 0 then file.getLast?.getD "" else ".".intercalate file⟩
+
+/-- The tokens of the program of the one file `file` with the text `source`, which keeps its
+names, where each call of a method that an extension of `std.testing.prop` gives says which
+of them it sees (`seenMethod`). None where no call sees one, or when the text cannot be read. -/
+def shownTokens? (file : Name) (source : String) : Option (List Token) := do
+  guard (namesStrategies [source])
+  let lexed := lexAll source
+  guard (firstFileError lexed).isNone
+  let main : FoundModule := ⟨[file], [file], source, false⟩
+  let all : Join (List Token) := do joinMain (← readModule linkFuel main)
+  let (.ok (renamed, w), _) :=
+    ((all.run { mark := freshMark [source], shown := { active := true } }).run ⟨[([file], .file source)], [file]⟩).run.run {} | none
+  guard w.shown.used
+  return libraryImports (w.library.filter strategyTypes.contains) ++ withStrategyCalls (strategyCalls renamed) lexed.tokens
 
 /-- The file and the line in it of the line `line` of the joined text. -/
 def JoinedFiles.place (j : JoinedFiles) (line : Nat) : List Name × Nat :=
@@ -221,8 +238,7 @@ def JoinedFiles.errorOf (j : JoinedFiles) (n : Name) : Option LinkError :=
 
 /-- Parses the joined text into a program of the subset, or gives its first
 error, as `readProgram` does the text of one file. -/
-def JoinedFiles.parse (j : JoinedFiles) : Except ReadError Program := do
-  let (raw, bodies, declared) ← (parseTokens j.tokens).mapError (firstError j.mark j.modules j.tokens)
-  subsetProgram j.tokens { raw with mark := j.mark, modules := j.modules } bodies declared
+def JoinedFiles.parse (j : JoinedFiles) : Except ReadError Program :=
+  readTokens j.mark j.modules j.tokens
 
 end MojoGrimoire.Parse

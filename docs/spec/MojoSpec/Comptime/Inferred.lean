@@ -32,12 +32,14 @@ For an `Optional`, `{3}` tells that it holds an `Int`: the braces hold the argum
 initializer and are no set.
 :::
 
-:::readable MojoGrimoire.Comptime.inferDefaults
+:::readable MojoGrimoire.Comptime.inferDefaults MojoGrimoire.Comptime.toldByDefault MojoGrimoire.Comptime.namesParameter
 *Rule: inference from default values.* A parameter in brackets that neither the
 brackets nor the arguments of the call fix takes what the type of a default
 value that the call uses tells: with `def f[X: Copyable](a: X = 5)`, the call
 `f()` has `X` equal to `Int`, and `f("a")` has `String`. A default value that
-names the parameter, such as `X()` or `Scalar[dtype].MAX`, tells nothing of it. For `a: IntLiteral = 5` it is
+names a parameter that is still open, such as `X()` or `Scalar[dtype].MAX`, tells nothing. It may name one
+that is known: with `def f[n: Int, X: Copyable](a: X = n + 1)`, the call `f[3]()` has `X` equal to `Int`. A word
+in a text, a member after a `.` and the name of an argument name no parameter. For `a: IntLiteral = 5` it is
 the literal itself.
 :::
 
@@ -60,13 +62,17 @@ default values tell in the order of the parameters.
 :::
 
 ```pins
+MojoGrimoire.Comptime.namesParameter 10985869411159153200
+
+MojoGrimoire.Comptime.toldByDefault 14203625878451470572
+
 MojoGrimoire.Comptime.matchConverted 18300958310086966932
 
 MojoGrimoire.Comptime.matchOrConvert 16603922503265043208
 
 MojoGrimoire.Comptime.inferFrom 11753593587281974329
 
-MojoGrimoire.Comptime.inferDefaults 172920171078463516
+MojoGrimoire.Comptime.inferDefaults 15911828992667388706
 
 MojoGrimoire.Comptime.severalNamed? 13150563740012141447
 

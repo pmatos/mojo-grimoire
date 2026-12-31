@@ -39,13 +39,22 @@ order in which they were first read, and each file in the order of its text,
 until no new declaration is needed.
 :::
 
-:::readable MojoGrimoire.Parse.joinFiles MojoGrimoire.Parse.JoinedFiles.errorOf MojoGrimoire.Parse.JoinedFiles.parse
+:::readable MojoGrimoire.Parse.joinFiles MojoGrimoire.Parse.libraryImports MojoGrimoire.Parse.JoinedFiles.errorOf MojoGrimoire.Parse.JoinedFiles.parse
 The joined program has the meaning, the errors and the subset of a program of
 one file. A syntax error in a declaration of another file is thus reported only
 where something needs this declaration.
 :::
 
+:::readable MojoGrimoire.Parse.shownTokens?
+*Rule: strategies in one file.* A program of one file keeps its own names. Only its calls of the methods that
+`std.testing.prop` gives the types of the prelude say which of these they see, by the rule for several files.
+:::
+
 ```pins
+MojoGrimoire.Parse.shownTokens? 16622613954297905525
+
+MojoGrimoire.Parse.libraryImports 7667787627351406997
+
 
 MojoGrimoire.Parse.JoinedFiles 3366674614999836683
 
@@ -67,11 +76,11 @@ MojoGrimoire.Parse.OtherFiles 4851218308505766848
 
 MojoGrimoire.Parse.joinOthers 18187005065830956609
 
-MojoGrimoire.Parse.joinFiles 10547239040891204033
+MojoGrimoire.Parse.joinFiles 8882680175067585414
 
 MojoGrimoire.Parse.JoinedFiles.errorOf 2644771169377808811
 
-MojoGrimoire.Parse.JoinedFiles.parse 12214114876153305188
+MojoGrimoire.Parse.JoinedFiles.parse 6003705859394602896
 
 MojoGrimoire.Parse.importTurn 16744580148340136044
 ```

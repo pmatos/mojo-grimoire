@@ -9,7 +9,7 @@ to the program, and which name a call of `strategy` gets.
 
 namespace MojoGrimoireTest.Comptime.PropertyTests
 
-open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse MojoGrimoire.Interp MojoGrimoire.Driver
+open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Comptime MojoGrimoire.Parse MojoGrimoire.Interp MojoGrimoire.Driver
 
 /-- What the program `source` prints, if it runs to its end. -/
 private def prints (source : String) (out : List String) : Bool :=
@@ -37,5 +37,43 @@ def main() raises:
 #guard seenMethod? (seenMethod "utf8_strategy" []) == some ("utf8_strategy", [])
 #guard writtenMethod (seenMethod "strategy" []) == "strategy"
 #guard writtenMethod "value" == "value"
+
+/-- The names of the calls of `strategy` in the one file `source`, once they say what they see, if
+the rest of its text is as it was. -/
+private def marked (source : String) : Option (List Name) := do
+  let ts ← shownTokens? "main" source
+  let own := (lexAll source).tokens
+  let rest := ts.drop (ts.length - own.length)
+  guard (withStrategyCalls (strategyCalls own) rest == own)
+  return strategyCalls rest
+
+-- A program of one file keeps its names and its text, whatever its words are.
+#guard marked "# a strategy for testing
+def main():
+    print(1)
+" == none
+#guard marked "from std.testing import assert_equal
+def strategy() -> Int:
+    return 1
+def main() raises:
+    assert_equal(strategy(), 1)
+" == none
+#guard marked "from std.testing.prop import Strategy
+def fast():
+    pass
+def main() raises:
+    var s = Int8.strategy()
+    fast()
+" == some ["strategy"]
+#guard marked "from std.testing.prop.strategy.list_strategy import *
+def main() raises:
+    var s = Int8.strategy()
+" == some [seenMethod "strategy" ["_ListStrategy"]]
+
+-- A default value names a parameter by itself or in brackets, not in a text, as a member or before `=`.
+#guard namesParameter "T" (.call "T" [])
+#guard namesParameter "n" (.binary .add (.place (.var "n")) (.int 1))
+#guard !namesParameter "T" (.str "T")
+#guard !namesParameter "T" (.place (.field (.var "p") "T"))
 
 end MojoGrimoireTest.Comptime.PropertyTests

@@ -1,7 +1,7 @@
 {
   "issue": 2508,
   "title": "Converting a run-time integer to `BFloat16` rounds twice",
-  "ruled": null,
+  "ruled": "2026-12-30",
   "decision_log": null,
   "reference": {
     "release": "1.4.0.dev2026121305",
@@ -10,7 +10,7 @@
   "reproducer": "def main():\n    var xs: List[Int64] = [2**40 + 2**32 + 1, 2**25 + 2**17 + 1, 2**33 + 2**25 + 1]\n    for x in xs:\n        print(Int64(BFloat16(x)))\n    comptime a = Int64(2**40 + 2**32 + 1)\n    comptime z = BFloat16(a)\n    print(Int64(z))\n",
   "compiler": "prints 1099511627776, 33554432, 8589934592 and 1108101562368 at the default level and with -O0: an `Int64` that only the running program knows is rounded to `Float32` first, and a constant is not",
   "fixed": "prints 1108101562368, 33816576, 8657043456 and 1108101562368: each integer is rounded once, as D-0030 says for floating-point numbers",
-  "model": "rounds once, so the probe `v_bf16_run_int` of tests/sweep/floats/ disagrees and is in the list of its folder. D-0030 rules on floating-point operands only, so no ruling covers this one yet",
+  "model": "rounds once, as the human ruled, so the probe `v_bf16_run_int` of tests/sweep/floats/ disagrees and is in the list of its folder",
   "upstream": {
     "status": "unfiled",
     "draft": null,
@@ -22,7 +22,8 @@
     "notes": "2026-12-30: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. The draft of D-0030 (d0030.json) reports the same for a `Float64`; one report could name both. Checked read-only on 2026-12-30: no issue on modular/modular that a search for `bfloat16 rounding`, `bfloat16 cast` and `BFloat16` finds reports this."
   },
   "notes": [
-    "2026-12-30: found while probing `rand_scalar[DType.bfloat16]` for #2508. A likely bug, not ruled by the human: the draft is recorded as AGENTS.md asks, with no decision-log entry. The probes with a `Float64` (`v_bf16_run_time` and `v_bf16_vector` of tests/sweep/floats/, `rg_bfloat16_ties` of tests/sweep/property-tests/) show what D-0030 describes."
+    "2026-12-30: found while probing `rand_scalar[DType.bfloat16]` for #2508. The probes with a `Float64` (`v_bf16_run_time` and `v_bf16_vector` of tests/sweep/floats/, `rg_bfloat16_ties` of tests/sweep/property-tests/) show what D-0030 describes.",
+    "2026-12-30, the human (#2508): a compiler bug, and D-0030 extends to integers known only at run time. The ruling is provisional until Modular has discussed it. The entry of D-0030 does not say so yet; it changes in a PR of its own."
   ],
   "confirmation": {
     "status": "pending",

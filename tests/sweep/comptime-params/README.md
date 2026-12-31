@@ -45,6 +45,10 @@ compile-time code does what the same code would do at run time.
      one: `f[_, 3]()` and `f[v=3]()` for `def f[T: AnyType, v: T]()`. It must
      meet its bound (`tl_*`). A struct does not take `S[_, 3]`
      (`tl_struct_open`).
+   - A default value that the call uses tells a parameter by its type, unless it
+     names a parameter in brackets that is not known yet: `T()` does, and
+     `n + 1` does not once `f[3]()` gives `n`. A word in a text, a member, a method
+     and the name of an argument, `h(T=2)`, name no parameter (`da_*`).
    - A value converts implicitly to the parameter's type
      (`error_implicit_conv_param`, `error_u8_param`). It must be a constant
      (`par_var`, `par_arg`). A type for a value, and a value for a type, are
@@ -218,7 +222,11 @@ compile-time code does what the same code would do at run time.
 
 ## Status
 
-As in [comptime](../comptime/README.md#status). This folder holds 664 probes.
+As in [comptime](../comptime/README.md#status). This folder holds 689 probes.
+The model is behind on three (`behind.json`, #2501). Two are of the default values: a type parameter
+that only a conversion tells, `g(3)` for `x: Optional[T]`, in a program with
+compile-time code (`da_converted_optional`), and `a: Scalar[dtype] = Int8(3)`
+(`da_literal_scalar`).
 A function with parameters that is never called is checked all the same: a part of a value that is destroyed
 out of its middle is an error there too (`par_part_uncalled`, `sp_*`).
 

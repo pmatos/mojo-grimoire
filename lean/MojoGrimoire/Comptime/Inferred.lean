@@ -194,9 +194,35 @@ where
       if ((← get).structs.lookup (heldStruct x)).isSome then return some (.struct x)
     givenTy sc p e
 
+/-- Whether the expression `e` names the parameter `x`, by itself or in brackets: not in a text, as a member
+or before `=`. -/
+def namesParameter (x : Name) (e : Expr) : Bool :=
+  let toks := ((lex (Print.exprText 0 e)).toOption.getD []).map (·.tok)
+  let rec go : List Tok → Bool
+    | .ident "Self" :: .sym "." :: .ident y :: ts => y == x || go ts
+    | .sym "." :: .ident _ :: ts | .ident _ :: .sym "=" :: ts => go ts
+    | .ident y :: ts => y == x || go ts
+    | _ :: ts => go ts
+    | [] => false
+  Expr.names x e || go toks
+
+/-- What the default value `e` of the parameter `q` of the declaration `key` tells of the parameters in
+brackets that are open, unless it names one of them (#1689). `outer` are the names in scope there. -/
+def toldByDefault (r : Reader) (key : Name) (outer : List (Name × Meaning)) (q : Param) (e : Expr) (f : Found) : M Found := do
+  if f.names.any fun x => (f.got.lookup x).isNone && namesParameter x e then return f
+  if let some (x, m) := literalGiven? q.ty e then return f.add x m
+  let own : Scope := { names := f.got ++ f.bound ++ outer, within := declScope key, static := true }
+  let before ← get
+  let .ok (.value _ u, st) := (r.meaning own .unknown e).run before | return f
+  set st
+  let found ← matchTy r own 100 q.ty (settledTy u) f
+  -- A value that tells nothing, `[]`, is no value of its own either.
+  if found.got.length == f.got.length then set before
+  pure found
+
 /-- What the default values that a call with the arguments `args` of the
 declaration `key` takes, whose parameters are `ps`, tell of the parameters in
-brackets that the arguments leave open, unless they name one (#1689). `outer` are the names in scope
+brackets that the arguments leave open (`toldByDefault`). `outer` are the names in scope
 there. With `ahead`, only the values that stand before each argument for the same parameters tell
 something. -/
 def inferDefaults (r : Reader) (key : Name) (ps : List Param) (outer : List (Name × Meaning)) (args : List Expr)
@@ -214,17 +240,7 @@ def inferDefaults (r : Reader) (key : Name) (ps : List Param) (outer : List (Nam
     if ahead then
       if i.isSome then given := named q ++ given
       if (named q).any given.contains then continue
-    if let (none, some e) := (i, (ds.lookup q.name).filter fun e => !f.names.any fun x => Expr.names x e || mentions x (Print.exprText 0 e)) then
-      if let some (x, m) := literalGiven? q.ty e then
-        f := f.add x m
-        continue
-      if let .ok (.value _ u, st) := (r.meaning { names := outer, within := declScope key, static := true } .unknown e).run (← get) then
-        let before ← get
-        set st
-        let found ← matchTy r { names := outer, within := declScope key, static := true } 100 q.ty (settledTy u) f
-        -- A value that tells nothing, `[]`, is no value of its own either.
-        if found.got.length == f.got.length then set before
-        f := found
+    if let (none, some e) := (i, ds.lookup q.name) then f ← toldByDefault r key outer q e f
   pure f
 
 /-- What the arguments `args` of a call of the declaration `key`, which fill its parameters `ps` as
