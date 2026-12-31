@@ -169,7 +169,9 @@ of the first token starts. What a struct or a function declares in its block is 
 def declaredOutside : (column : Nat) → List Token → List Name
   | _, ⟨.indent n, _⟩ :: ts => declaredOutside n ts
   | 0, ⟨.ident k, _⟩ :: ⟨.ident x, l⟩ :: ts =>
-    (if ["comptime", "def", "struct", "trait", "as"].contains k then [x] else []) ++ declaredOutside 0 (⟨.ident x, l⟩ :: ts)
+    let opens := ["def", "struct", "trait"].contains k
+    -- What follows on the line of such a declaration is its own.
+    (if opens || ["comptime", "as"].contains k then [x] else []) ++ declaredOutside (if opens then 1 else 0) (⟨.ident x, l⟩ :: ts)
   | n, _ :: ts => declaredOutside n ts
   | _, [] => []
 

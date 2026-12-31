@@ -139,6 +139,10 @@ def optionalMembers (s : Name) (t : Ty) (niche : Option (List Name)) : List FunD
     if niche.isNone then body else [.ifElse (holds "self") body [], .ret (some second)]
   let reads (m : Name) := (⟨m, [self .ref], t, [.ret (some (.place (heldValue "self")))], some ["self"], false⟩ : FunDecl)
   let takes (m : Name) := (⟨m, [self .mutable], t, [.ret (some (.method (heldIn "self") "pop" []))], none, false⟩ : FunDecl)
+  -- The memory of an empty one holds the number, which a use of its address finds there (`Interp.fillEmpty`).
+  let bare (fd : FunDecl) : FunDecl := if niche.isNone then fd else
+    let first := Place.deref "$refPointer" (.method (heldIn "self") "unsafe_ptr" [])
+    { fd with body := .expr (.place (.deref "$refOffset" (.method first offsetPlace [.int 0]))) :: fd.body }
   let value := { reads "value" with body := looks (.place (.index (heldIn "self") (.int 1))) (reads "value").body }
   let take := { takes "take" with body := looks (.method (heldIn "self") "pop" [.int 1]) (takes "take").body }
   let ends : Stmt := .ifElse (holds "self") [.expr (.call "deinit_func" [.method (heldIn "self") "$take" [.int 0]])] []
@@ -147,7 +151,7 @@ def optionalMembers (s : Name) (t : Ty) (niche : Option (List Name)) : List FunD
     ⟨emptyAfter given, [⟨.read, "value", given⟩], holderTy s, [.ret (some (holding (holderTy s) t []))], none, false⟩
   let listed : FunDecl := ⟨heldList, [self .read], .list t,
     looks (.list (.list t) []) [.ret (some (.list (.list t) [.place (heldValue "self")]))], none, false⟩
-  (if emptiesAfter s then [empty .noneType, empty noneTy] else []) ++ (if niche.isSome then [listed] else []) ++ [value, reads "unsafe_value", take, takes "unsafe_take",
+  (if emptiesAfter s then [empty .noneType, empty noneTy] else []) ++ (if niche.isSome then [listed] else []) ++ [value, bare (reads "unsafe_value"), take, bare (takes "unsafe_take"),
     { reads "__getitem__" with
       raises := .error (.struct error)
       body := [.ifElse (holds "self") [] [.expr (.call "$raise" [.call error []])],
@@ -184,7 +188,7 @@ def optionalWriter (s : Name) (niche : Option (List Name)) : FunDecl :=
 def optionalDecl (prog : Program) (s : Name) (t : Ty) : StructDecl :=
   let writes := t != .noneType && printable prog t
   let equal := t != .noneType && equatable prog t
-  let niche := nicheOf? prog 64 t
+  let niche := nicheOf? prog.structs (.mk fun _ => structLayouts prog.structs prog.decorators) 64 t
   { name := s, fields := [(heldField, .list t)], copying := copyingOf prog t, fieldwiseInit := true
     statics := if emptiesAfter s then [emptyAfter .noneType, emptyAfter noneTy] else []
     init := none, deinit := none

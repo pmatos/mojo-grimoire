@@ -74,6 +74,7 @@ import MojoSpec.Interp.ViewMethods
 import MojoSpec.Interp.Window
 import MojoSpec.Interp.AddressBook
 import MojoSpec.Interp.PlacedValues
+import MojoSpec.Interp.MissingValues
 import MojoSpec.Interp.Address
 import MojoSpec.Interp.PointerTarget
 import MojoSpec.Interp.HeldComparison
@@ -248,6 +249,8 @@ explicit, step by step: what it prints, and how the run ends.
 {includeReadable "." MojoGrimoire.Interp.AddressBook "The address book" MojoSpec.Interp.AddressBook (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.PlacedValues "Values put into raw memory" MojoSpec.Interp.PlacedValues (level := 1)}
+
+{includeReadable "." MojoGrimoire.Interp.MissingValues "Memory without a value" MojoSpec.Interp.MissingValues (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.Address "From places to addresses and back" MojoSpec.Interp.Address (level := 1)}
 

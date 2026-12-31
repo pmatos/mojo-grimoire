@@ -182,6 +182,10 @@ def pathTo (book : AddressBook) (wanted : Ty) : Nat → Ty → Nat → Option (L
         return .field f :: (← book.pathTo wanted fuel t (offset - start))
     | _ => none
 
+/-- Whether the optional value that `sd` declares is the number of a file and nothing more, -1 where it is empty. -/
+def isNumber (book : AddressBook) (sd : StructDecl) : Bool :=
+  sd.fields.any fun (f, t) => isDescriptorTy { structs := book.structs, funs := [] } (heldBy f t)
+
 /-- The bytes of the numbers of a value of the type `ty`, which starts at
 `start`, that lie from `low` and before `high`. The window starts at `base`,
 and `path` leads to the value, its last step first. There are none to give
@@ -207,8 +211,8 @@ def numbersIn (book : AddressBook) (base low high : Nat) :
         book.numbersIn base low high fuel (.inr (first + k) :: path) t (start + (first + k) * size)
       return parts.flatten
     | .struct s => do
-      if isOptionalName s then none
       let sd ← book.structs.find? (·.name == heldStruct s)
+      if isOptionalName s && !book.isNumber sd then none
       let parts ← sd.fields.mapM fun (f, _) => do
         let (offset, t) ← book.field s f
         book.numbersIn base low high fuel (.inl f :: path) t (start + offset)
@@ -226,8 +230,8 @@ def partsOf (book : AddressBook) : Nat → Ty → Nat → Option (List WindowPar
       let parts ← (List.range n).mapM fun i => book.partsOf fuel t (at_ + i * size)
       return parts.flatten ++ [.array n]
     | .struct s => do
-      if isOptionalName s then none
       let sd ← book.structs.find? (·.name == heldStruct s)
+      if isOptionalName s && !book.isNumber sd then none
       let parts ← sd.fields.mapM fun (f, _) => do
         let (offset, t) ← book.field s f
         book.partsOf fuel t (at_ + offset)

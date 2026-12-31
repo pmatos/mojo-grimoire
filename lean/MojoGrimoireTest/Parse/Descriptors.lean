@@ -29,6 +29,14 @@ private def rejected (error : String) (body : List String) (before : List String
   | .error e => e == error
   | .ok _ => false
 
+/-- What such a program prints before it fails. -/
+private def failedOutput (body before : List String) : List String :=
+  match parseSubset ("\n".intercalate (before ++ ["def main() raises:"] ++ body.map ("    " ++ ·)) ++ "\n") with
+  | .ok prog => match (runIn prog {} 100000).1 with
+    | .failed _ out => out
+    | _ => []
+  | .error _ => []
+
 private def io : List String := ["from std.io import FileDescriptor", "from std.os import Pipe", "from std.sys import stdout"]
 
 -- What goes to the number 1 stands among what `print` prints, unless another file has this number.
@@ -55,6 +63,16 @@ private def io : List String := ["from std.io import FileDescriptor", "from std.
   "print(p.read_bytes(b), b)"] io
 #guard prints ["Can not write from read only side of pipe"] ["var p = Pipe()", "p.set_input_only()", "try:",
   "    p.write_bytes(\"ab\".as_bytes())", "except e:", "    print(e)"] io
+
+-- What C holds, and an error that leaves `main`, go to what has the numbers 1 and 2 at the end.
+#guard prints ["a"] ["print(\"a\")", "_ = external_call[\"puts\", c_int](\"held\".as_c_string_span())",
+  "_ = external_call[\"dup2\", c_int](c_int(2), c_int(1))"] ["from std.ffi import external_call, c_int"]
+#guard (failedOutput ["_ = external_call[\"dup2\", c_int](c_int(1), c_int(2))", "raise Error(\"no\")"]
+  ["from std.ffi import external_call, c_int"]).getLast? == some "Unhandled exception caught during execution: no"
+
+-- The memory of an empty optional number holds -1.
+#guard prints ["-1", "True 6"] ["var o = Optional[RawFileDescriptor]()", "var p = Pointer(to=o).unsafe_bitcast[Int32]()", "print(p[])",
+  "p[] = 6", "print(o.__bool__(), o.value()._value)"]
 
 -- The number -1 is that of no file.
 #guard prints ["False True"] ["var o = Optional(RawFileDescriptor(unsafe_unchecked_value=-1))",

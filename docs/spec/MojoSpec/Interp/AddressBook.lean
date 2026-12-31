@@ -61,11 +61,12 @@ the outermost part of that type that starts at the address. The origin in the ty
 pointer makes no difference to what is in memory.
 :::
 
-:::readable MojoGrimoire.Interp.AddressBook.numbersIn MojoGrimoire.Interp.AddressBook.partsOf MojoGrimoire.Interp.AddressBook.window
+:::readable MojoGrimoire.Interp.AddressBook.isNumber MojoGrimoire.Interp.AddressBook.numbersIn MojoGrimoire.Interp.AddressBook.partsOf MojoGrimoire.Interp.AddressBook.window
 *Definition: the bytes at an address.* When no part of the wanted type starts at the
 address, the target is made of the bytes that follow it (`Window`).
 Both types must consist of numbers and `Bool` values, alone or in structs and
-arrays. Bytes of a list, a text, a pointer or an `Optional` are outside the subset.
+arrays. Bytes of a list, a text, a pointer or an `Optional` are outside the subset. An `Optional` of a descriptor of
+a file is a number, and has its bytes.
 :::
 
 :::readable MojoGrimoire.Interp.Value.apart
@@ -104,9 +105,11 @@ MojoGrimoire.Interp.AddressBook.plainTy 4981708834602417186
 
 MojoGrimoire.Interp.AddressBook.pathTo 7836785904161527113
 
-MojoGrimoire.Interp.AddressBook.numbersIn 15353523481512363299
+MojoGrimoire.Interp.AddressBook.isNumber 8691183355932739341
 
-MojoGrimoire.Interp.AddressBook.partsOf 17246887073038810060
+MojoGrimoire.Interp.AddressBook.numbersIn 7164392281878465611
+
+MojoGrimoire.Interp.AddressBook.partsOf 962812021317153803
 
 MojoGrimoire.Interp.AddressBook.window 345750267940093249
 

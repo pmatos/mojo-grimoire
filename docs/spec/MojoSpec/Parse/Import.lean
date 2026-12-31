@@ -96,7 +96,7 @@ literals of $`\pi`, $`2\pi` and $`\mathrm{e}`, so they take the type that their
 place asks for. Those of `std.io.file` and `std.stat` stand for the values that the section on the constants of files
 gives. No constant can change. A file that also gives such a name to a variable, a parameter
 or a field declares the constant as one of its own, which the other name hides. A constant or a method of a struct hides it
-only as a member of that struct. A declaration of the name for the whole file is a `duplicate`.
+only as a member of that struct, and one inside a function only in that function, also when the function stands on one line. A declaration of the name for the whole file is a `duplicate`.
 :::
 
 :::readable MojoGrimoire.Parse.namesLevels MojoGrimoire.Parse.computesLevel MojoGrimoire.Parse.withBuildImports
@@ -171,5 +171,5 @@ MojoGrimoire.Parse.namesNoTraits 7311443093159088134
 
 MojoGrimoire.Parse.writtenConstants 9658960689757851842
 
-MojoGrimoire.Parse.declaredOutside 16369671397847820576
+MojoGrimoire.Parse.declaredOutside 4788520424031379284
 ```

@@ -18,8 +18,7 @@ def addressWord (n : Int) : Nat := (n % 2 ^ 64).toNat
 def pointee (t : Ty) (target : PointerTarget) (vacant := false) : EvalM Ref := do
   match target with
   | .place r =>
-    if let some v := (← get).store[r.loc]? then
-      if (v.get r.path).isNone then noValue (← addressOf t r) "no value"
+    if (← get).store[r.loc]?.isSome && (← partAt r).isNone then noValue (← addressOf t r) "no value"
     pure r
   | .address n => placeAt t n vacant
 

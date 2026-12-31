@@ -147,7 +147,12 @@ second `open` has its own (`xr_flush_other_number`, `or_two_files`).
      `or_print_no_newline`, `or_owned`). What C's `puts` holds back comes later
      (`or_c_puts`, `xs_flush_order`), what its `write` writes does not
      (`or_c_write`). It goes to what has the number 1 by then, or is lost
-     (`xs_puts_to_new_file`, `xs_puts_then_closed`).
+     (`xs_puts_to_new_file`, `xs_puts_then_closed`). A copy of the standard error has it
+     where that has the number, however the program ends (`en_puts_*`).
+   - An error that leaves `main` is two lines on the number 2, a fixed one and
+     `Unhandled exception caught during execution: TEXT`. They come before the functions of
+     `atexit` and before what C holds, and go to the file, the pipe or the output that has
+     the number, or are lost (`en_raise_*`). `exit` writes nothing (`en_exit_shown`).
    - `write(a, b)` writes each part as its value gives it, so that a `print`
      inside a `write_to` stands between them (`or_write_parts`,
      `xs_write_steps`). `print`, and `write` of a `FileHandle`, gather their text
@@ -191,6 +196,8 @@ second `open` has its own (`xr_flush_other_number`, `or_two_files`).
     - So such an `Optional` is `None` whenever the number is -1: when it is asked, not
       when it is made (`xr_value_minus_one`, `ni_*`). `value()` of it aborts, `take()`
       too, a list made of it is empty, and it equals `None`. C gets it as one `Int32`.
+    - Its memory holds that number: an address of it reads -1, also byte by byte, and a write
+      there fills it. `unsafe_value()` and `unsafe_take()` give the -1 (`nm_*`).
     - A tuple uses the element with the most unused patterns, the first of equals. A
       text, a list and a view have more than a number, and a pointer or a handle has as
       many. So `Optional((none, 1))` is `None` where `none` has the number -1, and
@@ -230,6 +237,7 @@ two files is, and what a view shows after its owner is assigned again.
 | `write_string` or `write_bytes` of a `FileHandle` whose number is closed | the same, with `write() syscall failed` |
 | a write that fails, built with `-D ASSERT=all` | an assertion fails and the program stops; it is silent by default |
 | C's `fcntl` or `dup2` that asks for a number from 1024 on | a copy or an error, as the machine's limit of open files says; outside the subset |
+| a failed check, such as an index, where a copy of 1 or a file has the number 2 | the report, with addresses of the machine, goes there; outside the subset |
 | `isatty()` of a terminal, run by hand | `True`. The recorder gives the program three pipes and no terminal |
 
 ## Status
@@ -260,14 +268,16 @@ Each of these probes stands for a whole class of declarations, not for one progr
 result whose type has such a view in brackets. One more is `def f(x: Optional[BorrowedFileDescriptor]) -> Int`, which the
 compiler refuses and the model takes.
 
-Four more probes are behind, each by a rule of another feature that also fails for a struct of the program (#2501):
+Six more probes are behind, each by a rule of another feature that also fails for a struct of the program (#2501):
 
 - `xr_param_default`: a struct as a parameter in brackets is compared by its text, not by its value.
 - `mo_helper`: a struct of another module that must be ended cannot end its own field in `finish(deinit self)`.
 - `br_function_type`: the type of a function that takes a view, `def(V) -> None`, is refused as the type of a parameter.
+- `nm_owned`, `nm_owned_read_only`: after `Pointer(to=o)`, an `Optional` that must be ended counts as lost
+  (`explicit-destruction/ed_optional_pointer_*`).
 - `br_open_generic_struct_argument`: a generic struct of the program, `Box[V[_]]`, does not take the origin from the argument.
 
 `br_open_two_same_origin.mojo.held` prints `6` in Mojo. The model accepts it, but rejects its elaboration (`uninitializedUse`), so the
-suite's elaboration recheck, which reads every program under `tests/`, would fail on it. It becomes a probe in the PR that
-fixes the model for it. It happens where a call that is part of a larger expression takes a view whose origin names a variable that
+suite's elaboration recheck, which reads every program under `tests/`, would fail on it. It becomes a probe once the
+model is right. It happens where a call that is part of a larger expression takes a view whose origin names a variable that
 nothing uses later, `print(f(V[origin_of(a)](raw=1)))`. `var n = f(…)` is right. `main` has the same bug.

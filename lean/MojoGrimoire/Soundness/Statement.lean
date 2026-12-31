@@ -283,11 +283,12 @@ theorem soundEmptyMain : SoundOn (fun p =>
   rw [elabProgram_empty]
   have one := runMainIn.runs_once (fuel := fuel) (depth := maxDepth) (prog := prog.indexed)
     (fd := ⟨"main", [], .noneType, [], none, raises⟩) (n := fuel) (system := {}) (output := #[])
-    (finishRun_none _ fuel fuel _ (by erw [ended.2]; rfl))
+    ((congrArg (finishRun _ fuel (fuel + 1)) (reported_none _ (by erw [ended.2]; rfl))).trans
+      (finishRun_none _ fuel fuel _ (by erw [ended.2]; rfl)))
     (by rcases ended.1 with h | h <;> erw [h] <;> nofun)
   let r := runMainIn.runs fuel maxDepth prog.indexed ⟨"main", [], .noneType, [], none, raises⟩ fuel {} #[]
-  have last : lastOutput r.1 (r.2.system.getD {}) = (r.1, [], r.2.system.getD {}) :=
-    lastOutput_none _ (by rw [show r = _ from one]; erw [ended.2]; rfl)
+  have last : lastOutput r = r :=
+    lastOutput_none _ (by rw [show r = _ from one]; unfold heldOutput; erw [ended.2]; rfl)
   refine allowed_of_empty _ ?_
   exact (congrArg (fun r => r.1 = _ ∨ r.1 = _) last).mpr ((congrArg (fun r => r.1 = _ ∨ r.1 = _) one).mpr ended.1)
 

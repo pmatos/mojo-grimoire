@@ -357,7 +357,10 @@ def Value.writeWindow (v : Value) (w : Window) (new : Value) : Option Value := d
   let (bytes, _) ← w.parts.foldrM (init := (0, [new])) fun part (sum, left) => match part, left with
     | .number k _, x :: left => do pure (sum + (← x.bits?) <<< (8 * k), left)
     | .struct .., .struct _ fs :: left => some (sum, (fs.map (·.2)).reverse ++ left)
-    | .array _, .list es _ :: left => some (sum, es.toList.reverse ++ left)
+    -- An empty optional number is the number -1 in its bytes, which stands for the structs around that.
+    | .array n, .list es _ :: left =>
+      some (sum, if es.isEmpty && n != 0 then .ofNumber (.ofInt (.int .int32) (-1)) :: left else es.toList.reverse ++ left)
+    | .struct .., .num x :: left => some (sum, .num x :: left)
     | _, _ => Option.none
   w.pieces.foldlM (init := v) fun v p => do
     let part := bytesAt bytes p.at_ p.count

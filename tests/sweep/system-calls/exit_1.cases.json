@@ -1,0 +1,3 @@
+{"template": "whole.template", "cases": [
+{"name": "en_syscall_exit", "statements": ["from std.ffi import external_call, c_int\n\ndef main():\n    print(\"before\")\n    _ = external_call[\"puts\", c_int](\"held\".as_c_string_span())\n    _ = external_call[\"syscall\", Int](231, 0)"], "outcome": "finished", "stdout": ["before"]}
+]}

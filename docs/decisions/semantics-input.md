@@ -50,8 +50,11 @@ which would make a result depend on the machine. The human revised this on
   type `Output[]`, made from `file` and `flush` (`printOutput?`). `TextLayout.output` says which
   one it is. Inference writes these calls, so `Comptime.reached` asks for them first (`inferredCalls`).
   `flush` that is no literal is an argument of its own there (`TextLayout.flush`).
+- **The end of a run** writes through the numbers too (`Interp/AtEnd.lean`, `lastOutput`): an error that leaves `main` goes
+  to 2 (`reported`), then come the functions of `atexit`, and then what C holds goes to 1, by the same `flushOutput` as during the run.
 - **An empty optional descriptor is the number -1** (`Parse/Niches.lean`). Every member of such an `Optional` asks for the
-  number when it runs, so a value that becomes -1 later is empty too. In a tuple, `nicheOf?` says which element counts.
+  number when it runs, so a value that becomes -1 later is empty too. An address of an empty one finds the number:
+  `fillEmpty` (`Interp/MissingValues.lean`) puts it there first. In a tuple, `nicheOf?` says which element counts.
 - **`flush=True` makes a file append** from then on (`System.flushFile`), as the compiler does. The human ruled this a bug
   of the compiler on 2026-12-30: `flush=True` leaves the file alone. The model departs in a PR of its own, once the decision
   log has the entry ([issue-2509-print-flush-append](../conformance/compiler-bugs/issue-2509-print-flush-append.json)).
