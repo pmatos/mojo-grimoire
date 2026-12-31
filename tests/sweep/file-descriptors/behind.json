@@ -16,7 +16,6 @@
     "file-descriptors/br_open_optional_view_result": 2509,
     "file-descriptors/br_open_size_of": 2509,
     "file-descriptors/br_open_tuple_view_local": 2509,
-    "file-descriptors/br_open_two_same_origin": 2501,
     "file-descriptors/br_open_view_result": 2509,
     "file-descriptors/br_optional_pointer": 2509,
     "file-descriptors/br_optional_view": 2509,

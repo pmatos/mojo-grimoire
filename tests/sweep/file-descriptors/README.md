@@ -240,11 +240,14 @@ compile-time code. The second also refused `V[_]` in the type of a parameter. Th
 the name alone its open origins also inside brackets (`heldType?`), and a tuple takes its origin from the value before
 the type is checked.
 
-Five more probes are behind, each by a rule of another feature that also fails for a struct of the program (#2501):
+Four more probes are behind, each by a rule of another feature that also fails for a struct of the program (#2501):
 
 - `xr_param_default`: a struct as a parameter in brackets is compared by its text, not by its value.
 - `mo_helper`: a struct of another module that must be ended cannot end its own field in `finish(deinit self)`.
 - `br_function_type`: the type of a function that takes a view, `def(V) -> None`, is refused as the type of a parameter.
 - `br_open_generic_struct_argument`: a generic struct of the program, `Box[V[_]]`, does not take the origin from the argument.
-- `br_open_two_same_origin`: where a variable is used only in the origin of a view that is an argument,
-  `f(V[origin_of(a)](raw=1))`, the run stops at "destroying an uninitialized value".
+
+`br_open_two_same_origin.mojo.held` prints `6` in Mojo. The model accepts it, but rejects its elaboration (`uninitializedUse`), so the
+suite's elaboration recheck, which reads every program under `tests/`, would fail on it. It becomes a probe in the PR that
+fixes the model for it. It happens where a call that is part of a larger expression takes a view whose origin names a variable that
+nothing uses later, `print(f(V[origin_of(a)](raw=1)))`. `var n = f(…)` is right. `main` has the same bug.
