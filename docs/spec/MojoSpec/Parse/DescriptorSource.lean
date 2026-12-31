@@ -83,11 +83,11 @@ MojoGrimoire.Parse.outputName 5804380409465959573
 
 MojoGrimoire.Parse.outputSource 12556357940044151408
 
-MojoGrimoire.Parse.inferredCalls 3460345668074840538
+MojoGrimoire.Parse.inferredCalls 6197888073610817935
 
 MojoGrimoire.Parse.descriptorMembers 13076489940780146106
 
 MojoGrimoire.Parse.givesKeyword 2939052903455397620
 
-MojoGrimoire.Parse.descriptorTexts 1078469094232659622
+MojoGrimoire.Parse.descriptorTexts 15193704927450949291
 ```

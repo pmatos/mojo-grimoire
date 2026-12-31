@@ -51,7 +51,7 @@ MojoGrimoire.Core.foreignDepth 14262368236175305799
 
 MojoGrimoire.Core.layoutsIn 9685101621909312559
 
-MojoGrimoire.Core.foreignParts 53365858398137625
+MojoGrimoire.Core.foreignParts 15055890588257734446
 
 MojoGrimoire.Core.passesWhole 12970967365836348621
 

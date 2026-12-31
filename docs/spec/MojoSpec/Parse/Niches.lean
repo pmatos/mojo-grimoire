@@ -33,4 +33,11 @@ of what it holds has one element then, and else none.
 :::
 
 ```pins
+MojoGrimoire.Parse.sparePatterns 3238384623934160099
+
+MojoGrimoire.Parse.nicheOf? 12557877178887741398
+
+MojoGrimoire.Parse.isNumbered 9631757309863765025
+
+MojoGrimoire.Parse.heldList 5631512412407935700
 ```

@@ -75,7 +75,9 @@ MojoGrimoire.Core.fieldStart 1867793901071122357
 
 MojoGrimoire.Core.libraryLayout? 17954367042966752618
 
-MojoGrimoire.Core.holdsDescriptor 12798978564531615276
+MojoGrimoire.Core.holdsDescriptor 905783761252983657
 
 MojoGrimoire.Core.lendsDescriptor 16844641464250929704
+
+MojoGrimoire.Core.isDescriptorTy 4473415393325819721
 ```

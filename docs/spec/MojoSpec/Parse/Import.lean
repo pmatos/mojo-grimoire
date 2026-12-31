@@ -125,7 +125,7 @@ import.
 :::
 
 ```pins
-MojoGrimoire.Parse.boundConstants 15335614961481965593
+MojoGrimoire.Parse.boundConstants 4992725321516621263
 
 MojoGrimoire.Parse.moduleName 545347457191048276
 
@@ -170,4 +170,6 @@ MojoGrimoire.Parse.literalName? 15797598708261011805
 MojoGrimoire.Parse.namesNoTraits 7311443093159088134
 
 MojoGrimoire.Parse.writtenConstants 9658960689757851842
+
+MojoGrimoire.Parse.declaredOutside 16369671397847820576
 ```

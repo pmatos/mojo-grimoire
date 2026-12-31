@@ -39,17 +39,17 @@ With `flush=True` a `print` also changes the file that it writes to (the section
 ```pins
 MojoGrimoire.Parse.isFileHandle 272617964061340744
 
-MojoGrimoire.Parse.fileText 1460912689389677736
+MojoGrimoire.Parse.fileText 7376040581567955331
 
 MojoGrimoire.Parse.unwritten 526455291963251029
 
 MojoGrimoire.Parse.writeToFile 9827892444622516151
 
-MojoGrimoire.Parse.printToFile 16117910183625462680
+MojoGrimoire.Parse.printToFile 869567420218850163
 
 MojoGrimoire.Parse.fileMethod? 4329048852783944659
 
-MojoGrimoire.Parse.printOutput? 3789246170432190989
+MojoGrimoire.Parse.printOutput? 17607849245700980451
 
 MojoGrimoire.Parse.givesFunction 7204647460165495495
 ```

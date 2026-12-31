@@ -30,9 +30,13 @@ so. All other commands are outside the subset.
 :::
 
 ```pins
-MojoGrimoire.Interp.copyDescriptor 9204388176709594305
+MojoGrimoire.Interp.copyDescriptor 12039929157958452740
 
-MojoGrimoire.Interp.copyDescriptorTo 12862142969992370442
+MojoGrimoire.Interp.copyDescriptorTo 2815451517508048730
 
 MojoGrimoire.Interp.controlDescriptor 7508807833916952545
+
+MojoGrimoire.Interp.surestNumbers 15533330142895703110
+
+MojoGrimoire.Interp.lateNumber 15752815233155553994
 ```

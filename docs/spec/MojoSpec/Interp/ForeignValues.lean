@@ -38,7 +38,7 @@ as a part of any other value.
 
 ```pins
 
-MojoGrimoire.Interp.heldNumbers 4706755081346322912
+MojoGrimoire.Interp.heldNumbers 13374486280759526749
 
 MojoGrimoire.Interp.Number.size 11558758109338431241
 
@@ -50,7 +50,7 @@ MojoGrimoire.Interp.foreignNumbers 3490524406646840373
 
 MojoGrimoire.Interp.resultRegisters 15590622882504802589
 
-MojoGrimoire.Interp.foreignValue 13518053592393920347
+MojoGrimoire.Interp.foreignValue 9533400705236606482
 
 MojoGrimoire.Interp.foreignResult 5043517916778885992
 

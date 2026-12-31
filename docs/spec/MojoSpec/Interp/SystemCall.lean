@@ -93,7 +93,7 @@ MojoGrimoire.Interp.addressLimit 11806024078715021874
 
 MojoGrimoire.Interp.currentDirectory 10361895323156141584
 
-MojoGrimoire.Interp.onDescriptor 2354588939042337803
+MojoGrimoire.Interp.onDescriptor 1826655097277676820
 
 MojoGrimoire.Interp.openAt 5562461719918299437
 

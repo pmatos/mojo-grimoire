@@ -254,6 +254,7 @@ gives another class of error. Three attempts at the rule failed. The first did n
 compile-time code. The second also refused `V[_]` in the type of a parameter. The third left 13 probes: the parser gives
 the name alone its open origins also inside brackets (`heldType?`), and a tuple takes its origin from the value before
 the type is checked.
+Whether the feature may land like this, and whether a fourth round may follow, is asked in #2569.
 
 Each of these probes stands for a whole class of declarations, not for one program: any parameter, field, variable or
 result whose type has such a view in brackets. One more is `def f(x: Optional[BorrowedFileDescriptor]) -> Int`, which the

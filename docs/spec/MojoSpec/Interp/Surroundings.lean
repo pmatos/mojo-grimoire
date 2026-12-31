@@ -31,5 +31,7 @@ MojoGrimoire.Interp.askSystem 6513038592813633786
 
 MojoGrimoire.Interp.brokenPipeStatus 11762904551836928519
 
-MojoGrimoire.Interp.onSystem 4033657687184379672
+MojoGrimoire.Interp.onSystem 15876898360049129033
+
+MojoGrimoire.Interp.signalled 13024183336276423141
 ```
