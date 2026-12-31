@@ -1,4 +1,4 @@
-import MojoGrimoire.Driver.Main
+import MojoGrimoireTest.SourceText
 
 /-!
 Tests of `std.testing.prop` (#2508). The rule is checked by the probes of
@@ -9,15 +9,7 @@ to the program, and which name a call of `strategy` gets.
 
 namespace MojoGrimoireTest.Comptime.PropertyTests
 
-open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Comptime MojoGrimoire.Parse MojoGrimoire.Interp MojoGrimoire.Driver
-
-/-- What the program `source` prints, if it runs to its end. -/
-private def prints (source : String) (out : List String) : Bool :=
-  match parseSubset source with
-  | .ok prog => match (runIn prog {} 100000).1 with
-    | .finished found => found == out
-    | _ => false
-  | .error _ => false
+open MojoGrimoire.Core MojoGrimoire.Comptime MojoGrimoire.Parse MojoGrimoireTest.SourceText
 
 -- The program may declare the names that it does not import.
 #guard prints "from std.testing.prop import Rng
