@@ -109,14 +109,20 @@ def fitsRequirement (prog : Program) (k s : Name) (req fd : FunDecl) : Bool :=
     (req.params.zip fd.params).all (fun (r, p) => isPack r.name == isPack p.name) &&
     keywordsAgree (methodMarkers prog k req.name) (methodMarkers prog s fd.name) req.params fd.params
 
+/-- The name in the program of the method at the place `j` of the struct `sd`, whose own name is `m`. -/
+def nthName (sd : StructDecl) (m : Name) (j : Nat) : Name := overloadName m ((sd.methods.take j).countP (·.name == m))
+
+/-- The places among the methods of the struct `sd` of those that fit the requirement number `k` of the trait `tr`. -/
+def fittingAt (prog : Program) (tr sd : StructDecl) (k : Nat) : List Nat :=
+  (tr.methods[k]?).elim [] fun req => (sd.methods.zipIdx.filter fun (fd, j) => fd.name == req.name && tr.staticAt k == sd.staticAt j &&
+    fitsRequirement prog tr.name sd.name req { fd with name := nthName sd req.name j }).map (·.2)
+
 /-- The place among the methods of the struct `sd` of the one that meets the requirement number `k` of the trait `tr`: one of the
 struct, or of an extension that gives a trait. -/
 def witnessAt? (prog : Program) (tr sd : StructDecl) (k : Nat) : Option Nat := do
   let req ← tr.methods[k]?
-  let nth (j : Nat) : Name := overloadName req.name ((sd.methods.take j).countP (·.name == req.name))
-  let fitting := sd.methods.zipIdx.filter fun (fd, j) => fd.name == req.name && tr.staticAt k == sd.staticAt j &&
-    fitsRequirement prog tr.name sd.name req { fd with name := nth j }
-  (fitting.find? fun (_, j) => prog.isWitness (sd.name ++ "." ++ nth j)) <|> fitting.head? |>.map (·.2)
+  let fitting := fittingAt prog tr sd k
+  (fitting.find? fun j => prog.isWitness (sd.name ++ "." ++ nthName sd req.name j)) <|> fitting.head?
 
 /-- What a prelude trait of one method requires of the type `a`, a method that
 reads the value: `Sized` a `__len__` that gives an `Int`, and so on for the

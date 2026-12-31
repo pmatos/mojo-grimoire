@@ -175,7 +175,7 @@ def methodCall (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List
       | k => callMember r sc t m call k args
     | none, .struct x => do
       if m == "__init__" && generic then return ← initOpen r sc x call brackets args
-      let args ← withTraitValues r p m (pure (some t)) args
+      let args ← withTraitValues r sc p m (pure (some t)) args true
       if let some m ← if generic then pure none else viaTraitName r p m (pure (some t)) then return .method (.var (namedReceiver x)) m args
       finish x (.var (namedReceiver x)) args true
     | none, t => do
@@ -199,7 +199,7 @@ def methodCall (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List
       let some (.struct x) ← typeOf sc (.place q) | pure ()
       if (((findStruct (← get).out x).bind (·.fields.lookup m)).any fun t => t matches .struct _) then
         return ← callValueAt r sc (.field q m) brackets args
-    let args ← withTraitValues r p m (typeOf sc (.place q)) args
+    let args ← withTraitValues r sc p m (typeOf sc (.place q)) args
     if let some m ← if generic then pure none else viaTraitName r p m (typeOf sc (.place q)) then keep sc q; return .method q m args
     if !generic then if let some e ← libraryBrackets? r sc q m brackets args then return e
     -- The type of `q` matters where several methods have the name.

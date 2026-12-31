@@ -168,12 +168,10 @@ def extendedCall? (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets arg
   let some (target, decls) := found.find? (!·.2.isEmpty) | return none
   if let some c ← extendedConstant? r sc p m then if c != .var (ambiguousName m) then
     return some (← erroneous sc (.missingMethod .int "__call__"))
-  let (decls, args, name) ← throughTrait st decls (libraryMemberName st.source.mark target m)
+  let (decls, args, name) ← throughTrait st isStatic decls (libraryMemberName st.source.mark target m)
   let isMethod (key : Name) (fd : FunDecl) := !isStatic && !(st.source.decorators.lookup key).any (isStaticMember ·)
     && !fd.params.isEmpty
-  let types ← args.mapM fun a => do match a with
-    | .call f [x] => if (keywordName? f).isSome then typeOf sc x else typeOf sc a
-    | a => typeOf sc a
+  let types ← argumentTypes sc args
   let fitting := decls.filter fun (key, fd) => takesArguments st key fd (if isMethod key fd then 1 else 0) args types
   let own := (libraryKind? t m <|> memberKind? st.out t m).isSome || !(libraryMethod t m).isEmpty
   if own && fitting.isEmpty then return none
@@ -202,22 +200,21 @@ where
   isStaticMember (ds : List Decorator) : Bool := ds.any fun d => d.name == extensionDecorator && (d.args.getD []).length > 1
   /-- The member among `decls`, the functions `g`, that a call through a trait runs, the one that meets the requirement, the
   arguments by its names, with the default values of the trait, and the name of the function. -/
-  throughTrait (st : State) (decls : List (Name × FunDecl)) (g : Name) : M (List (Name × FunDecl) × List Expr × Name) := do
+  throughTrait (st : State) (onType : Bool) (decls : List (Name × FunDecl)) (g : Name) : M (List (Name × FunDecl) × List Expr × Name) := do
     let all := (decls, args, g)
     if st.checking then return all
-    let some k := st.viaTrait.lookup s!"{st.current} {Print.placeText p}.{m}" | return all
-    let some tr ← sourceStruct? k | return all
-    let some (req, _, key) := requirementOf? st tr m args | return all
-    let ofValue := !tr.statics.contains m
+    let some asked := (requirementsFor st (boundTraits st s!"{st.current} {Print.placeText p}.{m}") m onType args (← argumentTypes sc args)).head? | return all
+    let { trait := tr, req, key, .. } := asked
+    let receiver := !(onType || asked.static)
     let meets := fun ((key, fd) : Name × FunDecl) => fd.params.length == req.params.length &&
-      ofValue != ((st.source.decorators.lookup key).any (isStaticMember ·)) &&
+      !asked.static != ((st.source.decorators.lookup key).any (isStaticMember ·)) &&
       (req.params.zip fd.params).all fun (r, q) => r.ty == .struct tr.name || r.ty == q.ty
     let met := decls.filter meets
     let some decl := met.find? (fun (key, _) => st.source.isWitness key) <|> met.head? | return all
-    let own := if ofValue then decl.2.params.drop 1 else decl.2.params
+    let own := if receiver then decl.2.params.drop 1 else decl.2.params
     let name := witnessName st.source.mark g ((overloadIndex decl.1).getD 0)
     let name := if st.source.funs.any (·.name == name) then name else g
-    return ([decl], ← filledFrom r key req [] (own.map (·.name)) ofValue args, name)
+    return ([decl], ← filledFrom r key req [] (own.map (·.name)) receiver args, name)
 
 /-- The place `p`, or the constant of the file that it is when an extension gives it to a type of the library. -/
 def libraryPlace (r : Reader) (sc : Scope) (p : Place) : M Place := do
@@ -230,13 +227,6 @@ def libraryPlace (r : Reader) (sc : Scope) (p : Place) : M Place := do
     return (← extendedConstant? r sc (.var (x.dropEnd (m.length + 1)).toString) m).getD p
   | _ => return p
 
-/-- Whether a value of the type `u` is none that a parameter of the type `t` takes. -/
-def isOtherType (u : Option Ty) (t : Ty) : Bool := match u, t with
-  | some (.struct _), .num _ | some (.struct _), .bool | some (.struct _), .string | some (.struct _), .list _ => true
-  | some (.str _), .num _ | some (.str _), .bool | some (.str _), .list _ => true
-  | some .string, .num _ | some .string, .bool | some .string, .list _ => true
-  | _, _ => false
-
 /-- The value of the type `t` that an initializer of an extension makes of the arguments `args`, if one takes them. The
 type's own that takes any values gives way, but not that of a number for a literal
 (`tests/sweep/extensions/README.md`). -/
@@ -244,9 +234,7 @@ def extendedInit? (sc : Scope) (t : Ty) (args : List Expr) : M (Option Expr) := 
   let st ← get
   let some target := (libraryName? t).filter st.extended.contains | return none
   if target == "SIMD" && args matches [.int _] | [.num _] then return none
-  let types ← args.mapM fun a => do match a with
-    | .call f [x] => typeOf sc (if (keywordName? f).isSome then x else a)
-    | _ => typeOf sc a
+  let types ← argumentTypes sc args
   let positional := args.all fun a => (takesArguments.keywordOf? a).isNone
   let fitting := (st.libraryDecls target "__init__").filter fun (key, fd) => takesArguments st key fd 0 args types &&
     !(positional && (types.zip (fd.params.filter (·.conv != .out))).any fun (u, p) => isOtherType u p.ty)

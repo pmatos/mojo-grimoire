@@ -85,6 +85,11 @@ private def getterFile (n : Nat) (m : String) : String × List String := (m, ["f
   "    def f(self, b: Int, a: Int, c: Int) -> Int: return 100", "    def f(self, b: Int, a: Int) -> Int: return b * 10 + a",
   "def g[X: T](x: X) -> Int: return x.f(a=3, b=4)"] ++ printing "g(P(1))") == .prints ["34"]
 
+-- Of several requirements with one name, the arguments tell which one a call is of (`bt_*`).
+#guard run (["trait T:", "    def f(self) -> Int: ...", "trait U(T):", "    def f(self, n: Int) -> Int: ...", "__extension P(U):",
+  "    def f(self) -> Int: return 1", "    def f(self, n: Int) -> Int: return n",
+  "def g[X: U](x: X) -> Int: return x.f() + x.f(4) + X.f(x)"] ++ printing "g(P(1))") == .prints ["6"]
+
 -- A member type that only an extension's trait promises is what the trait says (`at_*`, `at2_*`).
 #guard run (["    comptime E = Int", "trait C:", "    comptime E: Copyable", "__extension P(C): pass",
   "def g[X: C](x: X):", "    var e: X.E = 5"] ++ printing "g(P(1))") == .rejected "typeMismatch"

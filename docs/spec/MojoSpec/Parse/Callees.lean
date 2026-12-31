@@ -38,7 +38,7 @@ parameter; and of the function type, for a function value. The receiver of a
 method that is not static comes before every other argument. A case of an `enum`
 is a value and no method, so it has no such names (`calledCase`). When several methods of a struct fit what a
 trait asks for, one of the struct itself or of an extension that gives traits comes first (`isWitness`). Where the trait asks for
-several methods of the name, each is met by one.
+several methods of the name, or two traits of the parameter do, each is met by one.
 :::
 
 :::readable MojoGrimoire.Parse.throughValue MojoGrimoire.Parse.foundFreely
@@ -72,7 +72,7 @@ MojoGrimoire.Parse.funCallees 8359178138008803756
 
 MojoGrimoire.Parse.methodCallees 15881413470738618402
 
-MojoGrimoire.Parse.viewCallees 8814628074994019955
+MojoGrimoire.Parse.viewCallees 5727546754292621359
 
 MojoGrimoire.Parse.initCallees 2072628199404999177
 

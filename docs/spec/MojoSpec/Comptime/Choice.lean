@@ -58,7 +58,8 @@ outside it runs the one for `Int`.
 *Rule: defaults through a trait.* Where a struct has both a method of its own and the
 default of a trait for the same calls (the section on default methods), the call `x.f()` on a
 value whose type is a parameter `T: Tr` runs the default. A method of an extension that gives no trait is
-found by such a call only when the struct has no other (`isWitness`).
+found by such a call only when the struct has no other (`isWitness`). Where several methods of the struct fit the
+requirement, each with a `where` of its own, the one whose condition holds runs.
 :::
 
 :::readable MojoGrimoire.Comptime.Own MojoGrimoire.Comptime.ownSignatures MojoGrimoire.Comptime.Own.markerKey MojoGrimoire.Comptime.Own.unnamed MojoGrimoire.Comptime.Own.giver MojoGrimoire.Comptime.Own.repeats
@@ -92,7 +93,7 @@ MojoGrimoire.Comptime.Own.repeats 6491590056294765518
 
 MojoGrimoire.Comptime.Own.markerKey 4253624153197689294
 
-MojoGrimoire.Comptime.throughTrait 11107753339916982061
+MojoGrimoire.Comptime.throughTrait 9595187847513782296
 MojoGrimoire.Comptime.noRival 966653924983077668
 
 MojoGrimoire.Comptime.functionBound? 4569933937450860164

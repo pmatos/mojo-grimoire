@@ -118,7 +118,11 @@ The third part of the feature of [extensions](../extensions/README.md)
    - *A call through a trait* runs the method that meets the requirement, with
      the names and the defaults of the trait's method, whatever other overloads
      the struct has. A direct call uses the struct's (`kw_*`, and `tn_*` in
-     [defaults](../defaults/README.md)).
+     [defaults](../defaults/README.md)). When the traits ask for several methods
+     of the name, the arguments tell which one is meant, by number, name and
+     type, and `X.f()` takes a static one before one of a value (`bt_*`).
+   - A conditional conformance in the head of the struct is met by its own
+     methods alone, also where their conditions rule them out (`bt_cond_*`).
    - *A member type of a type parameter* stays what the trait says when only an
      extension gives the trait: `X.E` in a generic function is some type with the
      bounds of `E`, not the type that the struct chose, so an `Int` is no `X.E`

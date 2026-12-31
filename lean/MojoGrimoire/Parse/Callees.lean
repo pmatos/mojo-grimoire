@@ -145,22 +145,24 @@ def methodCallees (prog : Program) (s m : Name) : List Callee :=
       beside := cands.length == 1 && (overloadIndex c.name).any (· != 0) }
 
 /-- The declarations that a call of the method `m` of the struct `s` may
-run, where `views` gives the archetype that `s` stands for, if any: the
-one that meets each requirement of the archetype, with the names of the
+run, where `views` gives the archetypes that `s` stands for, if any: the
+one that meets each requirement of an archetype, with the names of the
 archetype's parameters. A case of an `enum` is a value and runs none
 (`calledCase`, #1810). -/
 def viewCallees (prog : Program) (views : List (Name × Name)) (s m : Name) : List Callee :=
   if (caseOfEnum prog (.struct s) m).isSome then [] else
   let cs := methodCallees prog s m
-  match (views.lookup s).map fun a => (a, methodCallees prog a m) with
-  | some (a, rs) =>
-    let met := rs.filterMap fun r =>
+  match (views.filter (·.1 == s)).flatMap fun (_, a) => (methodCallees prog a m).map (a, ·) with
+  | [] => cs
+  | rs =>
+    let met := rs.filterMap fun (a, r) =>
       let req := { r.cand.fd with name := baseName r.cand.fd.name }
       let fitting := cs.filter fun c => c.cand.static == r.cand.static && fitsRequirement prog a s req c.cand.fd
       (fitting.find? (fun c => prog.isWitness (s ++ "." ++ c.cand.name)) <|> fitting.head?).map fun c =>
         { c with beside := c.beside || cs.length > 1, params := (c.params.zip r.params).map fun ((p, _), (_, f)) => (p, f) }
+    -- Two traits may ask for the same method.
+    let met := met.zipIdx.filterMap fun (c, i) => if (met.take i).any (·.cand.name == c.cand.name) then none else some c
     if met.isEmpty then cs else met
-  | none => cs
 
 /-- The declarations `cs` of a method as a call through a value sees them: the
 receiver is no argument, but a static method has none (#1819). -/

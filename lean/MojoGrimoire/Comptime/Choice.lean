@@ -46,19 +46,18 @@ def throughTrait {α : Type} (st : State) (receiver : Option Expr) (m : Name) (c
     let witnesses := cs.filter fun (c, _) => st.source.isWitness c.key
     let cs := if st.checking || witnesses.isEmpty || witnesses.length == cs.length ||
       (st.viaTrait.lookup (witnessCall st.current p m)).isNone then cs else witnesses
-    match if st.checking then none else st.viaTrait.lookup s!"{st.current} {Print.placeText p}.{m}" with
-    | none => cs
-    | some k => if !supplied.isEmpty then supplied else
-      let met := cs.filter fun (c, _) => meets k ((c.key.splitOn ".").headD "") c.key
-      if met.isEmpty then cs else met
+    let traits := if st.checking then [] else boundTraits st s!"{st.current} {Print.placeText p}.{m}"
+    if traits.isEmpty then cs else if !supplied.isEmpty then supplied else
+      let met := cs.filter fun (c, _) => traits.any (meets · ((c.key.splitOn ".").headD "") c.key)
+      let own := met.filter fun (c, _) => st.source.isWitness c.key
+      if !own.isEmpty then own else if met.isEmpty then cs else met
   | _ => cs
 where
-  /-- Whether the method at `key` of the struct `s` meets a requirement of the trait `k` with no parameters in brackets. -/
-  meets (k s key : Name) : Bool :=
-    match st.source.structs.find? (·.name == k), st.source.structs.find? (·.name == s) with
-    | some tr, some sd => (List.range tr.methods.length).any fun i => (witnessAt? st.source tr sd i).any fun j =>
-      s ++ "." ++ overloadName m ((sd.methods.take j).countP (·.name == m)) == key
-    | _, _ => false
+  /-- Whether the method at `key` of the struct `s` fits a requirement of the trait `tr` with no parameters in brackets. Of
+  several, their conditions tell which one stands. -/
+  meets (tr : StructDecl) (s key : Name) : Bool :=
+    (st.source.structs.find? (·.name == s)).any fun sd => (List.range tr.methods.length).any fun i =>
+      (fittingAt st.source tr sd i).any fun j => s ++ "." ++ overloadName m ((sd.methods.take j).countP (·.name == m)) == key
 
 /-- The name under which the rivals of a call stand in the program where it
 chooses among them. -/
