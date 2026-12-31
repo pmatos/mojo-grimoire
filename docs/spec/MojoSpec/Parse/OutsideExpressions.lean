@@ -68,16 +68,12 @@ another number of values than it has elements, is outside the subset: some
 of its elements hold no value.
 :::
 
-:::readable MojoGrimoire.Parse.TyEnv.truthOutside
-*Definition: truth values of MLIR.* `Bool(x)` of a value of MLIR that is no index is outside the subset.
-:::
-
 :::readable MojoGrimoire.Parse.hiddenView
 *Views in other values.* A value that holds a view and is no list, tuple, optional value, set or
 dictionary is outside the subset, unless the view is a text for C. An iterator that holds a view is in the subset.
 :::
 
-:::readable MojoGrimoire.Parse.Place.typedOutside MojoGrimoire.Parse.Expr.typedOutside MojoGrimoire.Parse.Expr.listTypedOutside
+:::readable MojoGrimoire.Parse.Place.typedOutside MojoGrimoire.Parse.Expr.typedOutside MojoGrimoire.Parse.TyEnv.truthOutside MojoGrimoire.Parse.Expr.listTypedOutside
 *Definition: in an expression.* The first such construct
 in an inferred expression is found in the order of its text: in a field
 of a place, a subscript of a struct, whose getter it calls, a call, a
@@ -91,6 +87,7 @@ several values (`numberCallOutside`). A call of a name that nothing declares or 
 is `unknownVariable`, whatever its arguments are, and not outside the subset.
 An access on a copied range, such as `r.copy().end` or `iter(r).curr`,
 has a call as its receiver even when the copy has been given a temporary name.
+`Bool(x)` of a value of MLIR that is no index lies outside the subset too.
 :::
 
 :::readable MojoGrimoire.Parse.outsideRepr MojoGrimoire.Parse.outsideBuiltinValue MojoGrimoire.Parse.TypedScope.boundValue MojoGrimoire.Parse.TyEnv.valueRooted MojoGrimoire.Parse.outsideValueLoop MojoGrimoire.Parse.TypedScope.methodOutside (pin := MojoGrimoire.Parse.inferSimpleStmt)
