@@ -1,4 +1,5 @@
 import MojoGrimoire.Driver.Main
+import MojoGrimoireTest.SourceText
 
 /-!
 Tests of parameters whose arguments have a type each, `[*Ts: Trait](*a: *Ts)`, and
@@ -10,24 +11,7 @@ the pinned compiler's.
 namespace MojoGrimoireTest.Comptime.Packs
 
 open MojoGrimoire.Check MojoGrimoire.Parse MojoGrimoire.Interp MojoGrimoire.Driver
-
-/-- What the program `source` prints, or the class of its error. -/
-private def result (source : String) : Except String (List String) :=
-  match parseSubset source with
-  | .error (.rejected r) => .error (CheckError.className r.error)
-  | .error (.syntax e) => .error s!"syntax: {e.message}"
-  | .error (.outside o) => .error s!"outside: {o.message}"
-  | .ok prog => match run prog 100000 with
-    | .rejected r => .error (CheckError.className r.error)
-    | .finished out => .ok out
-    | _ => .error "stopped"
-
-private def prints (source : String) (out : List String) : Bool := (result source).toOption == some out
-
-private def rejected (source error : String) : Bool :=
-  match result source with
-  | .error e => e == error
-  | .ok _ => false
+open MojoGrimoireTest.SourceText
 
 -- The arguments have a type each. An index known at compile time tells which one it is.
 #guard prints "def f[*Ts: Writable](*a: *Ts):

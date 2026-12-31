@@ -1,4 +1,5 @@
 import MojoGrimoire.Driver.Main
+import MojoGrimoireTest.SourceText
 
 /-!
 Tests of the default values of parameters (#1689): which values they give, when
@@ -10,21 +11,7 @@ part of it. Each verdict is the pinned compiler's.
 namespace MojoGrimoireTest.Comptime.Defaults
 
 open MojoGrimoire.Check MojoGrimoire.Parse MojoGrimoire.Interp MojoGrimoire.Driver
-
-/-- What the program `source` prints, or the class of its error and the
-declaration that it is in. -/
-private def result (source : String) : Except (String × String) (List String) :=
-  let bad (r : Rejection) := .error (CheckError.className r.error, r.decl)
-  match parseSubset source with
-  | .error (.rejected r) => bad r
-  | .error (.syntax e) => .error ("syntax", e.message)
-  | .error (.outside o) => .error ("outside", o.message)
-  | .ok prog => match run prog 100000 with
-    | .rejected r => bad r
-    | .finished out => .ok out
-    | _ => .error ("stopped", "")
-
-private def prints (source : String) (out : List String) : Bool := (result source).toOption == some out
+open MojoGrimoireTest.SourceText.InDeclaration
 
 private def rejected (source error : String) : Bool :=
   match result source with
