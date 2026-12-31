@@ -26,8 +26,8 @@ path = "MojoSpec/Chapters"
 text = true
 
 # The literate facet writes the JSON of every module of the model, in
-# parallel, before a chapter reads it (literateJson in
-# MojoSpecSite/ReadableElab.lean).
+# parallel, before any module here is built; the chapters read it
+# (literateJson in MojoSpecSite/ReadableElab.lean).
 [[lean_lib]]
 name = "MojoSpec"
 needs = ["modelSources", "appendixEntries", "@mojo-grimoire/MojoGrimoire:literate"]

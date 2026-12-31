@@ -324,7 +324,7 @@ def literateJson (path : StrLit) (mod : Ident) : TermElabM String := do
   let dir : System.FilePath := path.getString
   let file := Lean.modToFilePath (dir / ".lake" / "build" / "literate") mod.getId "json"
   unless ← file.pathExists do
-    throwErrorAt mod "{mod.getId} has no literate JSON at {file}; is it a module of lean/MojoGrimoire?"
+    throwErrorAt mod "{mod.getId} has no literate JSON at {file}: it is not a module of lean/MojoGrimoire, or this does not run in docs/spec/"
   IO.FS.readFile file
 
 /-- The `VersoDoc` of the Lean module `mod` as a readable section, with the blocks of `doc`. -/
