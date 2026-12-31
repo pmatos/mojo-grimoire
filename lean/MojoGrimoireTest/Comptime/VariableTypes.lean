@@ -1,4 +1,5 @@
 import MojoGrimoire.Driver.Main
+import MojoGrimoireTest.SourceText
 
 /-!
 Tests of variables where a type stands (#1596), from the probes `va_*` of
@@ -8,17 +9,7 @@ Tests of variables where a type stands (#1596), from the probes `va_*` of
 namespace MojoGrimoireTest.Comptime.VariableTypes
 
 open MojoGrimoire.Check MojoGrimoire.Parse MojoGrimoire.Interp MojoGrimoire.Driver
-
-/-- What the program `source` prints, or the class of its error. -/
-private def result (source : String) : Except String (List String) :=
-  match parseSubset source with
-  | .error (.rejected r) => .error (CheckError.className r.error)
-  | .error (.syntax e) => .error s!"syntax: {e.message}"
-  | .error (.outside o) => .error s!"outside: {o.message}"
-  | .ok prog => match run prog 100000 with
-    | .rejected r => .error (CheckError.className r.error)
-    | .finished out => .ok out
-    | _ => .error "stopped"
+open MojoGrimoireTest.SourceText
 
 /-- A program with a struct that has a field, a type, a constant and a method, and
 a function whose second parameter, after `x: X`, has the type `T`. -/

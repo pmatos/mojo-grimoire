@@ -80,9 +80,17 @@ write it, skip the step. `sorry` needs no line here: it fails the build
 
 ## One skill for the checks
 
-`.claude/skills/verify/SKILL.md` runs the checks in order, stops at the first
-failure, and says which steps a change needs and which commands need the
-compiler (#290). It wraps the commands that CI runs and adds no check.
+`.claude/skills/verify/SKILL.md` says what an agent checks before a push, what
+it leaves to CI and which commands need the compiler (#290). It adds no check.
+
+Until 2026-12-31 it asked for every check before a push, the slow ones
+included. Eight features at once then waited hours for one another on one
+machine, for checks that CI ran again in 74 minutes. The human ruled that day
+that GitHub's runners do that work: an agent builds the executable, runs its
+feature's probes and the fast hooks, opens a draft PR, and repairs here only
+what CI finds. CI builds the spec only in the merge queue, so the agent
+[asks CI for it](process-ci.md#the-spec-on-request) once, before the PR is
+marked ready.
 
 ## Three failed rounds, then stop
 

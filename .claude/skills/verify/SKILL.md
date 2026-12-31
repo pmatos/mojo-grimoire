@@ -1,63 +1,99 @@
 ---
 name: verify
-description: Runs the project's checks in order on the current change and stops at the first failure. Use before pushing a change, before marking a PR ready, or when asked to verify, check or test the work.
+description: Says which checks to run here before a push, and which ones to leave to CI on a draft PR. Use before pushing a change, before marking a PR ready, or when asked to verify, check or test the work.
 ---
 
 # Verify a change
 
-Run the steps in order, from the root of the checkout. Stop at the first
-failure, fix its cause, and run that step again, then the steps after it. A step
-that passed runs again only when a file it reads has changed. Never skip a step
-that the table asks for: say in the PR that it did not run, and why.
+Check here what is quick and what CI does not run on a pull request. Then push,
+open a draft PR and let CI do the rest. On every PR, drafts included, it runs
+the slow hooks `lean-build` (the whole build, its tests and the axiom check),
+`conformance`, `probes` and `appendix`. Do not run these four here first.
 
-This skill adds no check. Each step is a command that CI runs too.
+This skill adds no check. Each one is also a hook that CI runs.
 
-## Which steps
-
-| What the change touches | Steps |
-| ----------------------- | ----- |
-| `lean/`, or programs, results or lists in `tests/` | 1 to 5 |
-| `docs/spec/` | 1, 2, 4, 5 |
-| `docs/conformance/appendix/` | 1, 2, 3, 5 |
-| `scripts/`, `.github/`, other documents | 1, 5 |
-
-A change to a script that a step runs, such as `scripts/conformance.py`, needs
-that step and step 2 as well.
-
-## The steps
-
-Give each command a timeout up front. The times are those of a machine with
-four cores and no earlier build.
+## Before a push
 
 1. **Hooks.** `./scripts/ensure-hooks.sh`
-2. **The model.** `scripts/build-lean.sh` builds `lean/` and runs its tests and
-   the axiom check. Up to 20 minutes, and much less after the first time.
-3. **Agreement with the compiler's recorded results.** Three hooks:
+2. **The model**, when the change touches `lean/` or `tests/sweep/`. Build its
+   executable, with the guards of `scripts/build-lean.sh`:
 
    ```sh
-   for hook in conformance probes appendix; do
-     pre-commit run "$hook" --all-files --hook-stage manual --verbose || break
-   done
+   (
+     for v in $(git rev-parse --local-env-vars); do unset "$v"; done
+     unset GH_TOKEN GITHUB_TOKEN
+     export GIT_CEILING_DIRECTORIES="$PWD/lean/.lake/packages" LAKE_ARTIFACT_CACHE=false
+     cd lean && lake build --wfail mojo-grimoire
+   )
    ```
 
-   A program that disagrees is a question about its feature's rule
-   ([the rule loop](../../../docs/decisions/process-rule-loop.md)). Never
-   change its result, or what excuses it, to get past this step.
-4. **The spec.** `scripts/build-spec.sh` renders it and checks each fingerprint
-   against the Lean. About 15 minutes the first time. When a fingerprint
-   changed, read the prose of that block against the Lean before you write the
-   new one.
-5. **The fast hooks.**
+   Add the test modules that you changed as further targets, such as
+   `MojoGrimoireTest.Parse.TextIters`.
+3. **The probes of your feature**, in the same case. `MAIN` is the executable
+   of a checkout of `main`:
+
+   ```sh
+   python3 scripts/sweep.py --base MAIN --head lean/.lake/build/bin/mojo-grimoire tests/sweep/FEATURE
+   ```
+
+   It names each program that the change fixes: take those off their
+   `behind.json`. It also names each that agreed on `main` and no longer does.
+   For programs that are wrong on both it prints only a number, which must be
+   the number of them in the lists. With no executable of `main`, give your
+   own twice: then it prints only the numbers, and never fails.
+4. **The fast hooks.**
    `pre-commit run --all-files --hook-stage pre-push --show-diff-on-failure`
 
    Run `git add` on new files first: the hooks read only tracked files.
+
+A change that touches neither `lean/` nor `tests/sweep/` needs only steps 1
+and 4.
+
+## After the push
+
+Open the PR as a draft and wait for its checks with
+`gh pr checks N --watch --fail-fast`. GitHub runs none on a PR that conflicts
+with `main`: merge `main` into it first.
+
+When a check fails, read its log, reproduce only that failure here, fix its
+cause and push again. A push cancels the run before it, so put the fixes that
+you have into one push.
+
+- `gh run view RUN --log-failed` works once the whole run has ended. Before
+  that, read one job that has ended with
+  `gh api repos/pmatos/mojo-grimoire/actions/jobs/JOB/logs`.
+- The hooks `conformance` and `probes` build everything first. To use the
+  executable of step 2, run `scripts/conformance.py check --no-build` or
+  `scripts/sweep.py check --no-build`. `scripts/conformance_appendix.py check`
+  never builds.
+
+A program that disagrees is a question about its feature's rule
+([the rule loop](../../../docs/decisions/process-rule-loop.md)). Never change
+its result, or what excuses it, to get past a check.
+
+## Before you mark the PR ready
+
+- Its own checks pass on its last commit.
+- **The spec** passes, when the change touches `lean/`, `docs/spec/` or
+  `scripts/build-spec.sh`. Once the review is done and the Lean has settled,
+  build it once on CI, not here:
+
+  ```sh
+  gh workflow run spec.yml --ref BRANCH
+  gh run list --workflow spec.yml --branch BRANCH --limit 1
+  ```
+
+  No push starts it, and in the merge queue a failure takes the PR out. When
+  a fingerprint changed, read the prose of that block against the Lean before
+  you write the new one. `scripts/build-spec.sh` builds it here, to work on
+  the document itself.
 
 Proofs are not part of this: the nightly run builds `proofs/`, and a change to
 `lean/` does not wait for it.
 
 ## What needs the compiler
 
-No step above does. These do:
+The checks of a PR have no compiler, and no step above needs one. These do:
 
 - `scripts/conformance.py record`, for each new or changed program;
 - `scripts/conformance.py levels`, when the pin moves;
@@ -72,6 +108,6 @@ say in the PR which programs still need recording, and leave it a draft.
 
 Write what vouches for the change under `## Verified by` in the PR's body
 ([the form](../../../docs/decisions/process-verification.md#verified-by)): the
-theorems, the programs, the tests. After a third failed round on the same
-failure, stop
+theorems, the programs, the tests. Claim no check that has not passed. After a
+third failed round on the same failure, stop
 ([the rule](../../../docs/decisions/process-verification.md#three-failed-rounds-then-stop)).

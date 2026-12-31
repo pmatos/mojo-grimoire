@@ -240,12 +240,22 @@ run a bare `lake update` there. `docs/spec/lean-toolchain` is a link to
 `lean/lean-toolchain`, so the two packages always share one toolchain, and a
 toolchain bump moves Verso's `rev` to the matching tag in the same PR.
 
+Before it builds any module of `MojoSpec`, Lake writes the literate JSON of
+every module of the model, in parallel (`needs` in `docs/spec/lakefile.toml`),
+and `{includeReadable}` reads the file. Until 2026-12-31 it called Verso's
+`loadModuleJson`, as `{includeLiterate}` still does, which starts Lake again
+for each module, one after the other within a chapter: CI then took 28 minutes
+for the spec, and 14 without it, for the same pages. The price is that a build
+of one document alone waits for the JSON of the whole model too, about six
+minutes from scratch on CI.
+
 `docs/spec/` builds without `--wfail`: Verso's warnings are not ours. Our
 code in `lean/` still fails on any warning through `lean-build`.
 
-The manual `spec` hook runs the script. CI runs it in the `lean` job
-after `lean-build`, in the merge queue only
-([process-ci.md](process-ci.md#pull-requests-and-the-queue)). CI caches
+The manual `spec` hook runs the script. CI runs it in the job `Spec`, in the
+merge queue only ([process-ci.md](process-ci.md#pull-requests-and-the-queue)),
+and `spec.yml` runs the script when an agent asks for it
+([the spec on request](process-ci.md#the-spec-on-request)). CI caches
 `docs/spec/.lake/packages` with the toolchain, keyed by
 `lean/lean-toolchain` and `docs/spec/lake-manifest.json`; Verso's build
 lives there, and `pages.yml` saves it for `main`.
