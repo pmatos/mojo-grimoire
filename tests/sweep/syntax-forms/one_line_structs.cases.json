@@ -1,0 +1,5 @@
+{"cases": [
+{"name": "st_oneline_const", "files": {"main.mojo": "struct P: comptime K = 4\ndef main(): print(P.K)\n"}, "outcome": "finished", "stdout": ["4"]},
+{"name": "st_oneline_const_field", "files": {"main.mojo": "@fieldwise_init\nstruct P: comptime K = 4; var x: Int\ndef main(): print(P.K, P(1).x)\n"}, "outcome": "finished", "stdout": ["4 1"]},
+{"name": "st_oneline_field_const", "files": {"main.mojo": "@fieldwise_init\nstruct P: var x: Int; comptime K = 4\ndef main(): print(P.K, P(1).x)\n"}, "outcome": "finished", "stdout": ["4 1"]}
+]}

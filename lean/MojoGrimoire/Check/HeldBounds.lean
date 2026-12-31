@@ -19,6 +19,13 @@ namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
 
+/-- Whether one of the traits `ks`, or one of the program that they inherit, is one
+of `wanted`, looked for `n` levels deep. -/
+def namesOneOf (prog : Program) (wanted : List Name) : Nat → List Name → Bool
+  | 0, _ => false
+  | n + 1, ks => ks.any fun k => wanted.contains k ||
+      (findStruct prog k).any fun sd => sd.trait && namesOneOf prog wanted n sd.conformances
+
 /-- The types of the values that a value of the library's type `t` holds, those
 of other library types that it holds in place of these. -/
 def heldTypes (prog : Program) : Nat → Ty → List Ty

@@ -23,7 +23,7 @@ types are `Copyable` and `Deinitable`. With any other type the literal is a `noM
 :::readable MojoGrimoire.Core.FunDecl.inLists MojoGrimoire.Parse.entryDecl MojoGrimoire.Parse.dictParts MojoGrimoire.Parse.dictDecl MojoGrimoire.Parse.endsNamed MojoGrimoire.Core.Program.namesEnds
 *Definition: the declaration of `Dict[K, V]`.* It has the members of the
 section above, and those that copy, compare or write the pairs only when
-its keys and values can be copied, compared or written. What may destroy a key or
+its keys and values can be copied, compared or written, for which a trait that only an extension gives does not count. What may destroy a key or
 a value, such as `clear`, `pop` or `d[k] = v`, it has only when both are `Deinitable`. It conforms to `Hashable` when its values do. It is never copied
 implicitly. The types of its pairs, of what its methods give and of the errors that they
 raise are declared with it, and name the origins that $`K` and $`V` do. A subscript in the origin of a method's result is one of its list of pairs. It has `deinit_with` where the text of the
@@ -79,9 +79,9 @@ MojoGrimoire.Parse.entryDecl 6016982306970149983
 
 MojoGrimoire.Parse.dictParts 15419832536421014390
 
-MojoGrimoire.Parse.dictDecl 1493149956339537939
+MojoGrimoire.Parse.dictDecl 10416787921583115562
 
-MojoGrimoire.Parse.setDecl 5447105468432537627
+MojoGrimoire.Parse.setDecl 12490823436949973180
 
 MojoGrimoire.Parse.setLiteralDecl 12641107372294091118
 
@@ -93,7 +93,7 @@ MojoGrimoire.Parse.counterParts 13145806054125322305
 
 MojoGrimoire.Parse.countedDecl 7864122418494775641
 
-MojoGrimoire.Parse.counterDecl 9462049653933124914
+MojoGrimoire.Parse.counterDecl 10712553873508469301
 
 MojoGrimoire.Parse.counterLiteralDecl 2777110831978280120
 

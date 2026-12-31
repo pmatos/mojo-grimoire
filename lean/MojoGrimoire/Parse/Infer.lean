@@ -230,10 +230,12 @@ def FunDecl.inferStart (prog : Program) (resolved : MojoGrimoire.Check.Resolutio
 /-- Infers inside a function, from its parameters (`FunDecl.inferStart`).
 A function that returns a reference borrows the `p^` it returns
 (`borrowReturned`), found once inference has made the `^` of a value
-passed by register the place itself. The hidden variables of what views
+passed by register the place itself. A body that does not see some extension is inferred among what it sees (`Program.hiding`). The hidden variables of what views
 show are numbered last (`numberedViews`). -/
 def inferFun (prog : Program) (resolved : MojoGrimoire.Check.Resolutions) (fd : FunDecl) : FunDecl :=
-  let fd := FunDecl.collectionTypes prog fd
+  let (unseen, body) := unseenIn fd.body
+  let prog := if unseen.isEmpty then prog else (prog.hiding unseen).indexed
+  let fd := FunDecl.collectionTypes prog { fd with body }
   let (result, out, env) := FunDecl.inferStart prog resolved fd
   let body := inferBlock prog result out env fd.body
   { fd with body := withWholeDeaths prog fd.params (numberedViews (if fd.origin.isSome then borrowReturnedIn body else body)) }
@@ -242,8 +244,11 @@ def inferFun (prog : Program) (resolved : MojoGrimoire.Check.Resolutions) (fd : 
 def inferStruct (prog : Program) (resolved : MojoGrimoire.Check.Resolutions) (sd : StructDecl) : StructDecl :=
   { sd with
     init := sd.init.map (inferFun prog resolved)
-    deinit := sd.deinit.map (fun b => withWholeDeaths prog [⟨.deinit, "self", .struct sd.name⟩] <|
-      numberedViews (inferBlock prog .noneType none { vars := [("self", .struct sd.name)], resolved } b))
+    deinit := sd.deinit.map fun b =>
+      let (unseen, b) := unseenIn b
+      let prog := if unseen.isEmpty then prog else (prog.hiding unseen).indexed
+      withWholeDeaths prog [⟨.deinit, "self", .struct sd.name⟩] <|
+        numberedViews (inferBlock prog .noneType none { vars := [("self", .struct sd.name)], resolved } b)
     methods := sd.methods.map (inferFun prog resolved) }
 
 /-- The program `prog` with its supported overload sets under their internal

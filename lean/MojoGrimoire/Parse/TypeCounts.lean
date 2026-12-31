@@ -34,7 +34,18 @@ def typeCounts? (x : Name) (t : Ty) : Option (Nat × Nat) := do
   let _ ← appliedGeneric? r
   pure ((ps.types.filter (!isAtomicScope ·)).length, if x == "Array" then 2 else (libraryArity x).getD 1)
 
-/-- Reads what follows the application `t` of the generic type `x` (`appliedTerm`). A call of
+/-- Reads what follows the application `t` of the generic type `x` (`appliedTerm`). A call that an initializer of an
+extension may take keeps its arguments as they are written too (`extendedMake`). -/
+def extendedTerm (x : Name) (t : Ty) (values args : P (List Expr)) (value : P Expr) : P Term := do
+  if !((← get).extended.contains (x, true) && (← atSym "(")) then return ← appliedTerm x t values args value
+  let st ← get
+  let _ ← next
+  let es ← args
+  set st
+  let e := (← appliedTerm x t values args value).toExpr
+  return .expr (.call extendedMake (e :: typeValue t :: es))
+
+/-- Reads what follows the application `t` of the generic type `x` (`extendedTerm`). A call of
 one that has fewer types than it takes fits no initializer, but for an empty tuple, and one
 that has more is an error before the arguments of the call are looked at. -/
 def countedTerm (x : Name) (t : Ty) (values args : P (List Expr)) (value : P Expr) : P Term := do
@@ -44,7 +55,7 @@ def countedTerm (x : Name) (t : Ty) (values args : P (List Expr)) (value : P Exp
       if ← acceptSym "(" then
         let es ← args
         return .expr (if short then misfitCall x (es.map (splitKeyword · |>.2)) else .list t [])
-  appliedTerm x t values args value
+  extendedTerm x t values args value
 
 /-- Reads an application of `Array` that has not two arguments, and what follows, if one is
 next; `applied` reads the type. -/

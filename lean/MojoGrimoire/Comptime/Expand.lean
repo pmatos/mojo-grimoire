@@ -242,7 +242,12 @@ all values of their parameters (`checkMade`), with all that a claim gives somewh
 each part of the program sees the types (`claimedViews`). Otherwise what the pass found, such as
 what is known of its conditions. `uncovered` finds a construct outside the subset. -/
 def checkDeclared (uncovered : Program → Option String) (source : Program) : Except Stop State := do
-  let (made, st) ← (declared (reader readerFuel)).run (checkedState source)
+  let start := checkedState source
+  -- What a signature may use follows from the lookups in the bodies above it.
+  let early := if source.extensions.all (·.traits.isEmpty) then [] else match (declared (reader readerFuel)).run start with
+    | .ok (_, st) => st.early
+    | .error _ => []
+  let (made, st) ← (declared (reader readerFuel)).run { start with early }
   let prog := viewedProgram st made {}
   if let some what := uncovered prog then throw (.outside what)
   let (needed, whole) := inferredWith prog
@@ -256,7 +261,7 @@ def checkDeclared (uncovered : Program → Option String) (source : Program) : E
 have, as `checkDeclared` finds it, but for a missing constant that a trait
 promises, which comes after all of them. -/
 def declaredTypeError (uncovered : Program → Option String) (source : Program) : Option Rejection :=
-  match (declared (reader readerFuel)).run { checkedState (withEqualMarks (withNamedTraits (withLiteralTexts (withDefaultLambdas (numbered (withIteratorTrait source)))))) with cut := true } with
+  match (declared (reader readerFuel)).run { checkedState (withEqualMarks (withNamedTraits (withLiteralTexts (withDefaultLambdas (numbered (withIteratorTrait source.withGiven)))))) with cut := true } with
   | .error _ => none
   | .ok (made, st) =>
     if (uncovered (viewedProgram st made {})).isSome then none else
@@ -289,11 +294,11 @@ def indexError? (prog : Program) : Option Rejection :=
 /-- The program without compile-time code that runs as `source` does, where
 `uncovered` finds a construct outside the subset. -/
 def expand (uncovered : Program → Option String) (source : Program) : Except Stop Program := do
-  let source := withEqualMarks (withNamedTraits (withLiteralTexts (withDefaultLambdas (numbered (withIteratorTrait source)))))
+  let source := withEqualMarks (withNamedTraits (withLiteralTexts (withDefaultLambdas (numbered (withIteratorTrait source.withGiven)))))
   let found ← checkDeclared uncovered source
   let (prog, st) ← (reached (reader readerFuel) indexError?).run
-    { source := { (withAnyWriters (withOpened (withHasherMethods (withDefaults source false)))) with copied := found.out.copied }.indexed, checking := false, decided := found.decided, viaTrait := found.viaTrait
-      chosen := found.chosen }
+    { source := { (withAnyWriters (withOpened (withHasherMethods (withDefaults (withLibraryWitnesses source) false)))) with copied := found.out.copied }.indexed, checking := false, decided := found.decided, viaTrait := found.viaTrait
+      chosen := found.chosen, givers := found.givers, extended := found.extended }
   let prog := withStrings (withConventions computedEffect prog)
   if let some r := usedMark prog st.marks then throw (.rejected r)
   if let some what := uncovered prog then throw (.outside what)

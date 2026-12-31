@@ -5,6 +5,7 @@ import MojoGrimoire.Check.TextIters
 import MojoGrimoire.Check.Quick.Structs
 import MojoGrimoire.Check.HeldTypes
 import MojoGrimoire.Core.OptOut
+import MojoGrimoire.Core.Extension
 
 /-!
 Generic functions and their instances (#1333).
@@ -75,18 +76,18 @@ def givesBound (prog : Program) (sd : StructDecl) (k : Name) : Bool :=
   let names := boundNames prog (prog.structs.length + 1) sd.conformances
   names.contains k || names.contains "TrivialRegisterPassable" && (preludeParents "TrivialRegisterPassable").contains k
 
-/-- Whether a value of type `t` meets the bound `k`: the name of a type as a value none, any other type `AnyType`; a
+/-- Whether a value of type `t` meets the bound `k`: the name of a type none, any other `AnyType`; a
 struct or an archetype the traits it names and those they inherit, and
 `Copyable` or `ImplicitlyCopyable` when its values are copied
 so, and a struct also `Movable` and `Deinitable`, unless it opts out of
-them (`StructDecl.optsOut`, #2051), and `RegisterPassable` with
+them (`StructDecl.optsOut`), and `RegisterPassable` with
 `TrivialRegisterPassable`; a number, `Bool`, a text, `Error` and `NoneType` the prelude's
-traits, and a list or an array those that its elements give it.
-What meets the traits that `KeyElement` stands for meets it (`preludeParents`). -/
+traits, and a list or an array those of its elements.
+What meets those that `KeyElement` stands for meets it (`preludeParents`). -/
 def conformsTo (prog : Program) (t : Ty) (k : Name) : Bool :=
   !isTypeValueTy t && (meets t k || (k == "KeyElement" && (preludeParents k).all (meets t)))
 where
-  /-- Whether the declaration of `t`, or what it holds, gives it the trait `k`. -/
+  /-- Whether the declaration of `t`, or what it holds, gives it `k`. -/
   meets (t : Ty) (k : Name) : Bool := k == "AnyType" || match t with
   | .num _ => intTraits.contains k
   | .bool => boolTraits.contains k
@@ -100,10 +101,10 @@ where
         s == "StaticString" && staticStringTraits.contains k || (rangeType? t).any (·.decl.conformances.contains k)
   | .list u =>
     ["Movable", "Sized", "Iterable", "IterableOwned", "Boolable", "Defaultable"].contains k ||
-      (k == "Deinitable" && (meets u k || !(u matches .struct _ | .list _ | .array ..))) || (["Copyable", "Equatable", "Writable", "Hashable"].contains k && meets u k)
+      (k == "Deinitable" && (meets u k || !(u matches .struct _ | .list _ | .array ..))) || (["Copyable", "Equatable", "Writable", "Hashable"].contains k && !prog.holdsGiven u k && meets u k)
   | .array u _ =>
     ["Sized", "Iterable", "IterableOwned"].contains k || (["Movable", "Deinitable"].contains k && (meets u k || !(u matches .struct _ | .list _ | .array ..))) ||
-      (["Copyable", "Equatable", "Writable", "Hashable", "Comparable", "Defaultable"].contains k && meets u k)
+      (["Copyable", "Equatable", "Writable", "Hashable", "Comparable", "Defaultable"].contains k && !prog.holdsGiven u k && meets u k)
   | .noneType => ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "Writable", "Defaultable",
       "RegisterPassable", "TrivialRegisterPassable"].contains k
   | .fn .. => ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "RegisterPassable",
@@ -116,10 +117,9 @@ def isArchetype (prog : Program) (s : Name) : Bool :=
   (findStruct prog s).any (·.archetype)
 
 /-- Whether the values of the type `t` lack the trait `k`, `Movable` or
-`Deinitable`: `t` is a type parameter whose bound does not give it (#1333), the
-type of `self` in a trait that does not inherit it, a struct that opts out of it, or a type that holds one of these (#2051).
-`Movable` comes with `Copyable` and `ImplicitlyCopyable` too, as they inherit
-it, and `Deinitable` only with itself or a trait that inherits it. -/
+`Deinitable`: `t` is a type parameter whose bound does not give it, the
+type of `self` in a trait without it, a struct that opts out of it, or a type that holds one of these (#2051).
+`Movable` comes with `Copyable` and `ImplicitlyCopyable` too, and `Deinitable` only with itself or a trait that inherits it. -/
 def lacksBound (prog : Program) (t : Ty) (k : Name) : Bool := match t with
   | .struct s => match findStruct prog s with
     | some sd =>

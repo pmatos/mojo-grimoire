@@ -51,7 +51,8 @@ made without arguments. A list or an array is `Sized` and `Iterable`. A list is
 `Movable`, an array is when its elements are, both are `Deinitable` when their
 elements are, and either is `Copyable`, `Equatable`, `Writable` or `Hashable` when
 its elements are. A list is also `Boolable` and `Defaultable`, whatever it holds,
-and an array `Comparable` or `Defaultable` when its elements are. A vector is an `Indexer`.
+and an array `Comparable` or `Defaultable` when its elements are. A trait that only an extension gives the
+elements does not count for these. A vector is an `Indexer`.
 The traits of
 pointers and views are those of `refConforms`.
 :::
@@ -143,9 +144,9 @@ MojoGrimoire.Check.decodeInstance 3883752148705129132
 
 MojoGrimoire.Check.boundNames 6625604062220603604
 
-MojoGrimoire.Check.conformsTo 955840225396166939
+MojoGrimoire.Check.conformsTo 13287435182853364378
 
-MojoGrimoire.Check.conformsTo.meets 13798019791635441510
+MojoGrimoire.Check.conformsTo.meets 15651207286979155444
 
 MojoGrimoire.Check.isArchetype 17180173998674508891
 

@@ -137,7 +137,7 @@ def TyEnv.listMethodCall (prog : Program) (env : TyEnv) (pt : Option Ty) (p : Pl
     let rs := args.get
     let rs := if rs.length == 3 && rs.getLast?.any (·.1 matches .place (.var "None")) then rs.dropLast else rs
     let bounds := rs.length - 1
-    env.listFunction prog "listFind" m t (List.replicate bounds .int) (equatable prog t) (.struct (optionalName "Int"))
+    env.listFunction prog "listFind" m t (List.replicate bounds .int) (heldEquatable prog t) (.struct (optionalName "Int"))
       ((false, .list t, self) :: (rs.zip (t :: List.replicate bounds .int)).map fun (r, u) => (false, u, r))
   | "clear" | "shrink" => do
     guard (lacksBound prog t "Deinitable" && args.get.length == (if m == "clear" then 0 else 1))

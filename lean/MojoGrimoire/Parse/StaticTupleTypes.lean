@@ -204,9 +204,9 @@ def staticElement (prog : Program) : Nat → Ty → Bool
 `s`. -/
 def staticTupleDecl (prog : Program) (s : Name) (t : Ty) (n : Nat) : Option StructDecl := do
   let read := fromSource [("V", .struct s), ("T", t)] [("N", toString n)]
-  let equal := t != .noneType && equatable prog t
+  let equal := t != .noneType && heldEquatable prog t
   let order := equal && conformsTo prog t "Comparable"
-  let writes := printable prog t
+  let writes := heldPrintable prog t
   let sd ← joined ((read (staticTupleSource)).toList ++ (if equal then (read staticEqualSource).toList else []) ++
     (if order then (read staticOrderSource).toList else []) ++ (if writes then (read staticWriterSource).toList else []))
   pure { sd with

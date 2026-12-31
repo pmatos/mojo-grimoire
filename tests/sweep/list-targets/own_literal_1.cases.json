@@ -1,0 +1,4 @@
+{"cases": [
+{"name": "ol_nonetype", "files": {"main.mojo": "struct P:\n    var n: Int\n    def __init__(out self, *a: Int, __list_literal__: NoneType): self.n = len(a)\ndef main():\n    var p: P = [1, 2, 3]\n    print(p.n)\n"}, "outcome": "finished", "stdout": ["3"]},
+{"name": "ol_unit", "files": {"main.mojo": "struct P:\n    var n: Int\n    def __init__(out self, *a: Int, __list_literal__: ()): self.n = len(a)\ndef main():\n    var p: P = [1, 2, 3]\n    print(p.n)\n"}, "outcome": "rejected", "class": "valueAsType", "diagnostic": "expected a type, found a tuple value; use 'Tuple[...]' to write a tuple type", "at": "main.mojo:3"}
+]}

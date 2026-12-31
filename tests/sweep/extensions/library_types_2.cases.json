@@ -1,0 +1,11 @@
+{"cases": [
+{"name": "tp_type_pointer", "files": {"main.mojo": "__extension Pointer:\n    @staticmethod\n    def one() -> Int: return 1\n    comptime K = 4\ndef main():\n    print(Pointer[Int, ImmStaticOrigin].one(), Pointer[Int, ImmStaticOrigin].K)\n"}, "outcome": "finished", "stdout": ["1 4"]},
+{"name": "tp_type_bool", "files": {"main.mojo": "__extension Bool:\n    @staticmethod\n    def one() -> Int: return 1\n    comptime K = 4\ndef main():\n    print(Bool.one(), Bool.K)\n"}, "outcome": "finished", "stdout": ["1 4"]},
+{"name": "tp_type_nonetype", "files": {"main.mojo": "__extension NoneType:\n    @staticmethod\n    def one() -> Int: return 1\n    comptime K = 4\ndef main():\n    print(NoneType.one(), NoneType.K)\n"}, "outcome": "finished", "stdout": ["1 4"]},
+{"name": "tp_type_error", "files": {"main.mojo": "__extension Error:\n    @staticmethod\n    def one() -> Int: return 1\n    comptime K = 4\ndef main():\n    print(Error.one(), Error.K)\n"}, "outcome": "finished", "stdout": ["1 4"]},
+{"name": "tp_type_codepoint", "files": {"main.mojo": "__extension Codepoint:\n    @staticmethod\n    def one() -> Int: return 1\n    comptime K = 4\ndef main():\n    print(Codepoint.one(), Codepoint.K)\n"}, "outcome": "finished", "stdout": ["1 4"]},
+{"name": "tp_type_dtype", "files": {"main.mojo": "__extension DType:\n    @staticmethod\n    def one() -> Int: return 1\n    comptime K = 4\ndef main():\n    print(DType.one(), DType.K)\n"}, "outcome": "finished", "stdout": ["1 4"]},
+{"name": "tp_type_string", "files": {"main.mojo": "__extension String:\n    @staticmethod\n    def one() -> Int: return 1\n    comptime K = 4\ndef main():\n    print(String.one(), String.K)\n"}, "outcome": "finished", "stdout": ["1 4"]},
+{"name": "tp_type_simd", "files": {"main.mojo": "__extension SIMD:\n    @staticmethod\n    def one() -> Int: return 1\n    comptime K = 4\ndef main():\n    print(SIMD[DType.int8, 4].one(), SIMD[DType.int8, 4].K)\n"}, "outcome": "finished", "stdout": ["1 4"]},
+{"name": "l_tuple_ext", "files": {"main.mojo": "__extension Tuple:\n    @staticmethod\n    def arity() -> Int: return len(Self.Ts)\ndef main():\n    print(Tuple[Int, String].arity())\n"}, "outcome": "finished", "stdout": ["2"]}
+]}

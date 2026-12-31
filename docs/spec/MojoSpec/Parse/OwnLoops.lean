@@ -45,7 +45,8 @@ struct with no `__iter__` is `missingMethod`, also when it has a `__next__` of i
 own, or a `__getitem__` and a `__len__`. So is one whose `__iter__` returns something with no `__next__`, such as a number, a list or
 a struct without that method. An error of the value that the loop goes over
 comes before that. Each of the two methods is called on a
-value with no argument, so a static one is `arityMismatch`.
+value with no argument, so a static one is `arityMismatch`. A `__next__` that only an extension declares
+does not count.
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.ownWalkable
@@ -76,5 +77,5 @@ MojoGrimoire.Parse.TyEnv.ownWalkable 5956408807949205319
 
 MojoGrimoire.Parse.TyEnv.referredElement 12337159385006476680
 
-MojoGrimoire.Parse.stepless 15807404196032794688
+MojoGrimoire.Parse.stepless 3442571228954466028
 ```

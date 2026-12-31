@@ -52,7 +52,7 @@ def errorOf (sc : Scope) (e : Expr) : M (Option CheckError) := do
   let bare (fd : FunDecl) : FunDecl := { fd with body := stubBody }
   -- The type of a field may not be read yet.
   let isRead (t : Ty) := !(Ty.structNames t).any isTypeOf
-  let fd : FunDecl := { name := askedVariable, params := ps, result := .noneType, body := [.discard e], raises := true }
+  let fd : FunDecl := { name := askedVariable, params := ps, result := .noneType, body := withUnseen (← get).unseen [.discard e], raises := true }
   let prog : Program := { out with
     funs := out.funs.map bare ++ [fd]
     structs := out.structs.map fun sd => if sd.trait then sd else
