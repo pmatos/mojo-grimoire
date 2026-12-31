@@ -1,4 +1,5 @@
 import MojoGrimoire.Driver.Main
+import MojoGrimoireTest.SourceText
 
 /-!
 Tests of parameters in brackets (#1814): values, types, inference, defaults
@@ -10,26 +11,7 @@ verdict is the pinned compiler's.
 namespace MojoGrimoireTest.Comptime.Parameters
 
 open MojoGrimoire.Check MojoGrimoire.Parse MojoGrimoire.Interp MojoGrimoire.Driver
-
-/-- What the program `source` prints, or the class of its error and the
-declaration that it is in. -/
-private def result (source : String) : Except (String × String) (List String) :=
-  let bad (r : Rejection) := .error (CheckError.className r.error, r.decl)
-  match parseSubset source with
-  | .error (.rejected r) => bad r
-  | .error (.syntax e) => .error ("syntax", e.message)
-  | .error (.outside o) => .error ("outside", o.message)
-  | .ok prog => match run prog 100000 with
-    | .rejected r => bad r
-    | .finished out => .ok out
-    | _ => .error ("stopped", "")
-
-private def prints (source : String) (out : List String) : Bool := (result source).toOption == some out
-
-private def rejected (source error decl : String) : Bool :=
-  match result source with
-  | .error e => e == (error, decl)
-  | .ok _ => false
+open MojoGrimoireTest.SourceText.InDeclaration
 
 -- One copy of the function for each set of values.
 #guard prints "def f[n: Int, up: Bool = True](x: Int) -> Int:

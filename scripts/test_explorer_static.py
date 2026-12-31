@@ -11,6 +11,7 @@ from pathlib import Path
 import explorer_run as run
 import explorer_static
 from explorer_suite import Suite
+from test_explorer_sandbox import needs_sandbox
 
 HERE = Path(__file__).resolve().parent
 
@@ -106,6 +107,7 @@ class TheExport(unittest.TestCase):
 class TheModelRun(unittest.TestCase):
     """The export's run of the model gives the local explorer's pane."""
 
+    @needs_sandbox
     def test_same_pane_as_the_local_explorer(self):
         bodies = {
             "finished": "echo one; echo two",

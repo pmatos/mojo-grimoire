@@ -19,6 +19,7 @@ import explorer_reap as reap
 import explorer_run as run
 from conformance import load_patterns
 from test_explorer import script
+from test_explorer_sandbox import needs_sandbox
 
 PATTERNS = load_patterns()
 NONE: dict[str, int] = {}
@@ -60,6 +61,7 @@ class Processes(unittest.TestCase):
             self.assertEqual(Path(p.stdout.strip()).resolve(), Path(tmp).resolve())
             self.assertLess(time.monotonic() - start, 10)
 
+    @needs_sandbox
     def test_a_timed_out_build_is_an_error(self):
         with tempfile.TemporaryDirectory() as tmp:
             slow = script(Path(tmp), "slow", "#!/bin/sh\nsleep 30\n")
