@@ -33,27 +33,19 @@ view through which `a` can change is `argumentExclusivity`.
 *Rule: the errors of `e`.* `e` is checked as if it stood there alone: its names,
 the types of its operands, and what it may do to the variables that it names. A struct whose declaration is not read in
 full yet hides no error of `e`. Its error comes before those of
-the value beside it, as in `var y: type_of(e) = v`. When it needs a function or a method whose own signature needs it, the error is
+the value beside it, as in `var y: type_of(e) = v`.
+:::
+
+:::readable MojoGrimoire.Comptime.State.unreadUse MojoGrimoire.Comptime.State.unreadType? MojoGrimoire.Comptime.unreadValue?
+*Rule: a use of a signature that has an error.* When `e`, or the value of a constant, needs a function or a method
+whose signature has an error, that error is the one of `e` too. When that signature needs the one in which `e` stands, the error is
 `recursiveStruct`.
 :::
 
-:::readable MojoGrimoire.Comptime.unreadResult MojoGrimoire.Comptime.asksInSignature MojoGrimoire.Comptime.unreadSignature MojoGrimoire.Comptime.readOnly MojoGrimoire.Comptime.readAsking
-*Rule: signatures that need one another.* A signature may ask for the type of a call, and the function or the method
-that it calls may be declared anywhere in the file, with a signature that asks for a type in turn:
-```
-struct Out:
-    var h: In
-    def get(self) -> type_of(self.h.num()):
-        return self.h.num()
-
-struct In:
-    var n: Int
-    def num(self) -> type_of(self.n):
-        return self.n
-```
-So the signature of `num` is read before that of `get`. A call chooses among all functions of its name, so
-it needs the signatures of them all. Two signatures that need each other, or one that needs itself, are
-`recursiveStruct`.
+:::readable MojoGrimoire.Comptime.unreadMark MojoGrimoire.Comptime.unreadResult MojoGrimoire.Comptime.lacksSignature MojoGrimoire.Comptime.asksInSignature MojoGrimoire.Comptime.unreadSignature MojoGrimoire.Comptime.readOnly
+*Definition: a declaration without its signature.* A signature that asks for the type of an expression is read after its
+declaration is known. Until then the declaration has no parameters, and a result that no
+type is. A call chooses among all functions of its name, so it needs the signatures of them all.
 :::
 
 :::readable MojoGrimoire.Comptime.placeTy MojoGrimoire.Comptime.fieldTypes?
@@ -88,8 +80,6 @@ MojoGrimoire.Comptime.unreadSignature 4154768235989612811
 
 MojoGrimoire.Comptime.readOnly 13149466314246572609
 
-MojoGrimoire.Comptime.readAsking 18324818831205621366
-
 MojoGrimoire.Comptime.unreadError 8476624893144142553
 
 MojoGrimoire.Comptime.literalPlace? 3842519330983409748
@@ -97,4 +87,14 @@ MojoGrimoire.Comptime.literalPlace? 3842519330983409748
 MojoGrimoire.Comptime.outputTy? 14766449249548981074
 
 MojoGrimoire.Comptime.viewWithOrigin 17672812222709520537
+
+MojoGrimoire.Comptime.State.unreadUse 0
+
+MojoGrimoire.Comptime.State.unreadType? 0
+
+MojoGrimoire.Comptime.unreadValue? 0
+
+MojoGrimoire.Comptime.unreadMark 0
+
+MojoGrimoire.Comptime.lacksSignature 0
 ```

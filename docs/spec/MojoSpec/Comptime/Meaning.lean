@@ -15,7 +15,7 @@ open MojoSpecSite
 is expected is what evaluation gives, converted to `t` as an initializer of a
 variable is, also by an initializer with brackets. Where the values of parameters
 are not known, the value is one of which only the normal form is known. A
-function is a value too.
+function is a value too. A value that a declaration gives whose signature has an error has that error.
 :::
 
 :::readable MojoGrimoire.Comptime.headOf MojoGrimoire.Comptime.memberMeaning MojoGrimoire.Comptime.knownStep

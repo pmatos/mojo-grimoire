@@ -64,7 +64,7 @@ when it runs, and nothing compares it with another call.
      print, compare or convert to a function type, and has no `Bool` (`gf_fn_print`,
      `gf_fn_eq`, `gf_fn_as_*`, `gf_fn_bool`).
    - In a list, a dictionary or a tuple it is a value like any other, also in `enumerate`, `zip`, `reversed`,
-     a comprehension and `swap`, and as the `value` of an entry of `d.items()`, `e.value(x)`. A
+     a comprehension and `swap`, whether a variable, a field or a parameter gives the list (`en_param_*`), and as the `value` of an entry of `d.items()`, `e.value(x)`. A
      method's result may have its type, `type_of(self.h.get_function[R](name))`, wherever the method stands (`en_*`).
 
 ## Not recorded
@@ -109,4 +109,7 @@ to ([decisions](../../../docs/decisions/semantics-c-functions.md)). `behind.json
   [type-arguments](../type-arguments/README.md), point 3;
 - the class of an error (#2501): `[f]` and `(f, 1)` after a move of the handle (`lf_moved_list`,
   `lf_moved_tuple`), as for any pointer, `*[c_int]` in the brackets of a call (`cb_kw_types`), and a lambda that
-  uses a list around it, given to `map` (`en_map`), as for a list of numbers.
+  uses a list around it, given to `map` (`en_map`), as for a list of numbers;
+- a loop over `enumerate` of a list of functions that a parameter gives, and of a `zip` of two lists of them
+  (`en_param_enumerate`, `en_param_enumerate_open`, `en_enumerate_zip`, #2501), as for any struct with an origin
+  parameter ([held-pointers](../held-pointers/README.md#status)). The loops over the list itself, `zip` and `reversed` agree.

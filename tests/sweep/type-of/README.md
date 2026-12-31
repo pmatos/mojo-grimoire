@@ -120,7 +120,11 @@ In one sentence: `type_of(e)` is a type, the one `e` has as an expression;
       `od_over_fun_later`).
     - Signatures that need one another are `recursiveStruct` too (`od_rec*`, `od_fun_rec`,
       `od_fun_self`).
-    - Any other error is the one that the expression has once all is read (`od_wrong_*`).
+    - Any other error is the one that the expression has once all is read (`od_wrong_*`). A signature that needs
+      one with an error has that error too, through any number of others (`oc_err_*`).
+    - **Constants.** The value of a constant may need such a signature, and a field, a parameter, a result or
+      another signature may need the constant: `comptime N = dim(2)` with `def dim(n: Int) -> type_of(n)`, in
+      `def f(b: Buf[N])`. The three may stand in any order, and the call may stand in the brackets itself (`oc_*`).
 
 Points 3 to 5 were tested on random expressions: for 150 of them,
 `var y: type_of(e) = e` and `var y = e` behaved alike in all, 20 of which are
@@ -145,15 +149,15 @@ without types are errors of syntax (`ta_noparen`, `ta_star`, `ta_walrus`,
 `use_*`: where it stands and what `e` may be; `ev_*`: what does not
 happen; `lit_*`, `lv_*`, `ta_*`: literals and forms; `ty_*`: which type;
 `lt_*`: parameters of the types of literals; `tn_*`: the name; `od_*`: signatures
-that need others, `_first` and `_later` for where the other stands.
+that need others, `_first` and `_later` for where the other stands; `oc_*`: constants, fields and
+signatures that need such signatures.
 Most name their types with [reflection](../reflection/README.md).
 
 ## Status
 
 `behind.json` has what the model still gets wrong, among it (#2501):
 
-- `type_of` of a call in the signature of an initializer (`od_init_num`), in a constant of the
-  file (`od_alias`) and on a field (`od_field`), where the call's own result is a `type_of`;
+- `type_of` of a call in a constant of the file (`od_alias`), where the call's own result is a `type_of`;
 - a result that is the type of a literal (`od_fun_none`);
 - the type of a pointer to a variable of the function around, for a parameter of a nested
   function (`od_vari_ptr`, `od_one_ptr`).

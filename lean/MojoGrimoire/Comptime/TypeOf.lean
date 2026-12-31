@@ -25,58 +25,59 @@ def typeOfOperands (x : Name) : Option (List Expr) := do
   let (es, _) ← ((typeOfArgs (expr n) (annotation n) n).run { toks := toks.drop 2, lines := [], bodies := [] }).toOption
   pure es
 
-/-- The result of a function or a method whose signature asks for the type of an expression and is not
-read yet. -/
-def unreadResult : Ty := .struct "$unread"
+/-- How the result of a function or a method starts whose signature is not read yet. -/
+def unreadMark : Name := "$unread "
+
+/-- The result of the declaration `key` while its signature is not read yet. -/
+def unreadResult (key : Name) : Ty := .struct (unreadMark ++ key)
+
+/-- Whether the signature of `fd` is not read yet. -/
+def lacksSignature (fd : FunDecl) : Bool := match fd.result with
+  | .struct s => s.startsWith unreadMark
+  | _ => false
 
 /-- Whether a type in the signature of `fd` asks for that of an expression. -/
 def asksInSignature (fd : FunDecl) : Bool :=
   let types := fd.result :: (if fd.raises matches .none then [] else [fd.raises.type]) ++ fd.params.map (·.ty)
   types.any fun t => asksForType (.list t [])
 
-/-- The function `fd` before its signature is read, if that asks for the type of an expression. -/
-def unreadSignature (fd : FunDecl) : FunDecl := { fd with params := [], result := unreadResult, raises := .none, body := stubBody }
+/-- The declaration `key`, `fd`, before its signature is read. -/
+def unreadSignature (key : Name) (fd : FunDecl) : FunDecl :=
+  { fd with params := [], result := unreadResult key, raises := .none, body := stubBody }
 
 /-- The functions of `fds` whose signatures are read, with those of all others of their names. A call
 chooses among them all. -/
 def readOnly (fds : List FunDecl) : List FunDecl :=
-  let unread := (fds.filter (·.result == unreadResult)).map (·.name)
+  let unread := (fds.filter lacksSignature).map (·.name)
   if unread.isEmpty then fds else fds.filter (!unread.contains ·.name)
 
+/-- The error of a use of the function `m`, or the method `m` of the struct `owner`, whose signature is not
+read: the one that its signature has, or that the two need one another. -/
+def State.unreadUse (st : State) (owner : Option Name) (m : Name) : CheckError :=
+  ((st.unread.filter fun u => u.owner == owner && (u.name == m || u.source.name == m)).findSome? (·.why)).getD
+    (.recursiveStruct m)
+
 /-- The error `why` of an expression, unless it is that a declaration is missing which is there, but whose
-signature is not read yet: the two need one another then. -/
+signature is not read yet (`State.unreadUse`). -/
 def unreadError (why : CheckError) : M CheckError := do
   let st ← get
   unless st.checking do return why
   let has (p : Program) (s m : Name) := (findStruct p s).any fun sd => (readOnly sd.methods).any (·.name == m)
-  let method (s m : Name) : Bool := !has st.out s m && (has st.source s m ||
-    (findStruct st.out s).any (·.methods.any (·.name == m)))
+  let method (s m : Name) : CheckError :=
+    if !has st.out s m && (has st.source s m || (findStruct st.out s).any (·.methods.any (·.name == m))) then
+      st.unreadUse (some s) m
+    else why
   pure (match why with
-    | .notAList (.struct s) => if method s "__getitem__" then .recursiveStruct s else why
-    | .unknownAttribute s m | .missingMethod (.struct s) m => if method s m then .recursiveStruct s else why
-    | .unknownVariable f => if st.out.funs.any fun fd => fd.name == f && fd.result == unreadResult then .recursiveStruct f else why
+    | .notAList (.struct s) => method s "__getitem__"
+    | .unknownAttribute s m | .missingMethod (.struct s) m => method s m
+    | .unknownVariable f => if st.out.funs.any fun fd => fd.name == f && lacksSignature fd then st.unreadUse none f else why
     | _ => why)
 
-/-- Reads the signatures that ask for the type of an expression, each by one of `rest`. One whose
-expression has an error waits for the others, since it may use what one of these declares. Once none can go on without
-an error, those with an error of their own keep it, and the rest need one another. -/
-def readAsking : Nat → List (M Unit) → M Unit
-  | 0, _ => pure ()
-  | n + 1, rest => do
-    let mut waiting : List (M Unit × Bool) := []
-    for read in rest do
-      let st ← get
-      match read.run st with
-      | .error _ => waiting := waiting ++ [(read, false)]
-      | .ok ((), after) =>
-        let errors := (after.marks.take (after.marks.length - st.marks.length)).map (·.2)
-        if errors.isEmpty then set after
-        else waiting := waiting ++ [(read, !errors.any (· matches .recursiveStruct _))]
-    if waiting.length < rest.length then return ← readAsking n (waiting.map (·.1))
-    let (own, others) := waiting.partition (·.2)
-    for (read, _) in own do read
-    if own.isEmpty then for (read, _) in others do read
-    else readAsking n (others.map (·.1))
+/-- The error of a value of the type `t` when that is the result of a declaration whose signature is not
+read. -/
+def State.unreadType? (st : State) (t : Ty) : Option CheckError := do
+  let u ← st.unread.find? (unreadResult ·.key == t)
+  pure (st.unreadUse u.owner u.source.name)
 
 /-- The first error of the expression `e` where the scope `sc` ends: that of a
 function with nothing else in it, whose arguments are the variables that `e`
@@ -121,6 +122,12 @@ def errorOf (sc : Scope) (e : Expr) : M (Option CheckError) := do
       | .ok _ => none
   (first prog 4).mapM unreadError
 
+/-- The error of the value `e` when it is the result of a call of a declaration whose signature is not
+read. -/
+def unreadValue? (sc : Scope) (e : Expr) : M (Option CheckError) := do
+  if (← get).unread.isEmpty then return none
+  pure ((← typeOf sc e).bind (← get).unreadType?)
+
 /-- The method that the place `p` names without calling it, if it is one of a
 struct of the program. -/
 def boundMethod? (sc : Scope) (p : Place) : M (Option Name) := do
@@ -163,6 +170,7 @@ def namedFunction? (sc : Scope) (g : Name) : M (Option Ty) := do
 An error of `e` is one there. -/
 def typeOfValue? (r : Reader) (sc : Scope) (e : Expr) : M (Option Ty) := do
   let sc := { sc with static := false }
+  r.needed e
   if let .place (.var g) := e then
     if hasTypeOfNone sc e then return some typeOfNone
     if let some t ← namedFunction? sc g then return some t

@@ -18,6 +18,8 @@ name that is looked up in it gives a C function that is called as
 program runs.
 
 The probes open `libm.so.6`, the math library, and `libc.so.6`, the C library.
+Which names these two have is that of glibc 2.44 on x86-64, the version on which all the probes were recorded. Another
+version may have other names.
 Both are always there, and both belong to every program.
 
 ## Rule

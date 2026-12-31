@@ -1,4 +1,5 @@
 import MojoGrimoire.Comptime.SignatureClaims
+import MojoGrimoire.Comptime.Signatures
 import MojoGrimoire.Comptime.ClaimedEnds
 import MojoGrimoire.Comptime.Requirements
 import MojoGrimoire.Comptime.HeldMembers
@@ -19,11 +20,6 @@ where the body is written, and for no call of it
 namespace MojoGrimoire.Comptime
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
-
-/-- The method `fd` of the struct `s` with its receiver of the type `Self`. -/
-def ofSelf (s : Name) (fd : FunDecl) : FunDecl :=
-  { fd with params := fd.params.map fun p =>
-      if p.name == "self" && p.ty == .struct s then { p with ty := .struct "Self" } else p }
 
 /-- Runs `x`, and gives the declarations that it puts next in the order. -/
 def ordered (x : M Unit) : M (List Decl) := do
@@ -79,9 +75,11 @@ def declared (r : Reader) : M Program := do
     { sd with fields := [], methods := [], init := none, deinit := none, replacedInits := [] }
   let bare (o : Own) : FunDecl :=
     let fd := { o.source with name := o.name, params := [], result := .noneType, body := stubBody }
-    if asksInSignature o.source then unreadSignature fd else fd
+    if asksInSignature o.source then unreadSignature o.key fd else fd
   let funs := ownSignatures source none source.funs
-  modify fun st => { st with out :=
+  modify fun st => { st with
+    unread := (funs.zipIdx.filter fun (o, _) => !o.isPlain && o.sig == {}).map fun (o, i) => o.unread none i
+    out :=
     { structs := source.structs.map empty, funs := funs.map bare, mark := source.mark, shown := source.shown, imported := source.imported
       cases := source.cases, decorators := source.decorators.filter fun (k, _) =>
         k.startsWith constantKeyStart || source.structs.any fun sd => sd.trait && sd.name == k } }
@@ -140,29 +138,32 @@ def declared (r : Reader) : M Program := do
     modify fun st => { st with instances := (key, o.name) :: st.instances }
     beforeFuns := beforeFuns ++ [← ordered declareChecks]
     funs' := funs' ++ [{ o with params }]
+    if !o.isPlain && o.sig != {} then wait (({ o with params } : Own).unread none i)
   -- The signatures: first those that need no value.
   let putFun (i : Nat) (fd : FunDecl) : M Unit :=
     modify fun st => { st with out := { st.out with funs := st.out.funs.set i fd } }
-  let setFun (plain : Bool) (o : Own) (i : Nat) : M Unit := do
-    let facts ← if plain then pure [] else signatureFacts r o.key o.params o.sig
-    noteWhole facts
-    putFun i (← stub r o.params { o.source with name := o.name } (.func i) facts)
   let setFuns (plain : Bool) : M Unit := do
     for (o, i) in funs'.zipIdx do
-      if plainSignature o.source == plain && !asksInSignature o.source then setFun plain o i
+      if plainSignature o.source == plain && !asksInSignature o.source then
+        let facts ← if plain then pure [] else signatureFacts r o.key o.params o.sig
+        noteWhole facts
+        endWait o.key
+        putFun i (← stub r o.params { o.source with name := o.name } (.func i) facts)
   let structFacts (sd : StructDecl) (i : Nat) : M (List Claim) := do
     let facts ← signatureFacts r sd.name ((owns[i]?).elim [] (·.1)) ((signature? source sd.name).getD {})
     noteWhole facts
     pure facts
   setFuns true
-  let methodStub (sd : StructDecl) (all : Bool) (facts : List Claim) (o : Own) (j : Nat) : M FunDecl := do
-    let names := o.params ++ [("Self", Meaning.type (.struct sd.name))]
-    let facts ← if all then signatureFacts r o.key names o.sig facts else pure []
-    stub r names { ofSelf sd.name o.source with name := o.name } (.method sd.name j) facts
   let methodStubs (sd : StructDecl) (i : Nat) (all : Bool) (facts : List Claim := []) : M (List FunDecl) := do
-    let ms := ((structs[i]?).getD []).zipIdx.filter fun (o, _) => all || plainSignature o.source
-    ms.mapM fun (o, j) => if asksInSignature o.source then pure { unreadSignature o.source with name := o.name } else
-      methodStub sd all facts o j
+    ((structs[i]?).getD []).zipIdx.filterMapM fun (o, j) => do
+      if o.isPlain || all && !asksInSignature o.source then
+        endWait o.key
+        let names := o.params ++ [("Self", Meaning.type (.struct sd.name))]
+        let facts ← if all then signatureFacts r o.key names o.sig facts else pure []
+        some <$> stub r names { ofSelf sd.name o.source with name := o.name } (.method sd.name j) facts
+      else
+        wait (o.unread (some sd.name) j)
+        pure (if asksInSignature o.source then some { unreadSignature o.key o.source with name := o.name } else none)
   for (sd, i) in source.structs.zipIdx do
     unless sd.trait do setStruct i { sd with methods := ← methodStubs sd i false }
   for (sd, i) in source.structs.zipIdx do
@@ -183,7 +184,6 @@ def declared (r : Reader) : M Program := do
         modify fun st => if (st.keptMethods.lookup (sd.name, k)).isNone then st else { st with keptMethods := ((sd.name, k), o.name) :: st.keptMethods }
       setStruct i { sd with
         fields := fields ++ twice, methods := ← methodStubs sd i false, init := none, deinit := sd.deinit.map fun _ => stubBody, replacedInits := [] }
-  let mut asking : List (M Unit) := []
   for (sd, i) in source.structs.zipIdx do
     unless sd.trait do
       let ms := (structs[i]?).getD []
@@ -196,13 +196,8 @@ def declared (r : Reader) : M Program := do
       setStruct i { done with
         init := inits.init, replacedInits := inits.replacedInits, implicitInits := inits.implicitInits, methods, statics }
       tellOpenInits sd.name sd
-      asking := asking ++ (ms.zipIdx.filter fun (o, _) => asksInSignature o.source).map fun (o, j) => do
-        let fd ← methodStub sd true facts o j
-        let some now := (← get).out.structs[i]? | pure ()
-        setStruct i { now with methods := now.methods.set j fd }
   setFuns false
-  asking := asking ++ (funs'.zipIdx.filter fun (o, _) => asksInSignature o.source).map fun (o, i) => setFun false o i
-  readAsking (asking.length + 1) asking
+  readRest r ((← get).unread.length + 1)
   -- The constants, the default values, the claims and the bodies.
   repeatedConstants
   for sd in source.structs do

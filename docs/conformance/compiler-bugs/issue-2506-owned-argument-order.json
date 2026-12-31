@@ -1,0 +1,31 @@
+{
+  "issue": 2506,
+  "title": "an owned argument is destroyed before the destructor of an unused value that points to it, which then reads freed memory",
+  "ruled": null,
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "struct Owner(Movable):\n    var xs: List[Int]\n    def __init__(out self):\n        self.xs = [1, 2, 3]\n    def __deinit__(deinit self):\n        print(\"owner ends\")\nstruct Guard[o: ImmOrigin](Movable):\n    var p: Pointer[Owner, Self.o]\n    def __init__(out self, p: Pointer[Owner, Self.o]):\n        self.p = p\n    def __deinit__(deinit self):\n        print(\"guard reads\", self.p[].xs[0], self.p[].xs[1])\ndef work(var a: Owner):\n    var g = Guard(Pointer(to=a))\n    print(\"work\")\ndef main():\n    work(Owner())\n",
+  "compiler": "accepts it and prints `owner ends`, `guard reads 0 2`, `work`, at the default level and with -O0: the list has been freed when the destructor reads it",
+  "fixed": "proposed, not ruled: runs the destructor of the unused value first and then destroys the argument, as it does for a local variable",
+  "model": "does what is proposed as fixed, as main did before #2506 where no call that may raise gives the value; the probes oa_* of tests/sweep/held-pointers/ record the compiler and stand in its behind.json",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] An owned argument is destroyed before the destructor of an unused value that points to it, which then reads freed memory\n\n### Bug description\n\nA value holds a `Pointer` to an owned argument, `var a`, with `origin_of(a)` in its type, and nothing uses the value after it is made. Its destructor runs at once, as it should, but the compiler destroys `a` before it. The destructor then reads `a` through the pointer after `a` has gone. The program uses nothing unsafe.\n\nThe origin in the type of the value should keep `a` alive until the destructor has run. It does so in each of these cases:\n\n- `a` is a local variable: `def work(): var a = Owner(); var g = Guard(Pointer(to=a))`.\n- The argument is moved to a local variable first: `var b = a^; var g = Guard(Pointer(to=b))`.\n- Something uses `g` later, or uses `a` later.\n\nIt fails in the same way for `_ = Guard(Pointer(to=a))`, for a pointer to a field of a `deinit self` argument, and when a call that takes `ref a` gives the value.\n\n### Steps to reproduce\n\n```mojo\nstruct Owner(Movable):\n    var xs: List[Int]\n    def __init__(out self):\n        self.xs = [1, 2, 3]\n    def __deinit__(deinit self):\n        print(\"owner ends\")\nstruct Guard[o: ImmOrigin](Movable):\n    var p: Pointer[Owner, Self.o]\n    def __init__(out self, p: Pointer[Owner, Self.o]):\n        self.p = p\n    def __deinit__(deinit self):\n        print(\"guard reads\", self.p[].xs[0], self.p[].xs[1])\ndef work(var a: Owner):\n    var g = Guard(Pointer(to=a))\n    print(\"work\")\ndef main():\n    work(Owner())\n```\n\nRun `mojo build repro.mojo && ./repro`.\n\n### Expected behavior\n\n`guard reads 1 2` comes before `owner ends`, as it does when `a` is a local variable:\n\n```\nguard reads 1 2\nowner ends\nwork\n```\n\n### Actual behavior\n\n```\nowner ends\nguard reads 0 2\nwork\n```\n\nThe list has been freed when the destructor of `Guard` reads it. The first number is whatever the allocator left there. The order is the same at `-O0`.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [],
+    "notes": "2026-12-31: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. A read-only search of modular/modular that day for owned arguments, destructors that run too early and pointers read after their target has gone found no report of this."
+  },
+  "notes": [
+    "2026-12-31: found by the second review of #2506. Whether it is a bug, and whether the model departs from the compiler for it, are open questions for the human."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "not ruled yet"
+  }
+}

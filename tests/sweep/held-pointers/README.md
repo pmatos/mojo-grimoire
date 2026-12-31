@@ -26,9 +26,15 @@ hold a pointer, a view, or a struct with an origin parameter.
    `t` holds a pointer to `a` (`t_asg_*`, `o_oth_*`). `None` fits every one.
    - The elements of a list keep their type in `enumerate`, `zip`, `reversed` and a `Span`, and so do both
      arguments of `swap`, which must have one type. A struct whose pointer may change `a` cannot be in
-     `swap` with another such one, which is `argumentExclusivity` (`lp_*`).
+     `swap` with another such one, which is `argumentExclusivity` (`lp_*`), also when a method gives the place, as in
+     `swap(z.value(), x)` (`lq_swap_*`).
+   - An `Optional` of structs whose pointers may change something gives such a struct back (`lq_optional_*`).
 4. **In a signature** the origin stands where it does in the type of a pointer: `_`, an origin
    parameter or `origin_of(x)` (`f_*`).
+   - **The type of a part** follows the rules of any type. A struct with a parameter `[o: MutOrigin]` takes only an origin
+     that may be changed ([origins](../origins/README.md), point 17), so `K[o]` for an `[o: Origin]` or an
+     `[o: ImmOrigin]` is `typeMismatch`, also in a tuple, an `Optional`, a list or a dictionary. That holds for a
+     signature, a field, a variable and a call, and the error comes before one in the value given (`mo_*`).
 5. **The traits** come from the parts (`r_*`, `c_*`). A tuple has `Copyable`, `ImplicitlyCopyable`,
    `Writable`, `Equatable`, `Comparable`, `Hashable`, `Defaultable`, `RegisterPassable` and
    `TrivialRegisterPassable` if each element has it, and always `Sized`. An `Optional` has the
@@ -93,6 +99,12 @@ hold a pointer, a view, or a struct with an origin parameter.
     (`gl_add_self`). A `v` that nothing uses dies before what it points to (`gl_unused`).
     - **When a call that may raise gives the value** and nothing uses it, its destructor runs first, and then what its
       pointers lead to dies. The other temporary values of the call die before (`rz_*`).
+    - **An owned argument is the exception.** When nothing uses a value that points to `var a`, or to a field of a
+      `deinit self`, the compiler destroys `a` first, and the destructor of the value then reads what is gone
+      (`oa_*`). This holds whether or not a call may raise. A local variable, a borrowed argument and an owned one
+      that something uses later live long enough. It looks like a compiler bug
+      ([draft](../../../docs/conformance/compiler-bugs/issue-2506-owned-argument-order.json)), which the human has not
+      ruled on. The model runs the destructor first.
 11. **A pointer to a value that holds a pointer** has the origins of both in its type (`np_*`). A change
     of the inner variable ends only what reads through the inner pointer.
 12. **Dictionaries of pointers** (`nl_*`). Of the methods of a `Dict`, `d[k] = p` and `d.setdefault(k, p)` may be given
@@ -117,14 +129,18 @@ hold a pointer, a view, or a struct with an origin parameter.
 - `hv_`, `rp_`, `cq_`, `cm_`: rules 7 to 9.
 - `lp_FORM_KIND`: a struct with an origin parameter in loops and `swap`. `KIND` is `triv` one that copies bit by bit,
   `copy` one with a copy initializer, `typ` one with a type parameter too, and `mut` one with a `MutOrigin`.
+- `lq_`: more of these, with lists that a parameter gives, `zip` in `enumerate`, places that a method gives and `Optional`.
+- `oa_`: a value that points to an owned argument, and what is like it.
+- `mo_FORM_USE`: a struct with a `MutOrigin` in a type that the program writes (rule 4). `USE` is `mut` with an origin that may
+  be changed, `any` and `imm` with another one, and otherwise the place of the type. `mo_i_` are single cases.
 - `rz_`: a value that a call which may raise gives, in statements that use it and that do not.
 - `bits_`: the last use of a struct with a destructor whose field is a pointer, a view or another value
   that is copied bit by bit; `bits_tups` holds a `String` and moves.
 
 ## Status
 
-Steps 1 to 3 of the loop are done, and the model has rules 1 to 12. It agrees on 1,450 of the 1,479
-probes. The other 29 are in `behind.json`, each under the issue that it waits for:
+Steps 1 to 3 of the loop are done, and the model has rules 1 to 12. It agrees on 1,538 of the 1,587
+probes. The other 49 are in `behind.json`, each under the issue that it waits for:
 
 - an array of views compared with itself (`cq_spaneq`, #2501), and the hash of a struct with an origin parameter
   (`hv_field`, #2501);
@@ -135,7 +151,13 @@ probes. The other 29 are in `behind.json`, each under the issue that it waits fo
   `enumerate` of one, and `s.as_imm()`, which ends none (`n4_s_*`, `n9_*`, #2501);
 - `None` as the argument of a struct's initializer for a field that holds an optional pointer (`f_son`, #2501), and a
   pointer to the variable of a comprehension (`f_enu`, #2501);
-- a loop over `enumerate` of a `List[type_of(x)]`, where the pointer in `x` may change its place (`lp_typeof_mut`, #2501);
+- a loop over `enumerate` of a list that a parameter gives, whose elements hold pointers, and over `enumerate` of a `zip` of
+  two such lists (`lq_param_*`, `lq_zip_two`, `lq_zip_same`, `lq_zip_tuple`, #2501). A variable's list is fine there, and so is
+  a loop over the parameter itself, `zip` or `reversed`;
+- the destructor of a value that points to an owned argument and that nothing uses (`oa_*`, #2501), rule 10;
+- a program's own generic struct around one with an origin, `Keep[K[o]]` (`mo_keep_*`), a dictionary literal of structs with
+  origins as an argument (`mo_dict_mut`), the origin of a parameter's type, `K[z.o]` for `z: K[_]` (`mo_i_open_local`), and
+  `origin_of(a)` for an `a: Int` that has no place in memory (`mo_i_local_reads`), all #2501;
 - a pointer that a closure copies from the scope around it (`n3_cl_cp`, #2501);
 - a conversion to `ImmPointer`, conditionals of pointers, and generic functions that give a struct with origins back
   (`n2_o_*`, `n1_idv`, #2501);

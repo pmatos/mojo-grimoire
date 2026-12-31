@@ -14,7 +14,7 @@ open MojoSpecSite
 *Definition: the parts of expansion.* Reading an expression, a place, a type
 and a block gives what stands for each in the program without compile-time
 code. Reading an expression at compile time gives what it means, and an expression by
-itself may be an error.
+itself may be an error. Before the type of an expression is found, the signatures that it needs are read.
 :::
 
 :::readable MojoGrimoire.Comptime.sourceStruct? MojoGrimoire.Comptime.declScope MojoGrimoire.Comptime.constMeanings MojoGrimoire.Comptime.declaresName MojoGrimoire.Comptime.constantOf

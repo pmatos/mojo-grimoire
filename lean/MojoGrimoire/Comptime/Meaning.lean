@@ -55,7 +55,9 @@ def valueOf (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
       | .call f [] => if ((← get).table f).isSome then return .value e .string
       | _ => pure ()
   let t ← evaluatedAt sc t e
-  if (← get).checking then return ← unknownValue sc t e
+  if (← get).checking then
+    if let some why ← unreadValue? sc e then reject sc why
+    return ← unknownValue sc t e
   drainFor r e 1000000
   settleConversionsOf r t e (drainFor r e 1000000)
   let (e, u) ← evaluate (← get).out makeStruct sc t e
@@ -239,6 +241,7 @@ def knownStep (r : Reader) (sc : Scope) (p : Place) : M (Option Meaning) := do
 `t` is expected of it. A wrong constant has no value, whatever is expected. -/
 def meaningStep (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
   let sc := { sc with static := true }
+  r.needed e
   let library := (← get).source
   let e := match e with
     -- The type of an expression stays one, until inference finds it.

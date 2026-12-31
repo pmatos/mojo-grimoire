@@ -34,6 +34,8 @@ structure Reader where
   block : Scope → List Stmt → M (List Stmt)
   /-- The error of an expression by itself. -/
   wrong : Scope → Expr → M (Option CheckError) := fun _ _ => pure none
+  /-- Reads the signatures that the type of an expression needs, if they wait for that. -/
+  needed : Expr → M Unit := fun _ => pure ()
 
 /-- The struct or trait `s` of the program as written. -/
 def sourceStruct? (s : Name) : M (Option StructDecl) := do

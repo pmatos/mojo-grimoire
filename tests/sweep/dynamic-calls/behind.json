@@ -2,7 +2,10 @@
   "note": "Probes of tests/sweep/dynamic-calls/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
     "dynamic-calls/cb_kw_types": 2501,
+    "dynamic-calls/en_enumerate_zip": 2501,
     "dynamic-calls/en_map": 2501,
+    "dynamic-calls/en_param_enumerate": 2501,
+    "dynamic-calls/en_param_enumerate_open": 2501,
     "dynamic-calls/lf_moved_list": 2501,
     "dynamic-calls/lf_moved_tuple": 2501,
     "dynamic-calls/mo_ret_text": 2501

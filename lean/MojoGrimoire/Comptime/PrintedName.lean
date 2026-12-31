@@ -108,7 +108,7 @@ def printedName (prog : Program) (s : Name) (sig : CtSig) (params : List (Name Ã
       let view := t == .string && param.any fun p => p.ty != .string && p.bounds != ["String"]
       valueText prog 64 (if view then textSpan else t) e
     | _ => none
-  pure s!"{writtenName prog.mark s}[{", ".intercalate texts}]"
+  pure s!"{Name.shown (writtenName prog.mark s)}[{", ".intercalate texts}]"
 
 /-- Whether the struct `sd` writes itself with its name, by `Writable`'s
 default, and that has no text here. -/

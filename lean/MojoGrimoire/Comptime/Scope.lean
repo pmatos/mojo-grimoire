@@ -137,6 +137,21 @@ inductive Stop where
 
 instance : Inhabited Scope := ⟨{ within := ⟨"", [], .noneType, [], none, false⟩ }⟩
 
+/-- A function of the file, or a method of the struct `owner`, of the index `index` there, whose
+signature is not read yet. `key`, `name`, `sig` and `params` are those of its declaration in the program
+that is checked. `why` is the error that its signature is known to have, and `isOpen` tells one that is
+being read. -/
+structure Unread where
+  owner : Option Name
+  index : Nat
+  source : FunDecl
+  key : Name
+  name : Name
+  sig : CtSig
+  params : List (Name × Meaning)
+  why : Option CheckError := none
+  isOpen : Bool := false
+
 /-- The state of the pass.
 
 `source` is the program as written and `out` what it becomes, in which a
@@ -270,6 +285,8 @@ structure State where
   brackets, by the bodies that they stand in and their texts, each with the
   place of the declaration that it runs (`chosenRival`). -/
   chosen : List (String × Nat) := []
+  /-- The signatures that wait until something needs them. -/
+  unread : List Unread := []
 
 /-- The monad of the pass. -/
 abbrev M := StateT State (Except Stop)

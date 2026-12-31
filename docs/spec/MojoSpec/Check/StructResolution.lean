@@ -45,7 +45,7 @@ type are rejected in the order they are written, each parameter's type
 before its name (`checkTyNames`), a name by the error of its kind and
 place (`nameError`). `Error` is a type like any other here. An origin in the type is one of
 the struct's own parameters, written `Self.o`. Any other name is
-`unknownVariable` (`unknownOrigin?`). An element of a tuple may have the type of `None`. A trait is no field's type: Mojo reports "struct
+`unknownVariable` (`unknownOrigin?`). One that does not fit a parameter `[o: MutOrigin]` is `typeMismatch`. An element of a tuple may have the type of `None`. A trait is no field's type: Mojo reports "struct
 fields do not support trait types", `invalidType`. A type of the library around a type parameter whose bounds do not
 give what it asks (`unprovenType?`), such as `Dict[Int, Self.T]` where a `Self.T` may not move, is a `typeMismatch`. A subscript in the field's type
 can require a method. If an unnamed parameter follows a named one

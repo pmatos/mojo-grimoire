@@ -1,6 +1,13 @@
 {
   "note": "Probes of tests/sweep/comptime-params/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
+    "comptime-params/kt_after": 2501,
+    "comptime-params/kt_before": 2501,
+    "comptime-params/kt_method": 2501,
+    "comptime-params/kt_own_field": 2501,
+    "comptime-params/kt_own_field_type_of": 2501,
+    "comptime-params/kt_static": 2501,
+    "comptime-params/kt_vector": 2501,
     "comptime-params/type_tuple_idx_ctfor_het": 2501
   }
 }

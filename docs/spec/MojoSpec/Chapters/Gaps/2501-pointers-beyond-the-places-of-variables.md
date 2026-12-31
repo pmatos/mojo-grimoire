@@ -55,3 +55,12 @@ of these
 - A closure that captures a pointer by `var`, a parameter of a closure whose type names an origin, and an
   index into a list in a closure that captures a pointer to an element of the list too and is never called, which is an error
   ([#2501](https://github.com/pmatos/mojo-grimoire/issues/2501)).
+- A loop over `enumerate(xs)` where the elements of `xs` hold a pointer whose origin only a parameter of the function
+  gives, as in `def f[o: ImmOrigin](xs: List[Pointer[Int, o]])`, and one over `enumerate(zip(xs, ys))` of lists of such
+  values ([#2501](https://github.com/pmatos/mojo-grimoire/issues/2501)).
+- An owned argument `var a` to which a value points that nothing uses. The reference version destroys `a` before the
+  destructor of that value runs. The specification runs the destructor first, as for a variable
+  ([#2501](https://github.com/pmatos/mojo-grimoire/issues/2501)).
+- A struct with an origin parameter as the argument of a generic struct of the program in a signature, as in
+  `z: Keep[V[o]]`, the origin that the type of a parameter names, as in `V[z.o]` for `z: V[_]`, and a dictionary literal of such
+  structs as an argument ([#2501](https://github.com/pmatos/mojo-grimoire/issues/2501)).

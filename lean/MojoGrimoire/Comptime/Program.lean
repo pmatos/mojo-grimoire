@@ -1,7 +1,7 @@
 import MojoGrimoire.Core.HelperNames
 import MojoGrimoire.Comptime.Block
 import MojoGrimoire.Comptime.IteratorTrait
-import MojoGrimoire.Comptime.Declared
+import MojoGrimoire.Comptime.Signatures
 import MojoGrimoire.Comptime.ExpectedConstants
 import MojoGrimoire.Comptime.Made
 import MojoGrimoire.Comptime.Opened
@@ -31,6 +31,7 @@ def reader : Nat → Reader
       place := fun sc p => placeStep (reader n) sc p
       ty := fun sc t => caught (tyStep (reader n) sc t) fun e => return .struct (← marked e)
       wrong := errorOf
+      needed := fun e => readNeeded (reader n) e
       meaning := fun sc t e => meaningStep (reader n) sc t e
       known := fun sc p => knownStep (reader n) sc p
       block := fun sc ss => do

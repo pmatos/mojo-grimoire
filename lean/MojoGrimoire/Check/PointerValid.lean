@@ -100,17 +100,18 @@ def originIndexError (prog : Program) (scope : IndexScope) (t : Ty) : Option Che
 
 /-- The error of an origin in a type of the signature of `fd` that names no
 parameter: a name that is none and no origin parameter. Or that of one that the function may not
-change, given for a parameter `[o: MutOrigin]` (`narrowsHeld`). -/
+change, given for a parameter `[o: MutOrigin]` (`narrowedError?`). -/
 def signatureOriginError (prog : Program) (fd : FunDecl) : Option CheckError :=
   (fd.params.map (·.ty) ++ [fd.result]).findSome? fun t =>
-    if narrowsHeld prog (fd.params.map (·.name)) t then some (.typeMismatch t t) else
+    narrowedError? prog (fd.params.map (·.name)) t <|>
     ((pointedParts t).findSome? fun (k, p) => match originName? p.root with
       | some x => if k == .inferred then some (noOriginError prog false x) else none
       | none => if fd.params.any (·.name == p.root) then none else some (noOriginError prog true p.root)) <|>
     originIndexError prog (paramScope fd) t
 
-/-- Rejects an origin in the type `t` that names nothing in scope, or a
-variable where an origin is expected. -/
+/-- Rejects an origin in the type `t` that names nothing in scope, a
+variable where an origin is expected, or one that the function may not change where a
+struct needs one that it may (`narrowedError?`). -/
 def rejectOriginNames (prog : Program) (t : Ty) : CheckM Unit := do
   let vars := (← get).vars
   let known (x : Name) := vars.any (·.name == x)
@@ -124,6 +125,7 @@ def rejectOriginNames (prog : Program) (t : Ty) : CheckM Unit := do
       unless known q.root do throw (noOriginError prog false x)
     else unless known q.root || q.root == consumedRoot do throw (noOriginError prog true q.root)
   if let some e := originIndexError prog (fun x => (vars.find? (·.name == x)).map fun v => (v.ty, v.access matches .owned | .mutable)) t then throw e
+  (narrowedError? prog (vars.map (·.name)) t).forM throw
 
 /-- Rejects a use of the pointers in the place `p` of the variable `v`: one
 that was invalidated, or whose target is gone (`requireTargets`). -/

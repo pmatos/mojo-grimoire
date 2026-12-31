@@ -1,0 +1,71 @@
+import VersoManual
+import MojoGrimoire.Comptime.Signatures
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+#doc (Manual) "Signatures that need others: readable blocks" =>
+
+:::moduleDocs
+:::
+
+:::readable MojoGrimoire.Comptime.ofSelf MojoGrimoire.Comptime.signatureOf MojoGrimoire.Comptime.placeSignature MojoGrimoire.Comptime.Own.unread
+*Definition: the signature of a declaration.* The types in it are read in the scope of the parameters in brackets, where
+the claims of the declaration and of its struct hold, and `Self` is the struct.
+:::
+
+:::readable MojoGrimoire.Comptime.Own.isPlain MojoGrimoire.Comptime.wait MojoGrimoire.Comptime.endWait MojoGrimoire.Comptime.State.withUnread MojoGrimoire.Comptime.readUnread MojoGrimoire.Comptime.retryUnread MojoGrimoire.Comptime.readNeeded MojoGrimoire.Comptime.readRest
+*Rule: signatures that need one another.* A signature may ask for the type of a call, and the function or the method
+that it calls may be declared anywhere in the file, with a signature that asks for a type in turn:
+```
+struct Out:
+    var h: In
+    def get(self) -> type_of(self.h.num()):
+        return self.h.num()
+
+struct In:
+    var n: Int
+    def num(self) -> type_of(self.n):
+        return self.n
+```
+So the signature of `num` is read before that of `get`. In the same way the value of a constant in a signature or in
+the type of a field needs the signatures of what it calls:
+```
+def total(b: Buf[N]) -> Int:
+    return b.size()
+
+comptime N = next(2)
+
+def next(n: Int) -> type_of(n):
+    return n + 1
+```
+Each signature is read when something first needs it, and at the latest in its turn. Two signatures that need each other, or
+one that needs itself, are `recursiveStruct`.
+:::
+
+```pins
+MojoGrimoire.Comptime.ofSelf 15603950377487511782
+
+MojoGrimoire.Comptime.Own.unread 0
+
+MojoGrimoire.Comptime.Own.isPlain 0
+
+MojoGrimoire.Comptime.endWait 0
+
+MojoGrimoire.Comptime.wait 0
+
+MojoGrimoire.Comptime.signatureOf 0
+
+MojoGrimoire.Comptime.placeSignature 0
+
+MojoGrimoire.Comptime.State.withUnread 0
+
+MojoGrimoire.Comptime.readUnread 0
+
+MojoGrimoire.Comptime.retryUnread 0
+
+MojoGrimoire.Comptime.readNeeded 0
+
+MojoGrimoire.Comptime.readRest 0
+```
