@@ -6,7 +6,7 @@ They cover `std.complex`: `ComplexSIMD`, its short names `ComplexScalar`,
 `ComplexFloat32` and `ComplexFloat64`, and the function `abs` of that package.
 A second folder, [complex-forms](../complex-forms/README.md), holds the probes
 of the round that tried to break this rule; their names start with `h_`, `j_`, `l_`,
-`r_` or `random_TYPE_`. The rule of both folders is here.
+`r_`, `random_TYPE_`, `sub_`, `name_`, `fill_` or `fn_`. The rule of both folders is here.
 The parts are numbers and vectors, whose rules are settled in
 [floats](../floats/README.md) (#1028), [integers](../integers/README.md)
 (#1331), [simd](../simd/README.md) and
@@ -68,8 +68,8 @@ type of a part, `SIMD[DType.t, n]`, and `T` that of one lane.
      `n_param_lit`, `n_return_lit`, `n_list_lit`, `n_ternary_lit`). Where one is
      expected, `{re, im}` is a call of an initializer (`c_brace*`, `h_brace_*`,
      `n_param_brace`, `n_return_brace`, `n_list_brace`, `m_fma_brace`,
-     `h_default_brace`). A list or a tuple is not (`c_list_lit`, `c_tuple_lit`). A `{…}`
-     or `[…]` that does not fit is `noMatchingInit` for a variable, a result or an
+     `h_default_brace`), also as the `fill` of a list or an array (`fill_*`). A list or a
+     tuple is not (`c_list_lit`, `c_tuple_lit`). A `{…}` or `[…]` that does not fit is `noMatchingInit` for a variable, a result or an
      element (`c_list_lit`, `j_ret_brace_misfit`, `j_elem_brace_misfit`), and
      `typeMismatch` for an argument or an operand (`j_arg_*`, `h_brace_add_three`,
      `h_list_add`, `j_eq_misfit`).
@@ -159,7 +159,9 @@ type of a part, `SIMD[DType.t, n]`, and `T` that of one lane.
    - A type of the program can stand on the right, with `__radd__` and the like
      (`n_own_mul`, `h_own_radd`).
    - `*=` is the only augmented operator. The other operators, `+=` included, are
-     `missingMethod`, and so is a truth value (`o_aug_*`, `o_no_*`).
+     `missingMethod`, and so is a truth value (`o_aug_*`, `o_no_*`). On an element that a
+     getter gives and a setter takes, with any number of indices, it takes the same
+     right sides (`sub_*`).
    - `x == y` is one `Bool`: every lane of both parts is equal, by the rule of floats,
      so a NaN is equal to nothing and the sign of a zero does not count
      (`o_eq`, `o_eq_vec`, `o_eq_special`).
@@ -193,8 +195,9 @@ type of a part, `SIMD[DType.t, n]`, and `T` that of one lane.
    and no element of a set, and does not sort without a function that compares
    (`q_list_sort`, `q_list_sort_by`), while `in`, `count` and `==` of a list work
    (`q_list_of*`). A variable still holds its value after `c^` (`n_xfer_*`).
-9. **Names.** They must be imported from `std.complex` or `std.complex.complex`, by any
-   form of an import (`i_*`). `std.complex` has these five names alone (`i_missing*`). The
+9. **Names.** What a file does not import it may declare itself, `ComplexSIMD` and
+   `abs` too (`name_*`). The names must be imported from `std.complex` or
+   `std.complex.complex`, by any form of an import (`i_*`). `std.complex` has these five names alone (`i_missing*`). The
    name of the type in a message, and by reflection, is that of `ComplexSIMD` (`k_name`).
 10. **In other constructs** it is any small struct: a parameter, a default, a result, a
    field, an element, a variadic argument, held by a closure, behind a pointer, in a
@@ -211,8 +214,8 @@ type of a part, `SIMD[DType.t, n]`, and `T` that of one lane.
      `failedEvaluation` (`l_k_over_norm`, `r_k_norm_nan`), but not in a function that
      nothing calls (`r_k_norm_never`), for integers too (`h_k_int_norm`), and so is an
      integer quotient by zero (`l_k_div_int_zero`). Of several lanes `norm` works only
-     when the lanes of the result differ (`r_k_norm_vec`, `r_k_norm_same*`), a likely
-     compiler bug, see below. These are the limits of a square root at compile time,
+     when the lanes of the result differ (`r_k_norm_vec`, `r_k_norm_same*`), a compiler
+     bug, see below. These are the limits of a square root at compile time,
      which `sqrt` of `std.math` has too ([math](../math/README.md)).
    - As a parameter, two values are the same when they are written so, or are the same
      parts: `P[C(1)]` is `P[C(1, 0)]`, but `P[C(1, 1) + C(0, 1)]` is not `P[C(1, 2)]`
@@ -224,33 +227,10 @@ type of a part, `SIMD[DType.t, n]`, and `T` that of one lane.
      that can, an unknown name on the right comes before a missing operator
      (`h_z_aug_order`).
 
-## Rejections without a class
+## Compiler bugs
 
-These messages match no pattern of `tests/conformance/diagnostics.json`, so their
-probes record no class.
-
-| Message | Probes |
-| --- | --- |
-| `SIMD vector length must be a power of two`, as for a vector ([simd](../simd/README.md)) | `t_len3`, `t_len0`, `j_k_len3` |
-| `call intrinsic signature i32 (i32) to overloaded intrinsic "llvm.sqrt"`, for `norm` of integers | `m_int_norm*`, `m_int_abs`, `g_int_norm_generic` |
-| `failed to produce an archive for the module`, for an 8-bit float part that is compared with 0 | `t_f8_print` |
-| `package 'complex' does not contain 'Complex'` | `i_missing*`, `h_i_missing_then_type` |
-| `package 'complex' has no declaration 'Complex'`, after `import` | `h_i_module_missing` |
-| `import of 'abs' is ambiguous` | `j_i_math_abs_*` |
-| `LLVM Translation failed for operation: builtin.unrealized_conversion_cast` | `r_k_norm_same` |
-| `unable to locate module 'complex'` | `i_short` |
-
-The last is a likely compiler bug: at compile time, an intrinsic of LLVM whose result
-has equal lanes gives one number in place of the vector
-([issue-2507-constant-lanes.json](../../../docs/conformance/compiler-bugs/issue-2507-constant-lanes.json)).
-So is, less surely, the failure of a square root of an infinity or a NaN at compile time
-([issue-2507-constant-sqrt.json](../../../docs/conformance/compiler-bugs/issue-2507-constant-sqrt.json)).
-The second is a likely compiler bug, a poor message, with a draft report in
-[issue-2507-int-norm.json](../../../docs/conformance/compiler-bugs/issue-2507-int-norm.json).
-Others reported the overflow of `abs` and `/`, which point 4 describes, and Modular
-accepted both reports
-([issue-2507-overflow.json](../../../docs/conformance/compiler-bugs/issue-2507-overflow.json)).
-The proposed fixes change the last digit of many results.
+[complex-forms](../complex-forms/README.md) lists the messages that have no class, and the
+four bugs of the compiler with the human's rulings.
 
 ## Predictions
 

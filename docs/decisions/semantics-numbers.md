@@ -122,9 +122,11 @@ type, but for three things.
 - The square root in `norm` has a name of its own, `complexRoot`. It is the `sqrt` of
   `std.math`, but takes no integer.
 - At compile time a square root needs a finite argument that is not negative
-  (`Comptime.finiteRoots`), also that of `std.math`.
-- A file that does not import `ComplexSIMD` or `abs` has them as `ComplexSIMD__std` and
-  `abs__std` (`complexStruct`), so its own names stay free.
+  (`Comptime.finiteRoots`), also that of `std.math`. The human ruled on 2026-12-30 that this limit is a
+  compiler bug, so the model is to give the result of a run once the decision log has the entry
+  ([record](../conformance/compiler-bugs/issue-2507-constant-sqrt.json)).
+- A file that does not import `ComplexSIMD` or `abs` has them under names between backticks
+  that no program writes (`Name.unwritten`, `complexStruct`), so its own names stay free.
 
 The exponential of a complex number is outside the subset, since it needs a sine and a
 cosine, whose last digit the machine's C library decides

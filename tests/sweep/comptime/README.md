@@ -158,8 +158,11 @@ behaved alike. The `random_*` probes of `comptime-if/` and
      After that use, a write through a pointer works as in any program (`cu_w*`).
    - An operator on a value of a struct runs its method, also for `0 * V(3)` (`cu_z*`).
      A literal without a type has no methods, `cast` among them (`cu_c1`).
-   - As a value in brackets, `V(1)` is `V(1, 0)` and `V(1, b=0)` when the initializer gives
-     `0` to `b`, but not when another initializer makes the same value (`cu_d*`).
+   - A value in brackets is the call of the initializer chosen, with every argument in its
+     place, converted, and the defaults. So `V(1)`, `V(1, 0)` and `V(1, b=0)` are one value
+     where `b` is `0` by default, and `V(b=2, a=1)` is `V(1, 2)`; the calls of two
+     initializers never are (`cu_d*`, `fw_*`, `kw_*`). An integer literal that becomes a
+     float is another value than a float literal: `V(2)` is not `V(2.0)` (`cv_*`).
    - A subscript of a constant is one of its value, with several indices or
      a keyword too: `N[at=i]`, `N[i, 2]` (`ks_*`). Its getter is looked for
      before `N` is made, so a value that has none is `notAList` even where it

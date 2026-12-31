@@ -38,12 +38,6 @@ after what has no parameters are `arityMismatch`.
 of its values, name one instance of it. So `P[1 + 2]` and `P[3]` are one type.
 :::
 
-:::readable MojoGrimoire.Comptime.withLeftOut MojoGrimoire.Comptime.State.wholeValue
-*Rule: default values in a value in brackets.* A value that an initializer makes has all the arguments
-of the initializer in its normal form. When `C(a, b=0)` is the only initializer of `C` that takes one
-argument, `P[C(1)]`, `P[C(1, 0)]` and `P[C(1, b=0)]` are one type.
-:::
-
 :::readable MojoGrimoire.Comptime.instanceIdent MojoGrimoire.Comptime.instanceKey
 *Definition: one copy for each set of values.* A function or a struct with
 parameters is an ordinary function or struct for each set of values that its
@@ -78,8 +72,4 @@ MojoGrimoire.Comptime.leftOpen 15061666142212462272
 MojoGrimoire.Comptime.Meaning.subscripts 3840919410639345512
 
 MojoGrimoire.Comptime.subscriptOf 10475364379921930219
-
-MojoGrimoire.Comptime.withLeftOut 367805690704942511
-
-MojoGrimoire.Comptime.State.wholeValue 11362605127590136041
 ```

@@ -1,4 +1,5 @@
 import MojoGrimoire.Core.Library
+import MojoGrimoire.Core.Names
 
 /-!
 The names of the library that a text of the library declares: those that help to test and
@@ -41,16 +42,16 @@ def randomNames : List Name :=
    "shuffle", "Random", "NormalRandom"]
 
 /-- The name of the function `abs` of `std.complex` (#2507), which is not that of the prelude. -/
-def complexAbs : Name := "abs__std"
+def complexAbs : Name := Name.unwritten "abs"
 
 /-- The names of `std.complex`, which a text of the library declares
 (`MojoGrimoire.Parse.complexSource`, #2507). -/
 def complexNames : List Name := ["ComplexSIMD", "ComplexScalar", "ComplexFloat32", "ComplexFloat64", complexAbs]
 
 /-- The name of the struct of complex numbers in a program that imports the names `imported`: one that
-programs do not write where it does not import that of the type, which it may declare itself. -/
+no program writes where it does not import that of the type, which it may declare itself. -/
 def complexStruct (imported : List Name) : Name :=
-  if imported.contains "ComplexSIMD" then "ComplexSIMD" else "ComplexSIMD__std"
+  if imported.contains "ComplexSIMD" then "ComplexSIMD" else Name.unwritten "ComplexSIMD"
 
 /-- The small functions and constants of the library that a text of the library
 declares (`MojoGrimoire.Parse.smallSource`, #2079), each with a module that has

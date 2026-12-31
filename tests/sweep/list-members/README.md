@@ -69,7 +69,9 @@ and an element with no move initializer of its own moves its fields
      ran: `k` copies of `v`, which is borrowed, and capacity `k`
      (`ct_fill*`, `ci_*`). Both keywords are required. `T` must be
      copyable. `v` is converted to `T` as an argument is (`ci_f64`, `ci_im`,
-     `ci_opt`, `ci_empty`).
+     `ci_opt`, `ci_empty`). Braces are the arguments of an initializer of `T`, also in
+     `Array[T, n](fill={…})`: `{3}` fills with `Int(3)`, and is a set only for
+     `List[Set[Int]]` or with no `T` written (`fb_*`).
    - `List[T](unsafe_uninit_length=k)` has `k` elements without a value
      (`ct_un*`). An assignment gives one its value, also through a raw address
      (`un_*`, `ur_*`).

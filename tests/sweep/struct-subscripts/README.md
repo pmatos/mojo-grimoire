@@ -55,6 +55,13 @@ a setter.
 - `wr_*`: `ref h = q[i]`, for getters that give a value or a reference
   (`references.template`), and `wq_*`: getters with two indices that return a
   reference (`by_reference.template`).
+- `op_two*`: `g[i, j] op= v` where the element has several overloads of the operator, for any
+  number of indices; `mut_two*` and `method_two`: such an element as a `mut` argument, and as
+  the receiver of a method, of overloads (`several_overloads`, `in_place.template`).
+- `tmp_*`: `make()[i, j] op= v`, an element with several indices of a value that is no place.
+  The value, the indices and the operand are evaluated and the getter called; a setter that takes
+  `self` as `mut` is then `immutablePlace`, and one that only reads it is called. The model
+  rejects the element of a struct for `unknownVariable` and accepts that of a number (#2501).
 - `wn_*`: `w[i] op= v` (`in_place.template`). The name gives the type of the
   element, `v`, `r` or `i` for a getter that gives a value, a reference, or one
   that may not change, `1` or `0` for a setter or none, and the number of

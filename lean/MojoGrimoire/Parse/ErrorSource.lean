@@ -88,7 +88,10 @@ def typeModules : List (Name × String) :=
 /-- The library's name of the type `s` in the program `prog`, if it is one of `typeModules`. A struct with
 parameters has a copy for their values, whose name starts with its own (`MojoGrimoire.Comptime.instanceIdent`). -/
 def moduleType? (prog : Program) (s : Name) : Option Name :=
-  let declared := if (prog.shown.lookup s).any (·.endsWith "]") then (s.splitOn "__v").headD s else s
+  let declared := if (prog.shown.lookup s).any (·.endsWith "]") then
+    let x := (s.splitOn "__v").headD s
+    if s.startsWith "`" && x != s then x ++ "`" else x
+  else s
   (prog.shown.lookup declared <|> genericOf? s).filter fun x => (typeModules.lookup x).isSome
 
 /-- Whether `s` is such a type. -/

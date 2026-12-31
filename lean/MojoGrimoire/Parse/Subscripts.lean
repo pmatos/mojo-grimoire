@@ -349,12 +349,13 @@ def augmentIndices (prog : Program) (env : TyEnv) (f : Name) (op : BinOp) (q : P
         -- One of several is chosen once the operands are evaluated.
         if (gets.length > 1 || sets.length > 1) && !sets.isEmpty && gets.all (·.cand.fd.origin.isNone) then augmented place else
         let old := readIndices prog env place
-        let number := (inferExpr prog env .unknown old).2.any (·.isNum)
+        let t := (inferExpr prog env .unknown old).2
+        let number := t.any (·.isNum)
         let bound := memberBase prog env place
         if number && bound != place then augmented bound
         else if old matches .call .. && number && values.all (env.early prog · != .effect) then
           storeIndices prog env q args (.binary op old e)
-        else augmented bound
+        else .expr (.call f [.place bound, openOperand prog t (inPlaceMethod op) e])
     | _ => augmented place
   | none => augmented place
 

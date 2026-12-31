@@ -91,8 +91,8 @@ def source_location(line: Int, column: Int) -> SourceLocation:
 
 /-- The text of the name `x` of `smallNames`. -/
 def smallSource (x : Name) : String :=
-  if let some text := numericSources.lookup x <|> complexShortNames.lookup x then text else match x with
-  | "abs__std" => complexAbsSource
+  if let some text := numericSources.lookup x <|> complexShortNames.lookup x then text else
+  if x == complexAbs then complexAbsSource else match x with
   | "debug_assert" => debugAssertSource
   | "breakpoint" => s!"
 def breakpoint():

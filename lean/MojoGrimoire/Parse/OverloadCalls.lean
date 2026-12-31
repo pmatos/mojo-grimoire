@@ -89,7 +89,7 @@ def TyEnv.inPlace (prog : Program) (env : TyEnv) (e : Expr) (t : Ty) : Bool :=
 declares a setter too: a subscript that a `mut` parameter takes as a place,
 which the setter stores back (#1582). -/
 def TyEnv.setterSubscript (prog : Program) (env : TyEnv) : Expr → Option Place
-  | .call f [.place p, _] => match env.placeTy prog p with
+  | .call f (.place p :: _) => match env.placeTy prog p with
     | some (.struct s) =>
       if (calleeMethod f).any (·.1 == s) && lateGetter prog f then some p else none
     | _ => none
@@ -111,7 +111,7 @@ that may (`TyEnv.freePlace`), or an `Int` element of an `Int` of any
 variable (`TyEnv.intElemPlace`), and a
 call that returns a reference being a place, which may change when what
 it points into may (`TyEnv.mutableAt`), and a subscript that a setter
-stores back being a place, which may change when its receiver may
+stores back being a place that may change, though the setter may not be able to
 (`TyEnv.setterSubscript`); when it is a list literal with
 no type of its own, the types it fits (`TyEnv.literalFit`; one it is not
 known to fit, it does not); whether it is a constant (`constantArg`); and
@@ -124,7 +124,7 @@ def TyEnv.typedArg (prog : Program) (env : TyEnv) (e : Expr) (t : Option Ty) : R
     | .call f _ => if let some (fixed, _) := pickArg? f then .place (!fixed) else
       if env.refResult prog e then .place (env.mutableAt prog e) else
       match env.setterSubscript prog e with
-      | some p => .place (env.freePlace prog p)
+      | some _ => .place true
       | none => .value
     | e => if env.refResult prog e then .place (env.mutableAt prog e) else .value
   let form : ArgForm := match e with

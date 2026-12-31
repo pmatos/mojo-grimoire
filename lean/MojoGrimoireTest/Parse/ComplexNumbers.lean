@@ -50,6 +50,10 @@ private def rejection (e : String) : Option CheckError :=
     "[1 + 2i, 3 + 4i] [1 + 3i, 2 + 4i]",
     "5.0 11.0 + -2.0i"])
 
+-- A program that does not import the struct cannot name it.
+#guard outcome ["print(`ComplexSIMD__std`(1))"] "ComplexFloat64" matches some (.rejected ⟨_, .unknownVariable _⟩)
+#guard (Name.unwritten "abs").toList.contains (hidden '\n')
+
 -- Nothing converts to a complex number, and `*` has two forms.
 #guard rejection "c + 1.0" matches some (.typeMismatch ..)
 #guard rejection "c * Int(2)" matches some (.noMatchingMethod ..)

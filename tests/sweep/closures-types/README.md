@@ -83,7 +83,10 @@ lifetimes.
      for two closures needs the same `def` (`ge_same_bound`).
    - `def(A) -> R` without `thin` is a **trait**: it stands as a bound,
      `[F: def(A) -> R]`, with others, `& Copyable`, and not as the type of
-     a variable or a parameter (`ann_trait*`, `de_a15`, `pa_*`, `vt_*_bound`).
+     a variable or a parameter (`ann_trait*`, `de_a15`, `pa_*`, `vt_*_bound`): no value
+     converts to it and a call of it is `typeMismatch`, whatever `A` and `R` are, after what is
+     wrong with `A` and `R` themselves (`fp_*`). A function with such a parameter that nothing
+     calls, also in its own body, is accepted (`fp_alone`), which the model rejects (#2501).
      A closure, a plain function and a struct that declares it conform, and
      a struct that only has the right `__call__` does not (`ge_struct_*`,
      `pa_p6`, `pa_p8`). Neither does a variable that holds a function, nor two

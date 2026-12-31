@@ -1,6 +1,17 @@
 {
   "note": "Probes of tests/sweep/struct-subscripts/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
+    "struct-subscripts/op_two_temp": 2501,
+    "struct-subscripts/tmp_int": 2501,
+    "struct-subscripts/tmp_int_call": 2501,
+    "struct-subscripts/tmp_int_effect": 2501,
+    "struct-subscripts/tmp_no_op": 2501,
+    "struct-subscripts/tmp_own_bad": 2501,
+    "struct-subscripts/tmp_own_call": 2501,
+    "struct-subscripts/tmp_own_effect": 2501,
+    "struct-subscripts/tmp_own_noindex": 2501,
+    "struct-subscripts/tmp_read_effect": 2501,
+    "struct-subscripts/tmp_read_own": 2501,
     "struct-subscripts/wd_n_m2": 177,
     "struct-subscripts/wd_r_m2": 177,
     "struct-subscripts/wd_r_sw": 177,

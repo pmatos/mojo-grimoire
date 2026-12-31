@@ -25,6 +25,14 @@ def Name.shown (n : String) : String :=
   let plain (c : Char) : Char := if c.toNat ≥ 0xE000 && c.toNat < 0xE080 then Char.ofNat (c.toNat - 0xE000) else c
   if n.startsWith "`" then ((n.drop 1).dropEnd 1).toString.map plain else n
 
+/-- The name `x` with `s` after it, between its backticks if it has them. -/
+def Name.extended (x : Name) (s : String) : Name :=
+  if x.startsWith "`" then (x.dropEnd 1).toString ++ s ++ "`" else x ++ s
+
+/-- The name between backticks that starts with `x` and that no program writes: it holds the character that
+stands for a line break, which cannot stand between backticks. -/
+def Name.unwritten (x : String) : String := "`" ++ x ++ String.singleton (hidden '\n') ++ "`"
+
 /-- Whether a name can be written as an ordinary source identifier. -/
 def Name.isIdentifier (n : Name) : Bool := match n.toList with
   | [] => false

@@ -24,8 +24,8 @@ $`\mathsf{Int}` element of any $`\mathsf{Int}`, a value or a
 transfer, a call that returns a reference, also the call of a value whose `__call__` does, being a place, which may
 change when what it points into may, unless it gives a view, which is a value,
 and a subscript of a struct that
-declares a setter being a place, which may change when its receiver may
-(`TyEnv.setterSubscript`): `h(s[0])` picks `h(x: Int)` over
+declares a setter being a place that may change, with any number of indices
+(`TyEnv.setterSubscript`), and where the receiver may not, the setter's call is the error: `h(s[0])` picks `h(x: Int)` over
 `h(var x: Int)`, where with no setter the call is ambiguous,
 for a list literal with no type of its own, the types it fits,
 whether it is a constant (`constantArg`), as `None` is, and one that a `var` parameter copies, and the types that it converts to:

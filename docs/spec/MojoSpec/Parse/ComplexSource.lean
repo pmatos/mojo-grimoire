@@ -48,7 +48,8 @@ lane of both parts is equal. The square root of an integer has no meaning here, 
 a number with integer parts is a `violatedConstraint` where it is called.
 
 A number prints as its real part and, if the imaginary part is not 0, ` + `, that part and `i`:
-`3.0 + -4.0i`. Several lanes stand in brackets.
+`3.0 + -4.0i`. Several lanes stand in brackets. `repr` puts this in parentheses after the type,
+with the name of the `DType` alone and the number of lanes: `ComplexSIMD[float64, 1](3.0 + -4.0i)`.
 :::
 
 :::readable MojoGrimoire.Parse.complexAbsSource

@@ -14,8 +14,8 @@ open MojoSpecSite
 *Definition: a function type as a type.* `def(Int) thin raises E -> Int` is a type,
 and `E` in it is read before the types of the parameters and that of the result.
 `raises Error` is the same as `raises`. Without `thin` it is a trait, so where a type
-is needed it is a `typeMismatch`, but a name in it that nothing declares is an error
-that comes first.
+is needed it is a `typeMismatch`, but what is wrong with a type in it, such as a name that nothing
+declares, is an error that comes first.
 :::
 
 :::readable MojoGrimoire.Comptime.withoutPacks

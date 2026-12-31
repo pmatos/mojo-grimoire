@@ -27,6 +27,11 @@ that a program writes in backticks, an ASCII character that no plain name can ha
 name that this specification makes up. The text of a value shows it as written.
 :::
 
+:::readable MojoGrimoire.Core.Name.unwritten MojoGrimoire.Core.Name.extended
+*Definition: a name that no program writes.* It stands between backticks and holds the character that stands
+for a line break. No name goes past the end of its line, so no program has one that is equal to it. A name made from one in backticks has its addition between them.
+:::
+
 :::readable MojoGrimoire.Core.Name.isStart MojoGrimoire.Core.Name.isContinue MojoGrimoire.Core.Name.isIdentifier MojoGrimoire.Core.Name.scanned_isIdentifier
 An identifier token begins with a letter or underscore and continues with letters, digits or underscores. The maximal run of these characters from a valid first character always has this spelling.
 :::
@@ -76,6 +81,10 @@ MojoGrimoire.Core.Name.loopExits 17269032901325058248
 MojoGrimoire.Core.Name.scanned_isIdentifier 14910468100224229618
 
 MojoGrimoire.Core.Name.shown 17334040007328276788
+
+MojoGrimoire.Core.Name.extended 0
+
+MojoGrimoire.Core.Name.unwritten 0
 
 MojoGrimoire.Core.ambiguousName 18103193993341619931
 

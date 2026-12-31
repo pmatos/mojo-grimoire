@@ -136,11 +136,13 @@ last point says what no rule covers yet.
 11. **At compile time** `sqrt` gives the same digits (`ct_sqrt_lanes`), but an argument
     that is infinite, NaN or negative is `failedEvaluation`, where a run gives infinity or
     NaN (`ct_sqrt_inf`, `ct_sqrt_nan`, `ct_sqrt_negative`). `sqrt` and `copysign` of a vector are
-    rejected when all lanes of the result are equal and it is used (`ct_*_same_lanes`), a likely
-    compiler bug
-    ([issue-2507-constant-lanes.json](../../../docs/conformance/compiler-bugs/issue-2507-constant-lanes.json)).
-    The probes of complex numbers found both (#2507). The model has the first, and gives the
-    results of a run for the second.
+    rejected when all lanes of the result are equal and it is used (`ct_*_same_lanes`). The probes
+    of complex numbers found both (#2507), and the human ruled both compiler bugs on 2026-12-30: the
+    model is to give the results of a run
+    ([constant-sqrt](../../../docs/conformance/compiler-bugs/issue-2507-constant-sqrt.json),
+    [constant-lanes](../../../docs/conformance/compiler-bugs/issue-2507-constant-lanes.json)).
+    It does so for the second, and has the first as the compiler does until the decision log has
+    its entry.
 
 ## In the model
 
