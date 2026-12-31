@@ -25,7 +25,7 @@ constants of the library that a file must import, each with the module that has
 it. The exceptions are `debug_assert`, `breakpoint`, `InlineLevel` and `CallingConvention`, which every file has. `Ordering`, `PrefetchOptions`, `StackTrace` and `time_function` are among them.
 The names of `std.complex` are `ComplexSIMD`, `ComplexScalar`, `ComplexFloat32`, `ComplexFloat64`
 and an `abs` of its own. A file that imports only some of them has the type under a name that no
-program can write.
+program needs (`Name.unwritten`).
 :::
 
 ```pins
@@ -49,7 +49,7 @@ MojoGrimoire.Core.randomNames 15760067022717212552
 
 MojoGrimoire.Core.complexNames 3011048659555635945
 
-MojoGrimoire.Core.complexAbs 2892577297582437884
+MojoGrimoire.Core.complexAbs 16055341150585916594
 
-MojoGrimoire.Core.complexStruct 4625836087167260161
+MojoGrimoire.Core.complexStruct 8753569935861287856
 ```

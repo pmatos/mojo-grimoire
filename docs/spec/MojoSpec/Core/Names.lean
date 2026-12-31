@@ -83,9 +83,9 @@ MojoGrimoire.Core.Name.scanned_isIdentifier 14910468100224229618
 
 MojoGrimoire.Core.Name.shown 17334040007328276788
 
-MojoGrimoire.Core.Name.extended 0
+MojoGrimoire.Core.Name.extended 13922692857258110182
 
-MojoGrimoire.Core.Name.unwritten 0
+MojoGrimoire.Core.Name.unwritten 8322712088025453766
 
 MojoGrimoire.Core.ambiguousName 18103193993341619931
 

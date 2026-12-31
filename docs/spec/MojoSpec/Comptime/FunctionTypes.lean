@@ -24,7 +24,7 @@ declares, is an error that comes first.
 :::
 
 ```pins
-MojoGrimoire.Comptime.refuseTrait 1650660427601600473
+MojoGrimoire.Comptime.refuseTrait 1236480570243668520
 
 MojoGrimoire.Comptime.functionTy 15770810531620289254
 

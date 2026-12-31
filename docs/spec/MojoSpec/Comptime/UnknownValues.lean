@@ -42,27 +42,27 @@ with what is declared of `C` at that place.
 :::
 
 ```pins
-MojoGrimoire.Comptime.chosenCall 0
+MojoGrimoire.Comptime.chosenCall 10802977233541945070
 
-MojoGrimoire.Comptime.chosenCalls 0
+MojoGrimoire.Comptime.chosenCalls 12683474861354878628
 
-MojoGrimoire.Comptime.literalPart 0
+MojoGrimoire.Comptime.literalPart 13753103293021489310
 
-MojoGrimoire.Comptime.holdsWhole 0
+MojoGrimoire.Comptime.holdsWhole 17603271140926177415
 
-MojoGrimoire.Comptime.wholeFloat 0
+MojoGrimoire.Comptime.wholeFloat 15305082331072311116
 
-MojoGrimoire.Comptime.initDefaults 0
+MojoGrimoire.Comptime.initDefaults 15942752699622137804
 
-MojoGrimoire.Comptime.runsFunction 0
+MojoGrimoire.Comptime.runsFunction 8221565308039494454
 
-MojoGrimoire.Comptime.withInitsOf 0
+MojoGrimoire.Comptime.withInitsOf 13117491802417789999
 
-MojoGrimoire.Comptime.withSourceInits 0
+MojoGrimoire.Comptime.withSourceInits 11244311709911282377
 
-MojoGrimoire.Comptime.readTypes 0
+MojoGrimoire.Comptime.readTypes 10189062165626735561
 
-MojoGrimoire.Comptime.withDefaultCallees 0
+MojoGrimoire.Comptime.withDefaultCallees 6699732927883056240
 
-MojoGrimoire.Comptime.unknownValue 14622664396446892064
+MojoGrimoire.Comptime.unknownValue 56092148972435666
 ```

@@ -73,7 +73,7 @@ MojoGrimoire.Parse.emptyDictName 16186825977553367249
 
 MojoGrimoire.Parse.typeModules 1682963704615304568
 
-MojoGrimoire.Parse.moduleType? 18041733833009823454
+MojoGrimoire.Parse.moduleType? 14613425132444084086
 
 MojoGrimoire.Parse.hasModule 15327656952048942551
 

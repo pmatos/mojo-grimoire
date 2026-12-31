@@ -71,21 +71,21 @@ several values that have no names, whatever they are.
 ```pins
 MojoGrimoire.Parse.defaultArray 14350221753083496373
 
-MojoGrimoire.Parse.TyEnv.newList 7583141361936689198
+MojoGrimoire.Parse.TyEnv.newList 1666379323402388189
 
 MojoGrimoire.Parse.arrayKeywords 14202878205634616572
 
-MojoGrimoire.Parse.filledArray 6851674746406621330
+MojoGrimoire.Parse.filledArray 14606191744175297290
 
-MojoGrimoire.Parse.filledElement 0
+MojoGrimoire.Parse.filledElement 9489682299496288416
 
-MojoGrimoire.Parse.unfitParts 0
+MojoGrimoire.Parse.unfitParts 11858076599691462465
 
-MojoGrimoire.Parse.heldInFill? 0
+MojoGrimoire.Parse.heldInFill? 1191381611212789511
 
-MojoGrimoire.Parse.unfitBraces 0
+MojoGrimoire.Parse.unfitBraces 15328158123247544362
 
-MojoGrimoire.Parse.bindNewList 14680434207882891807
+MojoGrimoire.Parse.bindNewList 10419235923927124675
 
 MojoGrimoire.Parse.hasDefault 9371755480997484217
 
