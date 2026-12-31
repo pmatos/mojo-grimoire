@@ -25,6 +25,17 @@ def writtenSlice? (e : Expr) : Option Expr :=
   | .call f vs => if f == sliceMaker then some (.call f vs) else slicePart? f vs
   | _ => none
 
+/-- Whether the index `e` is a written slice. -/
+def isSliceIndex : Expr → Bool
+  | .call f _ => f == sliceMaker || (sliceOf f).isSome
+  | _ => false
+
+/-- What the indices `values` that do not bind evaluate: a slice its written parts. -/
+def evaluatedIndices (values : List Expr) : List Expr :=
+  values.flatMap fun
+    | .call f vs => if isSliceIndex (.call f vs) then vs.filter (! · matches .place (.var "None")) else [.call f vs]
+    | e => [e]
+
 /-- The argument `e` with the value `v` in place of its own. -/
 def withValue (e v : Expr) : Expr :=
   match (splitKeyword e).1 with

@@ -47,25 +47,36 @@ def constantsLast (c : Callee) (args : List MadeArg) : Option Expr := do
   guard (all.length == c.params.length)
   pure (.call (boundCallee (turnedCallee (all.map (·.1)) c.cand.name)) (all.map (·.2)))
 
-/-- The declaration that a call of `f` with the arguments `args` runs, when it is
-the only one of its name in the program `p`, or an initializer that the call
-names (`taggedInit`). -/
-def onlyCallee (p : Program) (f : Name) (args : List MadeArg) : Option Callee :=
+/-- The declarations of the name `f` among `fds`, which the program `p` holds, may be several. They have names of
+their own only where inference gives them (`renameOverloads`). -/
+def withOverloads (p : Program) (fds : List FunDecl) (f : Name) : Program :=
+  if fds.countP (·.name == f) > 1 then renameOverloads p else p
+
+/-- The callee of `cs` that the operation `out` of the program `p` runs: the only one, or the one that inference
+chooses. `named` gives the name of a callee in a call. -/
+def chosenCallee (sc : Scope) (p : Program) (named : Callee → Name) (out : Expr) (cs : List Callee) : M (Option Callee) := do
+  if cs.length < 2 then return cs.head?
+  let chosen := match (← typeWhere p sc.within sc.wrap .unknown out).map (·.2) with
+    | some (.call g _) => some (calleeName g)
+    | some (.method _ m _) => some m
+    | _ => none
+  pure (chosen.bind fun g => cs.find? fun c => g == named c || g == c.cand.name)
+
+/-- The declaration that the call `out` of `f` with the arguments `args` runs (`chosenCallee`), or the initializer
+that the call names (`taggedInit`). -/
+def callRuns (sc : Scope) (p : Program) (f : Name) (args : List MadeArg) (out : Expr) : M (Option Callee) := do
   let tag := (args.getLast?.bind fun (e, _) => (splitKeyword e).1).filter (·.startsWith "$o")
   let cs := match findStruct p f with
     | some sd => initCallees p sd
-    | none => funCallees p f
-  match cs.filter fun c => tag.all fun x => c.params.any (·.1.name == x) with
-  | [c] => some c
-  | _ => none
+    | none => funCallees (withOverloads p p.funs f) f
+  chosenCallee sc p (·.cand.name) out (cs.filter fun c => tag.all fun x => c.params.any (·.1.name == x))
 
-/-- The method `m` of the struct `s` that a call runs, when it is the only one
-of its name and returns a value. -/
-def onlyMethod (p : Program) (s m : Name) : Option Callee :=
-  match methodCallees p s m with
-  | [c] => if c.cand.fd.origin.isSome then none else
-      some { c with cand := { c.cand with name := methodCallee s c.cand.name } }
-  | _ => none
+/-- The method `m` of the struct `s` that the operation `out` runs (`chosenCallee`), when it returns a value. -/
+def methodRuns (sc : Scope) (p : Program) (s m : Name) (out : Expr) : M (Option Callee) := do
+  let methods := ((findStruct p s).map (·.methods)).getD []
+  let named (c : Callee) := methodCallee s c.cand.name
+  let some c ← chosenCallee sc p named out (methodCallees (withOverloads p methods m) s m) | return none
+  pure (if c.cand.fd.origin.isSome then none else some { c with cand := { c.cand with name := named c } })
 
 /-- The value of the place `p`, as the receiver of a method. -/
 def receiverArg : Place → Expr
@@ -98,23 +109,26 @@ def madeLast (r : Reader) (sc : Scope) (e out : Expr) : M Expr := do
     if !movesConstants p args then return none
     match ← typeOf sc recv with
     -- No order of the operands of a number of lanes shows, and they may still convert.
-    | some (.struct s) => pure (if (findStruct p s).any isLibraryLength then none else (onlyMethod p s m).bind (constantsLast · args))
+    | some (.struct s) =>
+      if (findStruct p s).any isLibraryLength then return none
+      pure ((← methodRuns sc p s m out).bind (constantsLast · args))
     | _ => pure none
   let other ← match e, out with
     | .call _ src, .call f args | .callValue _ _ src, .call f args =>
       let args ← flagged src args
-      if !movesConstants p args then pure none else
-        let c := onlyCallee p f args
-        -- The name of the copy for this number of arguments changes with each initializer that is added.
-        if (findStruct p f).isSome && c.any (fun c => c.params.any (·.2.kind == .variadic) && c.params.any (·.1.name.startsWith "$o")) then
-          outside "a constant before other arguments of an initializer with `*xs` and parameters in brackets"
-        pure (c.bind (constantsLast · args))
+      if !movesConstants p args then return out
+      let c ← callRuns sc p f args out
+      -- The name of the copy for this number of arguments changes with each initializer that is added.
+      if (findStruct p f).isSome && c.any (fun c => c.params.any (·.2.kind == .variadic) && c.params.any (·.1.name.startsWith "$o")) then
+        outside "a constant before other arguments of an initializer with `*xs` and parameters in brackets"
+      pure (c.bind (constantsLast · args))
     | .method q _ src, .method q' m args | .callValue _ (.place (.field q _)) src, .method q' m args =>
       let args ← flagged src args
       -- `S.m(x, …)` gives the receiver as an argument.
       if let .var s := q' then
         if (sc.within.params.all (·.name != s)) && (findStruct p s).isSome then
-          return ((if movesConstants p args then (onlyMethod p s m).bind (constantsLast · args) else none).getD out)
+          if !movesConstants p args then return out
+          return ((← methodRuns sc p s m out).bind (constantsLast · args)).getD out
       let recv := receiverArg q'
       viaMethod recv m ((recv, ← makesConstant r sc (.place q)) :: args)
     | .binary _ a b, .binary op a' b' =>

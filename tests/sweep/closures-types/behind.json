@@ -8,6 +8,8 @@
     "closures-types/fp_open_struct": 2501,
     "closures-types/fp_trait_in": 2501,
     "closures-types/fp_variable": 2501,
+    "closures-types/ft_alias_uncalled": 2501,
+    "closures-types/ft_set": 2501,
     "closures-types/sc_nested_mut_in_var": 177
   }
 }

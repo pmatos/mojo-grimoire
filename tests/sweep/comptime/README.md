@@ -164,6 +164,7 @@ behaved alike. The `random_*` probes of `comptime-if/` and
      initializers never are (`cu_d*`, `fw_*`, `kw_*`). An integer literal that becomes a
      float is another value than a float literal: `V(2)` is not `V(2.0)` (`cv_*`). So in a
      signature too, also before `V` is declared; a default that is a call is no number there (`sg_*`).
+     `None` and `Int.MAX` are one value as a default and written; `Optional()` is not `None` (`dw_*`).
    - A subscript of a constant is one of its value, with several indices or
      a keyword too: `N[at=i]`, `N[i, 2]` (`ks_*`). Its getter is looked for
      before `N` is made, so a value that has none is `notAList` even where it
@@ -179,7 +180,8 @@ behaved alike. The `random_*` probes of `comptime-if/` and
    nested calls (`made_add*`, `made_eq*`, `made_method_*`, `made_sub*`,
    `made_kw*`, `made_nest*`). `materialize[N]()` and `N.copy()` are calls,
    and a conditional expression is evaluated at its own place (`made_mat`,
-   `made_mat_second`, `made_cp`, `made_tern*`).
+   `made_mat_second`, `made_cp`, `made_tern*`). The types first choose
+   among several declarations of a name (`mo_*`).
 
 ### Which code is reached
 

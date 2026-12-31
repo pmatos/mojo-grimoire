@@ -179,8 +179,11 @@ def bindNewList (prog : Program) (env : TyEnv) (f : Name) (t : Option Ty) (args 
   let list := f == "List" && (t.isSome ||
     (findStruct prog f).isNone && (findFun prog f).isNone && (env.lookup f).isNone)
   let (names, values) := (args.map splitKeyword).unzip
-  let typed := Thunk.mk fun _ => (names.zip values).map fun (x, e) =>
-    inferExpr prog env (if x == some "fill" && (takesExpected e || (heldInFill? false e).isSome) then (filledElement prog env f t).getD .unknown else .unknown) e
+  let expected (x : Option Name) (e : Expr) : Ty :=
+    let braces := (heldInFill? false e).isSome
+    if x == some "fill" && (takesExpected e || braces) then (filledElement prog env f t).getD .unknown
+    else if braces && ["length", "capacity", uninitLength].any (some · == x) then .int else .unknown
+  let typed := Thunk.mk fun _ => (names.zip values).map fun (x, e) => inferExpr prog env (expected x e) e
   if let some e := (if args.isEmpty then defaultArray prog f else filledArray prog env f names args typed) then e else
   let scalar (r : TypedArg) : Bool := (materialized r.1 r.2).any fun u =>
     isTextSpan u || u matches .num _ | .bool | .string

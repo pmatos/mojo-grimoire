@@ -97,7 +97,8 @@ a setter.
    converted value the setter. The two need not be declared alike: one may take
    `*i` where the other takes `i, j`.
 4. **Augmented.** `s[i] op= v` converts the result of the operator, as an
-   assignment converts its value.
+   assignment converts its value. With a getter that gives a value and no setter, `s[i, j] = v` and
+   `s[i, j] op= v` are `immutablePlace`, after any error in the call of the getter and before one in `v` (`na_*`).
 
 5. **A setter called by its name**, `s.__setitem__(i, v)`, is a call like any other: it
    has no getter, and `v` converts once, to the setter's type (`wc_*`).
@@ -109,7 +110,7 @@ a setter.
 
 ## Status
 
-The model agrees with all but 7 of the 1,733 probes, which `behind.json` lists. It reads and changes a part of a late subscript as rules 4 and 5
+The model agrees with all probes but those that `behind.json` lists. It reads and changes a part of a late subscript as rules 4 and 5
 of members-places say, with one index or several, and stores as the rules above
 say. Some wait for `-> ref [self.f]`.
 Three are a form of the compiler bug

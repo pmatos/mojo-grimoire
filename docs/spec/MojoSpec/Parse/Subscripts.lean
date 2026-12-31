@@ -85,6 +85,12 @@ then to the setter. It evaluates the indices and then `v`, and follows the rules
 `s[i] += v`.
 :::
 
+:::readable MojoGrimoire.Parse.unstored
+*Rule: no setter.* When the getter gives a value and no reference, and the struct has no setter, nothing stores
+what is assigned to `s[i, j]`: `s[i, j] = v` and `s[i, j] += v` are `immutablePlace`. An error in the call of
+the getter comes first, and one in `v` does not count.
+:::
+
 :::readable MojoGrimoire.Parse.manyParts?
 *Definition: a choice of getters.* An augmented assignment to `q[…]` has a choice when the
 struct of `q` has several getters or several setters, or when neither takes an index. A
@@ -109,9 +115,9 @@ MojoGrimoire.Parse.bindIndices 7122303135433609664
 
 MojoGrimoire.Parse.readIndices 16921447366289043802
 
-MojoGrimoire.Parse.storeIndices 15884249857263075704
+MojoGrimoire.Parse.storeIndices 15705494193834150337
 
-MojoGrimoire.Parse.augmentIndices 10389536253127136644
+MojoGrimoire.Parse.augmentIndices 4587422137654519684
 
 MojoGrimoire.Parse.readAttribute 15849955059389264716
 
@@ -130,4 +136,6 @@ MojoGrimoire.Parse.elementIndex 6282274894065153831
 MojoGrimoire.Parse.evaluatedIndices 2747365216188009243
 
 MojoGrimoire.Parse.severalSetters 15453191077768326745
+
+MojoGrimoire.Parse.unstored 1020602649206628933
 ```

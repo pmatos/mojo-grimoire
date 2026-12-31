@@ -27,9 +27,11 @@ than a float literal, so `P[C(2)]` and `P[C(2.0)]` are two types where `a` is a 
 of the elements of a list literal.
 :::
 
-:::readable MojoGrimoire.Comptime.initDefaults MojoGrimoire.Comptime.runsFunction
+:::readable MojoGrimoire.Comptime.initDefaults MojoGrimoire.Comptime.runsFunction MojoGrimoire.Comptime.writtenValue
 *Rule: a default value in brackets.* An argument that is left out is the default value, computed as a constant
-is: with `b: Int = K` and `K` equal to 7, `P[C(1)]` is `P[C(1, 7)]`. A default value that runs a
+is: with `b: Int = K` and `K` equal to 7, `P[C(1)]` is `P[C(1, 7)]`. A literal, `None`, a bound
+such as `Int.MAX`, what an operator makes of these, and an `Optional` that holds one are the same value there as in
+an argument: with `b: Optional[Int] = None`, `P[C(1)]` is `P[C(1, None)]`. `Optional[Int]()` is another value than `None`. A default value that runs a
 function of the program is only equal to itself: with `b: Int = f()`, `P[C(1)]` is `P[C(1)]`, but not
 `P[C(1, 7)]`, whatever `f` gives.
 :::
@@ -52,7 +54,7 @@ MojoGrimoire.Comptime.holdsWhole 17603271140926177415
 
 MojoGrimoire.Comptime.wholeFloat 15305082331072311116
 
-MojoGrimoire.Comptime.initDefaults 15942752699622137804
+MojoGrimoire.Comptime.initDefaults 16560708187076488184
 
 MojoGrimoire.Comptime.runsFunction 8221565308039494454
 
@@ -65,4 +67,6 @@ MojoGrimoire.Comptime.readTypes 10189062165626735561
 MojoGrimoire.Comptime.withDefaultCallees 6699732927883056240
 
 MojoGrimoire.Comptime.unknownValue 56092148972435666
+
+MojoGrimoire.Comptime.writtenValue 17724642669351015563
 ```

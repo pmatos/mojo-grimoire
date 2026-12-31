@@ -27,6 +27,15 @@ def literalPart (st : State) (e e' : Expr) : Expr :=
   | .float x => .num (.literal x)
   | _ => e'
 
+/-- Whether `e`, which inference makes of an expression, is a value that needs nothing of the program: a literal, a
+bound such as `Int.MAX`, what an operator makes of these, or an optional value that holds one or none. -/
+def writtenValue : Expr → Bool
+  | .int _ | .num _ | .bool _ | .str _ | .list _ [] => true
+  | .unary _ e | .list _ [e] => writtenValue e
+  | .call f [e] => isOptionalName f && writtenValue e
+  | .binary _ a b => writtenValue a && writtenValue b
+  | _ => false
+
 /-- The initializer or the fields that `ps` stand for, with the types that these name in the scope `sc`. A type
 that a value in brackets makes stays as it is written: that value may be the one that is read. -/
 def readTypes (r : Reader) (sc : Scope) (ps : List Param) : M (List Param) :=
@@ -103,6 +112,8 @@ def initDefaults (r : Reader) (prog : Program) (e : Expr) : M (List ((Name × Na
         let read : M Expr := do
           if runsFunction st.source d then return opaque_
           let known := norm st.table false d matches .int none _ | .float _
+          -- `Optional[Int]()` is another value than `None`.
+          if !known && !(d matches .list _ []) then if let some (_, v) ← typeWhere prog sc.within id prm.ty d then if writtenValue v then return v
           let value ← if known || (Expr.callNames d).any (findStruct prog · |>.isSome) then pure d else
             match ← r.meaning sc prm.ty d with
             | .value v _ => pure v

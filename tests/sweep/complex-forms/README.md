@@ -17,6 +17,8 @@ tried to break it, each written with the result that the rule predicted.
 - `review`: what the review of the model found: `*=` on an element with several indices
   (`sub_*`), names that only the library has (`name_*`), braces for `fill` (`fill_*`), and
   function types that name a complex number (`fn_*`)
+- `constants_times_numbers`: a constant times a plain number in code that runs. The rule is that of any
+  constant whose type has several overloads of a method (`comptime/mo_*`)
 - `random`: 25 generated programs over fourteen types of parts, with 1, 2 and 4
   lanes, whose 270 lines were predicted in exact arithmetic. `random_4` holds the
   two of 270 generated programs that put complex numbers into functions, structs,

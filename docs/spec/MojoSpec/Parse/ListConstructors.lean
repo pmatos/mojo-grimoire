@@ -30,6 +30,7 @@ constructor.
   takes fit no constructor. When no type is written, `{1, 2}` is a set, and braces with names fit none.
 - `capacity` stands alone, with `T` written, and is an `Int`.
 - So does `unsafe_uninit_length`. The elements hold no value yet, and `T` can be any type.
+- Braces given to one of these three numbers are a call of `Int`: `length={2}` is `length=Int(2)`.
 - `copy=xs` and `move=xs` are the constructors that every type has.
 - `iterable=e` is the same as $`e` without its name.
 
@@ -85,7 +86,7 @@ MojoGrimoire.Parse.heldInFill? 1191381611212789511
 
 MojoGrimoire.Parse.unfitBraces 15328158123247544362
 
-MojoGrimoire.Parse.bindNewList 10419235923927124675
+MojoGrimoire.Parse.bindNewList 3106397535657194304
 
 MojoGrimoire.Parse.hasDefault 9371755480997484217
 
