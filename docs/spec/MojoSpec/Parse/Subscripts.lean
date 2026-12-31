@@ -39,7 +39,7 @@ a tuple by keyword is `unexpectedKeyword`.
 a value $`i` of a type that conforms to `Indexer` as the `Int` that it stands for.
 :::
 
-:::readable MojoGrimoire.Parse.libraryIndex MojoGrimoire.Parse.misfitIndices MojoGrimoire.Parse.isSliceIndex MojoGrimoire.Parse.evaluatedIndices
+:::readable MojoGrimoire.Parse.libraryIndex MojoGrimoire.Parse.misfitIndices
 *Rule: the types of the library.* A list, an array, a String, a number and a
 `range` take one index. For the first three, other indices match no method; for a
 number or a `range` they are an error of the arguments. None of them takes a slice among
@@ -105,8 +105,6 @@ value has the type that the getter gives.
 ```pins
 MojoGrimoire.Parse.manyParts? 17311293509241706200
 
-MojoGrimoire.Parse.isSliceIndex 6521140111082153897
-
 MojoGrimoire.Parse.misboundIndices 11444672455829320467
 
 MojoGrimoire.Parse.oneIndex 4188561613009822065
@@ -132,8 +130,6 @@ MojoGrimoire.Parse.textSubscript 11133524196604127647
 MojoGrimoire.Parse.memberBase 10467297184971109828
 
 MojoGrimoire.Parse.elementIndex 6282274894065153831
-
-MojoGrimoire.Parse.evaluatedIndices 2747365216188009243
 
 MojoGrimoire.Parse.severalSetters 15453191077768326745
 
