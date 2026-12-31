@@ -62,7 +62,7 @@ def resolveBody (prog : Program) (who : Name) (fd : FunDecl)
     let _ ← located who (.error e)
 
 /-- Runs the check `f` of compile-time code, once: of a constant of a struct,
-after what the struct holds. A check that needs itself is a cycle. -/
+after what the struct holds. What it needs comes last. A check that needs itself is a cycle. -/
 def resolveCheck (prog : Program) (resolved : Resolutions) (f : Name) : ResolveM Unit := do
   if let some (.member s _) := (← read).checks.turns.lookup f then resolveContents prog s
   match (← get).checked.lookup f with
@@ -72,6 +72,9 @@ def resolveCheck (prog : Program) (resolved : Resolutions) (f : Name) : ResolveM
   modify fun st => { st with checked := (f, false) :: st.checked }
   if let some fd := prog.funs.find? (·.name == f) then
     resolveBody prog f fd (checkFun prog false .type .ends · resolved)
+  for g in ((← read).checks.held.lookup f).getD [] do
+    if let some i := prog.funs.findIdx? (·.name == g) then resolveFun prog false (prog.funs.length + 1) i
+    runCheck g
   modify fun st => { st with checked := (f, true) :: st.checked }
 
 /-- Runs the checks of `checks`, which need one another at most `fuel` deep. -/

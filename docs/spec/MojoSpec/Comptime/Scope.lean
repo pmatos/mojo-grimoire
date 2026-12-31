@@ -38,7 +38,7 @@ parameter, since these take the default values of a trait, and which of several
 declarations each call was found to run. A body that is not read yet is one that never ends.
 The branches that a `comptime if` does not choose are kept too, since what they
 call counts as reached (`flowPart`). For each closure it keeps the variables
-that the closure refers to. It knows whether a call is choosing among several declarations.
+that the closure refers to, and for each function type with parameters in brackets what its text says. It knows whether a call is choosing among several declarations.
 It notes what only a claim gives a type, and in which blocks which claims hold.
 :::
 
@@ -94,7 +94,7 @@ MojoGrimoire.Comptime.boundedType 14125065862314160906
 
 MojoGrimoire.Comptime.Meaning 1568578513846632147
 
-MojoGrimoire.Comptime.Scope 16727253774945025411
+MojoGrimoire.Comptime.Scope 12367938595077130104
 
 MojoGrimoire.Comptime.Scope.dynamics 8447391553360699254
 
@@ -104,7 +104,7 @@ MojoGrimoire.Comptime.Slot 2406046419497958735
 
 MojoGrimoire.Comptime.Task 7608495314568406542
 
-MojoGrimoire.Comptime.State 9489076318767719701
+MojoGrimoire.Comptime.State 7723594266487099898
 
 MojoGrimoire.Comptime.M 10323409292544954956
 

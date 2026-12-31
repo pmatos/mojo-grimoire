@@ -21,6 +21,12 @@ closure is used by value, as an `Int` is, and `f^` does not end it.
 it, or holds a value of its own, which is a copy or is moved out of the variable.
 :::
 
+:::readable MojoGrimoire.Comptime.registerType MojoGrimoire.Comptime.heldInRegisters
+*Rule: closures held in registers.* A closure is held in registers when all that it captures is `RegisterPassable`: numbers, `Bool`, `StaticString`, plain functions, views, pointers, the structs that
+declare it, a `Tuple`, an `Optional` or a `Variant` of such types, and closures held in registers. A parameter `T` is, when its bounds or a claim that is known
+say so. What is captured by reference counts by the type of the variable and by the claims known where that is declared. Any other closure is held in memory.
+:::
+
 :::readable MojoGrimoire.Comptime.isPassedByValue
 *Definition: parameters that are no place.* A `read` parameter of a type that is used
 by value, such as `n: Int`, holds a copy and has no place in memory that a closure
@@ -39,7 +45,7 @@ is the one that the function declares: a parameter of the type `T`, which stands
 - Neither `mut x` nor `ref x` can name a parameter that is no place
   (`immutablePlace`).
 - `var x` holds a copy, and is `implicitCopy` when the type cannot be copied
-  implicitly, even at the last use of `x`.
+  implicitly, even at the last use of `x`. A `StringSpan` is copied too.
 - `var x^` holds the value of `x`, which has none after it. It is an error when
   `x` can only be read there (`transferFromBorrowed`), or when `x` is a reference
   to a variable, such as one that the function around captured by `mut`
@@ -72,9 +78,13 @@ MojoGrimoire.Comptime.isReferred 5640094084296407871
 
 MojoGrimoire.Comptime.holdHere 12037524882428117892
 
-MojoGrimoire.Comptime.capture 7639867352819078229
+MojoGrimoire.Comptime.capture 3098111270004102632
 
 MojoGrimoire.Comptime.capturedBy 16058255036528185637
 
 MojoGrimoire.Comptime.isPassedByValue 5368985702904060235
+
+MojoGrimoire.Comptime.registerType 12818096084055063882
+
+MojoGrimoire.Comptime.heldInRegisters 9161516413752776499
 ```

@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.thinText MojoGrimoire.Comptime.traitType? MojoGrimoire.Comptime.traitMarkers MojoGrimoire.Comptime.traitParam MojoGrimoire.Comptime.traitOf MojoGrimoire.Comptime.readTrait
+:::readable MojoGrimoire.Comptime.thinText MojoGrimoire.Comptime.traitType? MojoGrimoire.Comptime.traitMarkers MojoGrimoire.Comptime.traitParam MojoGrimoire.Comptime.traitOf
 *Definition: the trait of a function type.* `def(Int) -> Int`, without `thin`, is
 a trait. It promises the call that the type describes, and that its values can be
 moved and destroyed. `F: def() & Copyable` asks for a copy too. A function type
@@ -63,8 +63,6 @@ MojoGrimoire.Comptime.thinText 6169799324351638182
 MojoGrimoire.Comptime.traitType? 5569911682239614550
 
 MojoGrimoire.Comptime.traitOf 5096191825968847989
-
-MojoGrimoire.Comptime.readTrait 1394838552975469055
 
 MojoGrimoire.Comptime.fits 2177421993773888286
 

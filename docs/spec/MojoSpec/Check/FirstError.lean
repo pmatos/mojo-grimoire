@@ -20,16 +20,8 @@ The order in which declarations are looked at decides only which error of a
 program with several is reported. Whether a program is accepted does not
 depend on it.
 
-:::readable MojoGrimoire.Check.Turn MojoGrimoire.Check.Site MojoGrimoire.Check.defaultPart MojoGrimoire.Check.Checks MojoGrimoire.Check.CheckRunner
-*Definition: the checks of compile-time code.* The check of a constant, of a
-claim or of a default value is a function of its own that nothing in the text
-of the program calls. A use of the constant calls it. A check that no use has
-brought forward has a turn: before all else, for a name that the file declares
-twice; in the first round, with its trait or a struct that has the trait, for a
-name that a trait declares twice, at least once for a constant, and at its
-place in the file for the rest; with the members of its struct;
-after the bodies, for an unused constant of a function; or when the
-struct's traits are looked at.
+:::readable MojoGrimoire.Check.CheckRunner
+A check runs where the first thing that needs it is looked at, and at its turn otherwise.
 :::
 
 :::readable MojoGrimoire.Check.Resolved MojoGrimoire.Check.ResolveM MojoGrimoire.Check.checkAt
@@ -168,19 +160,11 @@ MojoGrimoire.Check.repeatsParam 6322035784065372361
 
 MojoGrimoire.Check.anyRepeatsParam 8610399966025547153
 
-MojoGrimoire.Check.Turn 9796744951750374366
-
-MojoGrimoire.Check.Checks 686763451326476099
-
 MojoGrimoire.Check.CheckRunner 6427455166846837288
 
 MojoGrimoire.Check.runCheck 13821843982304612204
 
 MojoGrimoire.Check.runNeeded 5616042154830218887
-
-MojoGrimoire.Check.Site 6812137014686764686
-
-MojoGrimoire.Check.defaultPart 16856918516148023016
 
 MojoGrimoire.Check.namesUnknown 2858385680246062841
 

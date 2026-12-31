@@ -20,32 +20,24 @@ must be known. Its result is the value of its expression, so one declared `-> re
 `typeMismatch`.
 :::
 
-:::readable MojoGrimoire.Comptime.withTypes MojoGrimoire.Comptime.expectedOf MojoGrimoire.Comptime.boundType MojoGrimoire.Comptime.withLambdas MojoGrimoire.Comptime.calleesOf MojoGrimoire.Comptime.methodsOf
-*Rule: the types of its parameters.* `lambda (a): e` takes the types that it
-leaves out from the function type that is expected: that of the parameter that it
-is an argument for, or the bound of its type, or that of the variable or constant that it
-initializes, if this is `thin`. The parameter is one of any declaration that the call may run.
+:::readable MojoGrimoire.Comptime.lambdaFor MojoGrimoire.Comptime.expectedOf
+*Rule: a variable or a constant with a function type.* `lambda (a): e` takes the types that it
+leaves out from the type of the variable or constant that it initializes, of the place that it is assigned to, or of the
+result that it is returned as, also when this is a name of the function type. It is `invalidType` where nothing gives them.
 :::
 
-:::readable MojoGrimoire.Comptime.withDefaultLambdas
-*Rule: a lambda as a default value.* The parameters and the result of the `lambda` in
-`def f(a: Int, g: def(Int) thin -> Int = lambda x: x + 1)` have the types that the parameter `g` gives.
+:::readable MojoGrimoire.Comptime.lambdaConstant?
+*Rule: a `lambda` with parameters in brackets.* `lambda [n: Int](x: Int) -> Int: x + n` is a closure with parameters in brackets, also when it
+captures nothing. As a constant it is a function of the program that has these parameters: after
+`comptime add = lambda [n: Int](x: Int) -> Int: x + n`, `add[3](4)` is `7`. The list of captures may name a parameter in brackets, which captures nothing.
 :::
 
 ```pins
-MojoGrimoire.Comptime.lambdaStep 13745795307498680712
+MojoGrimoire.Comptime.lambdaStep 10414502713839706820
 
-MojoGrimoire.Comptime.withTypes 2408936219292815649
+MojoGrimoire.Comptime.expectedOf 7713058078637482968
 
-MojoGrimoire.Comptime.boundType 18168770067861048962
+MojoGrimoire.Comptime.lambdaFor 12266506796194361354
 
-MojoGrimoire.Comptime.withLambdas 3317945890540339202
-
-MojoGrimoire.Comptime.calleesOf 3130030537423448151
-
-MojoGrimoire.Comptime.methodsOf 16665890604818181127
-
-MojoGrimoire.Comptime.expectedOf 17303068386301213255
-
-MojoGrimoire.Comptime.withDefaultLambdas 2267388816423084862
+MojoGrimoire.Comptime.lambdaConstant? 293134491718079322
 ```

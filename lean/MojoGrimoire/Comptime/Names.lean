@@ -34,6 +34,8 @@ structure Reader where
   block : Scope → List Stmt → M (List Stmt)
   /-- The error of an expression by itself. -/
   wrong : Scope → Expr → M (Option CheckError) := fun _ _ => pure none
+  /-- The error of a function type with parameters in brackets, once. -/
+  typeError : Name → M (Option CheckError) := fun _ => pure none
 
 /-- The struct or trait `s` of the program as written. -/
 def sourceStruct? (s : Name) : M (Option StructDecl) := do
@@ -121,18 +123,27 @@ def checkerOf (r : Reader) (sc : Scope) (m : Meaning) : M Name := do
   if let some f := (← get).checkers.lookup key then return f
   let around ← takeExtra
   let (f, i) ← declareCheck within.name .used []
-  modify fun st => { st with checkers := (key, f) :: st.checkers }
+  let holding := (← get).holding
+  modify fun st => { st with checkers := (key, f) :: st.checkers, holding := some [] }
   let wrong ← caught (do
       match ← compute r sc m with
       | .type t =>
         let ss := Ty.structNames t
-        if !ss.isEmpty && !ss.any (fun s => isTypeOf s || ["Never", neverName].contains s || isLiteralType (.struct s)) then addExtra (.decl "check__type" t none)
+        if !ss.isEmpty && !ss.any (fun s => isTypeOf s || ["Never", neverName].contains s || isLiteralType (.struct s) || isOpenFunction s) then
+          addExtra (.decl "check__type" t none)
+        if let .struct k := t then if let some e ← r.typeError k then addExtra (.expr (.call (← marked e) []))
+      | .traits ks =>
+        for k in ks do if isOpenFunction k then
+          if let some e ← r.typeError (← (match ← r.ty sc (.struct k) with | .struct k => pure k | _ => pure k)) then addExtra (.expr (.call (← marked e) []))
       | .value e .unknown => if ← isCheck e then addExtra (.expr e)
       | _ => pure ()
       pure []) fun e => do pure [Stmt.expr (.call (← marked e) [])]
   let checks ← takeExtra
   modify fun st => { st with
-    extra := around
+    extra := around, holding
+    checks := { st.checks with held := match st.holding with
+      | none | some [] => st.checks.held
+      | some fs => (f, fs) :: st.checks.held }
     out := setBody st.out (.func i) (if (checks ++ wrong).isEmpty then [.pass] else checks ++ wrong) }
   pure f
 

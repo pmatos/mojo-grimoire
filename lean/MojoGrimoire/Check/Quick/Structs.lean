@@ -71,6 +71,7 @@ def quickNameKind (prog : Program) (s : Name) : NameKind :=
     else if preludeFunctions.contains s then .function
     else if preludeDynamic.contains s then .dynamic
     else if preludeTypes.contains s then .type
+    else if isOpenFunction s then (if isThinText s then .type else .trait)
     else .unknown
 
 @[csimp] theorem nameKind_eq_quickNameKind : nameKind = quickNameKind := by

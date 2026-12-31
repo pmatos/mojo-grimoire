@@ -20,13 +20,13 @@ one is `notCaptured`. So is a call of itself.
 :::readable MojoGrimoire.Comptime.asFree MojoGrimoire.Comptime.addHeadCopy MojoGrimoire.Comptime.inOrder MojoGrimoire.Comptime.checkedParams MojoGrimoire.Comptime.addHead
 *Rule: where it is checked.* The body is checked where the `def` stands, called or
 not, after the statements before it and before those after it. A function inside
-another may have parameters in brackets, a `where` and decorators, as any function has.
+another may have parameters in brackets, a `where` and decorators, as any function has. An argument with the name of a parameter in brackets is `duplicate`.
 :::
 
 :::readable MojoGrimoire.Comptime.lambdaBody
 *Rule: the result of a `lambda`.* `lambda (a: Int) -> Int: e` gives the value of
 `e`. Without `->` the result has the type of `e`, and there is none when `e` has
-none. `x = e` may stand there instead of an expression.
+none. A type that names a parameter in brackets of the `lambda` has to be written. `x = e` may stand there instead of an expression.
 :::
 
 :::readable MojoGrimoire.Comptime.declarePlain
@@ -53,6 +53,14 @@ A closure is made in these steps:
 - what was passed dies, the last one first.
 :::
 
+:::readable MojoGrimoire.Core.Param.isCalledClosure
+*Rule: a body that changes what the closure holds.* The body may change a variable that it captures by `var` as it may change one of its own. The variable outside
+does not change. A closure in memory keeps the change, so the next call sees it, and a copy of the closure has the value of the moment and is apart
+from then on. Each call of a closure in registers works on a copy of the closure, so it starts from what was captured: with `n` of `1`,
+three calls of `def step() {var n} -> Int: n += 1; return n` give `2` each. At compile time every change lasts. A call reads the closure, so two arguments of one call
+may be the same closure. A variable that the body moves away and does not fill again is `uninitializedAtExit`.
+:::
+
 :::readable MojoGrimoire.Comptime.usesFor MojoGrimoire.Comptime.declareUnused
 *Rule: a closure that nothing uses.* It is made all the same, and dies before what
 was passed for its copies.
@@ -73,19 +81,19 @@ MojoGrimoire.Comptime.innerNames 8949165645728300569
 
 MojoGrimoire.Comptime.asFree 15031578099385284852
 
-MojoGrimoire.Comptime.inOrder 345434103306666821
+MojoGrimoire.Comptime.inOrder 2508294757836991966
 
-MojoGrimoire.Comptime.checkedParams 11249383182772169914
+MojoGrimoire.Comptime.checkedParams 8336624959164994808
 
-MojoGrimoire.Comptime.addHead 702274902002530120
+MojoGrimoire.Comptime.addHead 15077201295524241430
 
-MojoGrimoire.Comptime.lambdaBody 2541295190414095150
+MojoGrimoire.Comptime.lambdaBody 6968025395030889677
 
-MojoGrimoire.Comptime.declarePlain 13066947931315509708
+MojoGrimoire.Comptime.declarePlain 3668244311925701523
 
 MojoGrimoire.Comptime.closureInit 18195121895709906784
 
-MojoGrimoire.Comptime.declareClosure 13267265268303587561
+MojoGrimoire.Comptime.declareClosure 17339934933750426962
 
 MojoGrimoire.Comptime.usesFor 12580651421088989288
 
@@ -95,7 +103,9 @@ MojoGrimoire.Comptime.loopOf 10270253286626401182
 
 MojoGrimoire.Comptime.Read 8005683075298439364
 
-MojoGrimoire.Comptime.makeClosure 8174885083771174370
+MojoGrimoire.Comptime.makeClosure 17122813771366737706
 
 MojoGrimoire.Comptime.addHeadCopy 11020945643561741198
+
+MojoGrimoire.Core.Param.isCalledClosure 245156347315887672
 ```

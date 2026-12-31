@@ -30,7 +30,8 @@ so a use of one that this specification does not cover hides no later error.
 :::readable MojoGrimoire.Check.resolveCheck MojoGrimoire.Check.checkRunner MojoGrimoire.Check.runTurns
 *Rule: a check of compile-time code.* A check runs once, when something first
 needs it or at its turn. The check of a constant of a struct needs what the
-struct holds before anything else.
+struct holds before anything else. The functions that a `lambda` in a default value makes are
+checked last, with that value.
 :::
 
 :::readable MojoGrimoire.Check.membersByName MojoGrimoire.Check.memberBody MojoGrimoire.Check.withMemberBody
@@ -90,9 +91,9 @@ MojoGrimoire.Check.lastRound 14890872933625116613
 
 MojoGrimoire.Check.resolveProgram 13240232315315050046
 
-MojoGrimoire.Check.checkDecls 17551627976451212712
+MojoGrimoire.Check.checkDecls 2691620295294412010
 
-MojoGrimoire.Check.resolveCheck 347184212022047335
+MojoGrimoire.Check.resolveCheck 10284131271964943560
 
 MojoGrimoire.Check.checkRunner 12073038807872860683
 

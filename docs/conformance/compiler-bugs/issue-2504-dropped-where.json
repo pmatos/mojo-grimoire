@@ -9,8 +9,8 @@
   },
   "reproducer": "def show[F: def[w: Int](Int) -> Int](f: F):\n    print(f[0](3))\n\ndef scale[w: Int](x: Int) -> Int where w > 0:\n    return w * x\n\ndef main():\n    show(scale)\n",
   "compiler": "accepts the program and prints `0` at every level: `scale` runs with `w = 0`, against its `where w > 0`",
-  "fixed": "proposed, not ruled: rejects the call `show(scale)` with `typeMismatch`, as it does when `f` is a `thin` function type",
-  "model": "parses no function type with brackets",
+  "fixed": "rejects the call `show(scale)` with `typeMismatch`, as it does when `f` is a `thin` function type",
+  "model": "prints `0`, as the compiler does",
   "upstream": {
     "status": "unfiled",
     "draft": null,
@@ -27,6 +27,6 @@
   ],
   "confirmation": {
     "status": "pending",
-    "notes": "a likely bug found by the probes, not yet ruled by the human"
+    "notes": "the human ruled on 2026-12-30, on #2504, that this is a compiler bug and that the model does what `fixed` says, once the bug has an entry in the decision log; provisional, until the human has discussed it with Modular"
   }
 }

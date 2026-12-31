@@ -94,8 +94,8 @@ to record
 ([record](../../../docs/conformance/compiler-bugs/issue-937-changed-capture.json)). This
 met types that print when they are destroyed, a call through a generic function
 that is not inlined, `app(f, f)` with a `String`, a closure with brackets and a `String`, and 16 of
-the random programs. Whether a change should last was left open on 2026-12-22
-until Modular answers. The probes here are those whose result is the same at both levels.
+the random programs. Whether a change should last is for Modular to say; until
+then the model does what the compiler does at `-O0`, as ruled on 2026-12-30. The probes here are those whose result is the same at both levels.
 
 ## Tested by prediction
 
@@ -114,5 +114,12 @@ closures, `ch_pass_*` arguments, `ch_order_*` the order of errors.
 
 ## Status
 
-Steps 1 to 3 of the loop are done. The model at the base of this branch marks every such
-program as outside the subset, and `behind.json` lists them.
+The model follows the rule. `behind.json` lists what it still gets wrong:
+
+- `ch_assoc*`, `ch_closure_of_plain_branch`: the model accepts what the compiler rejects. The human ruled on
+  2026-12-30 that this is a compiler bug and that the model accepts it; the bug has no entry in the decision log yet.
+- `ch_hold_span`, `ch_hold_pointer`: a closure would have to keep alive what a view that it holds leads to. The model
+  marks such a program as outside the subset, and has only the `StringSpan`.
+- `ch_mem_map`, `ch_reg_map`, `ch_iter_map_mem`: `map` over a closure that holds a variable is
+  `noMatchingInit`, also when the closure changes nothing.
+- `ch_in_field`: another class for a type parameter of a struct that two traits bound.

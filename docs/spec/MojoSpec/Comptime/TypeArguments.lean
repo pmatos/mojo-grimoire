@@ -23,7 +23,7 @@ constant that names several traits.
 :::
 
 ```pins
-MojoGrimoire.Comptime.typeOrTraits? 12493373624501968371
+MojoGrimoire.Comptime.typeOrTraits? 5088641921437410320
 
 MojoGrimoire.Comptime.boundsOf 4054138674746791987
 ```

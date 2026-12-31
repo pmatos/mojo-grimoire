@@ -66,11 +66,52 @@ own `__call__` only, so each call there is written for its parameters
 (`ownArgs`). A plain function given for `F` gets a type with the names of
 the bound instead (`asBound`).
 
-## Left open
+## Closures that change what they hold
 
-A body that changes a `var` capture is outside the subset. The pinned compiler
-accepts it and may then read memory that it has freed. Whether the change should
-last until the next call or be an error is a question for Modular: ruled on
-2026-12-22.
+`self` of a closure's `__call__` stays a `read` parameter, since a call borrows the
+closure read, but the body may change it (`Param.isCalledClosure`): the checks give
+it the access of a `mut` one and the elaborator keeps what the body puts in it.
+Whether the change lasts to the next call needs no rule of its own. A closure held in registers is declared
+register-passable (`heldInRegisters`), and the interpreter passes such a
+`read` argument as a copy of its bits; any other closure is the caller's place. At
+compile time all closures are in memory (`closuresInMemory`).
+
+The rule is that of the pinned compiler at `-O0`
+([lambda-forms-changes](../../tests/sweep/lambda-forms-changes/README.md), #2504), as the human
+ruled on 2026-12-30, at compile time too. Its optimizer loses some of these changes and may read
+freed memory, so the ruling is provisional until Modular answers
+([record](../conformance/compiler-bugs/issue-937-changed-capture.json)).
+
+## `lambda` with parameters in brackets, and as a default value
+
+- A `lambda` with brackets is a closure whose `__call__` has them. As a constant it is a
+  function of the program (`lambdaConstant?`).
+- A `lambda` that leaves out types gets them written into its head before anything reads it:
+  a default value from the declaration (`withDefaultLambdas`, once per program), an argument from the
+  callee (`withLambdas`), a variable or a constant from its type (`lambdaFor`).
+- A default `lambda` of a parameter whose type is a parameter `F` tells the call what `F`
+  is (`inferDefaults`).
+
+## Function types with parameters in brackets
+
+- Such a type is `Ty.struct` of its text, `def[n: Int](Int) thin -> Int where n > 0`
+  (`isOpenFunction`), since `Ty.fn` has no place for the parameters. The names around it that it uses are
+  added to the key, ` with T = Int` (`openType`). `State.openTypes` holds what each says.
+- One that is not `thin` becomes a trait of the program with a generic `__call__`, and a function given
+  for it becomes a closure that holds nothing (`openValue?`), so calls, inference and
+  copies are those of closures with brackets.
+- A parameter `f` in brackets of a `thin` one is a `Meaning.family`: the function given,
+  or, where the declaration is checked for all values, a function that has only a head
+  (`declareTyped`).
+- An argument of an open type, `def(Some[K])`, is rewritten to a parameter with no name, `def[](Some[K])`,
+  before the pass (`withOpenForms`), so fitting has one form to compare (`fitsOpen`).
+- A call follows the names, the defaults and the markers of the type, not those of the function
+  (`throughType`).
+- What the other arguments of a call tell comes before an argument that is a `lambda` or such a function
+  is read (`toldBy`): the bound may name it, as `T` in `F: def[n: Int](T) -> None`.
+- Whether a closure over a `T` is held in registers is decided once, in the checks of the generic
+  declaration, by the claims known where each variable is declared (`Scope.factsOf?`).
+
+## Left open
 
 What still differs is in the status of the probes' README and in Appendix A.

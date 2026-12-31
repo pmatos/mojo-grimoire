@@ -25,7 +25,8 @@ compile-time code runs it.
 :::readable MojoGrimoire.Comptime.evalFuel MojoGrimoire.Comptime.withoutHeld MojoGrimoire.Comptime.neverComputed MojoGrimoire.Comptime.namedConstant MojoGrimoire.Comptime.evaluate
 *Rule: evaluation.* The value of `e` at compile time is the value that a
 function `def value() -> T: return e` of the program returns, by the rules of
-the chapter on execution. What it prints is lost. A run that raises, that
+the chapter on execution. What it prints is lost. A change that a closure makes to what it holds
+lasts to its next call, whatever the closure holds. A run that raises, that
 indexes out of bounds, that crashes (`crashReport`), that shifts by a count outside
 the width of the type, that reaches `keep` or `black_box`, or that fails in any other
 way is `failedEvaluation`. A function with a `ref` parameter is no value that such a function could return. As a constant it
@@ -62,7 +63,7 @@ MojoGrimoire.Comptime.writtenTy 3216943013009342860
 
 MojoGrimoire.Comptime.evalFuel 9052106973408985181
 
-MojoGrimoire.Comptime.evaluate 13884591113221371594
+MojoGrimoire.Comptime.evaluate 13654487564557690919
 
 MojoGrimoire.Comptime.withoutHeld 2109818153147108218
 

@@ -71,6 +71,8 @@ structure Scope where
   next : List Stmt := []
   static : Bool := false
   facts : List Claim := []
+  /-- The claims known before others of `facts` came, each with the number of names then. -/
+  before : List (Nat × List Claim) := []
   around : Nat := 0
   finding : List Name := []
   texts : List Name := []
@@ -193,6 +195,15 @@ structure State where
   /-- The declarations of the variables that hold the constants of the current
   statement that are places (`global_constant`). -/
   places : List Stmt := []
+  /-- The function types with parameters in brackets or a `where`, by their names in `out`: the signature
+  in brackets, whether it is `thin`, the rest as a type, and the names around. -/
+  openTypes : List (Name × CtSig × Bool × Ty × List (Name × Meaning)) := []
+  /-- Whether the program has such a function type. -/
+  opens : Bool := false
+  /-- The closures that functions with open parameters became, by the type and the function. -/
+  openValues : List (String × Name) := []
+  /-- The functions that are parameters of such types. -/
+  typedFuns : List Name := []
   /-- What surrounds the functions inside others, by their names in `source`. -/
   envs : List (Name × Env) := []
   /-- The variables that each closure refers to, by the name of its struct. -/
@@ -213,6 +224,8 @@ structure State where
   errors that are found after those of the types. -/
   moves : List Rejection := []
   nestedFuns : List Name := []
+  /-- What checks the functions of the constant being checked (`Checks.held`). -/
+  holding : Option (List Name) := none
   /-- The functions inside the functions being read: the one around each, its
   name, the types of its parameters, and whether it is a closure. -/
   nestedTypes : List (Name × Name × List Ty × Bool) := []
@@ -270,6 +283,10 @@ structure State where
   brackets, by the bodies that they stand in and their texts, each with the
   place of the declaration that it runs (`chosenRival`). -/
   chosen : List (String × Nat) := []
+  /-- Whether closures that hold a type parameter are in registers, by name and body (`heldInRegisters`). -/
+  closureKinds : List (Name × List Stmt × Bool) := []
+  /-- The claims that hold in the whole body that is read. -/
+  bodyFacts : List Claim := []
 
 /-- The monad of the pass. -/
 abbrev M := StateT State (Except Stop)

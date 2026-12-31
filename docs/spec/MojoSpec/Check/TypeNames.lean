@@ -48,7 +48,8 @@ have, a trait, a generic type whose parameters are not bound, a value
 known at compile time that is no function, a function declared once, an
 overloaded function, a value known only when the program runs, or
 nothing. A declaration of the program comes before one of the prelude's:
-a struct is a type and a trait a trait, and a function declared twice is
+a struct is a type and a trait a trait, a function type with parameters in brackets is a
+type when it is `thin` and a trait otherwise, and a function declared twice is
 overloaded. The prelude's names have the kinds its tables give
 (`preludeTypes` and the tables beside it). A variable of that name hides
 the declaration, as for any type.
@@ -106,6 +107,8 @@ arguments. Each function type introduces its own
 parameter names. Resolve each parameter's type before checking its name
 for repetition, then resolve the result. An earlier unknown type or
 duplicate takes precedence over a later use of a value as a type.
+A `thin` function type with parameters in brackets is only the type of a parameter in
+brackets. Anywhere else it is `arityMismatch`.
 An `abi` that names no conventions comes before every name of its function
 type.
 An argument of `Tuple` that is `None`, a literal or a trait is
@@ -187,7 +190,7 @@ MojoGrimoire.Check.dataStruct 3979353048950635737
 
 MojoGrimoire.Check.NameKind 3304755488147807431
 
-MojoGrimoire.Check.nameKind 15436208175870246359
+MojoGrimoire.Check.nameKind 17128905655253168659
 
 MojoGrimoire.Check.isTraitName 9181478578262409264
 
@@ -197,7 +200,7 @@ MojoGrimoire.Check.typeArgumentMismatch 15930603433044332806
 
 MojoGrimoire.Check.nameError 15319996020777186367
 
-MojoGrimoire.Check.annotationErrorIn 16842617120982555982
+MojoGrimoire.Check.annotationErrorIn 4650858965248033158
 
 MojoGrimoire.Check.argumentError 3138904413754854658
 

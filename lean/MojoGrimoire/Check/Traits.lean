@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.Declarations
+import MojoGrimoire.Core.Closure
 import MojoGrimoire.Core.StaticTuple
 
 /-!
@@ -39,21 +40,27 @@ def checkTrivialDestructor (sd : StructDecl) : Except CheckError Unit := do
 
 /-- Whether the struct `v` is register-passable (`passedInRegisters`). -/
 def registerPassableStruct (prog : Program) (v : Name) : Bool :=
-  (findStruct prog v).any passedInRegisters
+  (findStruct prog v).any fun sd => passedInRegisters sd || sd.conformances.contains trivialTrait
 
 /-- A field must meet the register trait its struct declares. The trivial
 trait requires a type used by value (`byValueIn`). The weaker trait also
-accepts a struct that declares only `RegisterPassable` (#1402). The lanes of
+accepts a struct that declares only `RegisterPassable` (#1402), a view, and a `Variant` of such types. The lanes of
 a vector, or the elements of a static tuple, are used by value though an array
 holds them (#1813, #2060), and the trait of an optional value is that of what it holds. A `StaticString` meets both. -/
 def checkRegisterField (prog : Program) (sd : StructDecl) (t : Ty) : Except CheckError Unit := do
+  -- What the closure holds has told that it is in registers.
+  if sd.name.startsWith closureStart then return
   if isVectorName sd.name || isStaticTupleName sd.name || isOptionalName sd.name || t == staticText then return
   if sd.registerPassable then
     unless byValueIn prog t do throw (.traitConformance sd.name trivialTrait)
   else if sd.conformances.contains "RegisterPassable" then
-    if t.byValue then return
+    if t.byValue || t matches .listIter _ (.view _) then return
     if let .struct v := t then
       if registerPassableStruct prog v then return
+      let held (u : Ty) : Bool := u.byValue || match u with
+        | .struct w => registerPassableStruct prog w
+        | _ => false
+      if isVariantName v && (findStruct prog v).any fun sd => sd.fields.all (held ·.2) then return
     throw (.traitConformance sd.name "RegisterPassable")
 
 /-- Rejects the struct `sd` at a field whose values it cannot destroy, as they

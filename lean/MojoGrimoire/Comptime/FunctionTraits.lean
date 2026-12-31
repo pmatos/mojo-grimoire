@@ -80,22 +80,6 @@ def traitMarkers (t : Ty) : Markers :=
         | none => (ps.formals.findIdx? (·.kind == .keyword)).map (· + 1) }
   | _ => {}
 
-/-- The name of the trait `k`, with what its types stand for in the scope `sc`
-when it is a function type. The program then has the trait. -/
-def readTrait (r : Reader) (sc : Scope) (k : Name) : M Name := do
-  let some t := traitType? k | pure k
-  let t ← r.ty { sc with static := true } t
-  let sd := traitOf t
-  let out := (← get).out
-  unless out.structs.any (·.name == sd.name) do
-    let i := out.structs.length
-    let m := traitMarkers t
-    modify fun st => { st with out := { st.out with
-      structs := st.out.structs ++ [sd]
-      markers := if m == {} then st.out.markers else st.out.markers ++ [(sd.name ++ ".__call__", m)]
-      order := if st.checking then st.out.order ++ [.struct i [.method 0]] else st.out.order } }
-  pure sd.name
-
 /-- Whether a value of the function type `have_` can be called as `want`
 says. The convention of `*xs` is the same in both (#1917). -/
 def fits (want have_ : Ty) : Bool :=

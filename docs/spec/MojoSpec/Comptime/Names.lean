@@ -89,7 +89,7 @@ MojoGrimoire.Comptime.isPlainType 9481613131335148780
 
 MojoGrimoire.Comptime.isBasic 6723348988203480327
 
-MojoGrimoire.Comptime.Reader 253276997090287296
+MojoGrimoire.Comptime.Reader 18385741169886979030
 
 MojoGrimoire.Comptime.sourceStruct? 9385721607632723159
 
@@ -125,7 +125,7 @@ MojoGrimoire.Comptime.forceOf 8211945508216084212
 
 MojoGrimoire.Comptime.compute 14981228321074564138
 
-MojoGrimoire.Comptime.checkerOf 4062793032796219182
+MojoGrimoire.Comptime.checkerOf 17547172386587859415
 
 MojoGrimoire.Comptime.markedUse 11389480625134654546
 

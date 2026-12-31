@@ -9,8 +9,8 @@
   },
   "reproducer": "comptime Shown = Writable & Copyable\n\ndef app[F: def[T: Writable & Copyable](T) -> None](f: F):\n    f(\"a\")\n\ndef show[T: Shown](x: T):\n    print(x)\n\ndef main():\n    app(show)\n",
   "compiler": "rejects `app(show)`: `value passed to 'f' cannot be converted from 'def show[T: Shown](x: T) thin -> None' to 'F'`",
-  "fixed": "proposed, not ruled: prints `a`, as it does when the name is in the function type and not in the function",
-  "model": "parses no function type with brackets",
+  "fixed": "prints `a`, as it does when the name is in the function type and not in the function",
+  "model": "rejects `app(show)` with `typeMismatch`, as the compiler does",
   "upstream": {
     "status": "unfiled",
     "draft": null,
@@ -26,6 +26,6 @@
   ],
   "confirmation": {
     "status": "pending",
-    "notes": "a likely bug found by the probes, not yet ruled by the human"
+    "notes": "the human ruled on 2026-12-30, on #2504, that this is a compiler bug and that the model does what `fixed` says, once the bug has an entry in the decision log; provisional, until the human has discussed it with Modular"
   }
 }

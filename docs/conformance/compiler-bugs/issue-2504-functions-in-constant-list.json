@@ -9,7 +9,7 @@
   },
   "reproducer": "def inc(x: Int) -> Int:\n    return x + 1\n\ndef run(steps: List[def(Int) thin -> Int] = [inc]) -> Int:\n    return steps[0](1)\n\ndef main():\n    print(run())\n",
   "compiler": "builds the program, which crashes with a segmentation fault at the call of `steps[0]`, at -O0 and -O3",
-  "fixed": "proposed, not ruled: prints `2`",
+  "fixed": "prints `2`",
   "model": "prints `2`",
   "upstream": {
     "status": "unfiled",
@@ -26,6 +26,6 @@
   ],
   "confirmation": {
     "status": "pending",
-    "notes": "a likely bug found by the probes, not yet ruled by the human"
+    "notes": "the human ruled on 2026-12-30, on #2504, that this is a compiler bug and that the model does what `fixed` says, once the bug has an entry in the decision log; provisional, until the human has discussed it with Modular"
   }
 }

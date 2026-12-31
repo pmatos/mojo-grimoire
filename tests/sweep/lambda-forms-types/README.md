@@ -142,5 +142,15 @@ it ran: 40 of 40 programs agree, and 16 are recorded.
 
 ## Status
 
-Steps 1 to 3 of the loop are done. The model at the base of this branch parses no function type
-with brackets, so `behind.json` lists nearly every probe.
+The model follows the rule. `behind.json` lists what it still gets wrong:
+
+- An origin among the parameters, as in [lambda-forms-open](../lambda-forms-open/README.md): `fp_origin_param`,
+  `fp_pointer_origin`, `fp_result_ref_unnamed`.
+- A value of such a type outside brackets: `fp_list_*`, `fp_var_named_given_thin`, `fw_runtime`, `fw_result_not_called`,
+  `fw_var_with_where`; and the claims of the type of a constant, `fw_constant_broken`, which the model does not check.
+- A plain function with a `where` given for a bound, `fw_nonthin_plain_*`. Three attempts to pass
+  an instance of the function without its `where` (`requestFun` in `withLambdas`) left the result as it was, and the reason is
+  not known. The type of a function in brackets,
+  `fp_explicit_type`; an argument whose type is a function type that is not `thin`, `fp_trait_param_plain`.
+- Another first error: `fw_first_error`. The messages of `fw_message_*`,
+  `fw_order_*`, `fw_nonthin_unused` and `fp_default_for_bound_is_a_type` have no class.

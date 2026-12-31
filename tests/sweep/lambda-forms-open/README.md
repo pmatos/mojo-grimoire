@@ -64,6 +64,10 @@ predicted by points 1 and 3 before it ran: 40 of 40 programs agree, and 16 are r
 
 ## Status
 
-Steps 1 to 3 of the loop are done. The model at the base of this branch rejects an open type in
-a function type and in a `lambda`, and `behind.json` lists the probes. That part of the rule
-was found by the second agent of the loop.
+The model follows the rule. `behind.json` lists what it still gets wrong:
+
+- An origin among the parameters: `fp_origin_*`, `fp_mut_pointer`, `fp_ref_origin_*`. The model has the
+  origin of a function's parameter in its signature and none in a function type.
+- `fp_own_where_open` (the `where` of a struct with open parameters), `fp_result_of_hidden` (`type_of(x)` as
+  the result), `fp_comptime_name_params` (a constant with parameters whose value is a function type) and
+  `fp_nested_thin_names` (the names in a function type inside another one).

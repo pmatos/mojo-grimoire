@@ -39,7 +39,7 @@ around `sc`: a plain function with no capture list, and else the statements
 that make a closure. The error of an unknown decorator comes after it
 (`placedHead`). -/
 def nestedStep (r : Reader) (sc : Scope) (h : NestedHead) (body : List Stmt) : M Read := do
-  let (h, fault) ← placedHead sc (← openedHead sc h)
+  let (h, fault) ← placedHead sc (← openedHead sc (typedHead (← get).source h))
   knownOrigins sc h
   match h.captures.getD [] with
   | [] =>
@@ -95,7 +95,7 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
     if (sc.names.lookup x) matches some (.held _) then reject sc (.duplicate x)
     if let (some e, some l) := (init, literalsIn? (← get).source t) then
       if let some m := convertedLiteral? l e then return { out := [], scope := { sc with names := (x, m) :: sc.names } }
-    let init := init.map (withTypes t)
+    let init ← init.mapM (lambdaFor r sc t)
     let t := expectedOf t init
     let init_ := init
     if let some e := init then
@@ -141,12 +141,13 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
       | e => r.expr sc e
     -- A reference to a new closure is a variable that holds it.
     let closures := (← get).closures
-    let made := match e' with
-      | .call c _ => closures.any (·.1 == c)
-      | _ => false
-    let read := simple (if made then .decl x .unknown (some e') else .refDecl x e')
+    let made : Option Expr := match e' with
+      | e@(.call c _) | .place (.deref _ e@(.call c _)) => if closures.any (·.1 == c) then some e else none
+      | _ => none
+    let read := simple (if made.isSome then .decl x .unknown made else .refDecl x e')
     pure { read with scope := read.scope.dynamics [x] }
   | .assign p e => do
+    let e ← if leavesTypes e then lambdaFor r sc ((← typeOf sc (.place p)).getD .unknown) e else pure e
     refuseAssigned r sc p e
     let known ← r.known sc p
     if let some (.value v t) := known then
@@ -244,6 +245,7 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
       pure (if ((← typeOf sc e).any (unmetByLibrary (← get) · "Writable")) then .str "" else e)
     pure (simple (.print es))
   | .ret e => do
+    let e ← e.mapM (lambdaFor r sc sc.within.result)
     if let some e := e then
       refuseFixed r sc (seenAs sc "").1 e
       refuseOther r sc (seenAs sc "").1 e

@@ -93,6 +93,28 @@ def Name.keywords : List Name :=
 text of the type, `def(Int) -> Int` (#937). -/
 def isFunctionTrait (k : Name) : Bool := k.startsWith "def("
 
+/-- Whether `k` is the text of a function type with parameters in brackets or a `where` (#2504),
+`def[n: Int](Int) -> Int`. -/
+def isOpenFunction (k : Name) : Bool := k.startsWith "def["
+
+/-- Whether the function type with the text `k` is `thin`: this word comes first after the
+parentheses of its parameters. -/
+def isThinText (k : Name) : Bool :=
+  let step := fun ((depth, text, after) : Nat × Bool × Option (List Char)) (c : Char) =>
+    if let some cs := after then (depth, text, some (c :: cs))
+    else if text then (depth, c != '"', none)
+    else if c == '"' then (depth, true, none)
+    else if c == '(' || c == '[' then (depth + 1, false, none)
+    else if c == ')' && depth == 1 then (0, false, some [])
+    else if c == ')' || c == ']' then (depth - 1, false, none)
+    else (depth, false, none)
+  isOpenFunction k && ((k.toList.foldl step (0, false, none)).2.2.any fun cs =>
+    (String.ofList cs.reverse).startsWith " thin")
+
+/-- Nor is it one with parameters in brackets. -/
+@[simp] theorem isOpenFunction_hidden (x : Name) : isOpenFunction ("$" ++ x) = false := by
+  simp [isOpenFunction]
+
 /-- The name of a hidden type is no function type. -/
 @[simp] theorem isFunctionTrait_hidden (x : Name) : isFunctionTrait ("$" ++ x) = false := by
   simp [isFunctionTrait]
@@ -109,6 +131,6 @@ def Name.isQuoted (n : Name) : Bool := n.startsWith "`"
 identifier token, as after `struct`, or any name between backticks, or the text of a
 function type, whose trait a program uses with no declaration. -/
 def Name.isStructName (n : Name) : Bool :=
-  isIdentifier n && !keywords.contains n || isQuoted n || isFunctionTrait n
+  isIdentifier n && !keywords.contains n || isQuoted n || isFunctionTrait n || isOpenFunction n
 
 end MojoGrimoire.Core

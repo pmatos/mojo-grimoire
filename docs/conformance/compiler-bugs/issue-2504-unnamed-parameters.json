@@ -9,8 +9,8 @@
   },
   "reproducer": "def app[F: def[Int, Int](Int) -> Int](f: F):\n    print(f[2, 3](4))\n\ndef k[a: Int, b: Int](x: Int) -> Int:\n    return a * x + b\n\ndef main():\n    app(k)\n",
   "compiler": "rejects the type: `invalid redefinition of ''`",
-  "fixed": "proposed, not ruled: prints `11`: one unnamed parameter is accepted, and so are several unnamed arguments",
-  "model": "parses no function type with brackets",
+  "fixed": "prints `11`: one unnamed parameter is accepted, and so are several unnamed arguments",
+  "model": "rejects the type with `duplicate`, as the compiler does",
   "upstream": {
     "status": "unfiled",
     "draft": null,
@@ -26,6 +26,6 @@
   ],
   "confirmation": {
     "status": "pending",
-    "notes": "a likely bug found by the probes, not yet ruled by the human"
+    "notes": "the human ruled on 2026-12-30, on #2504, that this is a compiler bug and that the model does what `fixed` says, once the bug has an entry in the decision log; provisional, until the human has discussed it with Modular"
   }
 }

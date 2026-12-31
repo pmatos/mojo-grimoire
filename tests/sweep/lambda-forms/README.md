@@ -145,7 +145,20 @@ forms of a function type.
 called with positions, names, defaults and captures. Their output was predicted from
 rules A and B before they ran: 40 of 40 programs agree, and 16 are recorded.
 
+`lg_mix_*` are generated programs that combine the parts of the feature with each other and with
+structs, traits, loops and texts, kept because the model once got them wrong. `lg_branch_*` and
+`lg_loop_changes_var` read or change what a closure with brackets holds inside a
+`comptime if` or a loop. `fw_argument_in_clause*`, `fw_claimed_*` and `lg_init_*` check three rules that the
+probes of the model's mistakes suggested: a clause of a function type names no argument, only a
+bound forgets the clause of a function without brackets, and an initializer that a `lambda` does not fit
+is `noMatchingInit`, though the `lambda` has no types.
+`fa_*` give a function type for a type parameter, `Box[def(Int) -> Int]`: one that is not `thin` is a trait and
+no type, which is `typeMismatch` after the errors of the names in it.
+
 ## Status
 
-Steps 1 to 3 of the loop are done. `behind.json` lists what the model at the base of
-this branch gets wrong, nearly all because it does not parse the form.
+All five steps of the loop are done for most of the rules A to E. `behind.json` here and in the four other
+directories lists what the model still gets wrong, and the status of each directory says why.
+Here that is two probes: `lg_mixed_kinds` prints with `sep` of the type `StaticString` in brackets, which
+no function with brackets can do yet, a `lambda` or not. `fw_claimed_by_name` gives a plain function with a
+`where` for a bound, as `fw_nonthin_plain_*` of [lambda-forms-types](../lambda-forms-types/README.md) do.

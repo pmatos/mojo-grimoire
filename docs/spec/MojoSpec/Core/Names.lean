@@ -35,7 +35,7 @@ An identifier token begins with a letter or underscore and continues with letter
 A struct declaration requires a non-keyword identifier after `struct`, or any
 name between backticks, as in ``struct `my type`:``. A
 function type that is not `thin`, such as `def(Int) -> Int`, is the trait of
-the values that a call with these arguments takes. It may stand where the name
+the values that a call with these arguments takes. So is `def[n: Int](Int) -> Int`, with parameters in brackets. It may stand where the name
 of a trait does, as in `def apply[F: def(Int) -> Int](f: F)`. No program
 declares it, and its name is its text.
 The loop exits `break` and `continue` are keywords. The names `mut`,
@@ -67,7 +67,7 @@ MojoGrimoire.Core.Name.isQuoted_hidden 7670784071727127666
 
 MojoGrimoire.Core.Name.isStart 2222413559883163121
 
-MojoGrimoire.Core.Name.isStructName 16881778445046898450
+MojoGrimoire.Core.Name.isStructName 3399294701066458779
 
 MojoGrimoire.Core.Name.keywords 16705694696628628281
 

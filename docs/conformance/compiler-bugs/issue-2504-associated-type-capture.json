@@ -9,7 +9,7 @@
   },
   "reproducer": "trait Source:\n    comptime Item: ImplicitlyCopyable & Deinitable & Writable\n\n    def get(self) -> Self.Item:\n        ...\n\n\n@fieldwise_init\nstruct Number(Source):\n    comptime Item = Int\n    var n: Int\n\n    def get(self) -> Int:\n        return self.n\n\n\ndef run[S: Source](source: S):\n    var item = source.get()\n\n    def show() {var item}:\n        print(item)\n\n    show()\n\n\ndef main():\n    run(Number(3))\n",
   "compiler": "rejects the closure: `cannot capture item because its type is not a parameter reference.`",
-  "fixed": "proposed, not ruled: prints `3`, as it does with `{imm item}`",
+  "fixed": "prints `3`, as it does with `{imm item}`",
   "model": "prints `3`",
   "upstream": {
     "status": "unfiled",
@@ -26,6 +26,6 @@
   ],
   "confirmation": {
     "status": "pending",
-    "notes": "a likely bug found by the probes, not yet ruled by the human"
+    "notes": "the human ruled on 2026-12-30, on #2504, that this is a compiler bug and that the model does what `fixed` says, once the bug has an entry in the decision log; provisional, until the human has discussed it with Modular"
   }
 }

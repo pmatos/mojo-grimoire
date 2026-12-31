@@ -31,7 +31,7 @@ of the library stands for its value: with `comptime K = 2`, `v.slice[K]()` is
 :::readable MojoGrimoire.Comptime.paramTy MojoGrimoire.Comptime.checkBounds MojoGrimoire.Comptime.argumentFor MojoGrimoire.Comptime.heldArgument?
 *Rule: values of parameters.* A parameter whose `:` is followed by traits
 takes a type that has each of them, and any other type is `typeMismatch`. So is
-`None`, which is a value: its type is `NoneType`. A name in the brackets that
+`None`, which is a value: its type is `NoneType`. A trait is no type either, nor is a function type that is not `thin`. A name in the brackets that
 nothing declares is `unknownVariable`, also inside the type,
 `Box[List[Nope]]`, whatever the traits are. The type that an argument `None` gives is
 neither `Writable` nor `Defaultable`, though `NoneType` in brackets is both. A trait that only a claim
@@ -47,7 +47,7 @@ A conditional in brackets expects nothing of its arms, so `f[.a if c else .b]` i
 `caseWithoutType`.
 :::
 
-:::readable MojoGrimoire.Comptime.Start MojoGrimoire.Comptime.openFrom MojoGrimoire.Comptime.namesAround MojoGrimoire.Comptime.namedFunctionTy? MojoGrimoire.Comptime.givenValues MojoGrimoire.Comptime.throughBounds MojoGrimoire.Comptime.bindParams
+:::readable MojoGrimoire.Comptime.Start MojoGrimoire.Comptime.openFrom MojoGrimoire.Comptime.namesAround MojoGrimoire.Comptime.namedFunctionTy? MojoGrimoire.Comptime.givenValues MojoGrimoire.Comptime.bindParams
 *Rule: the parameters of a call.* What brackets have given before, as in
 `comptime g = f[3, _]`, stays. Then each parameter takes the first of these
 that there is: its argument in brackets, what inference finds, its default
@@ -87,13 +87,13 @@ MojoGrimoire.Comptime.filledBy 5485096787225968947
 
 MojoGrimoire.Comptime.misfit 15505489429590470649
 
-MojoGrimoire.Comptime.paramTy 2428666818391390236
+MojoGrimoire.Comptime.paramTy 6149511370660629209
 
-MojoGrimoire.Comptime.checkBounds 15471461798144613584
+MojoGrimoire.Comptime.checkBounds 4404571755763769488
 
-MojoGrimoire.Comptime.argumentFor 16220616710236064037
+MojoGrimoire.Comptime.argumentFor 7969937153576979481
 
-MojoGrimoire.Comptime.bindParams 16782494827850411388
+MojoGrimoire.Comptime.bindParams 11528232556614693101
 
 MojoGrimoire.Comptime.heldArgument? 10950448494141213491
 
@@ -106,8 +106,6 @@ MojoGrimoire.Comptime.namesAround 5183501685315468305
 MojoGrimoire.Comptime.givenValues 4537478749351421362
 
 MojoGrimoire.Comptime.noBrackets 16671860234782589311
-
-MojoGrimoire.Comptime.throughBounds 17705545915664260851
 
 MojoGrimoire.Comptime.namedFunctionTy? 12657558430978544564
 ```

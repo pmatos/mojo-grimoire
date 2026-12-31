@@ -4,6 +4,7 @@ import MojoGrimoire.Comptime.Hashers
 import MojoGrimoire.Comptime.NamedMethods
 import MojoGrimoire.Comptime.Symbolic
 import MojoGrimoire.Comptime.ClaimedViews
+import MojoGrimoire.Comptime.OpenForms
 
 /-!
 The program without compile-time code that a program with it stands for, once
@@ -63,32 +64,6 @@ def signatureFirst (isCheck : Name → Bool) (check : Program → Except Rejecti
   | .valueAsType g | .immutablePlace (.var g) | .typeMismatch (.struct "AnyType") (.struct g) => read g
   | _ => r
 
-/-- The closure whose body, the declaration `d`, has an error at the variable
-at `p` that it captures by `var`, a field of the closure, if one does. -/
-def closureOf? (st : State) (d : Name) (p : Place) : Option Name :=
-  if rootOf p == "self" then st.made.find? fun c => (methodCallee c "").isPrefixOf d else none
-
-/-- What the rejection `r` means where the body of a closure changes a variable
-that it captures by `var`: that is outside the subset (#937). -/
-def closureError (st : State) (r : Rejection) : Stop :=
-  match r.error with
-  | .immutablePlace p =>
-    if (closureOf? st r.decl p).isSome then .outside "a closure that changes a variable that it captures by `var`"
-    else .rejected r
-  | _ => .rejected r
-
-/-- The program `terms` where the body of the closure `c` may move away what the
-closure holds, as a method may move a part of a receiver that it changes, and
-is then left without it. The body stands there as the function `c.body`. -/
-def withMovable (st : State) (terms : Program) (c : Name) : State × Program :=
-  let body := c ++ ".body"
-  ({ st with headCopies := st.headCopies.erase body, made := st.made.map fun d => if d == c then body else d },
-    { terms with
-      funs := terms.funs.map fun fd => if fd.name != body then fd else
-        { fd with params := fd.params.map fun p => if p.name == "self" then { p with conv := .mutable } else p }
-      structs := terms.structs.map fun sd => if sd.name != c then sd else
-        { sd with methods := sd.methods.map ({ · with body := stubBody }) } })
-
 /-- Whether the struct `x` of the program is `Writable` and has parameters. A
 field of it need not be `Writable` until the struct is written. -/
 def writtenByFields (st : State) (x : Name) : Bool :=
@@ -146,7 +121,8 @@ def keptIn (w : Name) (r : Rejection) : Option Name := match r.error with
 with: each struct has the default methods of its traits (`withDefaults`), whose
 bodies are checked where the traits stand. -/
 def checkedState (source : Program) : State :=
-  { source := (withOpened (withDefaults source true)).indexed, checking := true
+  let source' := (withOpened (withOpenForms (withDefaults source true))).indexed
+  { source := source', checking := true, opens := namesOpenFunctions source'
     declaredMethods := source.structs.map fun sd => (sd.name, sd.methods.length) }
 
 /-- The first error of the declarations `terms`, as inference gives those that the pass made of the
@@ -167,15 +143,7 @@ def checkMade (source : Program) (st : State) (prog terms : Program) : Except St
       if declares source ((dotParts w).headD "") then ends.abandonedAt w <|> held.findSome? (keptIn w) else none
     if (sourceBodies terms).any (assignsWithin ·.2) then checkSplitParts (Elab.elabProgram terms)
   let verdict (terms : Program) : Except Rejection Unit := match checks st terms with
-    | .error r => match r.error with
-      | .transferFromBorrowed p => match closureOf? st r.decl p with
-        | some c =>
-          let (st, terms) := withMovable st terms c
-          match checks st terms with
-          | .ok () => .error { r with error := .immutablePlace p }
-          | e => e
-        | none => .error r
-      | _ => .error (signatureFirst (fun f => st.checks.turns.any (·.1 == f)) (fun p => (checks st p).mapError (unmarked st)) terms (unmarked st r))
+    | .error r => .error (signatureFirst (fun f => st.checks.turns.any (·.1 == f)) (fun p => (checks st p).mapError (unmarked st)) terms (unmarked st r))
     | .ok () => .ok ()
   let checked := verdict terms
   -- Only an error can be that of a method that the struct has, but nothing calls.
@@ -186,7 +154,7 @@ def checkMade (source : Program) (st : State) (prog terms : Program) : Except St
         | e => e
       | none => checked
     | .ok () => checked
-  checked.mapError fun r => closureError st (lackingWhere st (unmarked st r))
+  checked.mapError fun r => .rejected (lackingWhere st (unmarked st r))
 
 /-- The declarations `made` in the view `v`. -/
 def viewedProgram (st : State) (made : Program) (v : ClaimedView) : Program :=
@@ -292,8 +260,8 @@ def expand (uncovered : Program → Option String) (source : Program) : Except S
   let source := withEqualMarks (withNamedTraits (withLiteralTexts (withDefaultLambdas (numbered (withIteratorTrait source)))))
   let found ← checkDeclared uncovered source
   let (prog, st) ← (reached (reader readerFuel) indexError?).run
-    { source := { (withAnyWriters (withOpened (withHasherMethods (withDefaults source false)))) with copied := found.out.copied }.indexed, checking := false, decided := found.decided, viaTrait := found.viaTrait
-      chosen := found.chosen }
+    { source := { (withAnyWriters (withOpened (withOpenForms (withHasherMethods (withDefaults source false))))) with copied := found.out.copied }.indexed, checking := false, decided := found.decided, viaTrait := found.viaTrait, opens := found.opens
+      chosen := found.chosen, closureKinds := found.closureKinds }
   let prog := withStrings (withConventions computedEffect prog)
   if let some r := usedMark prog st.marks then throw (.rejected r)
   if let some what := uncovered prog then throw (.outside what)

@@ -4,6 +4,8 @@ import MojoGrimoire.Comptime.IteratorTrait
 import MojoGrimoire.Comptime.Declared
 import MojoGrimoire.Comptime.ExpectedConstants
 import MojoGrimoire.Comptime.Made
+import MojoGrimoire.Comptime.TypeStep
+import MojoGrimoire.Comptime.OpenChecks
 import MojoGrimoire.Comptime.Opened
 import MojoGrimoire.Check.Instantiate
 
@@ -27,10 +29,11 @@ def reader : Nat → Reader
     { expr := fun sc e => caught (do
         let e ← closureCall (reader n) sc e
         keepExpected (reader n) sc e
-        readValue sc (← madeLast (reader n) sc e (← withHeld sc (← exprStep (reader n) sc e)))) fun e => return .call (← marked e) []
+        readValue sc (← madeLast (reader n) sc e (← withHeld sc (← withMutClosures (← exprStep (reader n) sc e))))) fun e => return .call (← marked e) []
       place := fun sc p => placeStep (reader n) sc p
       ty := fun sc t => caught (tyStep (reader n) sc t) fun e => return .struct (← marked e)
       wrong := errorOf
+      typeError := fun k => openTypeError? (reader n) k
       meaning := fun sc t e => meaningStep (reader n) sc t e
       known := fun sc p => knownStep (reader n) sc p
       block := fun sc ss => do

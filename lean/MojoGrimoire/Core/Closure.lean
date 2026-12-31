@@ -52,6 +52,12 @@ structure NestedHead where
   decorators : List Decorator := []
   deriving BEq
 
+/-- What the head `h` says of its parameters in brackets. -/
+def NestedHead.sig (h : NestedHead) : CtSig := { params := h.brackets, claims := h.claims }
+
+/-- The names that the head `h` declares: its parameters and those in brackets. -/
+def NestedHead.ownNames (h : NestedHead) : List Name := h.params.map (·.name) ++ h.brackets.map (·.name)
+
 /-- The callee that marks the condition which holds the head of a `def` in a
 block. -/
 def nestedCall : Name := "$def"
@@ -62,6 +68,13 @@ def closureStart : Name := "closure__c"
 
 /-- Whether `s` names the struct that a closure became. -/
 def isClosureName (s : Name) : Bool := s.startsWith closureStart
+
+/-- Whether the parameter `p` is the closure that a call of it runs. The call borrows it read, but the
+body may change what it holds (#2504). -/
+def Param.isCalledClosure (p : Param) : Bool :=
+  p.name == "self" && p.conv == .read && match p.ty with
+    | .struct s => isClosureName s
+    | _ => false
 
 /-- The name of the struct that a captured reference has as a field of the
 closure, `f.x`: Mojo's type `ref[x] T`, whose values have no members. -/

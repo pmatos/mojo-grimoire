@@ -21,10 +21,16 @@ whether or not anything calls it. For `a: X = 5`, where the type `X` is a
 parameter, whether `5` is an `X` is asked only of a call that leaves `a` out. For
 an argument of an open type, `x: P[3, _] = d`, the default value tells what is
 open where no argument does, and it is a `typeMismatch` if it has another type than
-the call needs. The levels that decorators compute (`namedLevels`) are found at the same place.
+the call needs. The default value that a trait's method gives a parameter whose type is a parameter `F` in brackets has a type of its own, which tells `F`. The levels that decorators compute (`namedLevels`) are found at the same place.
 What a default value needs is a part of its declaration, after the type of its
 parameter. For a parameter of the type `StringSpan[_]`, whose origin each call gives, the default is a view of a text
 that the program holds from its start.
+:::
+
+:::readable MojoGrimoire.Comptime.refuseCaptures
+*Rule: a `lambda` in a default value captures nothing.* A list of captures that names something is `typeMismatch`. Without
+one, an argument of the function in the body is `valueAsType`, and a variable that surrounds the function is
+`notCaptured`. A type that is still left out is `invalidType`.
 :::
 
 :::readable MojoGrimoire.Comptime.markedOrigin
@@ -41,9 +47,9 @@ receives the text of its literal, a `StaticString`.
 :::
 
 ```pins
-MojoGrimoire.Comptime.defaultValue 4217390165280181190
+MojoGrimoire.Comptime.defaultValue 9925742068794679996
 
-MojoGrimoire.Comptime.copyDefaults 12745205411218320848
+MojoGrimoire.Comptime.copyDefaults 473851030015923160
 
 MojoGrimoire.Comptime.namedByDefaults 902360849212135256
 
@@ -52,4 +58,6 @@ MojoGrimoire.Comptime.stub 1960285965910830550
 MojoGrimoire.Comptime.memberSite 16428253076119984982
 
 MojoGrimoire.Comptime.markedOrigin 195387559773020874
+
+MojoGrimoire.Comptime.refuseCaptures 17800946712226221821
 ```

@@ -69,7 +69,7 @@ MojoGrimoire.Comptime.parametersOf 12681902762796815199
 
 MojoGrimoire.Comptime.appliedOf 1496032155593569227
 
-MojoGrimoire.Comptime.Found 14870180266629143404
+MojoGrimoire.Comptime.Found 2734670008171491377
 
 MojoGrimoire.Comptime.Found.add 1301312761210807819
 
@@ -106,6 +106,7 @@ MojoGrimoire.Comptime.tupleParts? 11010351779638794182
 MojoGrimoire.Comptime.ownerArguments? 14982976131362073008
 
 MojoGrimoire.Comptime.heldFunction 11322663707301980766
+
 MojoGrimoire.Comptime.Found.addFunctionPack 15010794129057179253
 
 MojoGrimoire.Comptime.iteratorType? 5460503222394637138

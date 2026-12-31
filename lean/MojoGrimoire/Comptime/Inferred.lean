@@ -1,5 +1,6 @@
 import MojoGrimoire.Comptime.Arguments
 import MojoGrimoire.Comptime.MemberValues
+import MojoGrimoire.Comptime.OpenValues
 
 /-!
 What the arguments of a call tell of the parameters in brackets, by their types
@@ -195,9 +196,9 @@ where
 declaration `key` takes, whose parameters are `ps`, tell of the parameters in
 brackets that the arguments leave open, unless they name one (#1689). `outer` are the names in scope
 there. With `ahead`, only the values that stand before each argument for the same parameters tell
-something. -/
+something. A `lambda` may also name what `around` has. -/
 def inferDefaults (r : Reader) (key : Name) (ps : List Param) (outer : List (Name × Meaning)) (args : List Expr)
-    (f : Found) (ahead : Bool := false) : M Found := do
+    (f : Found) (ahead : Bool := false) (bounds : List CtParam := []) (around : List (Name × Meaning) := []) : M Found := do
   let source := (← get).source
   let some ds := source.defaults.lookup key | return f
   let names := args.map (splitKeyword · |>.1)
@@ -211,11 +212,19 @@ def inferDefaults (r : Reader) (key : Name) (ps : List Param) (outer : List (Nam
     if ahead then
       if i.isSome then given := named q ++ given
       if (named q).any given.contains then continue
-    if let (none, some e) := (i, (ds.lookup q.name).filter fun e => !f.names.any (Expr.names · e)) then
+    if let (none, some e) := (i, (ds.lookup q.name).filter fun e =>
+        !f.names.any fun x => usesName x e && !(e.lambda?.isSome && (f.got.lookup x).isSome)) then
+      let outer := if e.lambda?.isSome then f.got ++ f.known ++ outer ++ around else outer
       if let some (x, m) := literalGiven? q.ty e then
         f := f.add x m
         continue
-      if let .ok (.value _ u, st) := (r.meaning { names := outer, within := declScope key, static := true } .unknown e).run (← get) then
+      let read : M Meaning := do
+        let sc : Scope := { names := outer, within := declScope key, static := true }
+        match ← r.meaning sc .unknown e with
+        | .value v .unknown => return .value v ((namedFunctionTy? (← get).out v).getD .unknown)
+        | m@(.family ..) => return ← openDefault r sc bounds q.ty m
+        | m => return m
+      if let .ok (.value _ u, st) := read.run (← get) then
         let before ← get
         set st
         let found ← matchTy r { names := outer, within := declScope key, static := true } 100 q.ty (settledTy u) f
@@ -224,12 +233,31 @@ def inferDefaults (r : Reader) (key : Name) (ps : List Param) (outer : List (Nam
         f := found
   pure f
 
+/-- Rejects a call with the arguments `args` that takes a `lambda` as the default value of a parameter
+whose type is a type parameter that something else gives: `f` tells what the brackets give, and
+another parameter of `ps` has a type of its own. -/
+def refuseSharedLambda (sc : Scope) (key : Name) (ps : List Param) (args : List Expr) (f : Found) : M Unit := do
+  let source := (← get).source
+  let ds := ((source.defaults.lookup key).getD []).filter (·.2.lambda?.isSome)
+  if ds.isEmpty then return
+  let names := args.map (splitKeyword · |>.1)
+  let params := spreadKeywords names (spreadFormals names (formalParams source key ps))
+  let .ok taken := bindArgs (params.map (·.2)) names | return
+  for ((q, _), i) in params.zip taken do
+    if let (none, some _, .struct x) := (i, ds.lookup q.name, q.ty) then
+      if f.names.contains (paramName x) then
+        if (f.got.lookup (paramName x)).isSome || (ps.countP (·.ty == q.ty)) > 1 then reject sc (.typeMismatch q.ty .unknown)
+
 /-- What the arguments `args` of a call of the declaration `key`, which fill its parameters `ps` as
 `filled` says, and the default values that it takes tell of the parameters in brackets, in the order
 of `ps`: a default value before an argument tells first (#1689). -/
 def inferCall (r : Reader) (sc own : Scope) (key : Name) (ps : List Param) (args : List Expr)
     (filled : List (Ty × Expr)) (f : Found) (outer : List (Name × Meaning) := own.names) : M Found := do
-  let f ← inferDefaults r key ps outer args f true
-  inferDefaults r key ps outer args (← inferFrom r sc own filled f)
+  refuseSharedLambda sc key ps args f
+  let source := (← get).source
+  let bounds := ((signatureOf source key).elim [] (·.params)) ++
+    ((signature? source ((key.splitOn ".").headD "")).elim [] (·.params))
+  let f ← inferDefaults r key ps outer args f true bounds own.names
+  inferDefaults r key ps outer args (← inferFrom r sc own filled f) false bounds own.names
 
 end MojoGrimoire.Comptime

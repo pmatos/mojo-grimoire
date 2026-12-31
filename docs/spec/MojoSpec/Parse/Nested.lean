@@ -32,7 +32,7 @@ function.
 
 :::readable MojoGrimoire.Parse.bareParams MojoGrimoire.Parse.lambdaRest
 *Definition: `lambda`.*
-$$`\mathit{lambda} ::= \mathsf{lambda}~(\,(\mathit{param}^*) \mid (x~,)^*~x^?\,)~\mathit{effects}~\mathit{captures}^?~(\to \mathit{result})^?~:~(e \mid p = e)`
+$$`\mathit{lambda} ::= \mathsf{lambda}~([\mathit{ctparam}^*])^?~(\,(\mathit{param}^*) \mid (x~,)^*~x^?\,)~\mathit{effects}~\mathit{captures}^?~(\to \mathit{result})^?~:~(e \mid p = e)`
 It extends as far to the right as it can. For example,
 `lambda (a: Int) {imm x} -> Int: a + x` is a function of `a` that reads `x`. Its
 body knows a parameter `*xs` as `xs`.
@@ -51,7 +51,7 @@ MojoGrimoire.Parse.nestedHead 989750767601217484
 
 MojoGrimoire.Parse.bareParams 14536777340411631128
 
-MojoGrimoire.Parse.lambdaRest 3761512504542180177
+MojoGrimoire.Parse.lambdaRest 13389748460437107027
 
 MojoGrimoire.Parse.restOfCaptures 4438121139780347839
 

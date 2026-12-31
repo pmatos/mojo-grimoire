@@ -59,7 +59,12 @@ def grantHeld (r : Reader) (facts : List Claim) : M Unit := do
 def withFacts (r : Reader) (sc : Scope) (cs : List Claim) : M Scope := do
   let facts := (withParents (← get) (sc.facts ++ cs)).eraseDups
   grantHeld r facts
-  pure { sc with facts }
+  pure { sc with facts, before := sc.before ++ [(sc.names.length, sc.facts)] }
+
+/-- The claims that are known in `sc` where the variable `x` is declared, if it is one of its names. -/
+def Scope.factsOf? (sc : Scope) (x : Name) : Option (List Claim) :=
+  (sc.names.findIdx? (·.1 == x)).map fun i =>
+    ((sc.before.find? fun (n, _) => sc.names.length - i ≤ n).map (·.2)).getD sc.facts
 
 /-- The struct `s` of the program with the parameters `params`, by its name
 there (`requestStruct`), with what the claims that hold in `sc` give it. -/

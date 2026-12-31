@@ -99,5 +99,11 @@ the program crashes when it runs.
 
 ## Status
 
-Steps 1 to 3 of the loop are done. `behind.json` lists what the model at the base of
-this branch gets wrong.
+The model follows the rule. `behind.json` lists what it still gets wrong:
+
+- As the default value of something else than a plain parameter: `ld_getitem` (the brackets of `s[3]` call a method
+  with brackets of its own), `ld_variadic` (`*xs` without a type), `ld_mut_param` (the body uses `x.__iadd__`).
+- `ld_f_given`: `f[type_of(h)](4, h)` names the type of a function.
+- Another class, or an error that comes later than another one:
+  `ld_nested_bad_order_second`, `ld_nested_captures`, `ld_self_ref`, `ld_named_context_*`. The message of
+  `ld_mut_arg_default` has no class.

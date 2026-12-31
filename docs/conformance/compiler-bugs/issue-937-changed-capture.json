@@ -1,7 +1,7 @@
 {
   "issue": 937,
   "title": "a closure that changes a value it captured by var reads freed memory when optimized",
-  "ruled": "2026-12-22",
+  "ruled": "2026-12-30",
   "decision_log": null,
   "reference": {
     "release": "1.4.0.dev2026121305",
@@ -9,8 +9,8 @@
   },
   "reproducer": "def main():\n    var ys = List[Int]()\n    ys.append(7)\n\n    def push() {var ys^}:\n        ys.append(1)\n        print(\"len\", len(ys), \"first\", ys[0])\n\n    push()\n    push()\n    push()\n",
   "compiler": "prints `len 2 first 7`, `len 3 first 7`, `len 4 first 7` at -O0; at -O1, -O2 and -O3 the second and third calls print `len 2` and a first element that is not 7 and varies from run to run. With `--sanitize address`: heap-use-after-free in `List._realloc`, called from `push()`",
-  "fixed": "open: either each change lasts to the next call, as at -O0, or the change is rejected, as it is in a struct whose `__call__(self)` changes a field. The human ruled on 2026-12-22 to leave it open until Modular answers; the model leaves such programs out",
-  "model": "leaves out every program that changes a `var` capture; the rule that the probes show is in tests/sweep/lambda-forms-changes/README.md (#2504)",
+  "fixed": "open until Modular answers: either each change lasts to the next call, as at -O0, or the change is rejected, as it is in a struct whose `__call__(self)` changes a field. Until then the model follows the compiler at -O0, as the human ruled on 2026-12-30, which replaces the ruling of 2026-12-22 to leave such programs out",
+  "model": "does what the compiler does at -O0: a closure held in registers starts each call from what it captured, and one in memory keeps the change; the rule is in tests/sweep/lambda-forms-changes/README.md (#2504)",
   "upstream": {
     "status": "unfiled",
     "draft": null,
@@ -34,7 +34,7 @@
   ],
   "confirmation": {
     "status": "pending",
-    "notes": "the human ruled on 2026-12-22 to leave the intended meaning of a change to a `var` capture open until Modular answers: kept between calls, or rejected"
+    "notes": "the human ruled on 2026-12-30, on #2504, to follow the compiler until Modular answers: a closure held in registers starts each call from what it captured, any other closure keeps its changes, and at compile time all changes last"
   },
   "nightly": {
     "version": "1.4.0.dev2026121305",

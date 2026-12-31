@@ -31,7 +31,8 @@ a value.
 with the struct as `Self` and the struct's members as those of `Self`. If the
 requirement has parameters in brackets, the method has as many, in the same
 order: a type for a type, with the same bounds, and a value for a value of the
-same type. Their names do not matter. A method with a condition meets none.
+same type. Their names do not matter. A struct that conforms to a function type with parameters in brackets has a
+`__call__` that fits it, or it is `traitConformance`. A method with a condition meets none.
 :::
 
 :::readable MojoGrimoire.Comptime.memberKind MojoGrimoire.Comptime.clashingMembers MojoGrimoire.Comptime.timesNamed MojoGrimoire.Comptime.declaredBounds MojoGrimoire.Comptime.declaredNames
@@ -59,7 +60,7 @@ MojoGrimoire.Comptime.declaredMembers 1930256010434872395
 
 MojoGrimoire.Comptime.pairedParams 15365954988295086025
 
-MojoGrimoire.Comptime.declaredRequirements 9890212118860043264
+MojoGrimoire.Comptime.declaredRequirements 11810582414745103470
 
 MojoGrimoire.Comptime.memberKind 17918644917542164974
 

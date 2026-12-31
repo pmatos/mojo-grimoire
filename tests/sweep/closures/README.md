@@ -182,7 +182,8 @@ record with a draft report, listed on #177:
   result differs between optimization levels. Whether the change should
   last to the next call or be rejected, as it is in a struct whose
   `__call__(self)` changes a field, is for Modular
-  to say: ruled on 2026-12-22 to leave it open until then.
+  to say. Until then the model follows the compiler at `-O0`, as ruled on 2026-12-30: the
+  rule of [lambda-forms-changes](../lambda-forms-changes/README.md) (#2504).
 - A closure that returns a reference to its own `var` capture, as `ref[x]`
   ([record](../../../docs/conformance/compiler-bugs/issue-937-reference-to-capture.json)):
   accepted, though the closure dies first.
