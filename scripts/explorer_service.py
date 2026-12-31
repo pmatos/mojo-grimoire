@@ -13,7 +13,7 @@ Usage:
 It runs arbitrary code from anyone, so it runs only inside a sandbox: the
 container of deploy/explorer/, on Cloud Run, whose runtime is gVisor, with
 no route out to the internet and a service account with no roles. On top of
-that each run gets the local explorer's own guards, a fresh temporary
+that each run gets the local explorer's own guards, a sandbox, a fresh temporary
 directory, tighter limits, and a reaper for every process it starts; and
 the service answers only the explorer's own page, by Origin, one run at a
 time, within a run budget per client and per day.
@@ -34,6 +34,7 @@ from pathlib import Path
 import explorer_proc
 import explorer_reap
 import explorer_run as run
+import explorer_sandbox
 from conformance import MODEL, load_patterns
 from explorer import Explorer, Refused, compiler_version
 from explorer_suite import Suite
@@ -215,6 +216,9 @@ def main(argv: list[str]) -> int:
     args = p.parse_args(argv)
     if not args.mojo:
         p.error("give the compiler wrapper with --mojo WRAPPER or $MOJO")
+    if why := explorer_sandbox.problem():
+        print(f"error: {why}", file=sys.stderr)
+        return 1
     service = Service(args.mojo, Path(args.model), 1)
     budget = Budget(args.per_client, 600.0, args.per_day)
     server = ThreadingHTTPServer(

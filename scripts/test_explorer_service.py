@@ -14,6 +14,7 @@ from pathlib import Path
 
 import explorer_service as svc
 from explorer import Refused
+from test_explorer_sandbox import needs_sandbox
 
 HERE = Path(__file__).resolve().parent
 FAKE_MOJO = str(HERE / "fake_mojo.py")
@@ -88,6 +89,7 @@ class TheServer(unittest.TestCase):
         except urllib.error.HTTPError as e:
             return e.code, dict(e.headers), e.read()
 
+    @needs_sandbox
     def test_a_run(self):
         source = "# PRINT hi\n"
         status, headers, data = self.call(
