@@ -57,7 +57,7 @@ def currentDirectory : Int := -100
 /-- An operation on the open file `d`. -/
 def onDescriptor (d : Int) (act : Nat → System → Answer (Int × System)) : EvalM Int := do
   if d < 0 then return failing FileError.badDescriptor.number
-  match ← askSystem (act d.toNat) with
+  match ← signalled (act d.toNat) with
   | .ok n => pure n
   | .error e => pure (failing e.number)
 

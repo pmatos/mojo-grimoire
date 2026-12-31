@@ -20,7 +20,7 @@ open MojoGrimoire.Core MojoGrimoire.Check
 /-- The numbers and addresses in the value `v` of the type `t`, where `fuel`
 bounds the depth of its parts: those of its fields for a struct, those of its
 elements for an array, the address for a pointer or a function, 0 for an optional pointer that
-is nothing, and nothing for `None`. An optional value has a flag after what it holds, which
+is nothing, -1 for an optional number of a file that is nothing, and nothing for `None`. An optional value has a flag after what it holds, which
 is not known when it holds nothing, and a `StaticString` is the address of its text and its length. -/
 def heldNumbers (prog : Program) : Nat → Ty → Value → EvalM (List (Option Number))
   | _, .listIter t (.pointer ..), v => do
@@ -39,6 +39,8 @@ def heldNumbers (prog : Program) : Nat → Ty → Value → EvalM (List (Option 
       let some sd := prog.structs.find? (·.name == heldStruct s) | stuck s!"unknown struct {s}"
       let some (f, t) := sd.fields.head? | stuck "an optional value with no field"
       let t := heldBy f t
+      if isDescriptorTy prog t then
+        return ← if vs.isEmpty then pure [some (.int (.ofInt .int32 (-1)))] else heldNumbers prog n t (vs.elem 0)
       if vs.isEmpty then
         let parts := foreignParts prog (layoutsIn prog foreignDepth t) foreignDepth t 0
         return (parts.getD []).map (fun _ => none) ++ [some (.bool false)]
@@ -106,6 +108,9 @@ def foreignValue (prog : Program) : Nat → Ty → List Number → Option (Value
     let sd ← prog.structs.find? (·.name == heldStruct s)
     if isOptionalName s then
       let (f, t) ← sd.fields.head?
+      if isDescriptorTy prog (heldBy f t) then
+        let (v, xs) ← foreignValue prog fuel (heldBy f t) xs
+        return (.struct s [(heldField, .packed [v])], xs)
       let (v, .bool holds :: xs) ← foreignValue prog fuel (heldBy f t) xs | none
       return (.struct s [(heldField, .packed (if holds then [v] else []))], xs)
     let (fs, xs) ← sd.fields.foldlM (init := (([] : List (Name × Value)), xs)) fun (fs, xs) (f, t) => do

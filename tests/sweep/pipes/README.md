@@ -32,7 +32,11 @@ This rule explains the recorded result of every probe in this folder.
      `file-descriptors/xs_pipe_as_stdout_broken`). What the program wrote before
      stays, what C's `puts` holds is lost, and nothing is destroyed
      (`xp_signal_keeps_files`, `xp_puts_lost_by_signal`). Writing no bytes does
-     nothing (`pi_broken_empty`).
+     nothing (`pi_broken_empty`). It does not matter who writes: C's `write`, `dprintf`
+     and the system call do it too (`sg_*`).
+   - What C's `puts` holds goes out when the program ends, also by an error or `exit`. If
+     the number 1 is a broken pipe then, the program ends by the signal (`sg_c_puts_*`).
+     An `abort` loses what C holds.
    - A copy of a number counts, for either end (`pi_dup_write_end`,
      `xp_reader_number_elsewhere`).
 3. **`set_input_only()`** closes the end to write to, and **`set_output_only()`** the
@@ -70,7 +74,7 @@ This rule explains the recorded result of every probe in this folder.
 ## Not recorded
 
 Reading an empty pipe while a number that writes to it is open waits for ever, and
-so does writing to a full one. How much fits depends on the sizes of the pieces.
+so does writing to a full one, also of what C holds when the program ends. How much fits depends on the sizes of the pieces.
 There are 16 pages of 4,096 bytes, and a piece, or what is left of it after whole
 pages, that does not fit in the rest of the last page starts a new one. So 65,536
 bytes fit in pieces of 1 or 4,096 bytes, but 64,000 in pieces of 100 and 45,066 in

@@ -31,8 +31,8 @@ it is used, so a number that was closed may by then name another file.
 
 :::readable MojoGrimoire.Parse.borrowedSource
 *Rule: `BorrowedFileDescriptor`.* A `FileDescriptor` and a `FileHandle` convert to a view. The view keeps its owner
-alive, so the file stays open as long as the view is used. `BorrowedFileDescriptor(unsafe_from_raw=r)` is made of
-a number and refers to no owner. A view can write, but it cannot read or close.
+alive, so the file stays open as long as the view is used. `BorrowedFileDescriptor[o](unsafe_from_raw=r)` is made of
+a number and refers to no owner, so the program must write the origin `o`. A view can write, but it cannot read or close.
 :::
 
 :::readable MojoGrimoire.Parse.ownedSource
@@ -47,10 +47,6 @@ views, with a number of its own, at least 3.
 `fd_out` to write to. Both are closed when the pipe dies. `set_input_only` closes the end to write to, and
 `set_output_only` the other. Then the method for an end that is gone raises an `Error`. A pipe can be read to its end only once
 no end to write to is open.
-:::
-
-:::readable MojoGrimoire.Parse.nicheSource
-*Rule: an optional number.* An `Optional[RawFileDescriptor]` made of the number -1 is `None`.
 :::
 
 :::readable MojoGrimoire.Parse.descriptorSources MojoGrimoire.Parse.outputTy
@@ -78,8 +74,6 @@ MojoGrimoire.Parse.borrowedSource 6749204386712876851
 MojoGrimoire.Parse.ownedSource 1475725090032394669
 
 MojoGrimoire.Parse.pipeSource 970334948107405241
-
-MojoGrimoire.Parse.nicheSource 7239930464518868414
 
 MojoGrimoire.Parse.descriptorSources 7907018017071944707
 

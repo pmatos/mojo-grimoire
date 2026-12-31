@@ -60,10 +60,10 @@ def givesFunction (prog : Program) (env : TyEnv) (e : Expr) : Bool :=
   | (_, none), .place (.var x) => builtinName prog x
   | _, _ => false
 
-/-- The call that gives what `print` writes to (`outputSource`), where the
-arguments `values`, given by the names `names`, have it as `file`, or flush the output of the
-program where that may be a file. -/
-def printOutput? (prog : Program) (env : TyEnv) (names : List (Option Name)) (values : List Expr) : Option (Nat × Expr) := do
+/-- The calls that give what `print` writes to and whether it flushes it (`outputSource`), each with the place of the
+argument that it stands for, where the arguments `values`, given by the names `names`, have it as `file`, or flush the
+output of the program where that may be a file. `flush` is one of its own unless it is a literal. -/
+def printOutput? (prog : Program) (env : TyEnv) (names : List (Option Name)) (values : List Expr) : Option (List (Nat × Expr)) := do
   let given (x : Name) := (names.zip values).findIdx? (·.1 == some x)
   let flush := (given "flush").bind (values[·]?)
   let flushes := flush.getD (.bool false)
@@ -74,26 +74,39 @@ def printOutput? (prog : Program) (env : TyEnv) (names : List (Option Name)) (va
       | some (.struct s) => (findStruct prog (heldStruct s)).any lendsDescriptor
       | some t => t == .unknown
       | none => true
-    if givesFunction prog env e then return (i, .call misraisedCall [typeOperand .unknown, typeOperand .unknown])
-    return (i, .call (if views then outputName else "$outputOf") [e, flushes])
+    let known := flushes matches .bool _
+    let apart := if known then [] else (given "flush").toList.map (·, .call "$printed" [flushes])
+    if givesFunction prog env e then return (i, .call misraisedCall [typeOperand .unknown, typeOperand .unknown]) :: apart
+    return (i, .call (if views then outputName else "$outputOf") [e, if known then flushes else .bool false]) :: apart
   | none =>
     guard (prog.structs.any (·.name == outputName) && flush.any (· != .bool false))
-    return (← given "flush", .call "$printed" [flushes])
+    return [(← given "flush", .call "$printed" [flushes])]
 
 /-- The call of `print` with the arguments `values`, given by the names
-`names`, when it says where the text goes or flushes a file (`printOutput?`). That is an
+`names`, when it says where the text goes or flushes a file (`printOutput?`). Each of these is an
 argument of its own, evaluated in its place among the others. -/
 def printToFile (prog : Program) (env : TyEnv) (names : List (Option Name)) (values : List Expr) :
     Option Expr := do
-  let (at_, output) ← printOutput? prog env names values
-  -- A value without a text is the error before that of the `file`.
-  let written := ((names.zip values).filter (·.1.isNone)).map (·.2)
-  if output matches .call "$outputOf" _ | .call "$misraised" _ then if let some e := unwritten prog env written then return e
+  let outputs ← printOutput? prog env names values
+  let first := (outputs.head?.map (·.1)).getD 0
   let given := (names.zip values).zipIdx.filterMap fun ((n, e), i) =>
-    if i == at_ then some (some "file", output) else if n == some "flush" then none else some (n, e)
-  let place (x : Name) := given.findIdx? (·.1 == some x)
-  if let some x := given.findSome? fun (n, _) => n.filter (!["sep", "end", "file"].contains ·) then
+    if let some output := outputs.lookup i then some (some (if i == first then "file" else "flush"), output)
+    else if n == some "flush" then none else some (n, e)
+  if let some x := given.findSome? fun (n, _) => n.filter (!["sep", "end", "file", "flush"].contains ·) then
     return .call (misboundCallee (.unexpected x)) values
-  return .call "print" (env.writtenArgs { sep := place "sep", stop := place "end", output := place "file" } (given.map (·.2)))
+  -- Every other error comes before that of a `file` or a `flush` of another type.
+  let (misfits, fitting) := given.partition fun (n, e) => (n == some "file" || n == some "flush") && misfit e
+  let written := (fitting.filter (·.1.isNone)).map (·.2)
+  let given := if !misfits.isEmpty && (unwritten prog env written).isSome then fitting else fitting ++ misfits
+  let place (x : Name) := given.findIdx? (·.1 == some x)
+  return .call "print" (env.writtenArgs { sep := place "sep", stop := place "end", output := place "file", flush := place "flush" } (given.map (·.2)))
+where
+  /-- Whether the call `e` of `printOutput?` is an error, since its argument has another type. -/
+  misfit : Expr → Bool
+    | .call "$printed" [e] => match (inferExpr prog env .bool e).2 with
+      | some t => !(t == .bool || t == .num .bool || t == .unknown || (t.lanes?).any (·.lane == .bool))
+      | none => false
+    | .call f _ => f != outputName
+    | _ => false
 
 end MojoGrimoire.Parse

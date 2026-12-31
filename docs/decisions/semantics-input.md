@@ -49,8 +49,12 @@ which would make a result depend on the machine. The human revised this on
 - **What `print` writes to** is an argument in its place among the others: a value of the hidden
   type `Output[]`, made from `file` and `flush` (`printOutput?`). `TextLayout.output` says which
   one it is. Inference writes these calls, so `Comptime.reached` asks for them first (`inferredCalls`).
-- **`flush=True` makes a file append** from then on (`System.flushFile`), as the compiler does. It may be a bug of the
-  library, which waits for a ruling ([issue-2509-print-flush-append](../conformance/compiler-bugs/issue-2509-print-flush-append.json)).
+  `flush` that is no literal is an argument of its own there (`TextLayout.flush`).
+- **An empty optional descriptor is the number -1** (`Parse/Niches.lean`). Every member of such an `Optional` asks for the
+  number when it runs, so a value that becomes -1 later is empty too. In a tuple, `nicheOf?` says which element counts.
+- **`flush=True` makes a file append** from then on (`System.flushFile`), as the compiler does. The human ruled this a bug
+  of the compiler on 2026-12-30: `flush=True` leaves the file alone. The model departs in a PR of its own, once the decision
+  log has the entry ([issue-2509-print-flush-append](../conformance/compiler-bugs/issue-2509-print-flush-append.json)).
 - **Files and outputs are writers** (#1821). `f.write(…)` on a file is one write
   of one text, whose failure changes nothing, as in Mojo, also in a function of any
   writer. A failure of `write_string` ends the program, which is outside the subset.

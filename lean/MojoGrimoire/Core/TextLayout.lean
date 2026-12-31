@@ -17,13 +17,15 @@ namespace MojoGrimoire.Core
 
 /-- Which of the arguments of a `print` or a `String` are its `sep` and its
 `end`, by their places in the text, which go on the text of the one before
-them, which are holes of a t-string, and which one is no text but says where the text goes. -/
+them, which are holes of a t-string, and which one is no text but says where the text goes. Another one, which only a call
+with that one has, says whether the file is flushed. -/
 structure TextLayout where
   sep : Option Nat := none
   stop : Option Nat := none
   joined : List Nat := []
   holes : List Nat := []
   output : Option Nat := none
+  flush : Option Nat := none
   deriving BEq, Repr
 
 /-- The start of the name that a layout is written as. -/
@@ -34,7 +36,7 @@ def TextLayout.mark (l : TextLayout) : Expr :=
   let place (i : Option Nat) := i.elim "-" toString
   let places (is : List Nat) := ",".intercalate (is.map toString)
   .funRef (layoutPrefix ++ " ".intercalate
-    ([place l.sep, place l.stop, places l.joined, places l.holes] ++ l.output.toList.map toString))
+    ([place l.sep, place l.stop, places l.joined, places l.holes] ++ (l.output.toList ++ l.flush.toList).map toString))
 
 /-- The first argument that gives the layout `l` of a text that goes to a file:
 each value then writes its part once, which is twice for `String` (#1821). -/
@@ -62,8 +64,8 @@ def splitLayout (args : List Expr) : Option TextLayout × List Expr :=
     | [a, b] => (some { sep := a.toNat?, stop := b.toNat? }, rest)
     | a :: b :: js :: hs :: more =>
       let places (s : String) := (s.splitOn ",").filterMap (·.toNat?)
-      -- The word at the end, if there is one, says where the text goes.
-      (some ⟨a.toNat?, b.toNat?, places js, places hs, more.head?.bind (·.toNat?)⟩, rest)
+      -- The words at the end, if there are some, say where the text goes and whether it is flushed.
+      (some ⟨a.toNat?, b.toNat?, places js, places hs, more.head?.bind (·.toNat?), more[1]?.bind (·.toNat?)⟩, rest)
     | _ => (none, args)
   | _ => (none, args)
 
@@ -73,7 +75,7 @@ that no argument gives. -/
 def TextLayout.order {α : Type} (l : TextLayout) (sep stop : α) (parts : List α) : List α :=
   let given (i : Option Nat) := i.bind (parts[·]?)
   let values := parts.zipIdx.foldr (init := []) fun (p, i) after =>
-    if l.sep == some i || l.stop == some i || l.output == some i then after
+    if l.sep == some i || l.stop == some i || l.output == some i || l.flush == some i then after
     else match after with
       | q :: rest => if l.joined.contains (i + 1) then (p :: q) :: rest else [p] :: q :: rest
       | [] => [[p]]

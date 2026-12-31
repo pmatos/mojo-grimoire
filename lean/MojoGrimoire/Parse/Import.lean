@@ -164,13 +164,23 @@ def importsOf (toks : List Token) : List Name :=
     a.tok == .ident "alloc" && [.sym "(", .sym "["].contains b.tok
   if called && !names.contains "alloc" && !bindsName "alloc" toks then "alloc" :: names else names
 
+/-- The names that the lines `toks` of a file declare for the whole file, where `column` is the one at which the line
+of the first token starts. What a struct or a function declares in its block is no name of the file. -/
+def declaredOutside : (column : Nat) → List Token → List Name
+  | _, ⟨.indent n, _⟩ :: ts => declaredOutside n ts
+  | 0, ⟨.ident k, _⟩ :: ⟨.ident x, l⟩ :: ts =>
+    (if ["comptime", "def", "struct", "trait", "as"].contains k then [x] else []) ++ declaredOutside 0 (⟨.ident x, l⟩ :: ts)
+  | n, _ :: ts => declaredOutside n ts
+  | _, [] => []
+
 /-- The declarations of the constants of the library (`writtenConstants`) that the file `toks` imports, by
 `imports`, and whose names it binds inside something too. -/
 def boundConstants (imports : List Name) (toks : List Token) : List Token :=
-  let declared (x : Name) := (toks.zip (toks.drop 1)).any fun (a, b) =>
-    b.tok == .ident x && [.ident "comptime", .ident "def", .ident "struct", .ident "trait", .ident "as"].contains a.tok
+  let bound := writtenConstants.filter fun (x, _) => imports.contains x && bindsName x toks
+  if bound.isEmpty then [] else
+  let declared := declaredOutside 0 toks
   let line := (toks.getLast?.map (·.line)).getD 0
-  (writtenConstants.filter fun (x, _) => imports.contains x && bindsName x toks && !declared x).flatMap fun (x, v) =>
+  (bound.filter fun (x, _) => !declared.contains x).flatMap fun (x, v) =>
     ([Tok.ident "comptime", .ident x, .sym "="] ++ v ++ [Tok.newline]).map (⟨·, line⟩)
 
 /-- The tokens `toks` with its value for each use of a constant of

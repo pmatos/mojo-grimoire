@@ -22,7 +22,7 @@ when the Lean changes under it.
 are `sep` and `end`, since they are evaluated among the values, in the order of the
 text. It stands first among them, under a name that no program can write. It also says
 which arguments are parts of a t-string that go on the one before, which are holes, and which
-one is no text but says where the text goes.
+one is no text but says where the text goes. With that one, another may say whether the file is flushed.
 A value that is no `sep` or `end` stands between two others.
 :::
 

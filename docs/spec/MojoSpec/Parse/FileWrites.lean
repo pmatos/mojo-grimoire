@@ -30,7 +30,8 @@ path `/a` has two parts, an empty text and `a`.
 `print(a, b)` prints, by way of the same buffer. `f` is a `BorrowedFileDescriptor`, or a `FileDescriptor` or a
 `FileHandle`, which convert to one. Everything else is a `typeMismatch`: a `RawFileDescriptor`, a
 `NamedTemporaryFile`, a number, a text, another writer, a function. A value with no text is the error before that.
-The arguments are evaluated in the order of the text, `sep`, `end`, `file` and `flush` among them. A write that fails is silent.
+The arguments are evaluated in the order of the text, `sep`, `end`, `file` and `flush` among them. `flush` takes what
+converts to a `Bool`, and anything else is a `typeMismatch`. Every other error of the call comes before one of `file` or `flush`. A write that fails is silent.
 
 With `flush=True` a `print` also changes the file that it writes to (the section on open files).
 :::

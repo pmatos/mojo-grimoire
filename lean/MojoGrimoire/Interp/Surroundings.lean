@@ -21,15 +21,20 @@ def askSystem {α : Type} (act : System → Answer (α × System)) : StepM (Exce
 /-- The status of a program that a write to a pipe that nobody can read ends, as a shell gives it. -/
 def brokenPipeStatus : Int := 141
 
-/-- `askSystem` for a function of C, which has the number of an error as that of
-its last one (#2086). A write to a pipe that nobody can read ends the program at once: what C
-still keeps of its output is lost, and nothing more runs. -/
-def onSystem {α : Type} (act : System → Answer (α × System)) : StepM (Except FileError α) := do
+/-- `askSystem` for what may write to a pipe. A write to one that nobody can read ends the program at once, whoever
+asks for it (#2509): what C still keeps of its output is lost, and nothing more runs. -/
+def signalled {α : Type} (act : System → Answer (α × System)) : StepM (Except FileError α) := do
   let r ← askSystem act
+  if r matches .error .brokenPipe then
+    modify fun m => { m with system := m.system.map fun s => { s with foreign := { s.foreign with atEnd := [], output := .empty } } }
+    fail (.exited brokenPipeStatus)
+  pure r
+
+/-- `signalled` for a function of C, which has the number of an error as that of
+its last one (#2086). -/
+def onSystem {α : Type} (act : System → Answer (α × System)) : StepM (Except FileError α) := do
+  let r ← signalled act
   if let .error e := r then
-    if e == .brokenPipe then
-      modify fun m => { m with system := m.system.map fun s => { s with foreign := { s.foreign with atEnd := [], output := .empty } } }
-      fail (.exited brokenPipeStatus)
     modify fun m => { m with system := m.system.map fun s => { s with foreign := { s.foreign with error := e.number } } }
   pure r
 

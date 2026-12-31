@@ -43,14 +43,25 @@ stack with `LEAN_MAIN_USE_THREAD=0`, can overflow first. -/
 def maxDepth : Nat := 2700000
 
 /-- What C still keeps of its output comes out at the end, to what has the number 1 by then: the
-text, if that is the output of the program, and the surroundings after it. -/
-def lastOutput (s : System) : List String × System :=
-  if s.foreign.output.isEmpty then ([], s) else
+text, if that is the output of the program, and the surroundings after it. What cannot be written is lost, but a pipe
+that nobody can read ends the program there, and one with no room keeps it waiting (#2509): the result is then the
+signal and no longer `result`. A run that stops in the middle writes nothing at its end. -/
+def lastOutput (result : Except Signal Result) (s : System) : Except Signal Result × List String × System :=
+  if s.foreign.output.isEmpty || !endsInOrder result then (result, [], s) else
   match ((s.opened.lookup 1).map (·.target) : Option OpenTarget) with
-  | some (.output _) => ((String.fromUTF8? s.foreign.output).toList, s)
+  | some (.output _) => match String.fromUTF8? s.foreign.output with
+    | some text => (result, [text], s)
+    | none => (.error (.outside "bytes on an output that are no UTF-8"), [], s)
   | _ => match s.write 1 s.foreign.output with
-    | .done s => ([], s)
-    | _ => ([], s)
+    | .done s => (result, [], s)
+    | .failed .brokenPipe => (.error (.error (.exited brokenPipeStatus)), [], s)
+    | .failed _ => (result, [], s)
+    | .outside what => (.error (.outside what), [], s)
+
+/-- Where C keeps no output, a run ends as it did. -/
+theorem lastOutput_none (result : Except Signal Result) {s : System} (none : s.foreign.output.isEmpty = true) :
+    lastOutput result s = (result, [], s) := by
+  simp [lastOutput, none]
 
 /-- Runs `main` of an elaborated program in the surroundings `system` with
 `fuel`, its steps of evaluation nested at most `depth` levels deep, and gives
@@ -64,7 +75,7 @@ def runMainIn (prog : Program) (system : System) (fuel : Nat) (depth : Nat := ma
   | some fd =>
     let (result, m') := runs prog fd fuel system #[]
     let s := m'.system.getD {}
-    let (last, s) := lastOutput s
+    let (result, last, s) := lastOutput result s
     (outcome result (parts (m'.output.toList ++ last)), s)
 where
   /-- Runs `main`, the function `fd`, after the output `output`, and again as often as the program

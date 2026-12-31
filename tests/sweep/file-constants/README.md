@@ -47,6 +47,9 @@ This rule explains the recorded result of every probe in this folder.
      `comptime if` (`co_open_parameter`, `co_stat_comptime`), an assignment to one is
      an `immutablePlace` (`co_open_assign`, `co_stat_assign`), and a variable may
      hide one (`co_open_shadow`).
+   - A name that a struct, a trait or a function declares inside itself hides the
+     constant only there: `K.S_IFREG` is that of `K`, and `S_IFREG` the library's. The
+     same name declared for the whole file is a `duplicate` (`kc_*`).
 3. **`S_ISREG(mode)`** and its like take one value of any `Intable` type, also as
    `mode=`, and call its `__int__` (`co_stat_function_kw`,
    `co_stat_function_own`). A `Float64` and a `Bool` are such types, a text is a

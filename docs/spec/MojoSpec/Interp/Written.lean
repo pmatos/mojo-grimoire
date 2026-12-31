@@ -35,7 +35,8 @@ before a handler runs.
 then reads them, and writes the line of their values
 narrowed to their type, and of its string literals as they are, separated
 by spaces, piece by piece (the section on writers). The line goes to the file that the call names (`Written.output`), or
-else to the number 1, and with `flush=True` that file is flushed after it. The String constructor reads the same writable operands
+else to the number 1, and with `flush=True` that file is flushed after it. A `flush` that is no literal is evaluated in
+its place among the arguments. The String constructor reads the same writable operands
 with the same timing and joins their text with no separator. It writes all
 of them to a counter, to find the length of the text, and then writes them again, so a
 `print` inside `write_to` comes out twice. A text of more than 23 bytes

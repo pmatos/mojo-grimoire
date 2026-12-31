@@ -17,14 +17,14 @@ when the Lean changes under it.
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Interp.copyDescriptor MojoGrimoire.Interp.copyDescriptorTo
+:::readable MojoGrimoire.Interp.surestNumbers MojoGrimoire.Interp.lateNumber MojoGrimoire.Interp.copyDescriptor MojoGrimoire.Interp.copyDescriptorTo
 *Rule: `dup` and `dup2`.* `dup(d)` gives a copy of the descriptor `d` with the lowest free number. `dup2(d, n)` makes
 `n` the copy, and closes what `n` was before. If `d` is `n`, nothing changes. A copy shares the position, and another program gets it.
-Numbers from 1024 on are outside the subset.
+How many numbers there are depends on the machine, so a copy with a number from 1024 on is outside the subset.
 :::
 
 :::readable MojoGrimoire.Interp.controlDescriptor
-*Rule: `fcntl`.* The commands 0 and 1030 copy a descriptor to the lowest free number from the argument on. With 1030
+*Rule: `fcntl`.* The commands 0 and 1030 copy a descriptor to the lowest free number from the argument on, below 1024 as for `dup2`. With 1030
 another program does not get the copy. The command 1 asks whether another program gets the descriptor itself, and 2 says
 so. All other commands are outside the subset.
 :::

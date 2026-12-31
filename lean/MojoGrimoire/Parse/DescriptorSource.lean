@@ -184,14 +184,6 @@ struct Pipe(Movable):
         return self.fd_in.value().read_bytes(buffer)
 "
 
-/-- What an optional value holds that is made of a number: nothing for -1, which stands for none. -/
-def nicheSource : String := "
-def _heldDescriptors(file: RawFileDescriptor) -> List[RawFileDescriptor]:
-    if file._value == -1:
-        return List[RawFileDescriptor]()
-    return [file]
-"
-
 /-- The standard output, error output and input of `std.sys`. -/
 def descriptorSources : List (Name × String) :=
   [("stdout", 1), ("stderr", 2), ("stdin", 0)].map fun (x, (n : Nat)) => (x, s!"
@@ -203,7 +195,7 @@ def _{x}() -> BorrowedFileDescriptor[ImmStaticOrigin]:
 def outputTy : Ty := .struct (heldName "BorrowedFileDescriptor" [(.reading, .static)])
 
 /-- What inference puts calls of in a program that has it: the functions of these texts, before the type `outputName`. -/
-def inferredCalls : List Name := ["$outputOf", "$printed", "$heldDescriptors"]
+def inferredCalls : List Name := ["$outputOf", "$printed"]
 
 /-- The names of these texts that start with `_` and that a program can write. -/
 def descriptorMembers : List Name := ["_value", "_raw", "_get_raw_fd", "_fd", "_file_handle"]
@@ -222,10 +214,8 @@ def descriptorTexts (ks : List Tok) (asked : Name → Bool) (handles : Bool) (ou
   let flushes := has "flush" && (own || has "external_call" || has "_get_raw_fd")
   if !(own || prints || logs || flushes || !outputs.isEmpty || handles && (has "_get_raw_fd" || has "_fd")) then [] else
   let owners := asked "FileDescriptor" || has "_fd"
-  -- Only these can give a number below 0.
-  let niche := has "Optional" && (has "unsafe_unchecked_value" || has "_value")
   [rawSource handles, borrowedSource owners handles] ++ (if owners then [ownedSource] else []) ++
     (if prints || logs || flushes then [outputSource owners handles] else []) ++
-    (if niche then [nicheSource] else []) ++ (if asked "Pipe" then [pipeSource] else []) ++ outputs.filterMap (descriptorSources.lookup ·)
+    (if asked "Pipe" then [pipeSource] else []) ++ outputs.filterMap (descriptorSources.lookup ·)
 
 end MojoGrimoire.Parse

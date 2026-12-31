@@ -60,8 +60,48 @@ private def io : List String := ["from std.io import FileDescriptor", "from std.
 #guard prints ["False True"] ["var o = Optional(RawFileDescriptor(unsafe_unchecked_value=-1))",
   "print(Bool(o), Bool(Optional(RawFileDescriptor(0))))"]
 
+-- It stands for none however the number came to be that, in a tuple too, unless a text or a list there has more to spare.
+#guard prints ["False"] ["var o = Optional(RawFileDescriptor(3))", "o.value()._value = -1", "print(Bool(o))"]
+#guard prints ["False True True"] ["var none = RawFileDescriptor(unsafe_unchecked_value=-1)", "var some = RawFileDescriptor(1)",
+  "print(Bool(Optional((none, some))), Bool(Optional((some, none))), Bool(Optional((none, \"a\"))))"]
+
+-- A struct of the program is no type of the library, whatever its fields are called.
+#guard prints ["8 16 True"] ["print(size_of[Conn](), size_of[Optional[Conn]](), Bool(Optional(Conn(-1))))"]
+  ["from std.sys import size_of", "struct Conn(Copyable, Movable):", "    var _fd: Int", "    def __init__(out self, n: Int):", "        self._fd = n"]
+
+-- `flush` is a `Bool`, which is evaluated in its place.
+#guard rejected "typeMismatch" ["print(\"a\", file=stdout, flush=1)"] io
+#guard rejected "unknownVariable" ["print(\"a\", file=stdout, flush=1, sep=nothing)"] io
+#guard prints ["1", "2", "a"] ["print(\"a\", flush=say(1) == 1, file=out())"]
+  (io ++ ["def say(n: Int) -> Int:", "    print(n)", "    return n",
+    "def out() -> BorrowedFileDescriptor[ImmStaticOrigin]:", "    print(2)", "    return stdout"])
+
+-- A pipe that nobody can read ends the program, whoever writes and when, and one with no room is outside the subset.
+private def ends (body : List String) : Option (Outcome) :=
+  let source := "\n".intercalate (["from std.ffi import external_call, c_int", "def main() raises:", "    var fds = List[Int32](length=2, fill=0)",
+    "    _ = external_call[\"pipe\", c_int](fds.unsafe_ptr())", "    var b = List[UInt8](length=65536, fill=65)", "    var t = String(\"held\")"] ++
+    body.map ("    " ++ ·)) ++ "\n"
+  (parseSubset source).toOption.map fun prog => (runIn prog {} 100000).1
+
+private def closes : String := "_ = external_call[\"close\", c_int](fds[0])"
+private def holds : List String := ["_ = external_call[\"dup2\", c_int](fds[1], c_int(1))", "_ = external_call[\"puts\", c_int](t.as_c_string_span())"]
+
+#guard ends [closes, "print(external_call[\"write\", Int](fds[1], b.unsafe_ptr(), 3))"] matches some (.failed (.exited 141) [])
+#guard ends (closes :: holds) matches some (.failed (.exited 141) [])
+#guard ends (closes :: holds ++ ["raise Error(\"end\")"]) matches some (.failed (.exited 141) [])
+#guard ends holds matches some (.finished [])
+#guard ends ("print(external_call[\"write\", Int](fds[1], b.unsafe_ptr(), 65536))" :: holds) matches some (.outside _ ["65536"])
+
+-- How many numbers there are from 1024 on depends on the machine.
+#guard ends ["print(external_call[\"fcntl\", c_int](c_int(1), c_int(0), c_int(1023)))"] matches some (.finished ["1023"])
+#guard ends ["print(external_call[\"fcntl\", c_int](c_int(1), c_int(0), c_int(1024)))"] matches some (.outside ..)
+#guard ends ["print(external_call[\"fcntl\", c_int](c_int(77), c_int(0), c_int(1024)))"] matches some (.finished ["-1"])
+
 -- The constants have their values.
 #guard prints ["577 True"] ["print(O_WRONLY | O_CREAT | O_TRUNC, S_ISREG(S_IFREG | 0o644))"]
   ["from std.io.file import O_CREAT, O_TRUNC, O_WRONLY", "from std.stat import S_IFREG, S_ISREG"]
+
+-- One that a struct or a function also declares has its value elsewhere.
+#guard prints ["5 32768"] ["print(K.S_IFREG, S_IFREG)"] ["from std.stat import S_IFREG", "struct K:", "    comptime S_IFREG = 5"]
 
 end MojoGrimoireTest.Parse.Descriptors

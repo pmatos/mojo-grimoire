@@ -29,10 +29,10 @@ A quoted literal has no layout as an element, and neither has a
 struct that holds such a type, or itself, by value.
 :::
 
-:::readable MojoGrimoire.Core.holdsDescriptor MojoGrimoire.Core.lendsDescriptor
+:::readable MojoGrimoire.Core.holdsDescriptor MojoGrimoire.Core.isDescriptorTy MojoGrimoire.Core.lendsDescriptor
 *Definition: numbers of files.* The types `RawFileDescriptor`, `FileDescriptor` and `BorrowedFileDescriptor` take
 four bytes, and so does a `FileHandle`. No file has the number -1, so an `Optional` of one of the types takes four bytes too. All
-but the first of them can be viewed as an open file.
+but the first of them can be viewed as an open file. A struct of the program is none of them, whatever its fields are called.
 :::
 
 :::readable MojoGrimoire.Core.structLayout MojoGrimoire.Core.structLayouts

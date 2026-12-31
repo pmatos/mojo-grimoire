@@ -17,12 +17,12 @@ when the Lean changes under it.
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Interp.askSystem MojoGrimoire.Interp.brokenPipeStatus MojoGrimoire.Interp.onSystem
+:::readable MojoGrimoire.Interp.askSystem MojoGrimoire.Interp.brokenPipeStatus MojoGrimoire.Interp.signalled MojoGrimoire.Interp.onSystem
 *Definition: using the surroundings.* An operation on the surroundings updates
 them and gives its result, or an error that the evaluation goes on with. At
 compile time there are none, and the operation fails. A function
 of C also keeps the number of the error as that of its last one. A write to a pipe that nobody can read
-ends the program at once, with the status 141. No `try` and no destructor runs after it, and what C still holds of its
+ends the program at once, with the status 141, whether the library, a function of C or a system call writes. No `try` and no destructor runs after it, and what C still holds of its
 output is lost.
 :::
 

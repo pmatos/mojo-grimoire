@@ -285,7 +285,10 @@ theorem soundEmptyMain : SoundOn (fun p =>
     (fd := ⟨"main", [], .noneType, [], none, raises⟩) (n := fuel) (system := {}) (output := #[])
     (finishRun_none _ fuel fuel _ (by erw [ended.2]; rfl))
     (by rcases ended.1 with h | h <;> erw [h] <;> nofun)
+  let r := runMainIn.runs fuel maxDepth prog.indexed ⟨"main", [], .noneType, [], none, raises⟩ fuel {} #[]
+  have last : lastOutput r.1 (r.2.system.getD {}) = (r.1, [], r.2.system.getD {}) :=
+    lastOutput_none _ (by rw [show r = _ from one]; erw [ended.2]; rfl)
   refine allowed_of_empty _ ?_
-  exact (congrArg (fun r => r.1 = _ ∨ r.1 = _) one).mpr ended.1
+  exact (congrArg (fun r => r.1 = _ ∨ r.1 = _) last).mpr ((congrArg (fun r => r.1 = _ ∨ r.1 = _) one).mpr ended.1)
 
 end MojoGrimoire.Soundness

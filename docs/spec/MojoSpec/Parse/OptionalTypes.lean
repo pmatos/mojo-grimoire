@@ -12,7 +12,7 @@ open MojoSpecSite
 
 :::readable MojoGrimoire.Parse.heldIn MojoGrimoire.Parse.heldValue MojoGrimoire.Parse.construction MojoGrimoire.Parse.holding MojoGrimoire.Parse.emptiesAfter MojoGrimoire.Parse.emptyAfter MojoGrimoire.Parse.emptyFrom MojoGrimoire.Parse.holds
 *Definition: full and empty.* An optional value is full when its list has an
-element, and empty when it has none. Where the empty one comes from a call that gives `None` or a
+element, and empty when it has none. One that holds the number of a file is empty too when the number is -1 (`nicheOf?`). Where the empty one comes from a call that gives `None` or a
 `NoneType`, the call runs first.
 :::
 

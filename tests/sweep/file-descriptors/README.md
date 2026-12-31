@@ -56,7 +56,7 @@ second `open` has its own (`xr_flush_other_number`, `or_two_files`).
    - Its field `_value`, which `_raw()` gives too, is the `Int32`
      (`rw_value_type`, `rw_value_set`). `RawFileDescriptor(unsafe_unchecked_value=n)`
      takes a negative number as well (`rw_unchecked`), and -1 in an `Optional` is
-     `None` (`rw_optional_unchecked`, `xr_value_minus_one`).
+     `None` (`rw_optional_unchecked`, point 10).
    - It copies as a number does, and may be a constant, a parameter, a field, an
      element or a default value (`rw_copy`, `rw_move_then_use`, `rw_comptime`,
      `rw_parameter`, `rw_list`, `rw_dict`, `mr_default_argument`). As a parameter
@@ -136,8 +136,11 @@ second `open` has its own (`xr_flush_other_number`, `or_two_files`).
    (`xs_flush_number_one_position`). A file open for reading only, one of mode `"a"`
    and a new `open` are as before (`xr_flush_read_only_position`,
    `xr_flush_append_file`, `xr_flush_reopened`). At compile time it is a
-   `failedEvaluation`, but not with `flush=False` (`xr_comptime_flush*`). This is a
-   likely compiler bug ([record](../../../docs/conformance/compiler-bugs/issue-2509-print-flush-append.json)).
+   `failedEvaluation`, but not with `flush=False` (`xr_comptime_flush*`). The human
+   ruled this a compiler bug on 2026-12-30: `flush=True` leaves the position and the
+   flag alone ([record](../../../docs/conformance/compiler-bugs/issue-2509-print-flush-append.json)).
+   The model follows the compiler until the departure has its entry in the decision
+   log. A PR of its own then changes the model.
 7. **Order of the output.** Each write is a call of the system.
    - `print`, `write*` on 1, on a copy of 1 and on `stdout` come out in the order
      in which the program makes them, with a part of a line too (`or_print_raw`,
@@ -154,8 +157,10 @@ second `open` has its own (`xr_flush_other_number`, `or_two_files`).
      the number loses what `print` holds, but not what `write` wrote before
      (`xs_print_closes_inside`, `xs_raw_write_closes_inside`).
    - The values that the call made die after the text, the last made first
-     (`or_deaths`, `or_deaths_print`). `file=` is evaluated in its place among the
-     arguments (`or_file_expression_order`).
+     (`or_deaths`, `or_deaths_print`). `file=` and `flush=` are evaluated in their
+     places among the arguments (`or_file_expression_order`, `fl_sep_between`).
+     `flush` takes what converts to a `Bool`. Another type of either is a
+     `typeMismatch`, and every other error of the call comes first (`fl_*`).
 8. **The streams are the numbers 0, 1 and 2**, whatever has them now.
    - After `RawFileDescriptor(1).close()` what `print` prints is lost, and a file
      that is opened next gets the number and the text, the prompt of `input` too
@@ -183,6 +188,15 @@ second `open` has its own (`xr_flush_other_number`, `or_two_files`).
 10. **Sizes.** Each of the three types takes 4 bytes, and so does an `Optional` of
     it, since -1 stands for the empty one (`rw_sizes`, `descriptor-owners/ow_sizes`,
     `descriptor-owners/bo_sizes`).
+    - So such an `Optional` is `None` whenever the number is -1: when it is asked, not
+      when it is made (`xr_value_minus_one`, `ni_*`). `value()` of it aborts, `take()`
+      too, a list made of it is empty, and it equals `None`. C gets it as one `Int32`.
+    - A tuple uses the element with the most unused patterns, the first of equals. A
+      text, a list and a view have more than a number, and a pointer or a handle has as
+      many. So `Optional((none, 1))` is `None` where `none` has the number -1, and
+      `Optional((none, "a"))` is not (`ni_tuple_*`).
+    - Only the types of the library do this. A struct of the program with a field `_fd`,
+      `_value` or `_file` is laid out as any other (`lo_*`, `gn_fd_named_fields`).
 11. **Order of errors.** Errors of names and types in any function come before
     a value that is used after its end, then comes a lost owner, and then what fails
     at compile time (`ar_two_errors_*`, `xe_*`).
@@ -215,6 +229,7 @@ two files is, and what a view shows after its owner is assigned again.
 | a negative number at run time, `RawFileDescriptor(-1)` or a literal past 2^31 - 1 | `ABORT:` with the place in the library, and an illegal instruction, as for any [abort](../file-system/README.md#not-recorded) |
 | `write_string` or `write_bytes` of a `FileHandle` whose number is closed | the same, with `write() syscall failed` |
 | a write that fails, built with `-D ASSERT=all` | an assertion fails and the program stops; it is silent by default |
+| C's `fcntl` or `dup2` that asks for a number from 1024 on | a copy or an error, as the machine's limit of open files says; outside the subset |
 | `isatty()` of a terminal, run by hand | `True`. The recorder gives the program three pipes and no terminal |
 
 ## Status
@@ -239,6 +254,10 @@ gives another class of error. Three attempts at the rule failed. The first did n
 compile-time code. The second also refused `V[_]` in the type of a parameter. The third left 13 probes: the parser gives
 the name alone its open origins also inside brackets (`heldType?`), and a tuple takes its origin from the value before
 the type is checked.
+
+Each of these probes stands for a whole class of declarations, not for one program: any parameter, field, variable or
+result whose type has such a view in brackets. One more is `def f(x: Optional[BorrowedFileDescriptor]) -> Int`, which the
+compiler refuses and the model takes.
 
 Four more probes are behind, each by a rule of another feature that also fails for a struct of the program (#2501):
 

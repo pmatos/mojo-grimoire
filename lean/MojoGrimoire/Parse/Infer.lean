@@ -10,7 +10,6 @@ import MojoGrimoire.Parse.OriginFunctions
 import MojoGrimoire.Parse.BorrowedArgs
 import MojoGrimoire.Parse.NeededRounds
 import MojoGrimoire.Parse.InputSource
-import MojoGrimoire.Parse.Niches
 import MojoGrimoire.Parse.UngivenOrigins
 import MojoGrimoire.Parse.InstanceRounds
 import MojoGrimoire.Parse.BindCalls
@@ -323,7 +322,7 @@ stands for: inference fills in what the program leaves open, from its `startingP
 bound the builtin type names that the program's structs take
 (`MojoGrimoire.Parse.parseLines`). -/
 def inferRaw (raw : Program) : Program :=
-  withUngivenOrigins (withNiches (inferProgram (startingProgram raw)))
+  withUngivenOrigins (inferProgram (startingProgram raw))
 
 /-- Parses the text of a `.mojo` file into a program of the core calculus,
 as `inferRaw` gives it. It does not check the constructs outside the

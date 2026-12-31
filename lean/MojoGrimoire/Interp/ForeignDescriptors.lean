@@ -9,16 +9,22 @@ namespace MojoGrimoire.Interp
 
 open MojoGrimoire.Core
 
+/-- How many numbers of files each machine has. Some have more. -/
+def surestNumbers : Nat := 1024
+
+/-- What a use of a number from `surestNumbers` on is to the model. -/
+def lateNumber : String := s!"a number of a file from {surestNumbers} on"
+
 /-- A copy of the number `d`, the lowest free one from `least` on. -/
 def copyDescriptor (d : Int) (least : Nat) (closesOnExec : Bool) : EvalM Int :=
   onDescriptor d fun d s => match s.duplicate d least closesOnExec with
-    | .done (n, s) => .done (n, s)
+    | .done (n, s) => if n < surestNumbers then .done (n, s) else .outside lateNumber
     | .failed e => .failed e
     | .outside what => .outside what
 
 /-- `dup2(d, n)`: `n` is then a copy of `d`, and what it was before is closed. -/
 def copyDescriptorTo (d n : Int) : EvalM Int := do
-  if n ≥ 1024 then throw (.outside "a number of a file from 1024 on")
+  if n ≥ surestNumbers then throw (.outside lateNumber)
   onDescriptor d fun d s =>
     if n < 0 then .failed .badDescriptor
     else if n == d then .done (n, s)

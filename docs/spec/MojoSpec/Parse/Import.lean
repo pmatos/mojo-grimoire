@@ -90,12 +90,13 @@ of the library, also under the new name that `import X as Y` gives.
 and of its constants whose value is a literal.
 :::
 
-:::readable MojoGrimoire.Parse.mathConstants MojoGrimoire.Parse.writtenConstants MojoGrimoire.Parse.withConstants MojoGrimoire.Parse.boundConstants MojoGrimoire.Parse.bindsName
+:::readable MojoGrimoire.Parse.mathConstants MojoGrimoire.Parse.writtenConstants MojoGrimoire.Parse.withConstants MojoGrimoire.Parse.declaredOutside MojoGrimoire.Parse.boundConstants MojoGrimoire.Parse.bindsName
 *Rule: the constants of the library.* `pi`, `tau` and `e` are floating-point
 literals of $`\pi`, $`2\pi` and $`\mathrm{e}`, so they take the type that their
 place asks for. Those of `std.io.file` and `std.stat` stand for the values that the section on the constants of files
 gives. No constant can change. A file that also gives such a name to a variable, a parameter
-or a field declares the constant as one of its own, which the other name hides.
+or a field declares the constant as one of its own, which the other name hides. A constant or a method of a struct hides it
+only as a member of that struct. A declaration of the name for the whole file is a `duplicate`.
 :::
 
 :::readable MojoGrimoire.Parse.namesLevels MojoGrimoire.Parse.computesLevel MojoGrimoire.Parse.withBuildImports
