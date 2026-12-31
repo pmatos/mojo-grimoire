@@ -32,7 +32,9 @@ builds the proofs that hold, in `proofs/`, against the model, nightly on `main`
 failure of either blocks nothing. The title and body hooks run as described
 below. `.github/workflows/nightly-mojo.yml` runs no hook: each week it runs
 the suite on the newest Mojo nightly and posts what changed to #1606
-([conformance-pin.md](conformance-pin.md#the-weekly-run)).
+([conformance-pin.md](conformance-pin.md#the-weekly-run)). Nor does
+`.github/workflows/spec.yml`, which renders the spec
+[on request](#the-spec-on-request).
 
 The gate job `pre-commit` needs both, always runs, and passes only when both
 passed. It is the check that the ruleset requires. `.github/workflows/pr-title.yml`
@@ -143,9 +145,21 @@ The human moved `lean-build`, `spec`, `conformance` and `pinned-statements`
 to the manual stage on 2026-12-11 (#1045); `pinned-statements` left the
 hooks on 2026-12-13, with the proofs (ADR-2026-12-13-1321). CI runs them as described above.
 Their feedback arrives after a push, when their CI steps run. Agents leave
-them to CI, but for `spec`, which they run before they mark a PR ready
-([the skill](process-verification.md#one-skill-for-the-checks)). To reproduce
+them to CI, and [ask it for the spec](#the-spec-on-request) before they mark
+a PR ready ([the skill](process-verification.md#one-skill-for-the-checks)). To reproduce
 a failure, the skill has commands that do not build everything again.
+
+## The spec on request
+
+`gh workflow run spec.yml --ref BRANCH` renders the spec of a branch on CI.
+The agent of a PR that changes the model runs it once, when the Lean is
+final, so that a stale fingerprint is found before the queue, where it would
+take the PR out and hold up its batch. The workflow gates nothing.
+
+On 2026-12-31 the human ruled out both alternatives. Building the spec on the
+agents' machine for each change kept it busy for hours, with eight features at
+once. Building it on every pull request is a waste: it took 28 minutes of a
+runner for each push, and only 72 of the last 150 PRs could change it.
 
 ## The Python test runner
 

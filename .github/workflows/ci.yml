@@ -256,7 +256,8 @@ jobs:
   # and the rendering take a quarter of an hour each, and neither needs the
   # other. On a pull request and on main every step is skipped and the job
   # passes at once, so that the gate can need it; Full suite checks that the
-  # hook ran. A version or key here is the same as in the job lean.
+  # hook ran. A version or key here is the same as in the job lean and in
+  # spec.yml, which renders the spec of a branch on request.
   spec:
     name: Spec
     runs-on: ubuntu-26.04
