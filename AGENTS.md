@@ -234,9 +234,10 @@ commands until it succeeds. Start agents in another worktree with
   commit until the environment is fixed.
 - Before pushing, follow the [`verify` skill](.claude/skills/verify/SKILL.md):
   the smoke test, `pre-commit run --all-files --hook-stage pre-push`, and
-  your feature's probes. Then open a draft PR and let CI run the slow hooks:
-  `lean-build`, `conformance` and `probes` on PRs, `spec` in the queue only,
-  `proofs` nightly ([local hooks](docs/decisions/process-ci.md#hooks-locally)).
+  your feature's probes. Then open a draft PR, where CI runs `lean-build`,
+  `conformance` and `probes`. It runs `spec` only in the queue, so build that
+  before `gh pr ready`. `proofs` runs nightly
+  ([local hooks](docs/decisions/process-ci.md#hooks-locally)).
 - Every check lives in `.pre-commit-config.yaml`. Add new checks there, not in
   a workflow, and give each new hook a step in one job of
   `.github/workflows/ci.yml`: the `ci-hooks` hook fails until it has one
