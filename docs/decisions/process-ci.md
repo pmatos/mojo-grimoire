@@ -34,7 +34,7 @@ below. `.github/workflows/nightly-mojo.yml` runs no hook: each week it runs
 the suite on the newest Mojo nightly and posts what changed to #1606
 ([conformance-pin.md](conformance-pin.md#the-weekly-run)).
 
-The gate job `pre-commit` needs both, always runs, and passes only when both
+The gate job `pre-commit` needs all three, always runs, and passes only when all
 passed. It is the check that the ruleset requires. `.github/workflows/pr-title.yml`
 runs `conventional-pre-commit` on the PR title and the manual-stage
 `verified-by` on its body as the `PR title` check, and
@@ -56,7 +56,8 @@ CI runs in two steps, as Mergify's two-step CI does
 (ADR-2026-11-15-1903). On a pull request, drafts included, `ci.yml` runs every
 suite, so that the PR's author learns whether the model builds, its kernels
 replay, the conformance suite agrees and the spec matches the Lean. For a
-feature that took 74 minutes on 2026-12-31. Mergify queues a ready PR only once its `pre-commit` and
+feature that took 74 minutes on 2026-12-31, before `spec` joined it beside the
+longer Lean suite. Mergify queues a ready PR only once its `pre-commit` and
 `PR title` checks passed.
 
 Mergify then checks it in a draft PR of `main` with its batch, up to four
@@ -105,8 +106,8 @@ times, on its pushes, in the queue and on `main`. So the human ruled on
 They ended that on 2026-12-31: agents leave the slow checks to CI
 ([why](process-verification.md#one-skill-for-the-checks)), and the spec was the
 one slow check that they still had to run themselves before a PR was ready.
-In the queue the job `Spec` took 18 to 28 minutes that week, beside a
-`Lean suite` of 25 to 79, so a PR rarely waits longer for it.
+In 45 runs of the queue from 2026-12-26 to 2026-12-30 the job `Spec` took 18 to
+34 minutes, beside a `Lean suite` of 25 to 113, and was never the longer one.
 
 `spec` ran at the end of the `Lean suite` job until 2026-12-25. By then that
 job took 70 minutes in the queue for a change of a core module: `lean-build`

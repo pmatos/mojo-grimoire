@@ -7,7 +7,7 @@ Tier: direction; area: process
 
 - Every check is a hook of `.pre-commit-config.yaml`, which keeps local and CI
   one list. CI runs each suite of hooks as its own job of
-  `.github/workflows/ci.yml`: `static` and `lean` today.
+  `.github/workflows/ci.yml`: `static`, `lean` and `spec` today.
 - One step per hook:
   `uvx pre-commit@4.6.2 run ID --all-files --verbose --show-diff-on-failure`,
   with `--hook-stage manual` for the slow suite hooks. Each step runs even

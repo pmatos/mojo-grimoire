@@ -252,7 +252,7 @@ jobs:
           retention-days: 1
 
   # Renders the spec beside the Lean suite, not after it: the suite's checks
-  # and the rendering take 20 minutes or more each, and neither needs the
+  # and the rendering take about 20 minutes or more each, and neither needs the
   # other. On main every step is skipped and the job passes at once, so that
   # the gate can need it; Full suite checks that the hook ran. A version or
   # key here is the same as in the job lean.
