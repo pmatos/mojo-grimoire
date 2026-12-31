@@ -20,15 +20,15 @@ are a lock that is free.
 - `pthread_mutex_destroy` ends the use of a lock that is free. It gives 16 and changes nothing while the lock
   is taken.
 - `pthread_mutex_init` makes a new lock at the address, also where one was destroyed. Its second argument is 0
-  or leads to the kind of the lock.
+  or leads to the kind of the lock. A kind over 15 is outside the subset.
 
-Each gives 0 when it has done its work. A thread that waits for a lock that it holds waits for ever. A program in
+Each gives 0 when it has done its work. A thread that waits for an ordinary lock that it holds waits for ever. A program in
 which no thread can go on has no result, so it is outside the subset.
 :::
 
 :::readable MojoGrimoire.Interp.LockState MojoGrimoire.Interp.LockState.valid MojoGrimoire.Interp.LockState.ask MojoGrimoire.Interp.LockState.unlock MojoGrimoire.Interp.LockState.destroy
 *Rule: the bytes of a lock.* The first five numbers of four bytes say all that there is to know of a
-lock, and a program can read them: whether it is taken, how often its owner holds it, its owner, the count of its owners, and its kind.
+lock, and a program can read them: whether it is taken (1, or 2 once a thread has waited for it), how often its owner holds it, its owner, the count of its owners, and its kind.
 So a copy of a lock is another lock in the same state.
 
 - The kinds 0 and 3 are ordinary locks. Any thread can unlock one, taken or not.
@@ -39,7 +39,7 @@ So a copy of a lock is another lock in the same state.
   unlocking give 22.
 
 Unlocking an ordinary lock that is free takes one from the count of its owners, and a lock whose count is
-not 0 cannot be destroyed.
+not 0 cannot be destroyed, unless it was destroyed before.
 :::
 
 :::readable MojoGrimoire.Interp.onLock MojoGrimoire.Interp.lockPlace MojoGrimoire.Interp.threadNumber MojoGrimoire.Interp.readLock MojoGrimoire.Interp.writeLock MojoGrimoire.Interp.readShorts MojoGrimoire.Interp.writeShorts MojoGrimoire.Interp.shortTy
@@ -49,37 +49,37 @@ itself do not race with each other either. The owner is known by a number, which
 :::
 
 ```pins
-MojoGrimoire.Interp.lockFunctions 0
+MojoGrimoire.Interp.lockFunctions 12140808711235318585
 
-MojoGrimoire.Interp.runOnLock 0
+MojoGrimoire.Interp.runOnLock 10965368506088697311
 
-MojoGrimoire.Interp.makeLock 0
+MojoGrimoire.Interp.makeLock 7172446812940369514
 
-MojoGrimoire.Interp.waitForLock 0
+MojoGrimoire.Interp.waitForLock 17156147249249568413
 
-MojoGrimoire.Interp.LockState 0
+MojoGrimoire.Interp.LockState 15862623877882104299
 
-MojoGrimoire.Interp.LockState.valid 0
+MojoGrimoire.Interp.LockState.valid 7977555231357493380
 
-MojoGrimoire.Interp.LockState.ask 0
+MojoGrimoire.Interp.LockState.ask 11582980694513615342
 
-MojoGrimoire.Interp.LockState.unlock 0
+MojoGrimoire.Interp.LockState.unlock 13012208061748174525
 
-MojoGrimoire.Interp.LockState.destroy 0
+MojoGrimoire.Interp.LockState.destroy 383710009147910944
 
-MojoGrimoire.Interp.onLock 0
+MojoGrimoire.Interp.onLock 4749749396599490930
 
-MojoGrimoire.Interp.lockPlace 0
+MojoGrimoire.Interp.lockPlace 4027387341602040705
 
-MojoGrimoire.Interp.threadNumber 0
+MojoGrimoire.Interp.threadNumber 9452537159426724321
 
-MojoGrimoire.Interp.readLock 0
+MojoGrimoire.Interp.readLock 11048802818488415830
 
-MojoGrimoire.Interp.writeLock 0
+MojoGrimoire.Interp.writeLock 6258368741247231868
 
-MojoGrimoire.Interp.readShorts 0
+MojoGrimoire.Interp.readShorts 8245473529637097258
 
-MojoGrimoire.Interp.writeShorts 0
+MojoGrimoire.Interp.writeShorts 12505417782173997536
 
-MojoGrimoire.Interp.shortTy 0
+MojoGrimoire.Interp.shortTy 16795757790455634401
 ```

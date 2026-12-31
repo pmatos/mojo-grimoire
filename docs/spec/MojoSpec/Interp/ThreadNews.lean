@@ -20,7 +20,7 @@ holds who has used which place.
 :::
 
 ```pins
-MojoGrimoire.Interp.Wait 8648348684385320444
+MojoGrimoire.Interp.Wait 7410546501250604302
 
 MojoGrimoire.Interp.NewThread 4888078752101906461
 
