@@ -142,9 +142,11 @@ on every file.
 The human moved `lean-build`, `spec`, `conformance` and `pinned-statements`
 to the manual stage on 2026-12-11 (#1045); `pinned-statements` left the
 hooks on 2026-12-13, with the proofs (ADR-2026-12-13-1321). CI runs them as described above.
-For local feedback, run one by id with
-`pre-commit run ID --all-files --hook-stage manual`. Automatic feedback
-from these hooks arrives after a push, when their CI steps run.
+Their feedback arrives after a push, when their CI steps run. Agents leave
+them to CI, but for `spec`, which they run before they mark a PR ready
+([the skill](process-verification.md#one-skill-for-the-checks)). To reproduce
+a failure, run one by id with
+`pre-commit run ID --all-files --hook-stage manual`.
 
 ## The Python test runner
 
