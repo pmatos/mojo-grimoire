@@ -57,7 +57,7 @@ def valueOf (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
       | _ => pure ()
   -- A call that gives one runs, as that of any function does.
   let t := if isStaticString t then staticText else t
-  if (← get).checking then return ← unknownValue sc t e
+  if (← get).checking then return ← unknownValue r sc t e
   drainFor r e 1000000
   settleConversionsOf r t e (drainFor r e 1000000)
   let (e, u) ← evaluate (← get).out makeStruct sc t e

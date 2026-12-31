@@ -52,7 +52,7 @@ private def rejection (e : String) : Option CheckError :=
 
 -- A program that does not import the struct cannot name it.
 #guard outcome ["print(`ComplexSIMD__std`(1))"] "ComplexFloat64" matches some (.rejected ⟨_, .unknownVariable _⟩)
-#guard (Name.unwritten "abs").toList.contains (hidden '\n')
+#guard (Name.unwritten "abs").toList.contains (Name.hidden '\n')
 
 -- Nothing converts to a complex number, and `*` has two forms.
 #guard rejection "c + 1.0" matches some (.typeMismatch ..)

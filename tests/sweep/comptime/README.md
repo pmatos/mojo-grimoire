@@ -162,7 +162,8 @@ behaved alike. The `random_*` probes of `comptime-if/` and
      place, converted, and the defaults. So `V(1)`, `V(1, 0)` and `V(1, b=0)` are one value
      where `b` is `0` by default, and `V(b=2, a=1)` is `V(1, 2)`; the calls of two
      initializers never are (`cu_d*`, `fw_*`, `kw_*`). An integer literal that becomes a
-     float is another value than a float literal: `V(2)` is not `V(2.0)` (`cv_*`).
+     float is another value than a float literal: `V(2)` is not `V(2.0)` (`cv_*`). So in a
+     signature too, also before `V` is declared; a default that is a call is no number there (`sg_*`).
    - A subscript of a constant is one of its value, with several indices or
      a keyword too: `N[at=i]`, `N[i, 2]` (`ks_*`). Its getter is looked for
      before `N` is made, so a value that has none is `notAList` even where it

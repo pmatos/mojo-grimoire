@@ -49,7 +49,7 @@ def complexAbs : Name := Name.unwritten "abs"
 def complexNames : List Name := ["ComplexSIMD", "ComplexScalar", "ComplexFloat32", "ComplexFloat64", complexAbs]
 
 /-- The name of the struct of complex numbers in a program that imports the names `imported`: one that
-no program writes where it does not import that of the type, which it may declare itself. -/
+no program needs where it does not import that of the type, which it may declare itself. -/
 def complexStruct (imported : List Name) : Name :=
   if imported.contains "ComplexSIMD" then "ComplexSIMD" else Name.unwritten "ComplexSIMD"
 

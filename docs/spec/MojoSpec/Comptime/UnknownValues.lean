@@ -18,13 +18,27 @@ name of that function. While a call chooses among several declarations, the name
 no value of the type expected leaves the call to another declaration.
 :::
 
-:::readable MojoGrimoire.Comptime.chosenCall MojoGrimoire.Comptime.chosenCalls MojoGrimoire.Comptime.literalPart MojoGrimoire.Comptime.holdsWhole MojoGrimoire.Comptime.wholeFloat MojoGrimoire.Comptime.writtenDefault?
+:::readable MojoGrimoire.Comptime.chosenCall MojoGrimoire.Comptime.chosenCalls MojoGrimoire.Comptime.literalPart MojoGrimoire.Comptime.holdsWhole MojoGrimoire.Comptime.wholeFloat
 *Rule: the arguments of a value in brackets.* A value that an initializer makes stands in its normal form
 as a call of the initializer that is chosen, with all its arguments: each one converted to the type of its
 parameter, and each default where none is given. So when `C(a, b=0)` is that initializer, `P[C(1)]`,
 `P[C(1, 0)]` and `P[C(1, b=0)]` are one type. An integer literal that becomes a float is another value
 than a float literal, so `P[C(2)]` and `P[C(2.0)]` are two types where `a` is a `Float64`. The same holds
 of the elements of a list literal.
+:::
+
+:::readable MojoGrimoire.Comptime.initDefaults MojoGrimoire.Comptime.runsFunction
+*Rule: a default value in brackets.* An argument that is left out is the default value, computed as a constant
+is: with `b: Int = K` and `K` equal to 7, `P[C(1)]` is `P[C(1, 7)]`. A default value that runs a
+function of the program is only equal to itself: with `b: Int = f()`, `P[C(1)]` is `P[C(1)]`, but not
+`P[C(1, 7)]`, whatever `f` gives.
+:::
+
+:::readable MojoGrimoire.Comptime.withInitsOf MojoGrimoire.Comptime.withSourceInits MojoGrimoire.Comptime.readTypes MojoGrimoire.Comptime.withDefaultCallees
+*Definition: the initializers in brackets.* The type `P[C(1)]` is the same wherever it stands: as the type of a
+field, of a parameter or of a result, before the declaration of `C` or after it. So its value is read
+with the initializers of `C` as the program writes them, and with those that their default values call, not
+with what is declared of `C` at that place.
 :::
 
 ```pins
@@ -38,7 +52,17 @@ MojoGrimoire.Comptime.holdsWhole 0
 
 MojoGrimoire.Comptime.wholeFloat 0
 
-MojoGrimoire.Comptime.writtenDefault? 0
+MojoGrimoire.Comptime.initDefaults 0
+
+MojoGrimoire.Comptime.runsFunction 0
+
+MojoGrimoire.Comptime.withInitsOf 0
+
+MojoGrimoire.Comptime.withSourceInits 0
+
+MojoGrimoire.Comptime.readTypes 0
+
+MojoGrimoire.Comptime.withDefaultCallees 0
 
 MojoGrimoire.Comptime.unknownValue 14622664396446892064
 ```

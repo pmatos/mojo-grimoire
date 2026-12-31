@@ -1,0 +1,5 @@
+{"template": "program.template", "cases": [
+{"name": "pu_alone", "statements": ["def main():\n    var `a` = 1\n    print(`a`)"], "outcome": "finished", "stdout": ["1"]},
+{"name": "pu_space", "statements": ["def main():\n    var `a b` = 1\n    var `ab` = 2\n    print(`a b`, `ab`)"], "outcome": "finished", "stdout": ["1 2"]},
+{"name": "pu_complex", "statements": ["from std.complex import ComplexFloat64\n\ndef main():\n    print(ComplexFloat64(1))\n    print(`ComplexSIMD`[DType.float64, 1](1))"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'ComplexSIMD'"}
+]}

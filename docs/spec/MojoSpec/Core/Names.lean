@@ -28,8 +28,9 @@ name that this specification makes up. The text of a value shows it as written.
 :::
 
 :::readable MojoGrimoire.Core.Name.unwritten MojoGrimoire.Core.Name.extended
-*Definition: a name that no program writes.* It stands between backticks and holds the character that stands
-for a line break. No name goes past the end of its line, so no program has one that is equal to it. A name made from one in backticks has its addition between them.
+*Definition: a name that no program needs.* It stands between backticks and holds the character that stands
+for a line break. No name goes past the end of its line, so a program has one that is equal to it only if it
+writes that character, which is private to this specification. A name made from one in backticks has its addition between them.
 :::
 
 :::readable MojoGrimoire.Core.Name.isStart MojoGrimoire.Core.Name.isContinue MojoGrimoire.Core.Name.isIdentifier MojoGrimoire.Core.Name.scanned_isIdentifier

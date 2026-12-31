@@ -29,8 +29,9 @@ def Name.shown (n : String) : String :=
 def Name.extended (x : Name) (s : String) : Name :=
   if x.startsWith "`" then (x.dropEnd 1).toString ++ s ++ "`" else x ++ s
 
-/-- The name between backticks that starts with `x` and that no program writes: it holds the character that
-stands for a line break, which cannot stand between backticks. -/
+/-- The name between backticks that starts with `x` and that no program needs: it holds the character that
+stands for a line break, which cannot stand between backticks. A program has it only if it writes that private
+character itself (`Name.hidden`). -/
 def Name.unwritten (x : String) : String := "`" ++ x ++ String.singleton (hidden '\n') ++ "`"
 
 /-- Whether a name can be written as an ordinary source identifier. -/

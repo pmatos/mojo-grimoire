@@ -126,7 +126,8 @@ type, but for three things.
   compiler bug, so the model is to give the result of a run once the decision log has the entry
   ([record](../conformance/compiler-bugs/issue-2507-constant-sqrt.json)).
 - A file that does not import `ComplexSIMD` or `abs` has them under names between backticks
-  that no program writes (`Name.unwritten`, `complexStruct`), so its own names stay free.
+  that no program needs (`Name.unwritten`, `complexStruct`), so its own names stay free. Only a
+  program that writes the private character U+E00A itself reaches them (`syntax-forms/pu_*`).
 
 The exponential of a complex number is outside the subset, since it needs a sine and a
 cosine, whose last digit the machine's C library decides
