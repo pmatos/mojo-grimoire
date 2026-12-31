@@ -147,8 +147,8 @@ second `open` has its own (`xr_flush_other_number`, `or_two_files`).
      `or_print_no_newline`, `or_owned`). What C's `puts` holds back comes later
      (`or_c_puts`, `xs_flush_order`), what its `write` writes does not
      (`or_c_write`). It goes to what has the number 1 by then, or is lost
-     (`xs_puts_to_new_file`, `xs_puts_then_closed`). A copy of the standard error has it
-     where that has the number, however the program ends (`en_puts_*`).
+     (`xs_puts_to_new_file`, `xs_puts_then_closed`). So a copy of the standard error
+     can get it (`en_puts_*`). `abort` and a signal lose it.
    - An error that leaves `main` is two lines on the number 2, a fixed one and
      `Unhandled exception caught during execution: TEXT`. They come before the functions of
      `atexit` and before what C holds, and go to the file, the pipe or the output that has
