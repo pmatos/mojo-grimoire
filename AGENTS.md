@@ -232,11 +232,11 @@ commands until it succeeds. Start agents in another worktree with
 - Never bypass checks: no `--no-verify`, no `SKIP=`, no overridden
   `core.hooksPath`. If hooks cannot install or run, report why and do not
   commit until the environment is fixed.
-- Before pushing, run the `verify` skill
-  ([`.claude/skills/verify/SKILL.md`](.claude/skills/verify/SKILL.md)). It
-  says which checks a change needs. All need the smoke test, `pre-commit run
-  --all-files --hook-stage pre-push`. CI runs the slow hooks: `lean-build`
-  and `conformance` on PRs, those and `spec` in the queue, `proofs` nightly
+- Before pushing, follow the [`verify` skill](.claude/skills/verify/SKILL.md):
+  the smoke test, `pre-commit run --all-files --hook-stage pre-push`, and
+  your feature's probes. Then open a draft PR, where CI runs `lean-build`,
+  `conformance` and `probes`. It runs `spec` only in the queue, so before
+  `gh pr ready` run `spec.yml` once. `proofs` runs nightly
   ([local hooks](docs/decisions/process-ci.md#hooks-locally)).
 - Every check lives in `.pre-commit-config.yaml`. Add new checks there, not in
   a workflow, and give each new hook a step in one job of
@@ -277,10 +277,10 @@ commands until it succeeds. Start agents in another worktree with
   Mergify leaves a PR that changes the manifest, its check or the build
   config for the human to approve and queue: leave such a PR a draft, and
   never post `@mergifyio queue` or any other Mergify command on it.
-- Build `lean/` only with `scripts/build-lean.sh`, `proofs/` only with
-  `scripts/build-proofs.sh` and the spec only with `scripts/build-spec.sh`;
-  they apply the guards that keep Lake's git calls and CI tokens away from
-  this repository (ADR-2026-11-15-1905).
+- Build `lean/` only with `scripts/build-lean.sh` or as `verify` says,
+  `proofs/` only with `scripts/build-proofs.sh` and the spec only with
+  `scripts/build-spec.sh`; they apply the guards that keep Lake's git calls
+  and CI tokens away from this repository (ADR-2026-11-15-1905).
 - Resolve every build warning. Proofs may use only Lean's standard axioms
   (`propext`, `Classical.choice` and `Quot.sound`), so native evaluation
   (`native_decide`, `decide +native`, `bv_decide` past its preprocessing)

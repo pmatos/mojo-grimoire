@@ -13,9 +13,10 @@ for the generators of programs and the property tests. The model,
 has seven libraries and an executable:
 
 - `MojoGrimoire`, the model;
-- `MojoGrimoireTest`, its tests. A test of a program that it writes as a
-  list of lines reads and runs it with `MojoGrimoireTest.SourceLines`, not
-  with a copy of those definitions;
+- `MojoGrimoireTest`, its tests. A test reads and runs a program that it
+  writes as a list of lines with `MojoGrimoireTest.SourceLines`, and one
+  that it writes as one text with `MojoGrimoireTest.SourceText`, not with a
+  copy of those definitions;
 - `MojoGrimoireCheck`, which runs the axiom check, and
   `MojoGrimoireCheckImports`, the module it imports, which Lake generates;
 - `MojoGrimoireSuite`, the checks that read the programs of `tests/` from
@@ -141,8 +142,9 @@ Rejected: printing the program after inference. Inference rewrites forms
 such as `x += 1` and inserts calls of methods that no program writes, so
 its result is not a program of the source.
 
-`scripts/build-lean.sh` is the one way to build it. It applies the build's
-guards and runs `lake build --wfail`. The roadmap's layers, the core calculus,
+`scripts/build-lean.sh` is the one way to build all of it. It applies the
+build's guards and runs `lake build --wfail`. For the executable alone, the
+skill `verify` has a command with the same guards. The roadmap's layers, the core calculus,
 the primitive-op layer and the abstract spec, will be namespaces of
 `MojoGrimoire` as the phases add them.
 
