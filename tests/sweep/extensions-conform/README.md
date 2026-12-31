@@ -38,6 +38,16 @@ The third part of the feature of [extensions](../extensions/README.md)
      meets a requirement that takes `self` (`q2_no_self_req`).
    - The names of parameters and `self` against `mut self` are compared as for
      a struct (`rq_param_name_differs`, `q_req_mut`).
+   - What the language makes for a struct with a trait stays: a struct that is
+     `Writable` prints as before when an extension without the trait declares a
+     `write_to`, and only a call of `write_to` is ambiguous (`dv_*`,
+     `c_writable_struct_method`).
+   - An extension that stands in the file of neither the struct nor the trait
+     gives nothing. The struct still needs each method of the trait itself, or it
+     is rejected (`ov_*`).
+   - `Equatable` without its methods is an error only where `==` is used
+     (`c_equatable_default`), and `Copyable` with a field that cannot be copied
+     only where the value is copied (`ct_copyable_field`).
    - A struct with a `where` cannot be given a trait that needs a method
      (`hw_conform` in `extensions`).
    - What is missing is `traitConformance` at the line of the struct. Of
@@ -73,12 +83,15 @@ The third part of the feature of [extensions](../extensions/README.md)
        (`w9_a_turn_*`), so the body
        itself must look up a member (`k2_make`, `k2_field_before`,
        `k4_a_read_first`, `k4_a_read_second`, `k4_a_ext_after*`).
+     - In the `main` file a struct whose initializer or copy is made by the
+       language looks up the types of its fields at its own turn (`kh_*`).
      - Lookups are: a field, a method, a constant, `P(...)`, an operator,
        `var q = p^`, a literal that becomes an `Int` (`k2_field_before`,
        `k2_method_before`, `k5_static_const`, `k2_P_init_before`,
        `k5_equality`, `k2_move_before`, `k3_int_var_arg`), a condition, `with`,
        a subscript, `p()`, an implicit conversion to `P`, a case of an enum
-       and a `match` of it (`h_*`), in the order in which
+       and a `match` of it (`h_*`), `in` and an in-place operator
+       (`kh_contains`, `kh_iadd`), in the order in which
        the expressions are checked, also in code that never runs
        (`k5_same_expression*`, `k5_in_dead_branch`). They are not: naming the
        type, a parameter or a list of it, `len`, a member of another struct
@@ -92,6 +105,12 @@ The third part of the feature of [extensions](../extensions/README.md)
    method of the extension, and the trait's operators and `print` work in a
    generic function (`c_basic`, `c_forwarded`, `q_eq_generic`,
    `q_print_struct_writable_ext_used_generic`).
+   - A copy without `copy()` needs `ImplicitlyCopyable` as a bound does: the body
+     must see the extension, and its head must have been checked before (`im_*`,
+     `dn_*`). So does a key of a dictionary or an element of a set (`ky_*`).
+   - *What holds a value does not have the trait*: a list, an array, a tuple, an
+     `Optional`, a deque or a dictionary of `P` cannot be printed or compared,
+     while a field `P` of a struct with a made `==` or `print` can (`hd_*`).
    - `conforms_to(P, T)` is still false for the known type, and so is a `where`
      on it and a conditional conformance such as that of `List[P]`
      (`c_conforms_to_*`, `ct_cond_conformance`, `q_list_of_ext_writable`,
@@ -110,4 +129,11 @@ default, and in one the struct needs the moved method for another trait.
 ## Status
 
 All probes are recorded and explained; see
-[extensions](../extensions/README.md#status).
+[extensions](../extensions/README.md#status). The model disagrees on four (#2501):
+
+- `lt_movable_full`: the model finds the call ambiguous before it finds that
+  the struct cannot be moved. Three attempts at the order of the two failed.
+- `rq_generic_struct_types`: `Self.X` as the result of a method whose trait
+  asks for `Self.E`, with `comptime E = Self.X` in the struct.
+- `q2_variadic_pack`: an element of a pack of several types as a value.
+- `q2_where_assert_in_generic`: `downcast` of `std.builtin.rebind`.

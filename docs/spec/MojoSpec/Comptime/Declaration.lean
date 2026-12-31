@@ -21,5 +21,5 @@ is `typeMismatch`.
 ```pins
 MojoGrimoire.Comptime.declaredConstants 10090406760546707287
 
-MojoGrimoire.Comptime.checkBounded 2237817470958461577
+MojoGrimoire.Comptime.checkBounded 13687290025803831741
 ```

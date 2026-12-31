@@ -9,8 +9,8 @@
   },
   "reproducer": "@fieldwise_init\nstruct B[T: Copyable & Deinitable]:\n    var x: Self.T\n\n\n__extension B:\n    comptime K = 3\n\n    def f(self) -> Int:\n        return K\n\n\ndef main():\n    print(B(1).f())\n",
   "compiler": "segfaults at `return K`",
-  "fixed": "proposed, not ruled: prints 3, as with `Self.K`, and as with a struct without parameters",
-  "model": "has no extensions yet (#2503)",
+  "fixed": "prints 3, as with `Self.K`, and as with a struct without parameters",
+  "model": "prints 3 (checked on 2026-12-30), as the fixed compiler would; no probe records it, as the compiler has no result",
   "upstream": {
     "status": "unfiled",
     "draft": null,
@@ -26,6 +26,6 @@
   ],
   "confirmation": {
     "status": "pending",
-    "notes": "the human has not ruled on this bug yet"
+    "notes": "provisional ruling of 2026-12-30 (issue #2503), until the human has discussed it with Modular"
   }
 }

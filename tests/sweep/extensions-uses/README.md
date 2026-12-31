@@ -7,8 +7,13 @@ features that are settled, in ways that real programs do.
 - `t_*`, `a5_*`: members of every kind, default values, keyword arguments,
   `p[i] += 1`, errors as types, `sort`, comprehensions, references, names given
   to the struct by `comptime`. `None` itself has no members, but a value of the
-  type `NoneType` finds those of an extension (`t_none`,
-  `a5_none_method_direct`, `a5_none_param`).
+  type `NoneType` finds those of an extension (`t_none`, `nt_*`,
+  `a5_none_method_direct`, `a5_none_param`). The result of a function without
+  one is a `None` too.
+- `lb_*`: members of a library type that use each other, static methods and
+  constants, with the type's parameters written or inferred.
+- `um_*`: a method called on the type, `Self.f(self)`, `P.f(p)` and
+  `Box[Int].f(b)`, in structs without an extension.
 - `d2_*`: values that die in, or are moved by, a method of an extension, and
   initializers.
 - `e2_*`: enums and unions. A case has no bare name in the extension
@@ -29,8 +34,14 @@ features that are settled, in ways that real programs do.
   (3), an error of the struct or of a body comes at another place in the order
   or a repeated method is none (7), and a method named `print` hides the function
   in its own body (1). All eleven are kept.
+- `random_uses_*`: 12 of 160 generated programs, structs with extensions and uses of all
+  kinds in one or two files. They are those that the model had wrong at first.
 
 ## Status
 
 All probes are recorded and explained; see
-[extensions](../extensions/README.md#status).
+[extensions](../extensions/README.md#status). The model disagrees on ten, which
+wait for other features (#2501): the eight `r9_*` import `downcast` of
+`std.builtin.rebind`, `t9_complex` imports `ComplexSIMD`, and `t9_intliteral`
+passes a `comptime` number to a parameter whose trait an extension gives to
+`IntLiteral`.

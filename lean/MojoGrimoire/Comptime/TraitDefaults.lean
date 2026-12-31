@@ -36,6 +36,11 @@ def mixesStatic (p : Program) (m : Name) : Bool :=
       (ms.take k).any fun gd => fd.params.length == gd.params.length &&
         (fd.params.zip gd.params).all fun (x, y) => x.ty == y.ty)
 
+/-- Whether one of the arguments `args` of a call of the method `m` has a name, and a trait of the program `p` asks for
+such a method: the name is that of the parameter in the trait. -/
+def namesForTrait (p : Program) (m : Name) (args : List Expr) : Bool :=
+  args.any (fun a => (splitKeyword a).1.isSome) && p.structs.any fun sd => sd.trait && sd.methods.any (·.name == m)
+
 /-- The arguments `args` of a call of a method that the trait `tr` declares as
 `req`, with the values that the trait gives to the parameters left over, where
 `names` are in scope. The parameters have the names `own` in the struct. -/
@@ -110,7 +115,7 @@ finds, with those that the trait of a type parameter gives. -/
 def withTraitValues (r : Reader) (p : Place) (m : Name) (ty : M (Option Ty)) (args : List Expr) : M (List Expr) := do
   noteBoundError p m ty
   let st ← get
-  if !traitGives st.source m && !mixesStatic st.source m then return args
+  if !traitGives st.source m && !mixesStatic st.source m && !namesForTrait st.source m args then return args
   let call := s!"{st.current} {Print.placeText p}.{m}"
   -- Where one trait asks for a static method and another for one of a value, `p` is a value.
   let traitsOf (sd : StructDecl) :=
@@ -131,9 +136,17 @@ def withTraitValues (r : Reader) (p : Place) (m : Name) (ty : M (Option Ty)) (ar
   let some tr ← sourceStruct? k | return args
   let some req := tr.methods.find? (·.name == m) | return args
   let sd := ((← get).structs.lookup x).bind fun (s, _) => st.source.structs.find? (·.name == s)
-  let own := ((sd.bind fun sd => sd.methods.find? (·.name == m)).getD req).params.map (·.name)
+  let owner := (sd.elim tr.name (·.name)) ++ "." ++ m
+  let method := (sd.bind fun sd => sd.methods.find? (·.name == m)).getD req
   let receiver := !tr.statics.contains m
-  filledFrom r tr req [("Self", .type (.struct x))] (if receiver then own.drop 1 else own) receiver args
+  let own := if receiver then method.params.drop 1 else method.params
+  let given ← filledFrom r tr req [("Self", .type (.struct x))] (own.map (·.name)) receiver args
+  -- A parameter that the struct takes by its place alone has no name there.
+  let kinds := formals ((st.source.markers.lookup owner).getD {}) [] method.params
+  let kinds := if receiver then kinds.drop 1 else kinds
+  pure (given.zipIdx.map fun (a, j) => match splitKeyword a, kinds[j]? with
+    | (some x, v), some k => if k.kind == .positional && k.name == x then v else a
+    | _, _ => a)
 
 /-- The type of the receiver `p` of a call: that of the value there, or `p` itself. -/
 def receiverTy (r : Reader) (sc : Scope) (p : Place) : M (Option Ty) := do

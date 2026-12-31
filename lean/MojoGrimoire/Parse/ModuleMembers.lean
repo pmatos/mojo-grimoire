@@ -22,12 +22,14 @@ structure HeldMember where
   written : List Token
   joined : Option (List Token) := none
 
-/-- A declaration that the joined program holds: its tokens; and for a
-struct whose members it may lack, the file, the block of its body, whether
+/-- A declaration that the joined program holds: its tokens and its file; for the head of an
+extension its number; and for a struct whose members it may lack its name, the block of its body, whether
 it declares a trait, its members and the tokens after them. -/
 structure Held where
   tokens : List Token
   file : ReadModule
+  struct : Option Name := none
+  head : Option Nat := none
   body : Block := {}
   conforms : Bool := false
   members : List HeldMember := []
@@ -84,6 +86,7 @@ def holdItem (i : Item) : Walk Held := do
       | m :: ms => joinDocstrings (takesDocstring m) m ms
     return {
       tokens := decorators ++ head ++ [opening], file := r, body := under
+      struct := match i.form with | .declares _ x => some x | _ => none
       conforms := header.any (·.tok == .sym "(")
       members := members.map fun ts => { name := memberNameOf ts, written := ts }
       tail := [closing] }

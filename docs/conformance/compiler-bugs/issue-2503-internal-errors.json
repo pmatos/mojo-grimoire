@@ -9,8 +9,8 @@
   },
   "reproducer": "struct P:\n    pass\n\n\n@fieldwise_init\n__extension P:\n    pass\n\n\ndef main():\n    pass\n",
   "compiler": "`internal error: checked by stmt parser`, at the line above the decorator; a struct in the body gives `unsupported op in lit lowering` and a dump of the compiler's own form of it",
-  "fixed": "proposed, not ruled: rejects both with an error that names the mistake",
-  "model": "has no extensions yet (#2503)",
+  "fixed": "rejects both with an error that names the mistake",
+  "model": "rejects both as syntax errors (`shapeError` in lean/MojoGrimoire/Parse/Extensions.lean)",
   "upstream": {
     "status": "unfiled",
     "draft": null,
@@ -26,6 +26,6 @@
   ],
   "confirmation": {
     "status": "pending",
-    "notes": "the human has not ruled on this bug yet"
+    "notes": "provisional ruling of 2026-12-30 (issue #2503), until the human has discussed it with Modular"
   }
 }

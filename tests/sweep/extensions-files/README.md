@@ -81,7 +81,7 @@ and checked is that of [modules-order](../modules-order/README.md).
 6. **What is checked of an imported extension.** Its head, a field in its body
    and what its traits miss, once it is in the list of a file that is checked,
    and after the bodies of the `main` file unless a lookup needs it before
-   (`v_err_target_*`, `m_err_missing_req_*`, `m_err_field_imported`,
+   (`v_err_target_*`, `m_err_missing_req_*`, `tests/parse/extension_files.cases.json`,
    `v_err_clash_imported*`, `zc_unread_orphan*`). The members, as methods of an
    imported struct, only when they are used (`m_err_unused_ext`,
    `m_err_sig_imported_unused`, `v_err_special_imported*`,
@@ -98,11 +98,16 @@ error of each, and of 277 of 278 that ran. The last one is reduced to
 
 ## Status
 
-All probes are recorded. The rule explains all but six:
-`y4_shrunk`, `y4_main_P_from_e`, `y4_e_no_star`, `y4_c_P_from_a`,
-`y4_c_uses_fd` and `y4_d_uses_fb`. In these, two files import each other with a
-star, one of them has an extension, and the file whose extension is looked for
-gets the struct's name through the other. Then that other file does not see
-what the first one's `from` import has added. With any part of that taken away the rule holds (`y4_*`), and so it does
-in the other cycles of star imports (`y2_*`, `y3_*`). See also
+All probes are recorded. The rule explains all but five: `y4_shrunk`,
+`y4_main_P_from_e`, `y4_c_P_from_a`, `y4_c_uses_fd` and `y4_d_uses_fb`. In
+these, two files import each other with a star, one of them has an extension,
+and the file whose extension is looked for gets the struct's name through the
+other. Then that other file does not see what the first one's `from` import has
+added. With any part of that taken away the rule holds (`y4_*`), and so it does
+in the other cycles of star imports (`y2_*`, `y3_*`).
+
+The human ruled on 2026-12-30 that this is the bug of
+`docs/conformance/compiler-bugs/issue-2503-import-order.json`: such an extension
+is seen from the start. The model accepts the five programs, as the fixed
+compiler would, so they wait in `behind.json` for that bug (#177). See also
 [extensions](../extensions/README.md#status).

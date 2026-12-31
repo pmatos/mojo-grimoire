@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.Extension
 import MojoGrimoire.Parse.VectorCalls
 import MojoGrimoire.Parse.Slices
 import MojoGrimoire.Parse.Compared
@@ -96,8 +97,9 @@ repeats the
 initializer that `@fieldwise_init` synthesizes, and the name is no free
 `main`, no free operator reserved to methods (#1174), no struct's,
 no destructor's and no field's of the method's struct, which no struct
-of the program declares twice. -/
-def overloads (prog : Program) (d : Declared) (ds : List Declared) : Bool :=
+of the program declares twice. Methods of different extensions, which `origins`
+tells, are no redefinition of each other (#2503). -/
+def overloads (prog : Program) (d : Declared) (ds : List Declared) (origins : List (Option Nat) := []) : Bool :=
   let f := d.decl.name
   let clash := match d.owner with
     | none => f == "main" || f == "__init__" || f == "__deinit__" ||
@@ -105,8 +107,11 @@ def overloads (prog : Program) (d : Declared) (ds : List Declared) : Bool :=
     | some s => f == "__deinit__" || f == "__del__" ||
       (prog.structs.filter (·.name == s)).length > 1 ||
       ((MojoGrimoire.Check.findStruct prog s).bind (MojoGrimoire.Check.fieldTy · f)).isSome
-  let repeated := (d.fieldwiseOf prog).any fun sd => ds.any (·.repeatsFieldwise sd)
-  !clash && !repeated && ds.all (·.valid prog) && pairwiseDistinct prog ds
+  let own := if origins.isEmpty then ds else (ds.zip origins).filterMap fun (d, o) => if o.isNone then some d else none
+  let repeated := (d.fieldwiseOf prog).any fun sd => own.any (·.repeatsFieldwise sd)
+  let distinct := if origins.all (·.isNone) then pairwiseDistinct prog ds else
+    origins.eraseDups.all fun o => pairwiseDistinct prog ((ds.zip origins).filterMap fun (d, p) => if p == o then some d else none)
+  !clash && !repeated && ds.all (·.valid prog) && distinct
 
 /-- Whether the declarations `ds` of one name, in the scope `owner`, are an
 overload set (`overloads`). The markers of the `i`th
@@ -120,6 +125,7 @@ def supportedOverloads (prog : Program) (owner : Option Name) (ds : List FunDecl
     overloads prog { owner, line := 0, decl := d, raises := false } (ds.zipIdx.map fun (fd, i) =>
         { owner, line := 0, decl := fd, raises := false, static := statics.contains (overloadName d.name i)
           markers := (prog.markers.lookup (overloadName key i)).getD {} })
+      (if owner.isNone then [] else (List.range ds.length).map fun i => prog.extensionOf (overloadName key i))
 
 /-- A supported overload set: its scope and the name the program wrote,
 under which its declarations stand as `overloadName` names them. -/

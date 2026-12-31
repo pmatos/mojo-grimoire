@@ -57,5 +57,5 @@ fails on 36 of those, among them the ones named in point 4.
 
 ## Status
 
-All probes are recorded and explained; see
+All probes are recorded and explained, and the model agrees on all of them; see
 [extensions](../extensions/README.md#status).

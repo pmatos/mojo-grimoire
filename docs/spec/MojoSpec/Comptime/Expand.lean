@@ -93,11 +93,11 @@ MojoGrimoire.Comptime.closureError 14480683990864750456
 
 MojoGrimoire.Comptime.withStrings 14684461092689775492
 
-MojoGrimoire.Comptime.checkDeclared 16732317152269345094
+MojoGrimoire.Comptime.checkDeclared 9783876918144286942
 
-MojoGrimoire.Comptime.declaredTypeError 15022948264591488592
+MojoGrimoire.Comptime.declaredTypeError 11155097325796867819
 
-MojoGrimoire.Comptime.expand 16517728073145897074
+MojoGrimoire.Comptime.expand 11353165796540447970
 
 MojoGrimoire.Comptime.mapTypes 10970208769829465614
 

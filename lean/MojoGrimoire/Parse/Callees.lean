@@ -154,7 +154,8 @@ def viewCallees (prog : Program) (views : List (Name × Name)) (s m : Name) : Li
   let cs := methodCallees prog s m
   match (views.lookup s).map fun a => (a, methodCallees prog a m) with
   | some (a, [r]) =>
-    match cs.find? fun c => c.cand.static == r.cand.static && fitsRequirement prog a s r.cand.fd c.cand.fd with
+    let fitting := cs.filter fun c => c.cand.static == r.cand.static && fitsRequirement prog a s r.cand.fd c.cand.fd
+    match fitting.find? (fun c => prog.isWitness (s ++ "." ++ c.cand.name)) <|> fitting.head? with
     | some c => [{ c with beside := c.beside || cs.length > 1, params := (c.params.zip r.params).map fun ((p, _), (_, f)) => (p, f) }]
     | none => cs
   | _ => cs

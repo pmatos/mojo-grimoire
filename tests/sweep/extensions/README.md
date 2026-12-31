@@ -132,9 +132,11 @@ second and the third are new here: no other probe has them
 
 ## Status
 
-All 1775 probes of the six folders are recorded. The rule explains all but six
-programs of [extensions-files](../extensions-files/README.md#status), in which
-two files import each other with a star. The model has no extensions yet, so
-each folder's `behind.json` lists every probe on which it is wrong, 1422 of
-them. It agrees on the others only because the extension does not matter there,
-or because the program is rejected in the same way without it.
+All 1892 probes of the six folders are recorded, and the model agrees on all but 24.
+Those are listed in the folders' `behind.json`, and the other five folders say
+why they are there. In this one three wait for other features (#2501):
+
+- `u_generic_self_in_struct` has no extension: two methods of a struct, the
+  second with `self: Box[Int]`. The model finds the repeated name first.
+- `y_list_new_init2` makes a `List[T](capacity=...)` where `T` is only `AnyType`.
+- `y_stringspan` imports `StringSlice`, which the model does not cover.

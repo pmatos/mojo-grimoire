@@ -14,7 +14,7 @@ open MojoGrimoire.Core MojoGrimoire.Parse
 /-- Whether the file of the text `source` imports anything but the names of the
 library that the model has, each under its own name, at file scope and not
 after a struct of that name, where the file gives no constant that name: its
-program is then one of several files. One that declares a name again is read
+program is then one of several files. So is one with an extension (#2503). One that declares a name again is read
 like these (`needsOwnNames`). -/
 def importsFiles (source : String) : Bool :=
   let text := fileItems source
@@ -28,7 +28,7 @@ def importsFiles (source : String) : Bool :=
         !text.items.any (·.form == .declares .constant n) &&
         !structs.any fun (x, line) => x == n && line < i.line
     | _ => false
-  known.length < written.length || needsOwnNames text
+  known.length < written.length || needsOwnNames text || text.items.any (·.form matches .extends _)
 
 /-- The paths at which something may stand that the imports of a file name,
 wherever they stand in its text `source`: each package on the way to a

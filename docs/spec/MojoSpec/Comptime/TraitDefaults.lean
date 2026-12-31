@@ -10,14 +10,15 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.traitGives MojoGrimoire.Comptime.filledFrom MojoGrimoire.Comptime.withTraitValues MojoGrimoire.Comptime.noteBoundError MojoGrimoire.Comptime.boundRaises MojoGrimoire.Comptime.plainError? MojoGrimoire.Comptime.declaredError?
+:::readable MojoGrimoire.Comptime.traitGives MojoGrimoire.Comptime.namesForTrait MojoGrimoire.Comptime.filledFrom MojoGrimoire.Comptime.withTraitValues MojoGrimoire.Comptime.noteBoundError MojoGrimoire.Comptime.boundRaises MojoGrimoire.Comptime.plainError? MojoGrimoire.Comptime.declaredError?
 *Rule: calls through a type parameter.* A body that takes a type parameter
 `X: Tr` is checked once, against `Tr`. So a call `x.f()` or `X.f()` in it may
 leave out what `Tr` gives a default value, and takes the value of `Tr`, also
 when the method of the struct that runs declares another or none. A default
 value that only the struct declares is of no use there: leaving out its argument
 is `arityMismatch`. A call on a value of the struct itself takes the struct's
-own default values. The errors of the call are those that `Tr` declares.
+own default values. An argument given by keyword has the name that the parameter has in `Tr`,
+whatever the struct calls it. The errors of the call are those that `Tr` declares.
 :::
 
 :::readable MojoGrimoire.Comptime.receiverTy MojoGrimoire.Comptime.withTraitBrackets
@@ -50,7 +51,7 @@ MojoGrimoire.Comptime.viaTraitName 1498520722923136330
 
 MojoGrimoire.Comptime.filledFrom 3603307059324128900
 
-MojoGrimoire.Comptime.withTraitValues 17845058010026785114
+MojoGrimoire.Comptime.withTraitValues 15250196718759904822
 
 MojoGrimoire.Comptime.fitsTwo 9350815492837373265
 
@@ -65,4 +66,7 @@ MojoGrimoire.Comptime.declaredError? 5519543127424376352
 MojoGrimoire.Comptime.receiverTy 1452441920775699653
 
 MojoGrimoire.Comptime.withTraitBrackets 3640252283103362178
+
+MojoGrimoire.Comptime.namesForTrait 15942159721751748344
+
 ```

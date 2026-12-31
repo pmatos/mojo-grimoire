@@ -36,7 +36,8 @@ is called; of the fields, for the initializer that `@fieldwise_init`
 synthesizes; of the bound's method, for a method called through a type
 parameter; and of the function type, for a function value. The receiver of a
 method that is not static comes before every other argument. A case of an `enum`
-is a value and no method, so it has no such names (`calledCase`).
+is a value and no method, so it has no such names (`calledCase`). When several methods of a struct fit what a
+trait asks for, one of the struct itself or of an extension that gives traits comes first (`isWitness`).
 :::
 
 :::readable MojoGrimoire.Parse.throughValue MojoGrimoire.Parse.foundFreely
@@ -70,7 +71,7 @@ MojoGrimoire.Parse.funCallees 8359178138008803756
 
 MojoGrimoire.Parse.methodCallees 15881413470738618402
 
-MojoGrimoire.Parse.viewCallees 7586361840540969939
+MojoGrimoire.Parse.viewCallees 6924804297865228802
 
 MojoGrimoire.Parse.initCallees 2072628199404999177
 

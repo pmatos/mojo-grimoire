@@ -58,7 +58,8 @@ origin, each a parameter, where a `read` parameter of a type
 used by value is rejected when that check is asked for. Next come the
 remaining register-passable origins, then the decorators that Mojo knows
 (`decoratorErrors`), which are those of a function for the call of a closure, then the receiver, then an operator
-method's operand count and any result requirement. The method of an operator is not static, or it is
+method's operand count and any result requirement, between which comes the name of a method of an
+extension (`checkOperator`). The method of an operator is not static, or it is
 `invalidDecorator` after its operand count is checked (`methodHead`). Only the methods of `op=`, such as
 `__iadd__`, may be static, as may `__getitem__`, `__len__` and the like. The other
 decorators (`unknownDecorators`) have their turn after the body, or right here
@@ -183,7 +184,7 @@ MojoGrimoire.Check.originNames 9412542553696051543
 
 MojoGrimoire.Check.methodSignature 11663167916004323138
 
-MojoGrimoire.Check.methodHead 5273910575366926934
+MojoGrimoire.Check.methodHead 8528236590630151994
 
 MojoGrimoire.Check.operatorArity 4946874952744500260
 

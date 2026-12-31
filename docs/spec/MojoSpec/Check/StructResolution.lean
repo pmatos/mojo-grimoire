@@ -119,7 +119,7 @@ other cycle through a list is accepted.
 
 After the fields that it waits for resolve the structs they reach, an explicit
 initializer that repeats the one a `@fieldwise_init` struct synthesizes
-is `duplicate` (`repeatedFieldwise`). Such a struct synthesizes no
+is `duplicate` (`repeatedFieldwise`), but one of an extension may repeat it. Such a struct synthesizes no
 fieldwise initializer, so its fields are never rejected as a cycle, and
 the repeat comes first. Lastly, a struct whose values a trait makes copyable, explicitly or
 implicitly, has the method `copy`, so a field named `copy` redefines it,
@@ -135,7 +135,7 @@ MojoGrimoire.Check.PendingStruct 6802589160569996315
 
 MojoGrimoire.Check.fieldwiseCycle 6188943249819411972
 
-MojoGrimoire.Check.resolveStruct 17725375648338917181
+MojoGrimoire.Check.resolveStruct 14129292509909025120
 
 MojoGrimoire.Check.resolveRoot 15314193178183866241
 

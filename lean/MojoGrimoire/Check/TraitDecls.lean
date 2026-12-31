@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.Env
+import MojoGrimoire.Core.Extension
 
 /-!
 The traits that a program declares (#1333): finding them, the traits that
@@ -143,8 +144,7 @@ that none of its methods fits, as the trait's name; none when it meets
 them all. A static requirement is met by a static method only, and any
 other by a method that is not static. A type of the library meets its own. The traits come in the order `conformedTraits` gives, and their
 requirements in the order of their declarations. -/
-def unmetTrait (prog : Program) (sd : StructDecl) : Option Name :=
-  if isAppliedName sd.name then none else
+def unmetOwn (prog : Program) (sd : StructDecl) : Option Name :=
   let prelude := (boundNames prog (prog.structs.length + 1) sd.conformances).find? fun k =>
     !prog.structs.any (·.name == k) && (preludeRequirement sd.name k).any fun req => !sd.methods.any fun fd =>
       fitsRequirement prog k sd.name req fd && !sd.statics.contains fd.name
@@ -153,6 +153,60 @@ def unmetTrait (prog : Program) (sd : StructDecl) : Option Name :=
     if reqs.all (fun req => (sd.methods ++ ownInits sd).any fun fd => fitsRequirement prog t.name sd.name req fd &&
         t.statics.contains req.name == sd.statics.contains fd.name) then none
     else some t.name
+
+/-- The requirements of a prelude trait that an extension must meet beside that of
+`preludeRequirement`, since it takes no default of the trait: the names of methods. -/
+def givenRequirements : Name → List Name
+  | "Writable" => ["write_to", "write_repr_to"]
+  | "Hashable" => ["__hash__"]
+  | "Equatable" => ["__eq__", "__ne__"]
+  | "Comparable" => ["__lt__", "__gt__", "__le__", "__ge__"]
+  | _ => []
+
+/-- The traits that the extension `e` of the program gives, with what they inherit. -/
+def givenBounds (prog : Program) (e : Extension) : List Name :=
+  (boundNames prog (prog.structs.length + 1) e.traits).filter (!e.orphans.contains ·)
+
+/-- The declarations of those of `givenBounds` that the program declares, for the struct `sd`. -/
+def givenDecls (prog : Program) (sd : StructDecl) (e : Extension) : List StructDecl :=
+  (conformedTraits prog { sd with conformances := e.traits }).filter (!e.orphans.contains ·.name)
+
+/-- The first trait that an extension of the struct `sd` lists and whose requirements are not met,
+as the trait's name. Each needs exactly one method that fits, of the struct or of the
+extension, and none more in another extension that gives the trait too; the trait's own
+defaults do not count. Where the extension stands away from both, it gives nothing, and the struct needs
+the methods itself (#2503). -/
+def unmetGiven (prog : Program) (sd : StructDecl) : Option Name :=
+  let extensions := prog.extensionsOf sd.name
+  if extensions.all fun e => e.traits.isEmpty && e.orphans.isEmpty then none else
+  let methods := sd.methods.zip (prog.methodOrigins sd)
+  let first (names : List Name) (decls : List StructDecl) (met : Name → (FunDecl → Bool) → Bool) : Option Name :=
+    let unmetPrelude := (names.filter fun k => !prog.structs.any (·.name == k)).find? fun k =>
+      (preludeRequirement sd.name k).any (fun req => !met k fun fd => fitsRequirement prog k sd.name req fd && !sd.statics.contains fd.name) ||
+        (givenRequirements k).any fun m => !met k (baseName ·.name == m)
+    let unmet := decls.filter fun t => !(t.methods.all fun req =>
+      met t.name (fun fd => fitsRequirement prog t.name sd.name req fd && t.statics.contains req.name == sd.statics.contains fd.name) ||
+        req.name == "__init__" && (ownInits sd).any (fitsRequirement prog t.name sd.name req))
+    ((unmetPrelude.toList ++ unmet.map (·.name)).mergeSort (· ≤ ·)).head?
+  extensions.findSome? fun e =>
+    let of (n : Option Nat) (fits : FunDecl → Bool) : Nat := methods.countP fun (fd, origin) => origin == n && fits fd
+    let away := { e with traits := e.orphans, orphans := [] }
+    let vain := if e.orphans.isEmpty then none else first (givenBounds prog away) (givenDecls prog sd away) fun _ fits =>
+      of none fits == 1 && of (some e.number) fits == 0
+    -- A trait that it inherits and another extension lists is met there.
+    let elsewhere (k : Name) := !e.traits.contains k && extensions.any fun o => o.number != e.number && o.traits.contains k
+    vain <|> first ((givenBounds prog e).filter (!elsewhere ·)) ((givenDecls prog sd e).filter (!elsewhere ·.name)) fun k fits =>
+      of none fits + of (some e.number) fits == 1 &&
+        extensions.all fun o => o.number == e.number || !o.traits.contains k || of (some o.number) fits == 0
+
+@[inherit_doc unmetOwn]
+def unmetTrait (prog : Program) (sd : StructDecl) : Option Name :=
+  if isAppliedName sd.name then none else
+  if prog.decorators.isEmpty || (prog.extensionsOf sd.name).isEmpty then unmetOwn prog sd else
+    let origins := prog.methodOrigins sd
+    let own := { sd with conformances := sd.conformances.filter (!prog.isGiven sd.name ·), methods := (sd.methods.zip origins).filterMap fun (fd, origin) => if origin.isNone then some fd else none }
+    -- What extensions give was checked with all the methods of the struct (`MojoGrimoire.Comptime.declaredGiven`).
+    unmetOwn prog own
 
 /-- Whether the function `fd` of the program returns a reference into a parameter
 whose type is a type parameter or `Self` of a trait, and which is not a `ref` one: a

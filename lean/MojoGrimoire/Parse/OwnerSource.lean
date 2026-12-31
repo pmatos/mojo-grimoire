@@ -80,7 +80,7 @@ struct Owner:
 def singleOwnerDecl (prog : Program) (s : Name) (t : Ty) : Option StructDecl := do
   let read := fromSource [("T", t), ("Owner", .struct s), ("Self", .struct s)] []
   let copies := copyingOf prog t != .none
-  let writes := printable prog t
+  let writes := heldPrintable prog t
   let moves := !lacksBound prog t "Movable"
   let sd ← joined ((read singleOwnerSource).toList ++ (if moves then (read endedSingleSource).toList else []) ++
     (if copies then (read copiedOwnerSource).toList else []) ++

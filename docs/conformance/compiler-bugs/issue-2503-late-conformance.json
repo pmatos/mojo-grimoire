@@ -9,8 +9,8 @@
   },
   "reproducer": "def main():\n    show[P]()\n\n\ntrait T:\n    @staticmethod\n    def name() -> String:\n        ...\n\n\nstruct P:\n    pass\n\n\n__extension P(T):\n    @staticmethod\n    def name() -> String:\n        return \"P\"\n\n\ndef show[A: T]():\n    print(A.name())\n",
   "compiler": "rejects `show[P]()`: `'show' parameter 'A' has 'T' type, but value has type 'AnyStruct[P]'`; accepts it when a member of `P` was looked up before, or when the extension stands above `main`",
-  "fixed": "proposed, not ruled: prints P",
-  "model": "has no extensions yet (#2503)",
+  "fixed": "prints P: a trait that an extension gives counts from the start, wherever the extension stands",
+  "model": "follows the compiler: rejects `show[P]()` (`typeMismatch`)",
   "upstream": {
     "status": "unfiled",
     "draft": null,
@@ -29,6 +29,6 @@
   ],
   "confirmation": {
     "status": "pending",
-    "notes": "the human has not ruled on this bug yet"
+    "notes": "provisional ruling of 2026-12-30 (issue #2503), until the human has discussed it with Modular"
   }
 }

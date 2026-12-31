@@ -138,7 +138,7 @@ MojoGrimoire.Check.writableArg 5339077418382903413
 
 MojoGrimoire.Check.checkWriting 7656806633224357636
 
-MojoGrimoire.Check.printable 16998723516152850837
+MojoGrimoire.Check.printable 11959962396629291049
 
 MojoGrimoire.Check.finishPrint 11554550925035764735
 

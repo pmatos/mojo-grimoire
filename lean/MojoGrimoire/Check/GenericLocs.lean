@@ -20,8 +20,8 @@ def elementMisfit (prog : Program) (t : Ty) (m : Name) : Bool :=
   match t with
   | .list u =>
     if m == "_unchecked_grow" || m == "__reversed__" then copyingOf prog u == .none
-    else (listMethodName m == "index" || m == "count" || m == "__contains__") && !equatable prog u
-  | .array u _ => m == "__contains__" && !equatable prog u
+    else (listMethodName m == "index" || m == "count" || m == "__contains__") && !heldEquatable prog u
+  | .array u _ => m == "__contains__" && !heldEquatable prog u
   | .listIter u (.view _) =>
     (m == "fill" || viewMethodName m == "copy_from") && copyingOf prog u == .none
   | _ => false

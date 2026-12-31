@@ -270,6 +270,18 @@ structure State where
   brackets, by the bodies that they stand in and their texts, each with the
   place of the declaration that it runs (`chosenRival`). -/
   chosen : List (String × Nat) := []
+  /-- The extensions that give traits (`State.gives`), the numbers of those whose heads were
+  checked, the lookups that checked one, each with the turn of its declaration (`bodyTurn`), that turn, and
+  the declaration of `source` whose body is being read. -/
+  givers : List Extension := []
+  headed : List Nat := []
+  early : List (Nat × Nat) := []
+  turn : Nat := 0
+  place : Name := ""
+  /-- The types of the library that extensions extend. -/
+  extended : List Name := []
+  /-- The struct whose own condition the method being read, which is one of an extension, does not know. -/
+  unproven : Name := ""
 
 /-- The monad of the pass. -/
 abbrev M := StateT State (Except Stop)

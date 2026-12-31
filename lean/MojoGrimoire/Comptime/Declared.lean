@@ -1,4 +1,5 @@
 import MojoGrimoire.Comptime.Statement
+import MojoGrimoire.Comptime.Lookups
 import MojoGrimoire.Comptime.RepeatedNames
 import MojoGrimoire.Comptime.ClaimedViews
 
@@ -203,6 +204,7 @@ def declaredBlock (r : Reader) : Scope → List Stmt → M (List Stmt)
     let before ← takeExtra
     let step (sc : Scope) (s : Stmt) : M Read := do
       refuseMisfit r sc s
+      noteStatement r sc s
       match ← declaredStep r sc s with
       | some read => pure read
       | none => stmtStep r sc s

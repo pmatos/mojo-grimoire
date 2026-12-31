@@ -55,6 +55,7 @@ The second part of the feature of [extensions](../extensions/README.md)
    overload of it (`sc_method_vs_file_fn`, `sc_hides_print`,
    `sc_overload_merge`). In a struct a bare name skips the members
    (`sc_struct_method_vs_file_fn`, `sc_hides_print_struct`).
+   A method where a type is expected is `valueAsType`, as in a struct (`ma_*`).
    The members and fields of the struct and of its other extensions are
    unknown when bare (`bp_bare_field`, `bp_bare_const`,
    `sc_const_other_ext`). The bare name of an own static method of a generic
@@ -68,4 +69,7 @@ The second part of the feature of [extensions](../extensions/README.md)
 ## Status
 
 All probes are recorded and explained; see
-[extensions](../extensions/README.md#status).
+[extensions](../extensions/README.md#status). The model disagrees on two, both
+the same without an extension (#2501): `im_list_literal`, an initializer that
+takes a list literal, and `im_eq_via_conform_struct`, the order of an unknown
+bound and an error in `main`.

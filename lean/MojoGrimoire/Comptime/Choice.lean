@@ -1,3 +1,4 @@
+import MojoGrimoire.Comptime.GivenTraits
 import MojoGrimoire.Comptime.EqualForOneType
 import MojoGrimoire.Comptime.TraitDefaults
 
@@ -37,11 +38,14 @@ structure Rival where
 
 /-- Those of the rivals `cs` that the call of the method `m` of `receiver` runs. A call
 through a trait takes the default of the trait beside a method that does not stand
-for it (`Markers.supplied`). -/
+for it (`Markers.supplied`), and no method of an extension that gives no trait. -/
 def throughTrait {α : Type} (st : State) (receiver : Option Expr) (m : Name) (cs : List (Rival × α)) : List (Rival × α) :=
   let supplied := cs.filter fun (c, _) => ((st.source.markers.lookup c.key).map (·.supplied)).getD false
   match receiver with
   | some (.place p) =>
+    let witnesses := cs.filter fun (c, _) => st.source.isWitness c.key
+    let cs := if st.checking || witnesses.isEmpty || witnesses.length == cs.length ||
+      (st.viaTrait.lookup (witnessCall st.current p m)).isNone then cs else witnesses
     if st.checking || supplied.isEmpty || (st.viaTrait.lookup s!"{st.current} {Print.placeText p}.{m}").isNone then cs else supplied
   | _ => cs
 
@@ -213,11 +217,12 @@ def Own.unnamed (source : Program) (owner : Option Name) (o : Own) : Declared :=
 /-- Whether the declaration of the struct `owner`, or of the file, repeats one of
 `earlier`: one has parameters in brackets, these are of the same kinds with the
 same types or bounds, whatever their names and default values, and nothing else
-tells the two apart (`Declared.distinct`). -/
+tells the two apart (`Declared.distinct`), nor is one of another extension (#2503). -/
 def Own.repeats (source : Program) (owner : Option Name) (o : Own) (earlier : List Own) : Bool :=
   let brackets (o : Own) := (o.sig.params.map fun p => (p.kind, p.ty, p.bounds.mergeSort (· ≤ ·)),
     o.source.params.map (opensDefault o.sig.params ·.ty))
-  o.sig != {} && earlier.any fun q => q.source.name == o.source.name && brackets q == brackets o && q.sig.claims == o.sig.claims &&
+  let origin (o : Own) := owner.bind fun _ => source.extensionOf o.markerKey
+  o.sig != {} && earlier.any fun q => q.source.name == o.source.name && brackets q == brackets o && origin q == origin o && q.sig.claims == o.sig.claims &&
     !(o.unnamed source owner).distinct source (q.unnamed source owner)
 
 end MojoGrimoire.Comptime

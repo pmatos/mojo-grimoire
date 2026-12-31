@@ -9,8 +9,8 @@
   },
   "reproducer": "from a import P\nfrom b import other\n\n\ndef run():\n    print(P(1).f())\n    other()\n",
   "compiler": "rejects `P(1).f()` in `c.mojo`; with `other()` moved to the line before it, accepts the program and prints 2",
-  "fixed": "proposed, not ruled: accepts the program in both orders, and prints 2",
-  "model": "has no extensions yet (#2503)",
+  "fixed": "accepts the program in both orders, and prints 2: an extension in an imported file is visible from the start",
+  "model": "follows the compiler: rejects `P(1).f()` (`unknownAttribute`), and accepts it after `other()`",
   "upstream": {
     "status": "unfiled",
     "draft": null,
@@ -24,10 +24,11 @@
     "notes": "2026-12-30: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. Searched modular/modular read-only on 2026-12-30 for `__extension` and read the titles: no duplicate seen. Modular has said on modular/modular#5607 and #7832 that `__extension` is not a near-term goal, so a fix may take long. modular/modular#6151, open, is related: its conformances are unseen until something looks up a member of the type."
   },
   "notes": [
-    "2026-12-30: `reproducer` is `c.mojo` of the program of four files in the draft. Found by the probes `z_in_c_*` of tests/sweep/extensions-files."
+    "2026-12-30: `reproducer` is `c.mojo` of the program of four files in the draft. Found by the probes `z_in_c_*` of tests/sweep/extensions-files.",
+    "2026-12-30: the human ruled that the six probes `y4_shrunk`, `y4_main_P_from_e`, `y4_e_no_star`, `y4_c_P_from_a`, `y4_c_uses_fd` and `y4_d_uses_fb` of tests/sweep/extensions-files, with star imports in a circle, show the same bug."
   ],
   "confirmation": {
     "status": "pending",
-    "notes": "the human has not ruled on this bug yet"
+    "notes": "provisional ruling of 2026-12-30 (issue #2503), until the human has discussed it with Modular"
   }
 }

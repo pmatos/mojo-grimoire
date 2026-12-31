@@ -53,7 +53,8 @@ as the struct in both the field types and the explicit parameter types
 no free `main`, `__init__`, `__deinit__` or operator name reserved for methods
 (`methodOnlyOperator`), no struct's, no destructor's
 (`__deinit__` or `__del__`), no field's of the method's struct, and not
-that of a method of a struct declared twice.
+that of a method of a struct declared twice. Methods of different extensions are no redefinition of each
+other, and one of an extension may repeat the initializer that `@fieldwise_init` synthesizes.
 :::
 
 :::readable MojoGrimoire.Parse.supportedOverloads
@@ -99,11 +100,11 @@ MojoGrimoire.Parse.Declared.fieldwiseOf 6041039368217015655
 
 MojoGrimoire.Parse.Declared.repeatsFieldwise 13371453581033467248
 
-MojoGrimoire.Parse.overloads 11583705832682948278
+MojoGrimoire.Parse.overloads 14044154982644548444
 
 MojoGrimoire.Check.methodOnlyOperator 93320746387488202
 
-MojoGrimoire.Parse.supportedOverloads 12479605214179128941
+MojoGrimoire.Parse.supportedOverloads 966940719215807623
 
 MojoGrimoire.Parse.OverloadGroup 12755788902898043509
 

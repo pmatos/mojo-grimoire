@@ -9,8 +9,8 @@
   },
   "reproducer": "@fieldwise_init\nstruct P:\n    var x: Int\n\n\n__extension P:\n    def f(self) -> Int:\n        return 2\n\n\n__extension P:\n    comptime f = 1\n\n\ndef main():\n    print(P(1).f())\n",
   "compiler": "segfaults at the call",
-  "fixed": "proposed, not ruled: rejects the program: one struct has a method and a constant named `f`",
-  "model": "has no extensions yet (#2503)",
+  "fixed": "rejects the program: one struct has a method and a constant named `f`",
+  "model": "prints 2 (checked on 2026-12-30), which the fixed compiler would not; the probes leave the case out, as the compiler has no result",
   "upstream": {
     "status": "unfiled",
     "draft": null,
@@ -26,6 +26,6 @@
   ],
   "confirmation": {
     "status": "pending",
-    "notes": "the human has not ruled on this bug yet"
+    "notes": "provisional ruling of 2026-12-30 (issue #2503), until the human has discussed it with Modular"
   }
 }

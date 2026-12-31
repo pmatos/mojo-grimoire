@@ -237,12 +237,14 @@ def methodOpen (r : Reader) (sc : Scope) (x m call : Name) (receiver : Option Ex
   -- The receiver of `S.m(…)` is an argument like any other, which a `*xs` does not take. Those of an operator
   -- come without theirs.
   let filled (i : Nat) (fd : FunDecl) : Except Misbinding (List (Ty × Expr)) :=
-    match filledBy p (key i) (own i fd) args, filledBy p (key i) fd.params args with
+    match filledBy p (key i) (own i fd) args, filledBy p (key i) (withSelf s fd).params args with
     | .error _, .ok given => .ok given
     | .ok given, all => .ok (if receiver.isNone then all.toOption.getD given else given)
     | .error why, _ => .error why
+  let takesReceiver (i : Nat) (fd : FunDecl) : Bool :=
+    receiver.isNone && !sd.staticAt i && (filledBy p (key i) (withSelf s fd).params args).isOk
   let bound (i : Nat) (fd : FunDecl) (sig : CtSig) : M (List (Name × Meaning)) := do
-    let ps := own i fd
+    let ps := if takesReceiver i fd then (withSelf s fd).params else own i fd
     let given ← match filled i fd with
       | .ok given => pure given
       | .error why => reject sc (misfit m ps.length args.length why)
@@ -272,7 +274,8 @@ def methodOpen (r : Reader) (sc : Scope) (x m call : Name) (receiver : Option Ex
     -- An argument that does not fit comes before a `where` that does not hold.
     let open_ (t : Ty) := (Ty.structNames t).any fun x => sig.params.any fun p => mentions p.name x
     if let .ok given := if receiver.isSome then filledBy p (key i) (own i fd) args else filled i fd then
-      for (t, a) in given do
+      -- The receiver is no value of its own.
+      for (t, a) in given.drop (if takesReceiver i fd then 1 else 0) do
         if !open_ t then addExtra (.decl s!"check__v{(← get).fresh}" (← r.ty { sc with names, static := true } t) (some a))
         modify fun st => { st with fresh := st.fresh + 1 }
     marked e

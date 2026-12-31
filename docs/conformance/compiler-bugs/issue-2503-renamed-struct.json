@@ -9,8 +9,8 @@
   },
   "reproducer": "from a import P as Q\n\n\n__extension Q:\n    def f(self) -> Int:\n        return self.x + 1\n\n\ndef main():\n    print(Q(1).f())\n",
   "compiler": "with `a.mojo` holding `struct P`, accepts `__extension Q:` and then rejects the call: `'P' value has no attribute 'f'`",
-  "fixed": "proposed, not ruled: prints 2",
-  "model": "has no extensions yet (#2503)",
+  "fixed": "prints 2: the members are found",
+  "model": "follows the compiler: rejects the call (`unknownAttribute`)",
   "upstream": {
     "status": "unfiled",
     "draft": null,
@@ -26,6 +26,6 @@
   ],
   "confirmation": {
     "status": "pending",
-    "notes": "the human has not ruled on this bug yet"
+    "notes": "provisional ruling of 2026-12-30 (issue #2503), until the human has discussed it with Modular"
   }
 }

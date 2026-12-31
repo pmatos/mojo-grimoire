@@ -80,7 +80,7 @@ MojoGrimoire.Comptime.mostInstances 3711830000592913950
 
 MojoGrimoire.Comptime.readOperations 7575029507616172649
 
-MojoGrimoire.Comptime.readTask 10953499864851961735
+MojoGrimoire.Comptime.readTask 13441291905267473423
 
 MojoGrimoire.Comptime.drainFor 1847815391740034050
 ```

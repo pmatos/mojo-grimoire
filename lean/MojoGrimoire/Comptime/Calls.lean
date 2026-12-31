@@ -1,3 +1,4 @@
+import MojoGrimoire.Comptime.StructBrackets
 import MojoGrimoire.Comptime.ByteOrder
 import MojoGrimoire.Comptime.ValueBrackets
 import MojoGrimoire.Comptime.OrderingValues
@@ -47,7 +48,7 @@ def callStep (r : Reader) (sc : Scope) (f : Name) (args : List Expr) : M Expr :=
   if f == "conforms_to" then
     if let [a, b] := args then
       match ← r.meaning sc .unknown a, ← r.meaning sc .unknown b with
-      | .type t, .traits ks => return ← conforms t ks
+      | .type t, .traits ks => return ← conforms t ks sc.within.name
       | .type _, .type (.struct k) | .type _, .family k .. => return ← erroneous sc (.traitConformance k k)
       | _, _ => pure ()
   if f == "len" then
@@ -138,6 +139,9 @@ def methodCall (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List
   let args ← if m == "deinit_with" then endingLambda r sc p args else pure args
   let args ← (← withLambdas (methodsOf m) args).mapM (r.expr sc)
   let brackets ← withTraitBrackets r sc p m brackets
+  let brackets ← match ← withStructBrackets r sc p m brackets with
+    | .ok all => pure all
+    | .error e => return ← erroneous sc e
   let generic ← isOpenMethod m
   let args ← if generic then args.mapM onlyPlain else pure args
   let finish (x : Name) (q : Place) (args : List Expr) (isType : Bool := false) : M Expr := do
