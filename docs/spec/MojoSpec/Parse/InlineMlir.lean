@@ -51,9 +51,9 @@ MojoGrimoire.Parse.ownMlirWords 1391312243092927755
 
 MojoGrimoire.Parse.declarationsOf 9330436629378891151
 
-MojoGrimoire.Parse.mlirStep 18066586950537309597
+MojoGrimoire.Parse.mlirStep 10127032317453409057
 
-MojoGrimoire.Parse.MlirBracket 1454740491400105385
+MojoGrimoire.Parse.MlirBracket 4457600011503303395
 
 MojoGrimoire.Parse.callStart 14550594875557540192
 
