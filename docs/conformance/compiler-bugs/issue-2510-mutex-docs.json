@@ -1,7 +1,7 @@
 {
   "issue": 2510,
   "title": "The examples of `Mutex` and `LockGuard` in the docs of `std.experimental.sync` do not compile",
-  "ruled": null,
+  "ruled": "2026-12-30",
   "decision_log": null,
   "reference": {
     "release": "1.4.0.dev2026121305",
@@ -9,7 +9,7 @@
   },
   "reproducer": "from std.experimental.sync import Mutex\n\n\ndef main():\n    var counter = Mutex[Int](0)\n    counter.lock()[] += 1\n",
   "compiler": "rejects it, `expression must be mutable for in-place operator destination`; the other example, `var guard = names.lock()`, fails with `unexpected token in expression`, since `guard` is a keyword",
-  "fixed": "proposed, not ruled: either the examples change, and the compiler stays as it is, or `m.lock()[]` can be changed also through a guard with no name",
+  "fixed": "the examples change, and the compiler stays as it is: the human ruled on 2026-12-30 to follow the compiler and to keep the draft",
   "model": "does what the compiler does, as the probe `mu_docs_example` of `tests/sweep/locks/` records",
   "upstream": {
     "status": "unfiled",
@@ -26,6 +26,6 @@
   ],
   "confirmation": {
     "status": "pending",
-    "notes": "proposed, not ruled"
+    "notes": "the human ruled on 2026-12-30 that the model does what the compiler does; accepting `m.lock()[] += 1` was the rejected alternative"
   }
 }

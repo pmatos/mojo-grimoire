@@ -94,13 +94,21 @@ the whole mutex. `g[]` is such a call, also when `g` is only read, and so is
 11. The way round is one reference to the value, `ref v = g[]` and then `v[0]`,
     `v[1]`, or a value: `var x = g[][0]`, or a print of `Int(g[][0])`
     (`pa_value_ref_*`, `pa_element_var_then_set`, `pa_print_int_elements`).
-12. Two arguments of one call may not reach one mutex when one of them can change
-    it: `argumentExclusivity`. A guard always can, so `both(m.lock(), m.lock())`
+12. Two arguments of one call may not reach overlapping parts of one mutex when one of them
+    can change it: `argumentExclusivity`. A guard always reaches all of it, and always can, so `both(m.lock(), m.lock())`
     is rejected and does not wait, for read and `var` parameters
     (`pa_two_guards_call_var`, `ex_binary_guard_args`). So are a guard beside its mutex
     (`pa_guard_and_mutex*`), `f(g[], g)`, two scoped locks of one lock
     (`pa_scoped_*`), and `self.note(g[])` with `mut self` that owns the mutex
     (`pa_method_passing_value`).
+    - Two fields of the value do not overlap, nor do two elements of a tuple. So `swap(g[].x, g[].y)` and
+      `swap(g[][0], g[][1])` work, as they do on a variable (`pa_swap_fields`, `pa_swap_tuple`,
+      `pa_field_and_read_*`), though each `g[]` is a call that takes the guard: that call is over
+      before the other argument is used. One field twice, a field beside `g[]`, `g` or `m`, and
+      two elements of an array or a list are rejected (`pa_swap_same_field`, `pa_value_and_field`,
+      `pa_field_and_guard`, `pa_field_and_mutex`, `pa_swap_array`, `pa_swap_list`).
+    - Guards of two mutexes have two types, so `swap(g, h)` is `typeMismatch`, and
+      `swap(g[], h[])` works (`pa_swap_guards_two_mutexes`).
     - All elements of one list or array of mutexes have one origin. So two guards
       of `ms[0]` and `ms[1]` can live side by side, and `g[] += h[]` works, but
       `swap(g[], h[])`, `both(g, h)` and `[ms[0].lock(), ms[1].lock()]` are
@@ -169,6 +177,15 @@ names #2501:
 - `a or f(x)` where `a` is a reference into `x` through a temporary, which dies too late
   (`ex_or_value`).
 - `len(s.bytes())` where `s` is a reference that a getter gives (`ex_dict_store_text_key`).
+- Two fields or tuple elements to change through two calls that give a reference (`pa_swap_fields`,
+  `pa_swap_tuple`, `pa_field_and_read_field_text`; without a lock `sp_getter_*` of
+  [functions](../functions/README.md)). The model rejects them.
+- `sort(g[])`: the model rejects what a call or a pointer gives (`pa_sort_ints`; `rf_*` of [sort](../sort/README.md)).
+  `ref v = g[]` and `sort(v)` work.
+- `{1}` for a type whose initializer has a `where`, as `var m: Mutex[Int] = {1}` (`ty_braces_*`; `br_*` of
+  [conditional-conformance](../conditional-conformance/README.md)).
+- `swap(g, h)` of two types that differ in their origins has another class (`pa_swap_guards_two_mutexes`;
+  `sp_other_origins` of [functions](../functions/README.md)).
 - Three errors: `Mutex[T]()` for a `T` that may not be `Defaultable`
   (`ty_generic_default_missing`), a reference that outlives a moved value
   (`pa_guard_moves_with_element_ref`), and a slice of a text beside another reference to it (`pa_text_slice`).

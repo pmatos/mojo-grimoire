@@ -191,7 +191,7 @@ and point 14, `g[]` counts as a change of the whole mutex.
       `g[][1] = g[][0] + 2` are rejected on a `Mutex[List[Int]]`
       (`pa_named_two_elements`, `pa_named_element_set`). With `ref v = g[]` and
       `v[0]`, `v[1]` they work. Fields, tuples and arrays are not affected.
-    - Two arguments of one call that reach one mutex, one of them a guard, a
+    - Two arguments of one call that reach one place of a mutex, one of them a guard, a
       scoped lock or `g[]` to change, are `argumentExclusivity`: `both(m.lock(), m.lock())`,
       `f(g, m)`, and `swap(g[], h[])` for two mutexes of one list
       (`ex_binary_guard_args`, `pa_guard_and_mutex`, `pa_list_swap_values`).
@@ -203,6 +203,31 @@ and point 14, `g[]` counts as a change of the whole mutex.
     (`cm_waits`, `cm_two_wait`, `cm_never_free`), and `pthread_mutex_trylock` gives 16
     at once when it is taken (`cm_try_taken`, `cm_try_poll`). What a thread did before it
     unlocked, the next owner sees (`cm_count`, `cm_beside_mutex`).
+16. A lock of C is 40 bytes, and nothing else is known of it. All 0 is a lock that is free, so
+    unlocking leaves no trace (`cw_words`, `cw_all_free`), a copy is a lock of its own with the
+    same state (`cw_copy_*`), and memory of any type will do (`cw_bytes`). `c_state` prints
+    the bytes as numbers of four after each call:
+
+    | Number | Meaning |
+    | --- | --- |
+    | 0 | 0 while the lock is free, 1 while it is taken, or 2 once a thread has waited |
+    | 1 | how often its owner holds a lock of the kind 1 |
+    | 2 | the owner, a number of the machine; for `main` that of the process (`cw_owner`) |
+    | 3 | the owners, 1 or 0 |
+    | 4 | the kind |
+
+    - The **kind** is 0, or the number that the second argument of `pthread_mutex_init` leads to
+      (`cs_1*`, `cs_2*`). Its owner can take a lock of the kind 1 again, and frees it with
+      as many unlocks (`cw_recursive_*`). A second `pthread_mutex_lock` of the owner gives 35 on
+      the kind 2 (`cw_checking`), and waits for ever on the kinds 0 and 3. On another kind
+      all but `destroy` and `init` give 22 (`cs_4ltud`, `cs_kind_unknown`).
+    - **Unlocking** a lock of the kind 0 or 3 always gives 0, also from another thread
+      (`cw_unlocked_by_other`) and when it is free. The latter makes number 3 less than 0
+      (`cs_uultu`). On the kinds 1 and 2 only the owner can, and others get 1.
+    - **`pthread_mutex_destroy`** gives 16 and does nothing while number 3 is not 0, so on a taken lock
+      (`cs_ldudltu`, `cw_destroy_waited`), and after one unlock too many (`cs_uudu`). Else it gives 0 and
+      sets the kind to -1. After that locking, trying and unlocking give 22, until
+      `pthread_mutex_init` makes the lock new (`cs_dltui`).
 
 ## Predictions
 
@@ -224,10 +249,10 @@ operations, and several threads.
   instead (`th_spin_same_owner`).
 - **Memory that is gone.** When the mutex is a `var` parameter, the compiler destroys it
   before a guard whose last use is in the same statement, so the guard lets go of a mutex
-  that is gone, a likely bug
+  that is gone, a compiler bug
   ([issue-2510-var-parameter.json](../../../docs/conformance/compiler-bugs/issue-2510-var-parameter.json)).
   The same happens when `main` returns, and destroys its mutex, while another thread waits for it.
-- **A likely compiler bug.** At `-O3` `main` can miss that a function changed a
+- **A compiler bug.** At `-O3` `main` can miss that a function changed a
   list through its address. It needs no lock
   ([issue-2510-address-argument.json](../../../docs/conformance/compiler-bugs/issue-2510-address-argument.json)).
 - What depends on the order: which waiting thread is next, and the address that
@@ -243,6 +268,10 @@ rules of other features and name #2501:
 
 - An origin in the brackets of a type that stands as a value, `conforms_to(V[origin_of(m)], Movable)`
   (`mm_guard_conforms`; `ty_conforms` and `ty_trivial` of lock-guards).
+- `sort(g[])`, `swap(g[].x, g[].y)`, `swap(g, h)` and `{1}` for a `Mutex[Int]`, all in
+  [lock-guards](../lock-guards/README.md#what-the-model-lacks).
+- Bytes that a function of C writes into new memory for an `Array`, as `pthread_mutex_init` does there
+  (`cw_init_fresh`; `fm_array` of [c-library](../c-library/README.md)).
 - `{}` for the parameter of a struct that is `Defaultable` itself (`mu_dict`, `mu_dict_tmp`),
   and `T()` for the type of `None` (`mm_never`).
 - `x[]` on a struct with no `__getitem__` has another class (`mu_subscript`, `sp_subscript`).

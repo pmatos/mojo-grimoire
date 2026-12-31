@@ -16,6 +16,7 @@ import MojoSpec.Core.Marks
 import MojoSpec.Interp.Marks
 import MojoSpec.Interp.InitReturns
 import MojoSpec.Interp.Races
+import MojoSpec.Interp.ThreadNews
 import MojoSpec.Interp.Threads
 import MojoSpec.Interp.FloatOperators
 import MojoSpec.Interp.Operators
@@ -125,6 +126,8 @@ explicit, step by step: what it prints, and how the run ends.
 {includeReadable "." MojoGrimoire.Interp.Pausing "Execution in parts" MojoSpec.Interp.Pausing (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.Races "Data races" MojoSpec.Interp.Races (level := 1)}
+
+{includeReadable "." MojoGrimoire.Interp.ThreadNews "What a thread tells the others" MojoSpec.Interp.ThreadNews (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.InitReturns "The returns of an initializer" MojoSpec.Interp.InitReturns (level := 1)}
 

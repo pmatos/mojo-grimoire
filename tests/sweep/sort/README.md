@@ -83,6 +83,15 @@ This rule explains the recorded result of every probe in this folder.
 6. **A NaN**, or an `f` that is no order, gives what these steps give
    (`so_nan`, `so_const_cmp`, `so_const_cmpf`, `so_le_cmp`).
 
+7. **The list may be any place that can change**: a variable, a field, an element, a `ref`,
+   and what a getter, a method or a pointer gives (`rf_*`). A value of a `Dict` cannot
+   change, so `sort(d["a"])` is `noMatchingInit` (`rf_dict_value`).
+
+## What the model lacks
+
+`sort(b[])`, `sort(b.get())` and `sort(p[])` are `noMatchingInit` in the model (`rf_getter`,
+`rf_method`, `rf_pointer`, #2501).
+
 ## Predictions
 
 A simulation of these steps was compared with the compiler, comparison by

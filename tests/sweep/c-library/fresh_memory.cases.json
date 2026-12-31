@@ -1,0 +1,5 @@
+{"template": "../locks/whole.template", "cases": [
+{"name": "fm_array", "statements": ["from std.ffi import external_call\nfrom std.memory.alloc import unsafe_alloc\n\n\ndef main():\n    var q = unsafe_alloc[Array[Int64, 5]](1)\n    _ = external_call[\"memset\", Int](q, Int32(0), Int(40))\n    print(q[][0], q[][4])\n    q.unsafe_free()"], "outcome": "finished", "stdout": ["0 0"]},
+{"name": "fm_struct", "statements": ["from std.ffi import external_call\nfrom std.memory.alloc import unsafe_alloc\n\n\nstruct Two:\n    var a: Int64\n    var b: Int32\n\n\ndef main():\n    var q = unsafe_alloc[Two](1)\n    _ = external_call[\"memset\", Int](q, Int32(1), Int(16))\n    print(q[].a, q[].b)\n    q.unsafe_free()"], "outcome": "finished", "stdout": ["72340172838076673 16843009"]},
+{"name": "fm_numbers", "statements": ["from std.ffi import external_call\nfrom std.memory.alloc import unsafe_alloc\n\n\ndef main():\n    var q = unsafe_alloc[Int64](5)\n    _ = external_call[\"memset\", Int](q, Int32(0), Int(40))\n    print(q[0], q[4])\n    q.unsafe_free()"], "outcome": "finished", "stdout": ["0 0"]}
+]}

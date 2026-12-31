@@ -135,6 +135,9 @@ it conforms to `K` where the condition is proved.
    struct that names `ImplicitlyCopyable` (`nv_struct_implicit`). Such a branch does not
    change the rest of the program (`kc_*`), and a variable that must be destroyed by a call may be left
    in it when it ends in `comptime assert False` (`as_*`).
+   Braces use such a constructor as a call does: `var h: Holder[Int] = {1}` works, with
+   conversions, in an assignment and for an argument, and is `noMatchingInit` when the
+   condition is false (`br_*`). The model finds no constructor there (`behind.json`, #2501).
 10. **Overloads may differ in `where` alone.** The one whose condition holds
    is called; two that hold are ambiguous, even when one says more than the
    other (`us_over*`, `us_init_overload`).

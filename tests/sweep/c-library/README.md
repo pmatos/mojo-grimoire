@@ -40,7 +40,8 @@ an address, an `Optional[Pointer[NoneType, …]]` too (`malloc_opaque`,
    the bytes with a zero byte after them, the last two after the text that is
    at `to`. `strncpy(to, text, n)` writes exactly `n` bytes: zero bytes fill
    what the text leaves, and none stands at the end when the text has `n` or
-   more. `memcpy`, `memmove` and `memset(to, byte, n)` write `n` bytes, and
+   more. `memcpy`, `memmove` and `memset(to, byte, n)` write `n` bytes, also of memory
+   with no value yet, whatever its type (`fm_*`; the model stops for an `Array` there), and
    `memmove` may overlap. All give `to`; `stpcpy` gives where its zero byte
    stands.
 4. `strchr(text, c)` and `strrchr(text, c)` give where the byte `c % 256`

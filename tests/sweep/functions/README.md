@@ -113,6 +113,13 @@ by zero, `min` and `max` with a NaN, and `any` of a single value.
      twice, and two elements of one list, even with different constants
      (`sw_same`, `sw_elems`, `sw_elem_consts`). Two fields of one struct
      do not overlap (`sw_fields`).
+   - The same holds of places that a getter, a method or a pointer gives, in `swap`
+     and in any function: `swap(b[].x, b[].y)` and `swap(p[].a, p[].b)` work, and so do two
+     elements of a tuple. The value and its field, one field twice and two elements of an
+     array are `argumentExclusivity` (`sp_getter_*`, `sp_method_fields`, `sp_pointer_fields`).
+   - Two instances of one struct that differ in a parameter, an origin too, are different
+     types (`sp_other_*`, `sp_pointers_other_origins`). With origins that are
+     equal, two elements of one list, `argumentExclusivity` holds (`sp_same_origin`).
    - A reference into a swapped list is no longer valid
      (`invalidatedReference`, `sw_refthen`, `sw_refthen2`).
    - `swap(a^, b)` is accepted (`sw_xfer`).
@@ -211,6 +218,13 @@ of a slice or a view (`br_any_view`) and on `pow` of two literals, whose result 
 exact literal in a further `%` or `//` (`pw_literal_rest`), until 2026-12-25, and on two more until 2026-12-24: `any` and `all` of a list of numbers
 or texts beside an `if False:` (`an_folded_false`), and `swap` of a name that a
 pattern binds, `var a, b = …` (`sw_pattern*`).
+
+## What the model lacks
+
+It rejects two fields or tuple elements behind two calls or one pointer
+(`sp_getter_fields`, `sp_method_fields`, `sp_pointer_fields`, `sp_getter_tuple`,
+`sp_getter_own_two`), and gives `swap` of two values that hold pointers the class
+`unknownVariable` (`sp_other_origins`, `sp_same_origin`). They are in `behind.json` and name #2501.
 
 ## Not recorded
 

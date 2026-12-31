@@ -101,6 +101,15 @@ def main():
     print(external_call[\"pthread_mutex_unlock\", c_int](p), external_call[\"pthread_mutex_trylock\", c_int](p))
 ") ["0 16", "0 0"]
 
+-- A lock that is taken cannot be destroyed, and one that was destroyed cannot be taken. The program can read all this.
+#guard prints (head ++ "def main():
+    var m = Array[Int64, 5](fill=0)
+    var p = Pointer(to=m)
+    print(external_call[\"pthread_mutex_lock\", c_int](p), external_call[\"pthread_mutex_destroy\", c_int](p))
+    print(external_call[\"pthread_mutex_unlock\", c_int](p), m[0], m[1], m[2])
+    print(external_call[\"pthread_mutex_destroy\", c_int](p), external_call[\"pthread_mutex_lock\", c_int](p), m[2])
+") ["0 16", "0 0 0 0", "0 22 4294967295"]
+
 -- A guard ends after its last use, and one with no name after its operation.
 #guard prints (head ++ "def main():
     var m = Mutex(1)

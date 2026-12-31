@@ -1,7 +1,7 @@
 {
   "issue": 2510,
   "title": "a `var` parameter is destroyed before a local value that refers to it when both have their last use in one statement, so the value's destructor reads freed memory",
-  "ruled": null,
+  "ruled": "2026-12-30",
   "decision_log": null,
   "reference": {
     "release": "1.4.0.dev2026121305",
@@ -26,7 +26,7 @@
   ],
   "confirmation": {
     "status": "pending",
-    "notes": "a value that is destroyed while another still refers to it goes against the language's own rule on lifetimes; only Modular can confirm the cause"
+    "notes": "the human ruled on 2026-12-30 that this is a compiler bug, and that the value that refers to the parameter ends first. The model still does what the compiler does: the departure needs its entry in the decision log first, and a PR of its own. A value that is destroyed while another still refers to it goes against the language's own rule on lifetimes; only Modular can confirm the cause"
   },
   "nightly": {
     "version": "1.4.0.dev2026121305",

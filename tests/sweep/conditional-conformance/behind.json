@@ -1,6 +1,16 @@
 {
   "note": "Probes of tests/sweep/conditional-conformance/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
+    "conditional-conformance/br_argument": 2501,
+    "conditional-conformance/br_assign": 2501,
+    "conditional-conformance/br_empty": 2501,
+    "conditional-conformance/br_false": 2501,
+    "conditional-conformance/br_float": 2501,
+    "conditional-conformance/br_int": 2501,
+    "conditional-conformance/br_parameter": 2501,
+    "conditional-conformance/br_text": 2501,
+    "conditional-conformance/br_two": 2501,
+    "conditional-conformance/br_variable": 2501,
     "conditional-conformance/standing1_a9": 2501
   }
 }

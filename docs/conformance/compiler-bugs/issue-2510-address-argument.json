@@ -1,7 +1,7 @@
 {
   "issue": 2510,
   "title": "a list changed through its address, by a function that takes the address as an `Int`, keeps its old length at -O3",
-  "ruled": null,
+  "ruled": "2026-12-30",
   "decision_log": null,
   "reference": {
     "release": "1.4.0.dev2026121305",
@@ -9,7 +9,7 @@
   },
   "reproducer": "def work(x: Int):\n    Pointer[List[Int], MutUnsafeAnyOrigin](unsafe_from_address=x)[].append(7)\n\n\ndef main():\n    var s: List[Int] = []\n    work(Int(Pointer(to=s)))\n    print(len(s))\n",
   "compiler": "prints 0 at the default level and 1 with -O0; with `@inline(.never)` on `work` it stops with `alloc failed: returned a null pointer`",
-  "fixed": "prints 1, as with -O0. Proposed, not ruled",
+  "fixed": "prints 1, as with -O0: a change through the address of a variable is kept",
   "model": "a change through such a pointer is seen by the variable (tests/sweep/allocations, point 1). The result depends on the optimization level, so no probe records it",
   "upstream": {
     "status": "unfiled",
@@ -30,6 +30,6 @@
   ],
   "confirmation": {
     "status": "pending",
-    "notes": "proposed as a bug, not ruled"
+    "notes": "the human ruled on 2026-12-30 that this is a bug of the optimizer, and that the model keeps the change; an undefined use was the rejected alternative"
   }
 }

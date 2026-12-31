@@ -1,6 +1,7 @@
 {
   "note": "Probes of tests/sweep/locks/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
+    "locks/cw_init_fresh": 2501,
     "locks/gu_struct_with": 2501,
     "locks/mm_guard_conforms": 2501,
     "locks/mm_never": 2501,

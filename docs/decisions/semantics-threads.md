@@ -62,17 +62,19 @@ and [tests/sweep/lock-guards](../../tests/sweep/lock-guards/README.md) (#2510).
 - **A mutex is a lock of C** (`runOnLock`). A thread that waits for one takes no turns.
   When no thread can go on, the run ends at once with "threads that wait for each other", which is
   outside the subset, because the compiled program does not end.
-- **A lock of C has two words**: whether it is taken, and one that leads to a location
-  that says whether it is free (`hide`). The second one is what a thread waits
-  for, as it does for the end of a thread, so the threads need no other kind of wait.
+- **A lock of C is its 40 bytes** (`LockState`), with the numbers that the C library of Linux
+  keeps there: whether it is taken, by whom, how often, and its kind. The model keeps nothing
+  beside them, so a program may copy, clear or read a lock. A thread waits for the
+  first number to be 0 (`Wait.lock`).
 - **A spin lock is an atomic number**, whose field `counter` a program can store to. A thread
   that waits for it looks again and again, and sleeps in between, ten microseconds longer
   each time (`SpinWaiter.wait`). With equal sleeps, a thread that takes and frees the lock in a loop could
   hold it each time that the other one looks, for ever. A spin lock
   that is never free uses up the steps of the run, unless another thread ends the program.
 - **The guard of a `var` parameter ends too late**, after the parameter, as the compiler has it
-  ([a likely bug](../conformance/compiler-bugs/issue-2510-var-parameter.json)). The guard then
-  uses a mutex that is gone, which stops the run (ADR-2026-12-23-0624).
+  ([a compiler bug](../conformance/compiler-bugs/issue-2510-var-parameter.json), as the human
+  ruled on 2026-12-30). The guard then uses a mutex that is gone, which stops the run
+  (ADR-2026-12-23-0624), until a PR of its own departs from the compiler here.
 - **The parser knows the origins** of `LockGuard` and `BlockingScopedLock` from a table
   (`lockSlots`), since the text of the types is read apart from the file that imports them.
 - **Neither a waiter nor a mutex can be made at compile time**, since both ask the system.

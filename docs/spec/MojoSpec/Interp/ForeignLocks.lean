@@ -10,33 +10,76 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Interp.lockFunctions MojoGrimoire.Interp.runOnLock
+:::readable MojoGrimoire.Interp.lockFunctions MojoGrimoire.Interp.runOnLock MojoGrimoire.Interp.makeLock MojoGrimoire.Interp.waitForLock
 *Rule: `pthread_mutex_*`.* A lock is 40 bytes at an address that the program chooses. Zero bytes
 are a lock that is free.
 
 - `pthread_mutex_lock` waits until the lock is free, and takes it. Other threads go on meanwhile.
 - `pthread_mutex_trylock` does not wait. It gives 16 when the lock is taken, and otherwise takes it.
-- `pthread_mutex_unlock` frees the lock, whichever thread holds it.
-- `pthread_mutex_init` and `pthread_mutex_destroy` leave a lock that is free.
+- `pthread_mutex_unlock` frees the lock.
+- `pthread_mutex_destroy` ends the use of a lock that is free. It gives 16 and changes nothing while the lock
+  is taken.
+- `pthread_mutex_init` makes a new lock at the address, also where one was destroyed. Its second argument is 0
+  or leads to the kind of the lock.
 
-A thread that waits for a lock that it holds waits for ever. A program in which no thread can go
-on has no result, so it is outside the subset.
+Each gives 0 when it has done its work. A thread that waits for a lock that it holds waits for ever. A program in
+which no thread can go on has no result, so it is outside the subset.
 :::
 
-:::readable MojoGrimoire.Interp.onLock MojoGrimoire.Interp.lockState MojoGrimoire.Interp.takeLock
+:::readable MojoGrimoire.Interp.LockState MojoGrimoire.Interp.LockState.valid MojoGrimoire.Interp.LockState.ask MojoGrimoire.Interp.LockState.unlock MojoGrimoire.Interp.LockState.destroy
+*Rule: the bytes of a lock.* The first five numbers of four bytes say all that there is to know of a
+lock, and a program can read them: whether it is taken, how often its owner holds it, its owner, the count of its owners, and its kind.
+So a copy of a lock is another lock in the same state.
+
+- The kinds 0 and 3 are ordinary locks. Any thread can unlock one, taken or not.
+- The owner of a lock of the kind 1 can take it again, and frees it with as many unlocks.
+- The kind 2 finds mistakes: when its owner locks it again, that gives 35.
+- Only the owner can unlock a lock of the kind 1 or 2. For any other thread that gives 1.
+- A lock that was destroyed has the kind -1. On it, and on every kind not listed here, locking, trying and
+  unlocking give 22.
+
+Unlocking an ordinary lock that is free takes one from the count of its owners, and a lock whose count is
+not 0 cannot be destroyed.
+:::
+
+:::readable MojoGrimoire.Interp.onLock MojoGrimoire.Interp.lockPlace MojoGrimoire.Interp.threadNumber MojoGrimoire.Interp.readLock MojoGrimoire.Interp.writeLock MojoGrimoire.Interp.readShorts MojoGrimoire.Interp.writeShorts MojoGrimoire.Interp.shortTy
 *Definition: what a lock hands on.* The thread that takes a lock knows all that the one that freed it
 did before. So accesses of two threads that both hold the lock do not race. The operations on the lock
-itself do not race with each other either.
+itself do not race with each other either. The owner is known by a number, which for `main` is that of the process.
 :::
 
 ```pins
-MojoGrimoire.Interp.lockFunctions 12140808711235318585
+MojoGrimoire.Interp.lockFunctions 0
 
-MojoGrimoire.Interp.runOnLock 1585294383105670373
+MojoGrimoire.Interp.runOnLock 0
 
-MojoGrimoire.Interp.onLock 13194196708747363589
+MojoGrimoire.Interp.makeLock 0
 
-MojoGrimoire.Interp.lockState 17887008916993764798
+MojoGrimoire.Interp.waitForLock 0
 
-MojoGrimoire.Interp.takeLock 17574913354355997455
+MojoGrimoire.Interp.LockState 0
+
+MojoGrimoire.Interp.LockState.valid 0
+
+MojoGrimoire.Interp.LockState.ask 0
+
+MojoGrimoire.Interp.LockState.unlock 0
+
+MojoGrimoire.Interp.LockState.destroy 0
+
+MojoGrimoire.Interp.onLock 0
+
+MojoGrimoire.Interp.lockPlace 0
+
+MojoGrimoire.Interp.threadNumber 0
+
+MojoGrimoire.Interp.readLock 0
+
+MojoGrimoire.Interp.writeLock 0
+
+MojoGrimoire.Interp.readShorts 0
+
+MojoGrimoire.Interp.writeShorts 0
+
+MojoGrimoire.Interp.shortTy 0
 ```
