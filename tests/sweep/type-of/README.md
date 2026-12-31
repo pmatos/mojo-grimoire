@@ -108,6 +108,20 @@ In one sentence: `type_of(e)` is a type, the one `e` has as an expression;
       (`lt_error_first`). Only a conversion gives the parameter a value:
       `var x: FloatLiteral = 1` is the literal `1.0` (`lt_float_of_int`).
 
+11. **The order of declarations does not matter** (`od_*`). A signature that asks for
+    the type of a call needs the signature of what it calls, which may stand later in
+    the file, in another struct, or ask for a type itself (`od_same_up`, `od_same_down`,
+    `od_chain3`, `od_fun_later`, `od_static_later`, `od_trait`). So with a subscript, an operator and
+    `len` (`od_index`, `od_op`, `od_len`).
+    - All functions or methods of one name are read together, since a call chooses among
+      them. So a method that asks for the type of a call of its own name is
+      `recursiveStruct`, though another overload is meant (`od_over_self`), and one
+      with overloads that ask for something else is fine (`od_over_other`, `od_over_read`,
+      `od_over_fun_later`).
+    - Signatures that need one another are `recursiveStruct` too (`od_rec*`, `od_fun_rec`,
+      `od_fun_self`).
+    - Any other error is the one that the expression has once all is read (`od_wrong_*`).
+
 Points 3 to 5 were tested on random expressions: for 150 of them,
 `var y: type_of(e) = e` and `var y = e` behaved alike in all, 20 of which are
 `random_*`.
@@ -130,5 +144,16 @@ without types are errors of syntax (`ta_noparen`, `ta_star`, `ta_walrus`,
 
 `use_*`: where it stands and what `e` may be; `ev_*`: what does not
 happen; `lit_*`, `lv_*`, `ta_*`: literals and forms; `ty_*`: which type;
-`lt_*`: parameters of the types of literals; `tn_*`: the name.
+`lt_*`: parameters of the types of literals; `tn_*`: the name; `od_*`: signatures
+that need others, `_first` and `_later` for where the other stands.
 Most name their types with [reflection](../reflection/README.md).
+
+## Status
+
+`behind.json` has what the model still gets wrong, among it (#2501):
+
+- `type_of` of a call in the signature of an initializer (`od_init_num`), in a constant of the
+  file (`od_alias`) and on a field (`od_field`), where the call's own result is a `type_of`;
+- a result that is the type of a literal (`od_fun_none`);
+- the type of a pointer to a variable of the function around, for a parameter of a nested
+  function (`od_vari_ptr`, `od_one_ptr`).

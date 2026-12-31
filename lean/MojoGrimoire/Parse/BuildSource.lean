@@ -189,8 +189,7 @@ def buildLibrary (toks : List Token) (asked : List Name) (helpers : List String)
     (if small.contains "Logger" then [levelSource, loggerSource]
       else if small.any ["Level", "default_level", "DEFAULT_LEVEL"].contains then [levelSource] else []) ++
     randomSource small ++
-    -- A program that names the trait without an import has the error of its own use.
-    (if small.any ["OwnedDLHandle", "_DLCallable"].contains && !names "PathLike" then [smallSource names "PathLike"] else [])
+    (if small.any ["OwnedDLHandle", openedFunction].contains && !small.contains "PathLike" then [smallSource names "PathLike"] else [])
   pure (← parseTokens (smallTokens asked (← lex ("\n".intercalate texts)))).1
 
 /-- The program `prog` where the construction of a `CallingConvention` from a text that names

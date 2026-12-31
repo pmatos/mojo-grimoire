@@ -29,12 +29,30 @@ name of several functions of the library is `ambiguousCall`.
 view through which `a` can change is `argumentExclusivity`.
 :::
 
-:::readable MojoGrimoire.Comptime.unreadGetter MojoGrimoire.Comptime.errorOf
+:::readable MojoGrimoire.Comptime.unreadError MojoGrimoire.Comptime.errorOf
 *Rule: the errors of `e`.* `e` is checked as if it stood there alone: its names,
 the types of its operands, and what it may do to the variables that it names. A struct whose declaration is not read in
 full yet hides no error of `e`. Its error comes before those of
-the value beside it, as in `var y: type_of(e) = v`. When the types in the signatures of two
-methods `__getitem__` each need the other, as with a result `x[i]` in both, the error is
+the value beside it, as in `var y: type_of(e) = v`. When it needs a function or a method whose own signature needs it, the error is
+`recursiveStruct`.
+:::
+
+:::readable MojoGrimoire.Comptime.unreadResult MojoGrimoire.Comptime.asksInSignature MojoGrimoire.Comptime.unreadSignature MojoGrimoire.Comptime.readOnly MojoGrimoire.Comptime.readAsking
+*Rule: signatures that need one another.* A signature may ask for the type of a call, and the function or the method
+that it calls may be declared anywhere in the file, with a signature that asks for a type in turn:
+```
+struct Out:
+    var h: In
+    def get(self) -> type_of(self.h.num()):
+        return self.h.num()
+
+struct In:
+    var n: Int
+    def num(self) -> type_of(self.n):
+        return self.n
+```
+So the signature of `num` is read before that of `get`. A call chooses among all functions of its name, so
+it needs the signatures of them all. Two signatures that need each other, or one that needs itself, are
 `recursiveStruct`.
 :::
 
@@ -62,7 +80,17 @@ MojoGrimoire.Comptime.boundMethod? 17599802744758107291
 
 MojoGrimoire.Comptime.errorOf 8040410310269255771
 
-MojoGrimoire.Comptime.unreadGetter 13934751624520274763
+MojoGrimoire.Comptime.unreadResult 0
+
+MojoGrimoire.Comptime.asksInSignature 0
+
+MojoGrimoire.Comptime.unreadSignature 0
+
+MojoGrimoire.Comptime.readOnly 0
+
+MojoGrimoire.Comptime.readAsking 0
+
+MojoGrimoire.Comptime.unreadError 0
 
 MojoGrimoire.Comptime.literalPlace? 3842519330983409748
 

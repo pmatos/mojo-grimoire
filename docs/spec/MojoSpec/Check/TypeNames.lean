@@ -10,11 +10,12 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Check.archetypeName
+:::readable MojoGrimoire.Check.joinedName MojoGrimoire.Check.archetypeName
 *Definition: the name of an archetype.* The type that stands for a type
 parameter of a generic function is named after the parameter and the function, or
 the struct and the method. So two functions' parameters of one name stay apart, as
-do those of the copies of a function with `*xs`.
+do those of the copies of a function with `*xs`. A name made from one between backticks stands between
+backticks as a whole, so that it is one name inside the name of a type.
 :::
 
 :::readable MojoGrimoire.Check.errorTy MojoGrimoire.Check.findStruct MojoGrimoire.Check.calleeStruct MojoGrimoire.Check.dataStruct
@@ -216,4 +217,6 @@ MojoGrimoire.Check.placesError 8474043204922703338
 MojoGrimoire.Check.stepsError 3853807554415909458
 
 MojoGrimoire.Check.makesHasher 4519975920968207628
+
+MojoGrimoire.Check.joinedName 0
 ```

@@ -216,7 +216,7 @@ def refConforms (u : Ty) (l : ListTraversal) (elements : Bool) (k : Name) : Bool
   -- A text for C has a length, and no order.
   | .pointer .. => if u == foreignText then (copied ++ ["Writable", "Equatable", "Sized"]).contains k else (copied ++ ["Writable", "Equatable", "Comparable", "Intable"]).contains k
   | .view _ | .held .. => (copied ++ ["Boolable", "Defaultable"]).contains k ||
-    if u == .struct "$text" then ("PathLike" :: compared).contains k else
+    if u == .struct "$text" then ("PathLike" :: Name.ofLibrary "PathLike" :: compared).contains k else
       ["Sized", "Iterable"].contains k || (compared.contains k && elements)
   | _ => false
 

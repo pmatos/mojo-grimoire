@@ -35,6 +35,10 @@ def onVector (r : Reader) (sc : Scope) (p : Place) (m : Name) : M Bool := do
   let s := heldStruct s
   pure ((← instanceDecl? s (((← get).structs.lookup s).elim s (·.1))).isNone)
 
+/-- The fields of a type of the library whose values have a type that the program chose: those of an entry
+of a dictionary. -/
+def entryFields : List Name := ["key", "value"]
+
 /-- The place, the brackets and the arguments of the method call that the call
 `e` of a value stands for, when some `__call__` of the program has parameters
 in brackets. A subscript of a value is one, if its struct has a getter, and
@@ -68,14 +72,11 @@ def calledValue? (r : Reader) (sc : Scope) (e : Expr) :
     | .field .. => pure none
     | p => whole p args
   | .callValue _ c args => whole (.deref "$refCalled" c) args
-  -- `v.f(x)` calls the value in the field `f`.
+  -- `v.f(x)` calls the value in the field `f`, if the type of `v` has one: a method `f` has no such type.
   | .method p f args =>
-    if !(← get).source.structs.any (·.fields.any (·.1 == f)) || (← isOpenMethod f) then return none
-    let held : M (Option Ty) := do
-      let some (.struct s) ← typeOf sc (.place (← r.place sc p)) | return none
-      pure ((findStruct (← get).out (heldStruct s)).bind (·.fields.lookup f))
-    match held.run (← get) with
-    | .ok (some _, _) => whole (.field p f) args
+    if !entryFields.contains f && !(← get).source.structs.any (·.fields.any (·.1 == f)) then return none
+    match (whole (.field p f) args).run (← get) with
+    | .ok (some call, st) => set st; pure (some call)
     | _ => pure none
   | _ => pure none
 

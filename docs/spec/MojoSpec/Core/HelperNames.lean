@@ -19,10 +19,12 @@ declares each of them in a program that imports it. A function that holds a valu
 calls another one, `heldInstruction`, that stands for its instruction of the machine.
 :::
 
-:::readable MojoGrimoire.Core.smallNames MojoGrimoire.Core.randomNames MojoGrimoire.Core.dynamicNames
+:::readable MojoGrimoire.Core.smallNames MojoGrimoire.Core.randomNames MojoGrimoire.Core.dynamicNames MojoGrimoire.Core.besideDynamic
 *Definition: the small names of the library.* These are functions, types and
 constants of the library that a file must import, each with the module that has
 it. The exceptions are `debug_assert`, `breakpoint`, `InlineLevel` and `CallingConvention`, which every file has. `Ordering`, `PrefetchOptions`, `StackTrace` and `time_function` are among them, and so are `OwnedDLHandle`, `RTLD` and `default_rtld` of `std.ffi`.
+What `OwnedDLHandle` is made of has names too, such as `_DLCallable` and `PathLike`. A program that does not import
+one may declare it.
 :::
 
 ```pins
@@ -45,4 +47,6 @@ MojoGrimoire.Core.smallNames 2259684589389147480
 MojoGrimoire.Core.randomNames 15760067022717212552
 
 MojoGrimoire.Core.dynamicNames 18037159886103881102
+
+MojoGrimoire.Core.besideDynamic 0
 ```

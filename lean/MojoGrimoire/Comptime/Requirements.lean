@@ -170,7 +170,7 @@ def clashingMembers (r : Reader) (ts : List StructDecl) : M (List Name) := do
 
 /-- How often the name `x` stands in the text `s` of declarations. -/
 def timesNamed (s : String) (x : Name) : Nat :=
-  (s.splitToList fun c => !(c.isAlphanum || c == '_')).countP (· == x)
+  (nameWords s).countP (· == x)
 
 /-- Checks the type parameters of the signature `sig` of `decl`:
 two traits of one may not declare a member with different types. That

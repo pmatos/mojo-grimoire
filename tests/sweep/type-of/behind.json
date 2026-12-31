@@ -6,6 +6,12 @@
     "type-of/lt_j3": 2501,
     "type-of/lt_j4": 2501,
     "type-of/lt_k16": 2501,
+    "type-of/od_alias": 2501,
+    "type-of/od_field": 2501,
+    "type-of/od_fun_none": 2501,
+    "type-of/od_init_num": 2501,
+    "type-of/od_one_ptr": 2501,
+    "type-of/od_vari_ptr": 2501,
     "type-of/ta_closure_ty": 2501
   }
 }

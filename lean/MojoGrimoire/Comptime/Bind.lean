@@ -155,8 +155,8 @@ def instanceIdent (x : Name) (params : List (Name × Meaning)) : M Name := do
   if params.isEmpty then return x
   let st ← get
   let taken (y : Name) := st.source.structs.any (·.name == y) || st.source.funs.any (·.name == y)
-  let y := s!"{x.replace "." "_"}__v{st.instances.length}"
-  pure (if taken y then y ++ "_" else y)
+  let y := joinedName s!"{x.replace "." "_"}__v{st.instances.length}"
+  pure (if taken y then joinedName (y ++ "_") else y)
 
 /-- The key of the declaration `x` with the parameters `params`. -/
 def instanceKey (x : Name) (params : List (Name × Meaning)) : M String := do

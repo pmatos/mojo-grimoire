@@ -353,7 +353,9 @@ def inputLibrary (toks : List Token) (prog : Program) : Program × Bool :=
   let stops := (boundsIterable toks ||
     toks.any fun t => [.ident stopName, .ident "Iterator", .ident "next", .ident "__next__"].contains t.tok) && !taken stopName
   let files := opens || path || handle || !system.isEmpty
-  let likePath := if ["PathLike", "OwnedDLHandle"].any imports.contains && !taken "PathLike" then pathSource.replace "Boolable):" "Boolable, PathLike):" else pathSource
+  -- The trait of paths is declared where the program or the text of an open library names it (`buildLibrary`).
+  let likePath := if ["PathLike", "OwnedDLHandle", openedFunction].any imports.contains then
+    pathSource.replace "Boolable):" s!"Boolable, {if imports.contains "PathLike" then "PathLike" else Name.ofLibrary "PathLike"}):" else pathSource
   let sources := (if stops then [stopSource] else []) ++
     (if imports.contains "EmptyDictError" && !taken "EmptyDictError" then [emptyErrorSource "EmptyDictError()"] else []) ++
     (if files then

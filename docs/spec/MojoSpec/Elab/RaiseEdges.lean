@@ -52,11 +52,12 @@ statement is what a store replaces, which the store ends, or a variable that
 the `return` ends.
 :::
 
-:::readable MojoGrimoire.Elab.storedLast MojoGrimoire.Elab.settleStmt MojoGrimoire.Elab.settleBlock
+:::readable MojoGrimoire.Elab.storedPointed MojoGrimoire.Elab.storedLast MojoGrimoire.Elab.settleStmt MojoGrimoire.Elab.settleBlock
 *Definition: the stored value ends last.* When nothing reads the value that a
 statement stores, it dies at once, but after the values that only the way of
 the error still needed: those end as the call returns, before the store. If a
-variable that holds the new value ends there, that variable is the last one.
+variable that holds the new value ends there, that variable is the last one. Only what the pointers in the new value
+lead to ends after it, since its destructor may read that.
 :::
 
 :::readable MojoGrimoire.Elab.edgedStmt MojoGrimoire.Elab.edgedBlock
@@ -78,6 +79,8 @@ MojoGrimoire.Elab.clearEdge 4401274745633330233
 MojoGrimoire.Elab.clearEdges 8052090757331155420
 
 MojoGrimoire.Elab.storedLast 12087165758831542553
+
+MojoGrimoire.Elab.storedPointed 0
 
 MojoGrimoire.Elab.settleStmt 14129602530003746471
 

@@ -25,13 +25,58 @@ def typeOfOperands (x : Name) : Option (List Expr) := do
   let (es, _) ← ((typeOfArgs (expr n) (annotation n) n).run { toks := toks.drop 2, lines := [], bodies := [] }).toOption
   pure es
 
-/-- The error `why` of an expression, unless it is that a struct has no `__getitem__` while the
-types in the signature of its `__getitem__` are not read yet: these need one another then. -/
-def unreadGetter (why : CheckError) : M CheckError := do
+/-- The result of a function or a method whose signature asks for the type of an expression and is not
+read yet. -/
+def unreadResult : Ty := .struct "$unread"
+
+/-- Whether a type in the signature of `fd` asks for that of an expression. -/
+def asksInSignature (fd : FunDecl) : Bool :=
+  let types := fd.result :: (if fd.raises matches .none then [] else [fd.raises.type]) ++ fd.params.map (·.ty)
+  types.any fun t => asksForType (.list t [])
+
+/-- The function `fd` before its signature is read, if that asks for the type of an expression. -/
+def unreadSignature (fd : FunDecl) : FunDecl := { fd with params := [], result := unreadResult, raises := .none, body := stubBody }
+
+/-- The functions of `fds` whose signatures are read, with those of all others of their names. A call
+chooses among them all. -/
+def readOnly (fds : List FunDecl) : List FunDecl :=
+  let unread := (fds.filter (·.result == unreadResult)).map (·.name)
+  if unread.isEmpty then fds else fds.filter (!unread.contains ·.name)
+
+/-- The error `why` of an expression, unless it is that a declaration is missing which is there, but whose
+signature is not read yet: the two need one another then. -/
+def unreadError (why : CheckError) : M CheckError := do
   let st ← get
-  let .notAList (.struct s) := why | pure why
-  let has (p : Program) := (findStruct p s).any (·.methods.any (·.name == "__getitem__"))
-  pure (if st.checking && has st.source && !has st.out then .recursiveStruct s else why)
+  unless st.checking do return why
+  let has (p : Program) (s m : Name) := (findStruct p s).any fun sd => (readOnly sd.methods).any (·.name == m)
+  let method (s m : Name) : Bool := !has st.out s m && (has st.source s m ||
+    (findStruct st.out s).any (·.methods.any (·.name == m)))
+  pure (match why with
+    | .notAList (.struct s) => if method s "__getitem__" then .recursiveStruct s else why
+    | .unknownAttribute s m | .missingMethod (.struct s) m => if method s m then .recursiveStruct s else why
+    | .unknownVariable f => if st.out.funs.any fun fd => fd.name == f && fd.result == unreadResult then .recursiveStruct f else why
+    | _ => why)
+
+/-- Reads the signatures that ask for the type of an expression, each by one of `rest`. One whose
+expression has an error waits for the others, since it may use what one of these declares. Once none can go on without
+an error, those with an error of their own keep it, and the rest need one another. -/
+def readAsking : Nat → List (M Unit) → M Unit
+  | 0, _ => pure ()
+  | n + 1, rest => do
+    let mut waiting : List (M Unit × Bool) := []
+    for read in rest do
+      let st ← get
+      match read.run st with
+      | .error _ => waiting := waiting ++ [(read, false)]
+      | .ok ((), after) =>
+        let errors := (after.marks.take (after.marks.length - st.marks.length)).map (·.2)
+        if errors.isEmpty then set after
+        else waiting := waiting ++ [(read, !errors.any (· matches .recursiveStruct _))]
+    if waiting.length < rest.length then return ← readAsking n (waiting.map (·.1))
+    let (own, others) := waiting.partition (·.2)
+    for (read, _) in own do read
+    if own.isEmpty then for (read, _) in others do read
+    else readAsking n (others.map (·.1))
 
 /-- The first error of the expression `e` where the scope `sc` ends: that of a
 function with nothing else in it, whose arguments are the variables that `e`
@@ -50,16 +95,17 @@ def errorOf (sc : Scope) (e : Expr) : M (Option CheckError) := do
     pure (⟨conv, x, (← typeOf sc (.place (.var x))).getD .unknown⟩ : Param)
   let out := (← get).out
   let bare (fd : FunDecl) : FunDecl := { fd with body := stubBody }
+  let funs := (readOnly out.funs).map bare
   -- The type of a field may not be read yet.
   let isRead (t : Ty) := !(Ty.structNames t).any isTypeOf
   let fd : FunDecl := { name := askedVariable, params := ps, result := .noneType, body := [.discard e], raises := true }
   let prog : Program := { out with
-    funs := out.funs.map bare ++ [fd]
+    funs := funs ++ [fd]
     structs := out.structs.map fun sd => if sd.trait then sd else
       { sd with fields := sd.fields.filter (isRead ·.2)
-                init := sd.init.map bare, methods := sd.methods.map bare, replacedInits := sd.replacedInits.map bare
+                init := sd.init.map bare, methods := (readOnly sd.methods).map bare, replacedInits := sd.replacedInits.map bare
                 deinit := sd.deinit.map fun _ => stubBody }
-    order := [.func out.funs.length] }
+    order := [.func funs.length] }
   let rec first (prog : Program) : Nat → Option CheckError
     | 0 => none
     | n + 1 =>
@@ -73,7 +119,7 @@ def errorOf (sc : Scope) (e : Expr) : M (Option CheckError) := do
           first { prog with structs := prog.structs.map fun sd => if sd.name == r.decl then { sd with fields := [], methods := [] } else sd } n
         else none
       | .ok _ => none
-  (first prog 4).mapM unreadGetter
+  (first prog 4).mapM unreadError
 
 /-- The method that the place `p` names without calling it, if it is one of a
 struct of the program. -/

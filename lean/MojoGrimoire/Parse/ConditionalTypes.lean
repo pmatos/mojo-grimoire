@@ -298,6 +298,13 @@ def TyEnv.namesSeveral (prog : Program) (env : TyEnv) : Expr → Bool
   | .place (.var f) => (env.lookup f).isNone && (isAmbiguousName f || overloadedFun prog f)
   | _ => false
 
+/-- The text of the type `t` in the name of the function that gives one of two places of it (`pickName`). The
+text of a struct with an origin parameter does not say what its pointers may do, so its name stands there. -/
+def pickedText (prog : Program) (t : Ty) : String :=
+  match t with
+  | .struct s => if s != heldStruct s && (appliedArguments prog (tupleName [Print.tyText t])).isNone then s else Print.tyText t
+  | t => Print.tyText t
+
 /-- The conditional whose condition and arms are `args`, where the type
 `exp` is expected, with its type: the call that gives a reference to one of
 two places (`pickName`), or the conditional with its parts inferred. `infer`
@@ -315,7 +322,7 @@ def TyEnv.conditional (prog : Program) (env : TyEnv) (exp : Ty) (args : List Exp
       if let some r := unchosenArm? [x, y] then r else
       match env.picked prog a b with
       | some (fixed, t) =>
-        (.call (pickName fixed (Print.tyText t)) [truthTest prog c, a, b], some t)
+        (.call (pickName fixed (pickedText prog t)) [truthTest prog c, a, b], some t)
       | none =>
         (.call condCall [truthTest prog c, x.1, y.1],
           armsTy prog exp x y)

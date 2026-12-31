@@ -299,7 +299,7 @@ asks for. -/
 def besideTypes : List Name := ["SourceLocation", "Level", "OwnedDLHandle"]
 
 /-- The tokens of a text of `smallSource`, for a program that asks for the names
-`asked`, with the names that no program can write: those of `besideTypes` that
+`asked`, with the names that no program can write: those of `besideTypes` and `besideDynamic` that
 it does not ask for, `source_location`, and others that start with `_`. A call of `_outside` stops the program, since
 what it does then is outside the subset. -/
 def smallTokens (asked : List Name) (toks : List Token) : List Token :=
@@ -307,6 +307,7 @@ def smallTokens (asked : List Name) (toks : List Token) : List Token :=
     | .ident x =>
       let hidden := x == "BorrowedFileDescriptor" || besideTypes.contains x && !asked.contains x
       if hidden then { t with tok := .ident (appliedName x []) }
+      else if besideDynamic.contains x && !asked.contains x then { t with tok := .ident (Name.ofLibrary x) }
       else if x == "source_location" && after.tok == .sym "(" && !asked.contains x then { t with tok := .ident ("$" ++ x) }
       else if ["_outside", "_globalConstant", "_move_at", "_swap_at"].contains x || ["_log", "_random", "_philox", "_library"].any (x.startsWith ·) then
         { t with tok := .ident ("$" ++ (x.drop 1).toString) }

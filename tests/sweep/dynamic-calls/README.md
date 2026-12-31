@@ -63,6 +63,9 @@ when it runs, and nothing compares it with another call.
    - `f` copies without a call and fits in registers. It has no other use: it does not
      print, compare or convert to a function type, and has no `Bool` (`gf_fn_print`,
      `gf_fn_eq`, `gf_fn_as_*`, `gf_fn_bool`).
+   - In a list, a dictionary or a tuple it is a value like any other, also in `enumerate`, `zip`, `reversed`,
+     a comprehension and `swap`, and as the `value` of an entry of `d.items()`, `e.value(x)`. A
+     method's result may have its type, `type_of(self.h.get_function[R](name))`, wherever the method stands (`en_*`).
 
 ## Not recorded
 
@@ -78,6 +81,7 @@ when it runs, and nothing compares it with another call.
 [dynamic-libraries](../dynamic-libraries/README.md) what they share. `ca_` and
 `cb_` use `call`, of which `cb_family_*` has a sample of each kind of C function
 that the model has. `gf_` uses `get_function`, and `mo_` is about both. `cl_` is about both too, with some longer programs in `cl_real_*`.
+`en_` has functions in loops, containers and signatures.
 `lf_` is about how long a library and its functions last, `ex_` and `kd_` are about the
 kinds of the handle's own C calls, and `tw_` has programs with two errors. The rules of
 those three are in the other folder, where the `ck_` and `bw_` probes are.
@@ -87,8 +91,13 @@ those three are in the other folder, where the `ck_` and `bw_` probes are.
 159 programs from 53 templates put a handle, or a function of one, into settled features:
 loops, handlers, structs, traits, closures, containers, `swap`, generic functions, `match` and
 conditionals. All but one kind agreed: a conditional of two functions of one handle, as in `lf_ternary_values`.
-Any struct with an origin parameter was refused there, and in `swap`, `type_of` and a comprehension. The
-model takes them all now (`ternary/held_*`).
+Any struct with an origin parameter was refused there, and in `type_of` and a comprehension. The
+model takes them now (`ternary/held_*`).
+
+A review then wrote some 300 more programs. They led to the rules on loops and `swap`
+([held-pointers](../held-pointers/README.md), `lp_*`), values that nothing uses (`rz_*` there), the order of signatures
+([type-of](../type-of/README.md), point 11), calls on an entry ([generic-methods](../generic-methods/README.md), point 6)
+and names of the program's own (`on_*` in the other folder).
 
 ## Status
 
@@ -99,4 +108,5 @@ to ([decisions](../../../docs/decisions/semantics-c-functions.md)). `behind.json
 - a place that only the type of the result names (`mo_ret_text`, #2501), as in
   [type-arguments](../type-arguments/README.md), point 3;
 - the class of an error (#2501): `[f]` and `(f, 1)` after a move of the handle (`lf_moved_list`,
-  `lf_moved_tuple`), as for any pointer, and `*[c_int]` in the brackets of a call (`cb_kw_types`).
+  `lf_moved_tuple`), as for any pointer, `*[c_int]` in the brackets of a call (`cb_kw_types`), and a lambda that
+  uses a list around it, given to `map` (`en_map`), as for a list of numbers.

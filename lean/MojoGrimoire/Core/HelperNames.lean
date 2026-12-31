@@ -43,6 +43,10 @@ def randomNames : List Name :=
 /-- The names of `std.ffi` for libraries that a program opens while it runs (`MojoGrimoire.Parse.dynamicSource`, #2506). -/
 def dynamicNames : List Name := ["OwnedDLHandle", "_DLCallable", "RTLD", "default_rtld", "DEFAULT_RTLD"]
 
+/-- What the texts of `dynamicNames` name besides these. A program that does not import such a name may
+declare it itself, so the texts have it as `Name.ofLibrary` gives it then. -/
+def besideDynamic : List Name := ["_DLCallable", "_DLHandle", "PathLike"]
+
 /-- The small functions and constants of the library that a text of the library
 declares (`MojoGrimoire.Parse.smallSource`, #2079), each with a module that has
 it. Every file has `debug_assert`, `breakpoint`, `InlineLevel` and `CallingConvention` without an import. -/

@@ -77,7 +77,9 @@ def declared (r : Reader) : M Program := do
   let source := (← get).source
   let empty (sd : StructDecl) : StructDecl := if sd.trait then plainTrait source sd else
     { sd with fields := [], methods := [], init := none, deinit := none, replacedInits := [] }
-  let bare (o : Own) : FunDecl := { o.source with name := o.name, params := [], result := .noneType, body := stubBody }
+  let bare (o : Own) : FunDecl :=
+    let fd := { o.source with name := o.name, params := [], result := .noneType, body := stubBody }
+    if asksInSignature o.source then unreadSignature fd else fd
   let funs := ownSignatures source none source.funs
   modify fun st => { st with out :=
     { structs := source.structs.map empty, funs := funs.map bare, mark := source.mark, shown := source.shown, imported := source.imported
@@ -141,23 +143,26 @@ def declared (r : Reader) : M Program := do
   -- The signatures: first those that need no value.
   let putFun (i : Nat) (fd : FunDecl) : M Unit :=
     modify fun st => { st with out := { st.out with funs := st.out.funs.set i fd } }
-  let setFun (plain : Bool) : M Unit := do
+  let setFun (plain : Bool) (o : Own) (i : Nat) : M Unit := do
+    let facts ← if plain then pure [] else signatureFacts r o.key o.params o.sig
+    noteWhole facts
+    putFun i (← stub r o.params { o.source with name := o.name } (.func i) facts)
+  let setFuns (plain : Bool) : M Unit := do
     for (o, i) in funs'.zipIdx do
-      if plainSignature o.source == plain then
-        let facts ← if plain then pure [] else signatureFacts r o.key o.params o.sig
-        noteWhole facts
-        putFun i (← stub r o.params { o.source with name := o.name } (.func i) facts)
+      if plainSignature o.source == plain && !asksInSignature o.source then setFun plain o i
   let structFacts (sd : StructDecl) (i : Nat) : M (List Claim) := do
     let facts ← signatureFacts r sd.name ((owns[i]?).elim [] (·.1)) ((signature? source sd.name).getD {})
     noteWhole facts
     pure facts
-  setFun true
+  setFuns true
+  let methodStub (sd : StructDecl) (all : Bool) (facts : List Claim) (o : Own) (j : Nat) : M FunDecl := do
+    let names := o.params ++ [("Self", Meaning.type (.struct sd.name))]
+    let facts ← if all then signatureFacts r o.key names o.sig facts else pure []
+    stub r names { ofSelf sd.name o.source with name := o.name } (.method sd.name j) facts
   let methodStubs (sd : StructDecl) (i : Nat) (all : Bool) (facts : List Claim := []) : M (List FunDecl) := do
     let ms := ((structs[i]?).getD []).zipIdx.filter fun (o, _) => all || plainSignature o.source
-    ms.mapM fun (o, j) => do
-      let names := o.params ++ [("Self", Meaning.type (.struct sd.name))]
-      let facts ← if all then signatureFacts r o.key names o.sig facts else pure []
-      stub r names { ofSelf sd.name o.source with name := o.name } (.method sd.name j) facts
+    ms.mapM fun (o, j) => if asksInSignature o.source then pure { unreadSignature o.source with name := o.name } else
+      methodStub sd all facts o j
   for (sd, i) in source.structs.zipIdx do
     unless sd.trait do setStruct i { sd with methods := ← methodStubs sd i false }
   for (sd, i) in source.structs.zipIdx do
@@ -178,6 +183,7 @@ def declared (r : Reader) : M Program := do
         modify fun st => if (st.keptMethods.lookup (sd.name, k)).isNone then st else { st with keptMethods := ((sd.name, k), o.name) :: st.keptMethods }
       setStruct i { sd with
         fields := fields ++ twice, methods := ← methodStubs sd i false, init := none, deinit := sd.deinit.map fun _ => stubBody, replacedInits := [] }
+  let mut asking : List (M Unit) := []
   for (sd, i) in source.structs.zipIdx do
     unless sd.trait do
       let ms := (structs[i]?).getD []
@@ -190,7 +196,13 @@ def declared (r : Reader) : M Program := do
       setStruct i { done with
         init := inits.init, replacedInits := inits.replacedInits, implicitInits := inits.implicitInits, methods, statics }
       tellOpenInits sd.name sd
-  setFun false
+      asking := asking ++ (ms.zipIdx.filter fun (o, _) => asksInSignature o.source).map fun (o, j) => do
+        let fd ← methodStub sd true facts o j
+        let some now := (← get).out.structs[i]? | pure ()
+        setStruct i { now with methods := now.methods.set j fd }
+  setFuns false
+  asking := asking ++ (funs'.zipIdx.filter fun (o, _) => asksInSignature o.source).map fun (o, i) => setFun false o i
+  readAsking (asking.length + 1) asking
   -- The constants, the default values, the claims and the bodies.
   repeatedConstants
   for sd in source.structs do

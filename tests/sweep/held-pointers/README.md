@@ -24,6 +24,9 @@ hold a pointer, a view, or a struct with an origin parameter.
    `o_els_*`).
 3. **Values with other origins are of another type.** `t = (Pointer(to=b), 4)` is an error where
    `t` holds a pointer to `a` (`t_asg_*`, `o_oth_*`). `None` fits every one.
+   - The elements of a list keep their type in `enumerate`, `zip`, `reversed` and a `Span`, and so do both
+     arguments of `swap`, which must have one type. A struct whose pointer may change `a` cannot be in
+     `swap` with another such one, which is `argumentExclusivity` (`lp_*`).
 4. **In a signature** the origin stands where it does in the type of a pointer: `_`, an origin
    parameter or `origin_of(x)` (`f_*`).
 5. **The traits** come from the parts (`r_*`, `c_*`). A tuple has `Copyable`, `ImplicitlyCopyable`,
@@ -88,6 +91,8 @@ hold a pointer, a view, or a struct with an origin parameter.
     dies there. What it points to lives until the call is done, since the call may read it: `var s = v.into()`
     prints `del` for `v` and then for the variable under it. When another argument uses `v` too, the call gets a copy
     (`gl_add_self`). A `v` that nothing uses dies before what it points to (`gl_unused`).
+    - **When a call that may raise gives the value** and nothing uses it, its destructor runs first, and then what its
+      pointers lead to dies. The other temporary values of the call die before (`rz_*`).
 11. **A pointer to a value that holds a pointer** has the origins of both in its type (`np_*`). A change
     of the inner variable ends only what reads through the inner pointer.
 12. **Dictionaries of pointers** (`nl_*`). Of the methods of a `Dict`, `d[k] = p` and `d.setdefault(k, p)` may be given
@@ -110,12 +115,15 @@ hold a pointer, a view, or a struct with an origin parameter.
   `n5` assignments and closures, `n6` and `n7` copies and moves, `n8` pointers to pointers, `n9` loops
   over views and indices of what is assigned.
 - `hv_`, `rp_`, `cq_`, `cm_`: rules 7 to 9.
+- `lp_FORM_KIND`: a struct with an origin parameter in loops and `swap`. `KIND` is `triv` one that copies bit by bit,
+  `copy` one with a copy initializer, `typ` one with a type parameter too, and `mut` one with a `MutOrigin`.
+- `rz_`: a value that a call which may raise gives, in statements that use it and that do not.
 - `bits_`: the last use of a struct with a destructor whose field is a pointer, a view or another value
   that is copied bit by bit; `bits_tups` holds a `String` and moves.
 
 ## Status
 
-Steps 1 to 3 of the loop are done, and the model has rules 1 to 12. It agrees on 1,378 of the 1,407
+Steps 1 to 3 of the loop are done, and the model has rules 1 to 12. It agrees on 1,450 of the 1,479
 probes. The other 29 are in `behind.json`, each under the issue that it waits for:
 
 - an array of views compared with itself (`cq_spaneq`, #2501), and the hash of a struct with an origin parameter
@@ -127,6 +135,7 @@ probes. The other 29 are in `behind.json`, each under the issue that it waits fo
   `enumerate` of one, and `s.as_imm()`, which ends none (`n4_s_*`, `n9_*`, #2501);
 - `None` as the argument of a struct's initializer for a field that holds an optional pointer (`f_son`, #2501), and a
   pointer to the variable of a comprehension (`f_enu`, #2501);
+- a loop over `enumerate` of a `List[type_of(x)]`, where the pointer in `x` may change its place (`lp_typeof_mut`, #2501);
 - a pointer that a closure copies from the scope around it (`n3_cl_cp`, #2501);
 - a conversion to `ImmPointer`, conditionals of pointers, and generic functions that give a struct with origins back
   (`n2_o_*`, `n1_idv`, #2501);

@@ -12,8 +12,7 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 /-- The structs with parameters in brackets that the type or the bounds of the
 parameter `p` name. -/
 def structsOf (source : Program) (p : CtParam) : List Name :=
-  let words (s : Name) := s.splitToList fun c => !(c.isAlphanum || c == '_')
-  ((p.bounds ++ Ty.structNames p.ty).flatMap words).filter fun s => (signature? source s).any (!·.params.isEmpty)
+  ((p.bounds ++ Ty.structNames p.ty).flatMap nameWords).filter fun s => (signature? source s).any (!·.params.isEmpty)
 
 /-- The structs that the parameters of the structs `todo` need, and those need in
 turn, with `seen`, at most `fuel` of them. -/

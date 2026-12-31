@@ -34,6 +34,8 @@ Both are always there, and both belong to every program.
    - `LAZY` and `NOW` are number literals, which convert to an `Int32` or a
      `Float64`. The others and `default_rtld` are of the type `Int` and do not
      (`mo_flag_*`).
+   - **A program may use the names of the library's own text** for something else, `PathLike`,
+     `_DLCallable` and `_DLHandle` among them, and the handle works as before (`on_*`).
 2. **The type** is `Movable`, `Boolable` and `Deinitable`, and nothing else:
    not `Copyable`, `Writable`, `Equatable`, `Hashable` or `Defaultable`, and it
    does not fit in registers (`tr_*`). So a second owner is `implicitCopy`,
@@ -233,6 +235,7 @@ Both are always there, and both belong to every program.
 `op_`, `pr_`, `fl_`, `er_`, `ow_` and `dt_` open; `ck_`, `sy_`, `bo_` and `at_` use the
 handle; `li_` and `bw_` are about lifetimes, `md_` about programs of several
 files, `ct_` about code that runs at compile time, and `nm_`, `rt_` and `tr_` about names and types.
+`on_` has programs with names that the library's text has too.
 `gs_`, `bo_borrow*`, `bo_overload_uninit`, `op_uninit_kw` and `cb_uninit_null` are about point 13, which
 the issue does not name. `mo_` is about several of these. The other folder has the `gf_`, `cl_`
 and `cb_family_` probes, `cb_puts_same_buffer`, more on lifetimes in `lf_`, the kinds
@@ -248,7 +251,8 @@ like a library, uses after a move, and when a replaced library closes.
 ## Status
 
 The model has the feature (`MojoGrimoire.Parse.dynamicSource`,
-`MojoGrimoire.Core.Dynamic`, `MojoGrimoire.Interp.callLibrary`), and every probe here agrees. What some
-probes of the [other folder](../dynamic-calls/README.md#status) still need stands there.
+`MojoGrimoire.Core.Dynamic`, `MojoGrimoire.Interp.callLibrary`). It agrees on every probe here but one:
+`reflect` gives a type with an origin parameter another name (`on_callable_name`, #2501), as for any such
+struct. What some probes of the [other folder](../dynamic-calls/README.md#status) still need stands there.
 Outside the subset, by the scope of the issue, are the user's own libraries, and other
 libraries of the system.

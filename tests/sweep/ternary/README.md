@@ -257,7 +257,7 @@ function runs with `c` true, then false.
   `t`, `ft` tuple literals; `C` a struct that an `Int` and a `D` convert to.
   `tr_*` are random nestings of these. `lt_*` have two literals of one
   kind, in `ternary-types/`.
-- `held_`: a struct with an origin parameter in both arms, in `swap`, `type_of` and a comprehension.
+- `held_`: a struct with an origin parameter in both arms, in `type_of`, a comprehension and `swap`, where its pointer only reads.
 - `tn_`, `tc_`: types with nothing expected, and what each context expects.
 - `pu_AB`: `use`, a `var` and `take` of a conditional with arms of kinds A
   and B; `pc_AB` passes it `mut`. The kinds: `x` a variable, `f` a field,

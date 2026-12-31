@@ -24,8 +24,7 @@ are. It has a default value, and is passed in registers, when all of them have o
 
 :::readable MojoGrimoire.Parse.undeclaredIn MojoGrimoire.Parse.elementTy MojoGrimoire.Parse.Ty.withTuples MojoGrimoire.Parse.FnParams.withTuples MojoGrimoire.Parse.staticCall MojoGrimoire.Parse.FunDecl.withTuples MojoGrimoire.Parse.namesTuples MojoGrimoire.Parse.appliedArguments MojoGrimoire.Parse.leftBuilder MojoGrimoire.Parse.Ty.namedNone MojoGrimoire.Parse.FnParams.namedNone
 *Rule: a written type of tuples.* `Tuple[A, B]` names a type of tuples when
-each argument is a type of the prelude or of the program. A struct with an origin parameter is one
-once its origin is given, so `swap` takes two values of it. Among them are
+each argument is a type of the prelude or of the program. Among them are
 other types of tuples and `None`, which stands here for the type of the
 value `None`. A trait is no type of an element. A pointer whose origin is
 `MutUntrackedOrigin`, `ImmUntrackedOrigin` or `ImmStaticOrigin` may be one, and so may a pointer

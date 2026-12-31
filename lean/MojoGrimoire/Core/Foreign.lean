@@ -35,6 +35,11 @@ def foreignFunction? (x : Name) : Option Name :=
 /-- The type of the functions that an open library gives (#2506). Its origin parameter is its last. -/
 def openedFunction : Name := "_DLCallable"
 
+/-- Whether `s` names a type of such functions, `_DLCallable[R]`: under that name in a program that imports
+it, and else under one of the library's own (`Name.ofLibrary`). -/
+def isOpenedFunction (s : Name) : Bool :=
+  s.startsWith (openedFunction ++ "[") || s.startsWith (Name.ofLibrary openedFunction ++ "[")
+
 /-- What stands for the name of the C function when a call has its address as the first
 argument (#2506). No name of C has a star. -/
 def addressedFunction : Name := "*"

@@ -48,21 +48,23 @@ def pickDecl? (prog : Program) (f : Name) : Option FunDecl := do
   pure <| FunDecl.closedOrigins [t] ⟨f, [⟨.read, "c", .bool⟩, ⟨conv, "a", t⟩, ⟨conv, "b", t⟩], t,
     [.ifElse (.place (.var "c")) (give "a") (give "b")], some ["a", "b"], false⟩
 
-/-- The function `g`, `repr`, `searchFunction` or one of `originFunctions`, named `f`, for elements whose type, `inner` in the text of its name, names
+/-- The function `g`, `repr`, `swap`, `searchFunction` or one of `originFunctions`, named `f`, for elements whose type, `inner` in the text of its name, names
 origins: each is a parameter of the function, `def F[held0: Origin](this: List[Pointer[Int, held0]], ..)`, so that the
 result names the origins that the arguments do. -/
 def originDecl? (prog : Program) (f g : Name) (inner : String) : Option FunDecl := do
   let represents := g == "repr" || g == reprWriter
-  guard ((represents || g == searchFunction || originFunctions.contains g) && (inner.splitOn "Self.held0").length > 1)
+  -- The name says what the pointers in the element may do (`closedText`).
+  let told := represents || g == "swap"
+  guard ((told || g == searchFunction || originFunctions.contains g) && (inner.splitOn "Self.held0").length > 1)
   let us ← appliedArguments prog (tupleName [inner])
   let uses := (us.drop 1).filterMap typeNumber?
   let us := if g == searchFunction then us else us.take 1
   let ts := (us.foldl (fun (k, ts) u => (k + (originsIn u).length, ts ++ [sameUse u (closedTy (s!"held{·}") k u)]))
     (0, ([] : List Ty))).2
   let t ← ts.head?
-  let t := if represents && !(t matches .listIter ..) then withUses uses t else t
+  let t := if told && !(t matches .listIter ..) then withUses uses t else t
   -- A view of a text only reads.
-  let origins := ", ".intercalate (((if represents then [t] else us).flatMap originsIn).zipIdx.map fun ((kind, _), k) =>
+  let origins := ", ".intercalate (((if told then [t] else us).flatMap originsIn).zipIdx.map fun ((kind, _), k) =>
     s!"held{k}: {if kind == .reading then "ImmOrigin" else "Origin"}")
   let (source, names) ← if represents then reprText prog t (g == "repr")
     else if let (true, [row, value]) := (g == searchFunction, ts) then

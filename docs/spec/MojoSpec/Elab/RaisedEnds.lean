@@ -34,7 +34,7 @@ they read can tell that.
 :::readable MojoGrimoire.Elab.endAt
 *Definition: ending after an operation.* The values die once the operation has
 its result, and those of them that hold nothing by then are passed over. If it
-raises, they all stay. A value that the result refers into stays as well, and
+raises, they all stay. A value that the result refers into, or that a pointer in it leads to, stays as well, and
 so does every one of them when the operation gives a reference by a getter.
 :::
 

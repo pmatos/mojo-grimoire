@@ -194,7 +194,8 @@ def TyEnv.fittingCall (prog : Program) (env : TyEnv) (f : Name) (t : Ty) (rs : L
   | "pow", 3 => if t matches .num (.int _) then callFor prog env f [t, t, t] rs t else none
   | "swap", 2 => do
     guard (!lacksBound prog t "Movable")
-    pure (.call (functionName f [Print.tyText t]) (rs.map (borrowedTransfer ·.1)), some .noneType)
+    let text := if t matches .struct _ then closedText t else Print.tyText t
+    pure (.call (functionName f [text]) (rs.map (borrowedTransfer ·.1)), some .noneType)
   | "deinit", 1 => do
     let ends := conformsTo prog t "Deinitable" || t matches .num _ | .bool | .string
     pure (if ends then .call (functionName f [Print.tyText t]) (rs.map (·.1)) else .call chainMisfit (unmoved prog rs), some .noneType)
