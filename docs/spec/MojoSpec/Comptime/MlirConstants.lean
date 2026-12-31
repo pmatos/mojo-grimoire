@@ -24,18 +24,22 @@ in a type. An index is never converted: where another type is expected it is `ty
 vector of several lanes is an error, but only where it is used.
 :::
 
-:::readable MojoGrimoire.Comptime.reducedThere MojoGrimoire.Comptime.ofParameter MojoGrimoire.Comptime.ofOpenType MojoGrimoire.Comptime.valueAttribute
-*Rule: the attribute `value`.* `index.constant` takes a constant that is known where it is written: a constant of the
-program, a sum of constants, a choice between them, or a call of a function with
-`@always_inline("builtin")`. A parameter in brackets and the variable of a `comptime for` are not known
-there, and neither are a constant of `Self` or of a type parameter, an element of a list, the index of a vector and the
-result of any other function.
+:::readable MojoGrimoire.Comptime.valueAttribute
+*Rule: the attribute `value`.* `index.constant` takes an index that is a number where nothing is computed
+(`reducedNumber?`). It must be one for all values of the parameters of the declaration, also in a function that nothing calls.
 :::
 
-:::readable MojoGrimoire.Comptime.inlinedCall?
-*Rule: a known call as the program runs.* A call of a function with
-`@always_inline("builtin")` on arguments that are known is replaced by its value in a function that runs, too.
-It counts as a constant there only if an argument is an operation that is one.
+:::readable MojoGrimoire.Comptime.knownNumber? MojoGrimoire.Comptime.plainPlace MojoGrimoire.Comptime.withKnownNumbers MojoGrimoire.Comptime.operatesOnIndices MojoGrimoire.Comptime.withKnownBrackets MojoGrimoire.Comptime.inlinedCall? MojoGrimoire.Comptime.inlinedMethod?
+*Rule: a known call as the program runs.* A call of a function or of a static method with
+`@always_inline("builtin")` that has operations on indices is replaced by its value in a function that runs, too, when its arguments are
+known. An argument in brackets always is. One in parentheses is when it is made of numbers that are written, of constants with a name, whatever these
+were made of, of such calls and of the operators that are no calls. So `half(m)` is known for a constant $`m`, and
+`half(Int(-14) // 2)` is not. The value counts as a constant for the rest of the text only if an argument is an operation that is one.
+:::
+
+:::readable MojoGrimoire.Comptime.namedIndexValue?
+*Rule: `mlir_value`.* `Int` takes it by any of its names, such as `Scalar[DType.int]` or a constant that stands for the type.
+Any other number type and `Bool` have no such initializer: `noMatchingInit`.
 :::
 
 :::readable MojoGrimoire.Comptime.indexMember? MojoGrimoire.Comptime.mlirStep
@@ -57,11 +61,19 @@ MojoGrimoire.Comptime.mlirConstant? 10662485415638380917
 
 MojoGrimoire.Comptime.knownForm? 16942039931865026584
 
-MojoGrimoire.Comptime.reducedThere 12396358388369091578
+MojoGrimoire.Comptime.knownNumber? 0
 
-MojoGrimoire.Comptime.ofParameter 13040570350102487789
+MojoGrimoire.Comptime.plainPlace 0
 
-MojoGrimoire.Comptime.ofOpenType 11920259316396087287
+MojoGrimoire.Comptime.withKnownNumbers 0
+
+MojoGrimoire.Comptime.operatesOnIndices 0
+
+MojoGrimoire.Comptime.withKnownBrackets 0
+
+MojoGrimoire.Comptime.inlinedMethod? 0
+
+MojoGrimoire.Comptime.namedIndexValue? 0
 
 MojoGrimoire.Comptime.valueAttribute 11809907397204697264
 

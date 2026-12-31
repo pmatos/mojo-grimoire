@@ -1,0 +1,13 @@
+{
+  "note": "Probes of tests/sweep/destruction/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
+  "behind": {
+    "destruction/af_afteruse": 2501,
+    "destruction/af_assignbread": 2501,
+    "destruction/af_bothassigned": 2501,
+    "destruction/af_ints": 2501,
+    "destruction/af_owner": 2501,
+    "destruction/af_plus": 2501,
+    "destruction/af_string": 2501,
+    "destruction/af_twoargs": 2501
+  }
+}

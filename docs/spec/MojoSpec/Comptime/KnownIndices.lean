@@ -16,6 +16,7 @@ open MojoSpecSite
 replaced by its value everywhere, in a type too. A sum, a difference and a product
 of indices are those of their numbers, so when `f(n)` returns `index.add` of `n` and `n`, `P[f(n)]` and
 `P[n + n]` are one type. An operation without a result is an error only where its value is used.
+One on constants that the function itself writes is the constant that it is anywhere, if it is one.
 :::
 
 ```pins

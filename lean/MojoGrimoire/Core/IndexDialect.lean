@@ -10,18 +10,19 @@ numbers without a sign.
 
 An operation has no result where the processor has none: a division by zero, the
 smallest index divided by -1, and a shift by a count outside 0 to 63. Code that runs
-while the program is built has a result for the last two. `ceildivs` of the smallest
-index by a positive number has the wrong sign in the program and not while it is built.
+while the program is built has a result for the last two, but none for some divisions of
+numbers past 32 bits (`agreedResult?`). `ceildivs` rounds in another way each time
+(`wrappedQuotientUp`, `builtQuotientUp`, `inlinedQuotientUp?`).
 -/
 
 namespace MojoGrimoire.Core
 
-/-- When an operation on indices is computed: by the program as it runs, where it is written when its operands are
-constants, by a function that runs while the program is built, or in the place of a call of a function with
-`@always_inline("builtin")` whose arguments are known. -/
+/-- When an operation on indices is computed: by the program as it runs; where it is written, when its operands are
+constants, with indices of `bits` bits; by a function that runs while the program is built; or in the place of a call of
+a function with `@always_inline("builtin")` whose arguments are known. -/
 inductive IndexPhase where
   | running
-  | folded
+  | folded (bits : Nat)
   | building
   | inlined
   deriving DecidableEq, Repr
@@ -35,9 +36,33 @@ def quotientUp (a b : Int) : Int := -((-a).fdiv b)
 /-- The bits of the index `n`. -/
 def indexBits (n : Int) : BitVec 64 := .ofInt 64 n
 
-/-- The quotient rounded up as the processor computes it, whose steps wrap. -/
-def runningQuotientUp (a b : Int) : Int :=
-  if a != 0 && (a > 0) == (b > 0) then (a + (if b < 0 then 1 else -1)).tdiv b + 1 else -(wrap (-a)).tdiv b
+/-- The quotient rounded up in steps that wrap at `bits` bits, as the processor computes it: that of the smallest number
+by a positive one has the wrong sign. -/
+def wrappedQuotientUp (bits : Nat) (a b : Int) : Int :=
+  let cut (n : Int) := n.bmod (2 ^ bits)
+  if a != 0 && (a > 0) == (b > 0) then cut ((cut (a + if b < 0 then 1 else -1)).tdiv b + 1) else cut (-(cut (-a)).tdiv b)
+
+/-- The quotient rounded up as a function that runs while the program is built has it: 1 more than the one rounded
+towards zero when the remainder is positive, which is too much for a negative `b` and too little for two negative numbers. -/
+def builtQuotientUp (a b : Int) : Int := a.tdiv b + if a.tmod b > 0 then 1 else 0
+
+/-- The index `n` as one of 32 bits with a sign. -/
+def narrowIndex (n : Int) : Int := n.bmod (2 ^ 32)
+
+/-- The result `n` of an operation, if indices of 32 bits, which give `m`, have the same lowest 32 bits. -/
+def agreedResult? (n m : Option Int) : Option Int := do
+  let n ← n
+  if (n - (← m)) % 2 ^ 32 == 0 then some n else none
+
+/-- The result of the division `divide` on `a` and `b` with their signs, if indices of 32 bits agree on it. -/
+def agreedDivision? (divide : Int → Int → Int) (a b : Int) : Option Int :=
+  let result (a b : Int) := if b == 0 then none else some (divide a b)
+  agreedResult? (result a b) (result (narrowIndex a) (narrowIndex b))
+
+/-- The quotient rounded up in the place of a known call. Two negative numbers stand there without their signs, unless the
+first is the smallest index. -/
+def inlinedQuotientUp? (a b : Int) : Option Int :=
+  if a < 0 && b < 0 && a != -2 ^ 63 then agreedDivision? quotientUp (-a) (-b) else agreedDivision? quotientUp a b
 
 /-- `a` divided by `b` in one of the ways `ways`: signed, signed and rounded down or up, and
 the same without signs, each with its result where `b` is not zero. In a running program the
@@ -59,13 +84,16 @@ def indexResult (phase : IndexPhase) (op : Name) (a b : Int) : Option Int :=
   | "sub" => some (a - b)
   | "mul" => some (a * b)
   | "divs" => dividedIndex phase a b (a.tdiv b)
-  | "rems" => dividedIndex phase a b (a.tmod b)
-  | "floordivs" => dividedIndex phase a b (a.fdiv b) (· == 1 - 2 ^ 63)
-  | "ceildivs" =>
-    dividedIndex phase a b (if phase == .running || phase == .folded then runningQuotientUp a b else quotientUp a b) (· == 2 ^ 63 - 1)
+  | "rems" => if phase == .inlined then agreedDivision? Int.tmod a b else dividedIndex phase a b (a.tmod b)
+  | "floordivs" => if phase == .building then agreedDivision? Int.fdiv a b else dividedIndex phase a b (a.fdiv b) (· == 1 - 2 ^ 63)
+  | "ceildivs" => match phase with
+    | .running => dividedIndex phase a b (wrappedQuotientUp 64 a b) (· == 2 ^ 63 - 1)
+    | .folded bits => dividedIndex phase a b (wrappedQuotientUp bits a b)
+    | .building => dividedIndex phase a b (builtQuotientUp a b)
+    | .inlined => inlinedQuotientUp? a b
   | "divu" => if n == 0 then none else some (m.tdiv n)
-  | "remu" => if n == 0 then none else some (m.tmod n)
-  | "ceildivu" => if n == 0 || phase == .inlined && (a == -2 ^ 63 || b == -2 ^ 63) then none else some (quotientUp m n)
+  | "remu" => if phase == .inlined then agreedDivision? Int.tmod a b else if n == 0 then none else some (m.tmod n)
+  | "ceildivu" => if phase == .inlined then inlinedQuotientUp? a b else if n == 0 then none else some (quotientUp m n)
   | "maxs" => some (max a b)
   | "mins" => some (min a b)
   | "maxu" => some (if unsignedIndex a < unsignedIndex b then b else a)

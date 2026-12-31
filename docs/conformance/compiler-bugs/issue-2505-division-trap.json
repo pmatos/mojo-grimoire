@@ -1,7 +1,7 @@
 {
   "issue": 2505,
   "title": "`index.floordivs` and `index.ceildivs` stop the program on operands whose result fits",
-  "ruled": "2026-12-29",
+  "ruled": "2026-12-30",
   "decision_log": null,
   "reference": {
     "release": "1.4.0.dev2026121305",
@@ -9,8 +9,8 @@
   },
   "reproducer": "@no_inline\ndef floor(a: __mlir_type.index, b: __mlir_type.index) -> __mlir_type.index:\n    return __mlir_op.`index.floordivs`(a, b)\n\n\ndef main():\n    var a = __mlir_attr.`-9223372036854775807:index`\n    print(Int(mlir_value=floor(a, __mlir_attr.`-1:index`)))\n",
   "compiler": "builds, and the program ends with SIGFPE at -O0 and at -O3. Where the operands are known while building, it prints 9223372036854775807",
-  "fixed": "proposed, not ruled: prints 9223372036854775807",
-  "model": "ends the run as outside the subset, as for every operation without a result, until this is ruled",
+  "fixed": "prints 9223372036854775807, the exact result; the human ruled it a bug on 2026-12-30",
+  "model": "ends the run as outside the subset, as for every operation without a result, until the decision-log entry is on `main`, and the model departs in a pull request of its own",
   "upstream": {
     "status": "unfiled",
     "draft": null,
@@ -24,10 +24,11 @@
     "notes": "2026-12-29: the draft is proposed, not yet reviewed by the human, who files it or decides not to. Checked read-only that day: llvm/llvm-project#235168, open, reports it for `index.floordivs`, and does not name `index.ceildivs`. Searches of modular/modular for `index.floordivs` find nothing on it."
   },
   "notes": [
-    "2026-12-29: found by probing every operation of the `index` dialect on a table of edge values (#2505). The two pairs of operands are left out of the recorded tables `op_floordivs` and `op_ceildivs`."
+    "2026-12-29: found by probing every operation of the `index` dialect on a table of edge values (#2505). The two pairs of operands are left out of the recorded tables `op_floordivs` and `op_ceildivs`.",
+    "2026-12-30: the human ruled it a compiler bug, as recommended (the comment `Rulings of 2026-12-30` on #2505)."
   ],
   "confirmation": {
     "status": "pending",
-    "notes": "proposed as a bug, not ruled"
+    "notes": "provisional ruling, until the human has discussed it with Modular"
   }
 }

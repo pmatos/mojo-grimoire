@@ -1,0 +1,23 @@
+struct T(Movable):
+    var n: Int
+    def __init__(out self, n: Int): self.n = n
+    def __deinit__(deinit self): print("end", self.n)
+def id2(x: Int) -> Int: return x
+def id3(x: Int, y: Int) -> Int: return x
+struct P:
+    var a: Int
+    var b: String
+    var c: T
+    def __init__(out self):
+        self.a = 3
+        self.b = "x"
+        self.c = T(1)
+struct Q:
+    var a: Int
+    var b: Int
+    def __init__(out self):
+        self.a = 3
+        self.b = 5
+#each
+$body
+#end

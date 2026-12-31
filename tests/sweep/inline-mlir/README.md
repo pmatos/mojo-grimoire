@@ -14,11 +14,9 @@ index a struct that holds one. The probes broke it in three places: an operation
 operands **in place**, not late as a call does; a loop variable over a list of indices
 **is no index**; and `index.ceildivs` has the wrong sign for the smallest dividend.
 
-A second agent then tried to break the rule. Its probes are in
-[mlir-edges](../mlir-edges/README.md), a folder of its own so that each list of probes
-behind stays under the size limit. A name with `*` below may match probes of both.
-They added rules 11 and 12, and corrected 1, 3 to 6, 8 to 10, the texts and the order
-of errors.
+A second agent then tried to break the rule. Its probes are in [mlir-edges](../mlir-edges/README.md),
+a folder of its own for the size limit. A name with `*` below may match probes of both.
+They added rules 11 and 12 and corrected most others. A review then corrected 4, 8, 11, 12 and the divisions.
 
 ## Rule
 
@@ -51,8 +49,8 @@ of errors.
    of a float it is `violatedConstraint`, and so of two lanes. When a vector of `Int`s is a constant (a name
    of one, one written number for every lane, or a sum of these), it is `typeMismatch` instead (`du_simd`,
    `vi_*`). The index of a constant vector may be dropped. `Bool` and a text have none (`du_*`). A struct may declare it, with any result unless it is an
-   `Indexer` (`ow_*`). Only `Int` takes `mlir_value`, alone, by name, and only an index
-   (`mv_*`). A literal of an integer wraps to 64 bits
+   `Indexer` (`ow_*`). Only `Int`, by any of its names such as `SIMD[DType.int, 1]`, takes `mlir_value`, alone, by
+   name, and only an index (`mv_*`, `vk_*`). Elsewhere `mlir_value` is a name like any other. A literal of an integer wraps to 64 bits
    (`mi_litbig`, `du_lit*`, `du_ctlit`).
 5. **Constants.** `` __mlir_attr.`N:index` `` is a value of the type (`is_attr`), at compile
    time too (`ct_global_ann`). `N` is decimal or `0x…`, with a `-` before it; spaces are
@@ -78,14 +76,15 @@ of errors.
    `us_field_late`, `us_listidx_late`, `us_order_getter_late`, `or_*`), unlike an argument of a
    function (`us_call_late`, `or_nestcall`). What an operand uses last dies before the next one
    runs (`us_dtor`, `us_dtor_temp`, `us_dtor_last`, `us_raise_mid`).
-8. **Attributes** stand in brackets, by name. `value=` of `index.constant` is what the
-   compiler can reduce to an index constant **where it is written**: `` __mlir_attr.`3:index` ``,
-   `k.__mlir_index__()` of a constant `k`, a sum, a choice, a constant of a type, a call of a function
-   with `@always_inline("builtin")` (`cn_p_ctval`, `cn_p_sum`, `cn_p_global`, `hv_*`). A parameter in
-   brackets or the variable of a `comptime for` is an error, also in a function never called
-   (`cn_param*`, `cn_p_*`), unless it cancels out, as in `n * 0` (`hv_mul_param`,
-   `bo_zeroparam`). So are a call of any other function (`hv_fncall`), an element of a list
-   (`hv_list`) and a variable (`cn_var`). `_type=__mlir_type.index` may be added to any operation (`rt_index`,
+8. **Attributes** stand in brackets, by name. `value=` of `index.constant` must be a number **where nothing is
+   computed**: its normal form is, the one that tells whether two types are the same (`va_*`, `hv_*`, `cn_p_*`).
+   - Known there are literals, `+`, `-`, `*`, shifts and operators on bits, comparisons and a choice by one, conversions
+     of literals, and calls of functions, methods and initializers with `@always_inline("builtin")` (`vs_*`).
+   - Unknown are a parameter in brackets, the variable of a `comptime for`, a call of any other function (`abs` and
+     `Bool(…)` too), `//`, `%` and `**` of two `Int`s, a conversion of an `Int` to another type, `Int.MAX`
+     and an element of a list. What is unknown may cancel out: `n * 0`, `f() - f()`.
+   - A constant with a name is what it was declared with, so `comptime k = f()` is unknown too. This holds in
+     a function never called (`va_unused`). A variable is an error (`cn_var`). `_type=__mlir_type.index` may be added to any operation (`rt_index`,
    `cn_type`, `wr_type_alias`), and `Tuple[__mlir_type.index]` there means the same (`dc_tuple1_*`).
    `_properties=` gives the same constant, wins over `value=`, and
    ignores other entries (`cn_props`, `tx_props*`); on `add` it is an error (`tx_opprops`).
@@ -111,9 +110,12 @@ of errors.
     (`cf_max_builtin_const`). A call on arguments known while building is a constant everywhere: as
     `value=`, as a default, and in a type, where `f(3)` and `6` are the same (`bo_*`, `bt_eq*`,
     `bo_sym_*`). Such a call differs from one at run time or in a function that runs at compile time:
-    - `divu`, `remu` and `ceildivu` **divide as signed numbers**, a likely bug (below);
+    - `divu`, `remu` and `ceildivu` **divide as signed numbers**, a likely bug, and some divisions of numbers past
+      32 bits have no result ([the table](../mlir-edges/README.md#divisions));
     - a division by zero, and `shrs` past the width, fail when the result is used
       (`bo_divzero`, `bo_divzero_unused`, `bs_shrspos`); `shl` past the width gives 0 (`bs_shl`).
+
+    Which arguments are known in a function that runs is [its own rule](../mlir-edges/README.md#known-arguments) (`kc_*`).
 12. **Folding.** An operation on constants written there is itself a constant in two places (`fold_*`,
     `fa_*`). `^` after it is `transferFromConstant`, as after `Int(3) + Int(4)`. In the subscript of
     an array it counts as known, and is then `valueAsType` by rule 9.
@@ -123,6 +125,7 @@ of errors.
     - **Only if indices of 32 bits would give the same lowest 32 bits** (`fw_*`): `add`, `sub`, `mul`,
       `and`, `or` and `xor` always do; a quotient, a remainder, a `max` and a `min` do for small operands;
       a shift by 32 or more never counts. So `divs(2 ** 40 + 3, 7)` is no constant, and `divu(-9, 7)` neither.
+      What is no constant is computed as any other operation there (`dw_fnc_*`, `dw_bic_*`).
     - A constant with a name does not fold (`fold_ctk`, `fa_ctk`), nor do `sizeof`, a division by zero,
       or an operation written as a text (`fold_sizeof`, `fold_div0`, `fold_text`). A call of a plain function
       on it is none (`fold_I`, `fa_call`).
@@ -151,30 +154,12 @@ or an operand of another type ([below](#outside-the-subset)); from `index` to `i
 
 **Undefined at run time**, so not recorded: a division by zero, the smallest index divided by
 -1, a shift by a number outside 0 to 63. The program stops or prints what was in memory, and
-the levels differ. At compile time these have a meaning: a division by zero is
+the levels differ. The model ends such a run outside the subset (ruled 2026-12-30). At compile time these have a meaning: a division by zero is
 `failedEvaluation` (`ct_div_zero`, `ct_ceilu_zero`, `ct_remu_zero`), the smallest index by -1
 wraps (`ct_div_overflow`), and a shift past the width gives 0, or -1 for `shrs` of a negative
 number (`ct_shift_past`).
 
-**Four likely bugs of the compiler**
-([ceildivs](../../../docs/conformance/compiler-bugs/issue-2505-ceildivs-min.json),
-[the stop](../../../docs/conformance/compiler-bugs/issue-2505-division-trap.json),
-[unsigned](../../../docs/conformance/compiler-bugs/issue-2505-builtin-unsigned.json),
-[subscript](../../../docs/conformance/compiler-bugs/issue-2505-folded-subscript.json)):
-
-- `ceildivs` of the smallest index by a positive number has the wrong sign, for
-  constants and at run time (`op_ceildivs_min`), but not at compile time (`ct_ceil`), unless both
-  operands are constants written in the function (`cf_ceil_*`). It
-  computes `-(-a / b)`, and `-a` wraps. LLVM fixed it on 2026-12-11. With a parameter in
-  brackets the levels disagree at compile time, so no probe records it.
-- `floordivs` of -9223372036854775807 by -1 and `ceildivs` of 9223372036854775807 by -1
-  stop the program, though the results fit. The tables leave these out. At compile time
-  both are right (`ct_div_overflow`).
-- `divu`, `remu` and `ceildivu` of rule 11 are signed when the arguments are known while building:
-  `divu(-7, 2)` is -3 there and 9223372036854775804 at run time (`bo_divu`, `bo_remu`,
-  `bo_ceildivu`, `bs_*`, `cu_*`). `ceildivu` of the smallest index by 3 fails.
-- An array takes no folded operation in its subscript, and a `List` does (rule 12,
-  `fa_add`, `fa_list`).
+**Five likely bugs of the compiler** are in these results, four of them ruled ([list](../mlir-edges/README.md#likely-bugs-of-the-compiler)).
 
 ## Errors
 
@@ -235,8 +220,8 @@ type is an error of the text (`fs_Int`).
 
 ## Outside the subset
 
-By #2505, values of other types, such as `i1` and `i32`, belong to no program of the subset.
-These probes run in the compiler, and the model should say that they are outside: `ca_s_i*`
+By #2505, values of other types, such as `i1` and `i32`, belong to no program of the subset. The model should say
+that these are outside: `ca_s_i*`
 (casts to and from integers of a fixed width), `cm_2`, `cm_6`, `cm_7` and `cm_all`
 (`index.cmp` and `index.bool.constant`, whose result only `Bool(…)` takes), `cm_const_i1`, `cm_true` and
 `ty_i32ok`.
@@ -246,7 +231,8 @@ These probes run in the compiler, and the model should say that they are outside
 `is_` basics, `op_` operations, `on_` names of operations, `wr_` wrong operands and
 attributes, `rt_` `_type`, `cn_` `index.constant`, `at_` attributes, `ty_` types, `fs_`
 texts, `mv_` `mlir_value`, `cv_` conversions, `du_` `__mlir_index__`, `ow_` that method in a
-struct, `vl_` variables, `fd_` fields, `gn_` generics, `it_` loops, `us_` uses in other
+struct, `va_`, `vs_` the attribute `value`, `vk_` names that take `mlir_value`, `kc_` known arguments, `dw_`
+divisions by when they are computed, `vl_` variables, `fd_` fields, `gn_` generics, `it_` loops, `us_` uses in other
 features, `ct_` compile time, `bi_` functions the compiler evaluates, `er_` order of
 errors, `cm_` comparisons, `ca_` casts, `mo_` modules. Those of mlir-edges are listed in
 [its README](../mlir-edges/README.md).

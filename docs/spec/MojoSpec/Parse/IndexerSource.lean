@@ -14,7 +14,7 @@ open MojoSpecSite
 *Definition: `Indexer`.* A type that conforms to `Indexer` stands for an index: its
 method `__mlir_index__` gives the index as the machine has it. `index(x)` gives this as an
 `Int`, and so does `Int(mlir_value=i)` of such a machine index $`i`. An `Int` and the other
-whole numbers conform too, and vectors. A program with inline MLIR also has the types of the variable of a loop over indices and of the other values of MLIR. The call may name the type of the index, as in
+whole numbers conform too, and vectors. A program with inline MLIR or the name `mlir_value` also has the types of the variable of a loop over indices and of the other values of MLIR. The call may name the type of the index, as in
 `index[Int](3)`, and `index[Int]` alone is that function as a value. A program that uses none of these names has none of the
 declarations.
 :::

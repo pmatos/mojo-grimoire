@@ -9,8 +9,8 @@
   },
   "reproducer": "def main():\n    var xs: Array[Int, 3] = [10, 20, 30]\n    print(xs[Int(mlir_value=__mlir_op.`index.add`(__mlir_attr.`0:index`, __mlir_attr.`1:index`))])\n",
   "compiler": "rejects with `cannot use a dynamic value in type parameter`. The same subscript of a `List` or a `Span`, or with a variable as one operand, works. `index.mul(x, 0)` with a variable `x` is rejected too",
-  "fixed": "proposed, not ruled: prints 20",
-  "model": "does the same as the compiler until this is ruled (`fa_*` and `fw_s_*` in tests/sweep/mlir-edges)",
+  "fixed": "accepts the subscript and prints 20; the human ruled it a bug on 2026-12-30",
+  "model": "does the same as the compiler until the decision-log entry is on `main`, and the model departs in a pull request of its own (`fa_*` and `fw_s_*` in tests/sweep/mlir-edges)",
   "upstream": {
     "status": "unfiled",
     "draft": null,
@@ -22,10 +22,11 @@
     "notes": "2026-12-30: the draft is proposed, not yet reviewed by the human, who files it or decides not to. Searches of modular/modular that day for the message and for subscripts of `Array` find nothing on this."
   },
   "notes": [
-    "2026-12-30: found by using an operation in the subscript of every collection (#2505). The same folding makes `^` after such an operation an error (`fold_*`), as it is after `Int(3) + Int(4)`, which may be meant."
+    "2026-12-30: found by using an operation in the subscript of every collection (#2505). The same folding makes `^` after such an operation an error (`fold_*`), as it is after `Int(3) + Int(4)`, which may be meant.",
+    "2026-12-30: the human ruled it a compiler bug, as recommended (the comment `Rulings of 2026-12-30` on #2505)."
   ],
   "confirmation": {
     "status": "pending",
-    "notes": "proposed as a bug, not ruled"
+    "notes": "provisional ruling, until the human has discussed it with Modular"
   }
 }

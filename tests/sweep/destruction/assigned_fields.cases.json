@@ -1,0 +1,17 @@
+{"template": "assigned_fields.template", "cases": [
+{"name": "af_string", "statements": ["def main():\n    var p = P()\n    p.a = 4\n    print(id2(p.a), p.b)"], "outcome": "finished", "stdout": ["4 x", "end 1"]},
+{"name": "af_ints", "statements": ["def main():\n    var p = Q()\n    p.a = 4\n    print(id2(p.a), p.b)"], "outcome": "finished", "stdout": ["4 5"]},
+{"name": "af_noassign", "statements": ["def main():\n    var p = P()\n    print(id2(p.a), p.b)"], "outcome": "finished", "stdout": ["3 x", "end 1"]},
+{"name": "af_samefield", "statements": ["def main():\n    var p = P()\n    p.a = 4\n    print(id2(p.a), p.a)"], "outcome": "finished", "stdout": ["4 4", "end 1"]},
+{"name": "af_owner", "statements": ["def main():\n    var p = P()\n    p.a = 4\n    print(id2(p.a), p.c.n)\n    print(0)"], "outcome": "finished", "stdout": ["4 1", "end 1", "0"]},
+{"name": "af_assignb", "statements": ["def main():\n    var p = P()\n    p.b = \"y\"\n    print(id2(p.a), p.b)"], "outcome": "finished", "stdout": ["3 y", "end 1"]},
+{"name": "af_assignbread", "statements": ["def main():\n    var p = P()\n    p.a = 4\n    print(p.b, id2(p.a))"], "outcome": "finished", "stdout": ["x 4", "end 1"]},
+{"name": "af_twoargs", "statements": ["def main():\n    var p = P()\n    p.a = 4\n    print(id3(p.a, 1), p.b)"], "outcome": "finished", "stdout": ["4 x", "end 1"]},
+{"name": "af_twofields", "statements": ["def main():\n    var p = Q()\n    p.a = 4\n    print(id3(p.a, p.b))"], "outcome": "finished", "stdout": ["4"]},
+{"name": "af_nocall", "statements": ["def main():\n    var p = P()\n    p.a = 4\n    print(p.a, p.b)"], "outcome": "finished", "stdout": ["4 x", "end 1"]},
+{"name": "af_plus", "statements": ["def main():\n    var p = P()\n    p.a = 4\n    print(id2(p.a) + len(p.b.as_bytes()))"], "outcome": "finished", "stdout": ["end 1", "5"]},
+{"name": "af_bothassigned", "statements": ["def main():\n    var p = P()\n    p.a = 4\n    p.b = \"z\"\n    print(id2(p.a), p.b)"], "outcome": "finished", "stdout": ["4 z", "end 1"]},
+{"name": "af_later", "statements": ["def main():\n    var p = P()\n    p.a = 4\n    print(id2(p.a), p.b)\n    print(p.a)"], "outcome": "finished", "stdout": ["4 x", "4", "end 1"]},
+{"name": "af_afteruse", "statements": ["def main():\n    var p = P()\n    p.a = 4\n    print(p.b)\n    print(id2(p.a), p.b)"], "outcome": "finished", "stdout": ["x", "4 x", "end 1"]},
+{"name": "af_call2", "statements": ["def main():\n    var p = Q()\n    p.a = 4\n    print(id3(id2(p.a), p.b))"], "outcome": "finished", "stdout": ["4"]}
+]}

@@ -47,10 +47,19 @@ def evaluatedFunction? (prog : Program) : Expr → Option (FunDecl × List (Name
     | _ => free f [] args
   | .callValue _ (.place (.index (.var f) i)) args => free f (indexArgs i) args
   | .method (.var s) m args => do
+    -- `Self.n` stands in the body for the parameter `n` of the type.
+    let (s, ofType) := match nameParts s with
+      | some (s, [.brackets given]) => (s, given)
+      | _ => (s, [])
+    let (m, given) := match nameParts m with
+      | some (m, [.brackets given]) => (m, given)
+      | _ => (m, [])
     let sd ← findStruct prog s
     let [(fd, k)] := sd.methods.zipIdx.filter (·.1.name == m) | none
     guard (sd.staticAt k)
-    fits (signatureKey (some s) m 0) fd [] args
+    let (fd, values) ← fits (signatureKey (some s) m 0) fd given args
+    let own ← boundValues (← numbersOf ((signature? prog s).getD {}).params) [] ofType
+    pure (fd, own.map (fun (x, v) => ("Self." ++ x, v)) ++ values)
   | _ => none
 where
   /-- The function of the program named `f`. -/
@@ -61,16 +70,19 @@ where
   fits (key : Name) (fd : FunDecl) (given : List BracketArg) (args : List Expr) := do
     guard (isEvaluated prog key && plainNumber fd.result)
     let ps := ((signature? prog key).getD {}).params
-    let typed ← ps.mapM fun p => do
+    let typed ← numbersOf ps
+    let brackets ← boundValues typed (ps.filterMap fun p => p.default.map (p.name, ·)) given
+    let values ← boundValues (fd.params.map fun p => (p.name, p.ty)) ((prog.defaults.lookup key).getD []) (args.map splitKeyword)
+    pure (fd, brackets ++ values)
+  /-- The parameters `ps`, each with its type. -/
+  numbersOf (ps : List CtParam) : Option (List (Name × Ty)) :=
+    ps.mapM fun p => do
       let t ← match p.ty, p.bounds with
         | .unknown, ["Int"] => some .int
         | .unknown, ["Bool"] => some .bool
         | .unknown, [k] => (IntKind.ofName? k).map fun k => .num (.int k)
         | t, _ => some t
       pure (p.name, t)
-    let brackets ← boundValues typed (ps.filterMap fun p => p.default.map (p.name, ·)) given
-    let values ← boundValues (fd.params.map fun p => (p.name, p.ty)) ((prog.defaults.lookup key).getD []) (args.map splitKeyword)
-    pure (fd, brackets ++ values)
 
 /-- The expression `e` of the body of an evaluated function, where the names `σ` stand for
 their values, if it is made of operators, literals, conversions and calls of such functions. `fuel`
@@ -88,14 +100,15 @@ def evaluatedIn (prog : Program) : Nat → List (Name × Expr) → Expr → Opti
       placedAs fd.result <$> evaluatedIn prog n σ e
     called <|> match e with
     -- A call without arguments stands for a constant whose value is not known.
-    | .int _ | .bool _ | .call _ [] => some e
+    | .int _ | .num _ | .bool _ | .call _ [] => some e
     | .place (.var x) => σ.lookup x
+    | .place (.field (.var s) k) => σ.lookup (s ++ "." ++ k)
     | .unary op a => .unary op <$> evaluatedIn prog n σ a
     | .binary op a b => .binary op <$> evaluatedIn prog n σ a <*> evaluatedIn prog n σ b
     | .method p "__mlir_index__" [] => do
       let e ← match p with
         | .deref _ e => some e
-        | .var x => some (.place (.var x))
+        | .var _ | .field (.var _) _ => some (.place p)
         | _ => none
       pure (.call machineIndexName [← evaluatedIn prog n σ e])
     | .call f args =>

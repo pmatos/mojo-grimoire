@@ -19,7 +19,7 @@ open MojoGrimoire.Core
 
 /-- The line of the first code of compile time, whose tokens are `toks`: a
 word `comptime` that names no method, a call of `materialize`, of `conforms_to` or of `rebind`,
-a use of `type_of` or of `reflect`, an operation of inline MLIR (#2505), or else the first declaration of `ds` with a default value that
+a use of `type_of` or of `reflect`, an operation of inline MLIR or the name `mlir_value` (#2505), or else the first declaration of `ds` with a default value that
 must be computed (#1689), or the first line when only parameters in brackets
 are such code (#1814), open pairs are visited (`visitsOpenPairs`), the program asks for the name of a function or an assert is given a place, that of a vector type with such code in its
 brackets, that of a type argument that needs it (`appliedArgumentLine`), or that
@@ -33,7 +33,7 @@ def comptimeLine (prog : Program) (ds : List Declared) (toks : List Token) : Opt
   let after := (toks.map (·.tok)).drop 1 ++ [.newline]
   let first := (toks.zip (before.zip after)).find? fun (t, b, a) => !names b &&
     (t.tok == .ident "comptime" || (["materialize", "conforms_to", "rebind", typeOfWord, "reflect", "Reflected"].any (t.tok == .ident ·) && calls a))
-  nestedLine 0 false .newline toks <|> first.map (·.1.line) <|> (toks.find? fun t => match t.tok with | .ident x => isMlirName x | _ => false).map (·.line) <|> computedDefaultLine prog ds <|>
+  nestedLine 0 false .newline toks <|> first.map (·.1.line) <|> (toks.find? fun t => match t.tok with | .ident x => isMlirName x || x == "mlir_value" | _ => false).map (·.line) <|> computedDefaultLine prog ds <|>
     openVectorLine toks <|> computedIndexLine [] toks <|> openTypeLine prog [] toks <|> appliedArgumentLine (prog.generics.map (·.1)) toks <|>
     typeSubjectLine prog toks <|> expectedMemberLine prog .newline toks <|> appliedMemberLine toks <|> bracketsLine toks <|> bareBracesLine prog .newline toks <|>
     if Comptime.usesComptime prog || passesOrigins prog toks || writesTypeExpression prog toks ||

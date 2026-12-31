@@ -42,7 +42,8 @@ def callStep (r : Reader) (sc : Scope) (f : Name) (args : List Expr) : M Expr :=
     if f == "len" then
       if let some m@(.types ..) ← r.known sc q then return (← packSize? m).getD (.int 0)
   if let some e ← lackedByValues r sc f args then return ← erroneous sc e
-  if let some e ← inlinedCall? r sc f args then return e
+  if let some e ← namedIndexValue? r sc (.var f) args then return e
+  if let some e ← inlinedCall? r sc (.call f args) then return e
   let args ← packArgs r sc f (← spreadArgs r sc f args)
   if f == ctValueCall then
     let [e] := args | outside "`comptime` with no value"
@@ -136,6 +137,8 @@ def methodCall (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List
     if pack matches .types .. | .pack .. then
       if m == "__len__" && args.isEmpty then return (← packSize? pack).getD (.int 0)
       return ← erroneous sc (.unknownAttribute (placeRoot p) m)
+  if brackets.isEmpty then if let some e ← namedIndexValue? r sc (if m == "__init__" then p else .field p m) args then return e
+  if let some e ← inlinedMethod? r sc p m brackets args then return e
   let args ← match ← methodTargets m with
     | none => writtenArgs r sc args
     | targets => spreadPacks r sc targets args
@@ -316,6 +319,7 @@ def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
     if let some e ← lackedByValues r sc "List" es then return ← erroneous sc e
     pure (.listInit (← r.ty sc t) (← es.mapM (r.expr sc)))
   | .callValue t c args =>
+    if let some e ← inlinedCall? r sc e then return e
     if let .place (.index (.field q m) i) := c then
       if ← onVector r sc q m then return ← methodStep r sc q (Print.placeText (.index (.var m) i)) args
       if (← isOpenMethod m) || (← r.known sc q) matches some (.handle _) | some (.fieldTypes _) then

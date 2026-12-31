@@ -192,6 +192,8 @@ that prints `wdel`, and `Q` holds a `P` and a `T`. `use` borrows,
 `take` takes a `var` parameter, `mk` and `r` return a new `T`, and `idt`
 returns a reference to its argument.
 
+- `af_KIND`: a field that an assignment replaced is the argument of a call beside other fields. The rule
+  gives each result, but the model stops on eight ([behind.json](behind.json)).
 - `b_KIND`: one value, `x`, last used in one way: unused, borrowed,
   copied, moved, a field read or stored, a method, `_ = x`, a reference,
   a condition, a loop's range. `b_m_KIND` are the same with `M`.

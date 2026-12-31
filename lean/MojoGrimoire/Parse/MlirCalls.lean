@@ -68,12 +68,11 @@ def firstFault (find : Expr × Option Ty → Option (MlirFault × String)) (befo
     | some (k, x) => some (mlirFault k x (if k == .keyword && x != "" then before else before ++ [a]))
     | none => firstFault find (before ++ [a]) as
 
-/-- The index that the operation `op` of the dialect gives on `operands`: its result where these are known. -/
+/-- The index that the operation `op` of the dialect gives on `operands`: its result where it is a constant. The result of any
+other depends on when it is computed (`IndexPhase`), also on operands that are known. -/
 def mlirIndexCall (op : Name) (operands : List Expr) : Expr :=
   let known := match operands with
-    | [a, b] => do
-      let (m, n) := (← writtenIndex? a, ← writtenIndex? b)
-      foldedResult? op m n <|> indexResult .running op m n
+    | [a, b] => do foldedResult? op (← writtenIndex? a) (← writtenIndex? b)
     | _ => none
   if let some n := known then .call machineIndexName [.call (numberCallee (indexMark ++ keptOperation) (.int .int)) [.int (wrap n)]] else
   .call machineIndexName [.call (numberCallee (indexMark ++ op) (.int .int)) (operands.map fun e => .call indexValueName [e])]

@@ -1,7 +1,7 @@
 {
   "issue": 2505,
   "title": "`index.ceildivs` of the smallest index by a positive number has the wrong sign",
-  "ruled": "2026-12-29",
+  "ruled": "2026-12-30",
   "decision_log": null,
   "reference": {
     "release": "1.4.0.dev2026121305",
@@ -9,8 +9,8 @@
   },
   "reproducer": "def main():\n    var a = __mlir_attr.`-9223372036854775808:index`\n    print(Int(mlir_value=__mlir_op.`index.ceildivs`(a, __mlir_attr.`2:index`)))\n",
   "compiler": "prints 4611686018427387904 at every level, for constants and for values known only at run time. A function that runs at compile time gives the right result, -4611686018427387904, when the operands are its arguments or parameters, and the wrong one when they are constants written in it (`cf_ceil_*`)",
-  "fixed": "proposed, not ruled: prints -4611686018427387904, as LLVM does since its pull request 215696",
-  "model": "does the same as the compiler until this is ruled (`op_ceildivs_min` in tests/sweep/inline-mlir records the bug, `ct_ceil` the right result at compile time)",
+  "fixed": "prints -4611686018427387904, the exact quotient, everywhere, as LLVM does since its pull request 215696; the human ruled it a bug on 2026-12-30",
+  "model": "does the same as the compiler until the decision-log entry is on `main`, and the model departs in a pull request of its own (`op_ceildivs_min` in tests/sweep/inline-mlir records the bug, `ct_ceil` the right result at compile time)",
   "upstream": {
     "status": "unfiled",
     "draft": null,
@@ -25,10 +25,11 @@
     "notes": "2026-12-29: the draft is proposed, not yet reviewed by the human, who files it or decides not to. Checked read-only that day: llvm/llvm-project#215696, merged on 2026-12-11, fixes this bug in the folder and the lowerings. llvm/llvm-project#243614, open, reports it. Searches of modular/modular for `ceildivs` find nothing. The report may be needless, since the next update of LLVM brings the fix."
   },
   "notes": [
-    "2026-12-29: found by probing every operation of the `index` dialect on a table of edge values (#2505)."
+    "2026-12-29: found by probing every operation of the `index` dialect on a table of edge values (#2505).",
+    "2026-12-30: the human ruled it a compiler bug, as recommended (the comment `Rulings of 2026-12-30` on #2505)."
   ],
   "confirmation": {
     "status": "pending",
-    "notes": "proposed as a bug, not ruled"
+    "notes": "provisional ruling, until the human has discussed it with Modular"
   }
 }

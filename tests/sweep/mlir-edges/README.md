@@ -25,6 +25,65 @@ probes behind has a size limit. They use the template of `inline-mlir`.
 | `us_` | uses in other features |
 | `dc_` | what the [reference on inline MLIR](https://mojolang.org/docs/reference/inline-mlir/) shows |
 
+## Divisions
+
+A division is computed in one of four ways, and they differ (`dw_*`). A result **agrees** when the same division of the
+operands cut to 32 bits, with their signs, has a result with the same lowest 32 bits. So `floordivs(2147483648, 2)` agrees,
+and `floordivs(2147483648, 3)` does not.
+
+| Operation | As the program runs | In a function that runs at compile time (`dw_fn_*`, `dw_par_*`) | In a known call of a builtin function (`dw_bi_*`, `dw_run_*`) |
+| --- | --- | --- | --- |
+| `divs` | exact | exact | exact |
+| `floordivs` | exact | exact if it agrees, else `failedEvaluation` | exact |
+| `rems` | exact | exact | exact if it agrees, else an error |
+| `ceildivs` | exact, but for the smallest index | 1 more than `divs` if `rems` is positive | exact if it agrees, else an error |
+| `divu`, `remu`, `ceildivu` | unsigned | unsigned | as `divs`, `rems`, `ceildivs` |
+
+- The error in a known call has no class. Two negative operands of `ceildivs` or `ceildivu` lose their signs before the 32
+  bits are compared, unless the first is the smallest index: -1 by -2147483648 is an error.
+- The fourth way is rule 12: constants written there. It has the results of the second column, cut to 32 bits
+  without signs for a name with `u`, and `ceildivs` wraps at 32 bits too. So -2147483648 by 3 is no constant (`dw_fold_*`).
+- A parameter in brackets of a plain function is an argument of the second way (`dw_par_*`). Where `-O0`
+  gives another `ceildivs` than `-O3`, no probe records it.
+
+## Known arguments
+
+A call of a function with `@always_inline("builtin")` in a function that runs is known (rule 11) when each argument is (`kc_*`):
+
+- one **in brackets** always is, whatever it is made of (`br[Int(-14) // 2]()`);
+- one in parentheses is when it is written with numbers, `Int(…)` of a literal, `+`, `-`, `*`, the name of a constant
+  whatever that was made of, a bound such as `Int.MIN`, `comptime(…)`, or such a call. A default value is as well;
+- `//`, a conditional expression, a call of another function, `materialize` and a variable are not: the call is
+  computed as the program runs;
+- this holds for a static method too. A method on a value is never known.
+
+A division without a result in such a call is no error when `_ =` drops it (`kc_zerobrun`).
+
+## Likely bugs of the compiler
+
+Five ([ceildivs](../../../docs/conformance/compiler-bugs/issue-2505-ceildivs-min.json),
+[the stop](../../../docs/conformance/compiler-bugs/issue-2505-division-trap.json),
+[unsigned](../../../docs/conformance/compiler-bugs/issue-2505-builtin-unsigned.json),
+[subscript](../../../docs/conformance/compiler-bugs/issue-2505-folded-subscript.json),
+[negative divisors](../../../docs/conformance/compiler-bugs/issue-2505-ceildivs-negative.json)). The first four are ruled
+(2026-12-30): the fixed result is the exact one, the unsigned one, and an accepted subscript. The model follows the compiler until
+their entries are in the decision log:
+
+- `ceildivs` of the smallest index by a positive number has the wrong sign, for
+  constants and at run time (`op_ceildivs_min`), but not at compile time (`ct_ceil`), unless both
+  operands are constants written in the function (`cf_ceil_*`). It
+  computes `-(-a / b)`, and `-a` wraps. LLVM fixed it on 2026-12-11.
+- `floordivs` of -9223372036854775807 by -1 and `ceildivs` of 9223372036854775807 by -1
+  stop the program, though the results fit. The tables leave these out. At compile time
+  `floordivs` is right (`ct_div_overflow`).
+- `divu`, `remu` and `ceildivu` of rule 11 are signed when the arguments are known while building:
+  `divu(-7, 2)` is -3 there and 9223372036854775804 at run time (`bo_divu`, `bo_remu`,
+  `bo_ceildivu`, `bs_*`, `cu_*`).
+- An array takes no folded operation in its subscript, and a `List` does (rule 12,
+  `fa_add`, `fa_list`).
+- `ceildivs` by a negative number is wrong in a function that runs at compile time: 7 by -2 gives -2
+  (`dw_fn_ceildivs`, `dw_both_big`), but not for small constants written there, which rule 12 folds (`dw_both_small`).
+
 ## Predictions that failed
 
 Each of these corrected the rule. The number is that of the rule.

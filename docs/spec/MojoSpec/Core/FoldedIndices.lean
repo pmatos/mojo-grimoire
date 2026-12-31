@@ -16,7 +16,7 @@ open MojoSpecSite
 indices of 32 bits and of 64 bits agree on it: the results have the same lowest 32 bits. Sums,
 differences, products and operations bit by bit always agree. A quotient, a remainder, a maximum and a minimum
 do when the operands are small. A shift by 32 or more never does. An operation that is no constant
-has the same result, computed as the program runs.
+is computed like one on operands that are not constants, and may have no result then.
 :::
 
 :::readable MojoGrimoire.Core.writtenResult? MojoGrimoire.Core.writtenAs? MojoGrimoire.Core.writtenNumber? MojoGrimoire.Core.foldedIndex? MojoGrimoire.Core.writtenSum?

@@ -87,7 +87,7 @@ def withIndexer (toks : List Token) (prog : Program) : Program :=
   let names (p : Name → Bool) := toks.any fun t => match t.tok with
     | .ident x => p x
     | _ => false
-  let inlined := names fun x => x == machineIndexName || x == otherMlirName || isMlirName x
+  let inlined := names fun x => x == machineIndexName || x == otherMlirName || x == "mlir_value" || isMlirName x
   let named := inlined || names fun x => x == "Indexer" || x == "__mlir_index__"
   if own.contains "Indexer" || !(calls || named) then prog else
   let with_ (source : String) (prog : Program) : Program :=

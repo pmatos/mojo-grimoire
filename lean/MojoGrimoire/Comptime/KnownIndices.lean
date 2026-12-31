@@ -33,9 +33,8 @@ def knownMlir? (value : Expr → Option Expr) (f : Name) (args : List Expr) : Op
   if f == machineIndexName then return .call f args
   if f == mlirValueOf then return indexNumber (← value (← args.head?))
   let op := (← (← mlirCallee? f).dropPrefix? "index.").toString
-  -- What the function writes of constants is computed as anywhere, but for a division.
-  if op == "ceildivs" || !evaluatedOperations.contains op then
-    if let some (n, _) := foldedIndex? 100 (.call f args) then return indexConstant n
+  -- An operation on constants that the function writes is one constant, as anywhere.
+  if let some (n, _) := foldedIndex? 100 (.call f args) then return indexConstant n
   if op == "constant" then
     let .call _ [v] ← args.find? (attributeOf? · == some "value") | none
     return ← value v

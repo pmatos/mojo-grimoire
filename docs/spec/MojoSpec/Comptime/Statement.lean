@@ -21,7 +21,7 @@ is used after each round.
 *Definition: reading a statement.* A constant in a block leaves no code.
 `comptime assert c, m` leaves none either, and its condition must hold in every
 instance that is reached, or it is `violatedConstraint`. A constant is not a place: it is `immutablePlace` to
-assign to it, also with an operator such as `+=`. A constant that is discarded, `_ = N`, is not made. A branch of an
+assign to it, also with an operator such as `+=`. A constant that is discarded, `_ = N`, is not made, and neither is the value of a known call that has none. A branch of an
 `if` whose condition is known is not reached. A tuple pattern of compile-time code is `invalidPattern`
 for a constant that is no tuple of its length. A variable of a literal type is
 a name for the literal: assigning it any other value is `typeMismatch`. A variable whose

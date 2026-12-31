@@ -14,6 +14,7 @@ holds an `Int` (`Parse/IndexerSource.lean`), and an operation is a function of n
 | The tokens of each form become a call of a name that no program can write | `Parse/InlineMlir.lean`, `Core/MlirNames.lean` |
 | The texts between backticks | `Parse/InlineMlirText.lean` |
 | Constants, the attribute `value`, and what an operation is where a constant must stand | `Comptime/MlirConstants.lean` |
+| Whether the attribute `value` is a constant where nothing is computed | `Comptime/ReducedConstants.lean` |
 | Functions with `@always_inline("builtin")` on known arguments | `Comptime/KnownIndices.lean` |
 | Types, the order of the errors, and the function of numbers that the call becomes | `Parse/MlirCalls.lean`, `Check/MlirErrors.lean` |
 | Which operations on constants are constants | `Core/FoldedIndices.lean` |
@@ -24,12 +25,18 @@ holds an `Int` (`Parse/IndexerSource.lean`), and an operation is a function of n
 - **Equal indices.** The normal form of an index is that of its number, so `P[f(n)]` and `P[n + n]` are one
   type when the function `f` with `@always_inline("builtin")` adds `n` to itself.
 - **When it is computed matters.** `IndexPhase` says whether an operation is computed as the program runs,
-  where it is written, by a function at compile time, or in the place of a call that is known. The four differ at the
-  ends of the 64 bits, and in the unsigned divisions of such a call.
+  where it is written, by a function at compile time, or in the place of a call that is known. The four differ
+  in the divisions ([the table](../../tests/sweep/mlir-edges/README.md#divisions)): two of them have no result where
+  indices of 32 bits would give another one.
 - **Written numbers.** `writtenNumber?` in `Core/FoldedIndices.lean` says which numbers are constants where they are
   written. The subscript of an array uses it too (`checkConstantIndex`), with inline MLIR or not.
+- **The attribute `value`.** It is a constant only when its normal form is a number, with the bodies of the evaluated functions
+  in place (`reducedNumber?`). The pass that checks the declarations decides it, so a parameter, or a call that runs, is an error
+  there for all values.
+- **Other names of `Int`.** `SIMD[DType.int, 1](mlir_value=i)` is a call with a keyword until the type is known
+  (`namedIndexValue?`), so a function of the program may have a parameter `mlir_value`.
 - **A run without a result.** A division by zero, or a shift by more than 63, has no defined result as the
-  program runs. The model ends such a run outside the subset, as it does for a shift of an `Int`. At compile time a division by zero is
+  program runs. The model ends such a run outside the subset, as it does for a shift of an `Int` (ruled 2026-12-30). At compile time a division by zero is
   `failedEvaluation`.
 
 ## Outside the subset
@@ -52,5 +59,8 @@ These probes disagree, and `behind.json` of their folder lists each with #2501:
 
 ## Likely bugs of the compiler
 
-Four, each with a draft in `docs/conformance/compiler-bugs/issue-2505-*.json`. The model does what the
-compiler does until they are ruled.
+Five, each with a draft in `docs/conformance/compiler-bugs/issue-2505-*.json`. The human ruled four of them on
+2026-12-30: `ceildivs` of the smallest index and the divisions that stop give the exact result, the unsigned divisions of a
+known call are unsigned, and an array takes a folded subscript. The model departs in a PR of its own, once
+their entries are in the decision log. `ceildivs` by a negative number at compile time is not ruled yet. Until then the model does
+what the compiler does.

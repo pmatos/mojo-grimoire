@@ -29,7 +29,8 @@ of these words is the name of a member, of a parameter or of what is declared: `
 brackets. A constant is `` __mlir_attr.`3:index` ``, or texts and constants in brackets that are
 joined. An operation is `` __mlir_op.`index.add` ``, then its attributes in brackets, if it has any, then its
 operands in parentheses. ``__mlir_op[`index.add %{x}, %{y}`]`` is one written as a text. `Int(mlir_value=i)` gives the
-number of an index. No other number type takes `mlir_value`.
+number of an index. No other number type takes `mlir_value`, and neither does an `Optional` or a `Tuple`. Elsewhere it is a name like any other: a
+function may have a parameter `mlir_value`.
 :::
 
 :::readable MojoGrimoire.Parse.namesInText MojoGrimoire.Parse.isPlainWord

@@ -16,10 +16,8 @@ namespace MojoGrimoire.Core
 def foldedResult? (op : Name) (a b : Int) : Option Int := do
   let shift := op.startsWith "sh"
   if shift && !(0 ≤ b && b < 32) then none
-  let narrow (n : Int) := if op.endsWith "u" then n % 2 ^ 32 else n.bmod (2 ^ 32)
-  let n ← indexResult .folded op a b
-  let m ← indexResult .folded op (narrow a) (narrow b)
-  if (n - m) % 2 ^ 32 == 0 then some (wrap n) else none
+  let narrow (n : Int) := if op.endsWith "u" then n % 2 ^ 32 else narrowIndex n
+  wrap <$> agreedResult? (indexResult (.folded 64) op a b) (indexResult (.folded 32) op (narrow a) (narrow b))
 
 /-- What the operator `op` gives on two integers that are written, each with its type or the one of a literal. -/
 def writtenResult? (op : BinOp) (a b : Option IntKind × Int) : Option (Option IntKind × Int) := do

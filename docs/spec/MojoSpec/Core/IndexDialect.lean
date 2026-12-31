@@ -15,15 +15,30 @@ open MojoSpecSite
 *Definition: when an operation is computed.* An operation on indices is computed as the
 program runs; where it is written, when its operands are constants; by a function that runs
 while the program is built; or in the place of a call of a function with
-`@always_inline("builtin")` whose arguments are known. The results differ only at the ends of
-the 64 bits.
+`@always_inline("builtin")` whose arguments are known. The results differ only in the divisions and in shifts by
+64 or more.
 :::
 
-:::readable MojoGrimoire.Core.unsignedIndex MojoGrimoire.Core.quotientUp MojoGrimoire.Core.indexBits MojoGrimoire.Core.runningQuotientUp MojoGrimoire.Core.dividedIndex MojoGrimoire.Core.shiftedIndex
+:::readable MojoGrimoire.Core.unsignedIndex MojoGrimoire.Core.quotientUp MojoGrimoire.Core.indexBits MojoGrimoire.Core.dividedIndex MojoGrimoire.Core.shiftedIndex
 *Definition: division and shifts.* A quotient is rounded towards zero, down, or up. A division
 by zero has no result. The smallest index divided by -1 has none as the program runs, and wraps to
 itself elsewhere. Neither has a shift by a count outside 0 to 63 as the program runs. While the program is built,
-such a shift gives 0, or -1 for a negative index whose sign is copied.
+such a shift gives 0, or -1 for a negative index whose sign is copied by a function that runs.
+:::
+
+:::readable MojoGrimoire.Core.narrowIndex MojoGrimoire.Core.agreedResult? MojoGrimoire.Core.agreedDivision?
+*Definition: agreement with 32 bits.* A result agrees when the same operation on the lowest 32 bits of its operands, read
+with their signs, has a result with the same lowest 32 bits. So 2147483648 divided by 2, rounded down, agrees, and divided by 3 it does not.
+:::
+
+:::readable MojoGrimoire.Core.wrappedQuotientUp MojoGrimoire.Core.builtQuotientUp MojoGrimoire.Core.inlinedQuotientUp?
+*Definition: three ways to round up.*
+ * As the program runs, and where constants are written, the quotient is exact, but that of the smallest index by a
+   positive number has the wrong sign.
+ * In a function that runs while the program is built, it is the quotient rounded towards zero, and 1 more when the remainder is
+   positive. That is exact for a positive divisor only: 7 by -2 gives -2, and -7 by -2 gives 3.
+ * In the place of a call that is known, it is exact, and has no result when it does not agree with 32 bits. Two
+   negative numbers lose their signs first, unless the first is the smallest index.
 :::
 
 :::readable MojoGrimoire.Core.indexResult
@@ -33,10 +48,14 @@ zero, `floordivs` rounds down, and `ceildivs` and `ceildivu` round up. `maxs`, `
 `minu` give one of the operands, `and`, `or` and `xor` work bit by bit, `shl` shifts to
 the left, and `shrs` and `shru` to the right, with copies of the sign or with zeros.
 
-Three results are not what these words say. `ceildivs` of the smallest index by a positive number has the
-wrong sign unless a function computes it while the program is built. In the place of a call that is known, `divu`, `remu`
-and `ceildivu` read their operands with signs. And two quotients whose result fits have none
-as the program runs: `floordivs` of -9223372036854775807 by -1, and `ceildivs` of 9223372036854775807 by -1.
+Some results are not what these words say:
+ * `ceildivs` rounds in the three ways above.
+ * In the place of a call that is known, `divu`, `remu` and `ceildivu` read their operands with signs, as `divs`, `rems` and
+   `ceildivs` do. There `rems`, `remu`, `ceildivs` and `ceildivu` have a result only when it agrees with 32 bits, and `shrs` by 64 or more
+   has none.
+ * `floordivs` in a function that runs while the program is built has a result only when it agrees with 32 bits.
+ * Two quotients whose result fits have none as the program runs: `floordivs` of -9223372036854775807 by -1, and `ceildivs` of
+   9223372036854775807 by -1.
 :::
 
 :::readable MojoGrimoire.Core.indexOperations MojoGrimoire.Core.foldedOperation MojoGrimoire.Core.keptOperation MojoGrimoire.Core.failedOperation MojoGrimoire.Core.indexOperands? MojoGrimoire.Core.evaluatedOperations
@@ -60,7 +79,17 @@ MojoGrimoire.Core.quotientUp 1837463093554220184
 
 MojoGrimoire.Core.indexBits 13548598734921147900
 
-MojoGrimoire.Core.runningQuotientUp 8247412832781366049
+MojoGrimoire.Core.narrowIndex 0
+
+MojoGrimoire.Core.agreedResult? 0
+
+MojoGrimoire.Core.agreedDivision? 0
+
+MojoGrimoire.Core.wrappedQuotientUp 0
+
+MojoGrimoire.Core.builtQuotientUp 0
+
+MojoGrimoire.Core.inlinedQuotientUp? 0
 
 MojoGrimoire.Core.dividedIndex 2880053009142562544
 

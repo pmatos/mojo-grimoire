@@ -14,7 +14,9 @@ puts these in their place, with names that hold a blank, which no program needs:
   arguments are the attributes, each a call of a name (`mlirAttributeName`), and whose others are the operands;
 - the text of an operation, or of a constant with parts in brackets, is a call with the parts of
   the text (`mlirTextName`);
-- `mlir_value=e` is the argument `mlirValueOf` of `e`, which is an `Int`.
+- `Int(mlir_value=e)` is the call `mlirValueOf` of `e`. Another name of `Int`, such as `Scalar[DType.int]`, is a call as
+  any other here, since only its type tells what it is (`MojoGrimoire.Comptime.namedIndexValue?`). An `Optional` or a
+  `Tuple`, whose value has no name for the rest of the parser, is made of none (`mlirNoValue`).
 
 A text that is none of MLIR is a name that nothing declares.
 -/
@@ -27,9 +29,11 @@ open MojoGrimoire.Core
 def otherIndexOperations : List String := ["cmp", "bool.constant", "casts", "castu"]
 
 /-- What an open bracket of the tokens belongs to: the attributes of an operation, the parts of a text,
-each of these inside a call that marks it or not; the argument `mlir_value=e`, which is a call; or anything else. -/
+each of these inside a call that marks it or not; the argument `mlir_value=e`, which is a call; the types that an
+`Optional` or a `Tuple` holds; or anything else. -/
 inductive MlirBracket where
   | plain
+  | held
   | value
   | attributes (marked : Bool)
   | parts (marked : Bool)
@@ -111,11 +115,6 @@ def startPart (inside : Bool → MlirBracket) (names : Bool) (ts : List Token) :
     | none => plain
   | [] => plain
 
-/-- Whether the tokens `ts` after `Scalar` are those of the type `Int` and of an argument `mlir_value=`. -/
-def scalarInt : List Token → Bool
-  | a :: b :: c :: d :: e :: _ => [a.tok, b.tok, c.tok, d.tok, e.tok] == [.sym "[", .ident "DType", .sym ".", .ident "int", .sym "]"]
-  | _ => false
-
 /-- Whether the tokens `ts` begin with a constant of MLIR that is no index. -/
 def otherValue : List Token → Bool
   | a :: d :: x :: _ => a.tok == .ident "__mlir_attr" && d.tok == .sym "." && match x.tok with
@@ -140,18 +139,15 @@ the program gives a meaning of its own, and `before` is the token before `t`. -/
 def mlirStep (own : List String) (open_ : List MlirBracket) (before : Tok) (t : Token) (ts : List Token) :
     Except String (List Tok × List MlirBracket × List Token) :=
   let plain := Except.ok ([t.tok], open_, ts)
-  let valued := match ts with
-    | ⟨.ident "mlir_value", _⟩ :: ⟨.sym "=", _⟩ :: _ => !own.contains "mlir_value"
-    | _ => false
   let bare (w : String) := if w == "__mlir_type" then .ok ([.ident otherMlirName], open_, ts)
     else .ok (callStart otherMlirName ++ [.sym ")"], open_, ts)
   match t.tok with
-  | .sym "[" => .ok ([t.tok], .plain :: open_, ts)
+  | .sym "[" => .ok ([t.tok], (if before == .ident "Optional" || before == .ident "Tuple" then .held else .plain) :: open_, ts)
   | .sym "(" | .sym "{" =>
     if let ⟨.ident "__mlir_op", _⟩ :: d :: x :: ⟨.sym ")", _⟩ :: ⟨.sym "(", l⟩ :: rest := ts then
       -- An operation in parentheses is called as one without them.
       if d.tok == .sym "." && !own.contains "__mlir_op" then .ok ([], open_, ⟨.ident "__mlir_op", l⟩ :: d :: x :: ⟨.sym "(", l⟩ :: rest) else plain
-    else if valued then .ok (t.tok :: callStart mlirValueOf, .value :: open_, ts.drop 2) else .ok ([t.tok], .plain :: open_, ts)
+    else .ok ([t.tok], .plain :: open_, ts)
   | .sym "," => match open_ with
     | .attributes marked :: rest =>
       let (b, more, ts) := startPart .attributes false ts
@@ -166,17 +162,17 @@ def mlirStep (own : List String) (open_ : List MlirBracket) (before : Tok) (t : 
       if ts.head?.any (·.tok == .sym "(") then .ok (closed, .plain :: rest, ts.drop 1)
       else .ok (closed ++ callStart mlirUncalled ++ [.sym ")", .sym ")"], rest, ts)
     | .parts marked :: rest => .ok ((if marked then [.sym ")"] else []) ++ [.sym ")"], rest, ts)
-    | _ => match ts with
-      | ⟨.sym "(", _⟩ :: ⟨.ident "mlir_value", _⟩ :: ⟨.sym "=", _⟩ :: rest =>
-        .ok ([t.tok, .sym "("] ++ callStart mlirNoValue, .value :: open_.tail, rest)
-      | _ => .ok ([t.tok], open_.tail, ts)
+    | .held :: rest => match ts with
+      | ⟨.sym "(", _⟩ :: ⟨.ident "mlir_value", _⟩ :: ⟨.sym "=", _⟩ :: ts =>
+        .ok ([t.tok, .sym "("] ++ callStart mlirNoValue, .value :: rest, ts)
+      | _ => .ok ([t.tok], rest, ts)
+    | _ => .ok ([t.tok], open_.tail, ts)
   | .sym ")" | .sym "}" => .ok ((if open_.head? == some .value then [.sym ")"] else []) ++ [t.tok], open_.tail, ts)
   | .ident w =>
     if let (true, ⟨.sym "(", _⟩ :: ⟨.ident "mlir_value", _⟩ :: ⟨.sym "=", _⟩ :: rest) := ((NumTy.ofName? w).isSome || w == "Bool", ts) then
       if w == "Bool" && otherValue rest then .error "a truth value of MLIR" else
       .ok (if w == "Int" then (callStart mlirValueOf, .plain :: open_, rest)
         else (.ident w :: .sym "(" :: callStart mlirNoValue, .value :: open_, rest)) else
-    if w == "Scalar" && scalarInt ts then .ok ([.ident "Int"], open_, ts.drop 5) else
     if !mlirWords.contains w || own.contains w || onlyNames before ((ts.head?.map (·.tok)).getD .newline) then plain else
     match ts with
     | ⟨.sym ".", _⟩ :: ⟨.ident x, _⟩ :: rest =>
@@ -251,8 +247,7 @@ def withoutFunctions : Nat → List Token → List Token
 /-- The words of inline MLIR that the tokens `toks` give a meaning of their own. -/
 def ownMlirWords (toks : List Token) : List String :=
   let around := ((⟨.newline, 0⟩ : Token) :: toks).zip (toks.zip (toks.drop 1))
-  ("mlir_value" :: mlirWords).filter fun w => around.any fun (a, t, c) => t.tok == .ident w && declaresWord a.tok c.tok &&
-    (w != "mlir_value" || c.tok != .sym "=")
+  mlirWords.filter fun w => around.any fun (a, t, c) => t.tok == .ident w && declaresWord a.tok c.tok
 
 /-- The words that a declaration gives a meaning of their own, from the tokens after its name: its parameters, in brackets
 or not, and what its lines declare. -/
@@ -274,7 +269,7 @@ def withInlineMlir (toks : List Token) : List Token × Option SyntaxError :=
   if !toks.any fun t => match t.tok with | .ident w => w == "mlir_value" || w.startsWith "__mlir_" && mlirWords.contains w | _ => false then (toks, none) else
   let parts := declarationsOf toks.length toks
   -- A name that the file declares hides one everywhere, and any other only where it is declared.
-  let ofFile := (parts.flatMap fun part => ownMlirWords (part.take 3)) ++ (ownMlirWords toks).filter (· == "mlir_value")
+  let ofFile := parts.flatMap fun part => ownMlirWords (part.take 3)
   let rec go : List String → Nat → List MlirBracket → List Token → List Token → List Token × Option SyntaxError
     | _, 0, _, done, ts => (done.reverse ++ ts, none)
     | _, _, _, done, [] => (done.reverse, none)

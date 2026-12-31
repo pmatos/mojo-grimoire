@@ -11,7 +11,7 @@ open MojoSpecSite
 :::
 
 :::readable MojoGrimoire.Comptime.placedAs MojoGrimoire.Comptime.plainNumber MojoGrimoire.Comptime.boundValues MojoGrimoire.Comptime.evaluatedFunction?
-*Definition: an evaluated function.* It is a function or a static method with
+*Definition: an evaluated function.* It is a function or a static method, also one of a struct with parameters in brackets, with
 `@always_inline("builtin")`. Here its parameters and its result are integers,
 flags or indices of `__mlir_type.index`. A call gives each parameter its value by place, by name or by default, those in
 brackets too.
