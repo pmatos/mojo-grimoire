@@ -30,7 +30,7 @@ of errors.
    comment may follow `index` (`ty_tailspace`, `tx_typecomment`), but nothing else, and no
    space stands before it (`tx_typetrail`, `ty_lower`, `ty_headspace`). `__mlir_type`,
    `__mlir_op` and `__mlir_attr` are names that a program may give to something else, which
-   then hides them (`na_*`).
+   then hides them (`na_*`). A field, a method and the name of an argument hide nothing (`nm_*`).
 2. **Its values** are copied and moved as a number is: `x^` leaves `x` usable
    (`vl_transfer_use`), and a use before the first store is an error (`vl_uninit2`). It has
    no members, no operators and no initializer: `x.foo` and `x.copy()` are
@@ -48,8 +48,9 @@ of errors.
    `us_pass_Int_param`, `us_dunder_getter_int`). Only `n.__mlir_index__()` gives an index
    and `Int(mlir_value=x)` an `Int`, both keeping the 64 bits (`us_roundtrip`).
    `__mlir_index__` is a method of every integer of one lane and of an integer literal;
-   of a float it is `violatedConstraint`, of two lanes `typeMismatch`, and `Bool` and a
-   text have none (`du_*`). A struct may declare it, with any result unless it is an
+   of a float it is `violatedConstraint`, and so of two lanes. When a vector of `Int`s is a constant (a name
+   of one, one written number for every lane, or a sum of these), it is `typeMismatch` instead (`du_simd`,
+   `vi_*`). The index of a constant vector may be dropped. `Bool` and a text have none (`du_*`). A struct may declare it, with any result unless it is an
    `Indexer` (`ow_*`). Only `Int` takes `mlir_value`, alone, by name, and only an index
    (`mv_*`). A literal of an integer wraps to 64 bits
    (`mi_litbig`, `du_lit*`, `du_ctlit`).

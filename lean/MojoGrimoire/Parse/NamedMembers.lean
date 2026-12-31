@@ -113,8 +113,7 @@ def TyEnv.numberMethod (prog : Program) (env : TyEnv) (p : Place) (m : Name) (ar
     guard (t != .bool && (findStruct prog machineIndexName).isSome)
     if !args.isEmpty then return .call (MlirFault.count.mark ++ m) (x :: args)
     -- A number that is no integer is no index, of a list either, and so is no vector.
-    if t matches .struct _ then return .call MlirFault.mismatch.mark [x]
-    return .call machineIndexName [if t matches .num (.float _) | .struct _ then
+    return .call machineIndexName [if t matches .struct _ then .call vectorIndex [x] else if t matches .num (.float _) then
       .place (.index (.deref "$ref" (.list (.list .int) [.int 0])) x) else .call "Int" [x]]
   if let some f := namedFunction? m then
     -- A literal has a type of its own, which has few of these methods.

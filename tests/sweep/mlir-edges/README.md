@@ -15,6 +15,8 @@ probes behind has a size limit. They use the template of `inline-mlir`.
 | `or_` | when an operand is read, and when what it uses dies |
 | `eo_`, `ep_`, `xb_` | two errors in one operation |
 | `na_`, `ob_` | the names `__mlir_*` as names of the program, and operations with no call |
+| `nm_` | these names as those of fields, methods, arguments and parameters |
+| `vi_` | `__mlir_index__()` of a vector of several lanes |
 | `tx_`, `at_`, `ty_`, `tk_` | texts of attributes, types and operations |
 | `lo_`, `ow_` | variables of loops over indices |
 | `pa_` | parameters in brackets and constants |
@@ -38,6 +40,9 @@ Each of these corrected the rule. The number is that of the rule.
 - `%{k}` of a constant is a text and no operand (texts).
 - An operation with no call has no value of the type `None`: its type converts to nothing (6).
 - `3:index.foo` is an error, though text after an attribute is ignored (5).
+- `v.__mlir_index__()` of a vector of two lanes is `violatedConstraint`. Only a constant of `Int`s
+  is `typeMismatch` (4).
+- A field or a method named `__mlir_attr` or `__mlir_op` hides nothing (names).
 - `conforms_to(__mlir_type.index, AnyType)` is `False` (3).
 - `18446744073709551621.__mlir_index__()` is 5 (4).
 - An operation on large constants is no constant, though the same on small ones is (12).

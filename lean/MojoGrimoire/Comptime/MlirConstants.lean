@@ -52,9 +52,10 @@ def joinedConstant (r : Reader) (sc : Scope) (args : List Expr) : M Meaning := d
   | _ => pure (.value (.call otherMlirName []) (.struct otherMlirName))
 
 /-- The index of the number `v` of the type `t`, both known, if it is an integer: one whose value is not known yet stands
-as itself. -/
+as itself. That of a vector of several lanes is an error where it is used. -/
 def indexOfNumber (r : Reader) (sc : Scope) (v : Expr) (t : Ty) : M (Option Meaning) := do
   if (markIn? [v]).isSome then return some (.value v indexTy)
+  if t.lanes?.isSome then return some (.value (.call machineIndexName [.call knownVectorIndex [v]]) indexTy)
   let .num (.int k) := t | return none
   if let some n := writtenInteger? v then return some (.value (indexConstant n) indexTy)
   if k == .int then return some (.value (.call machineIndexName [v]) indexTy)
@@ -150,8 +151,11 @@ def inlinedCall? (r : Reader) (sc : Scope) (f : Name) (args : List Expr) : M (Op
   pure none
 
 /-- What the call `p.m(args)` is when `p` has the type `__mlir_type.index` as it is written, which has no members: in an
-instance the type may stand for a parameter that has some. -/
+instance the type may stand for a parameter that has some. The index of a vector that a name stands for is that of a constant. -/
 def indexMember? (r : Reader) (sc : Scope) (p : Place) (m : Name) (args : List Expr) : M (Option Expr) := do
+  if m == "__mlir_index__" && args.isEmpty && !(p matches .deref ..) then
+    let some (.value v t) ← r.known sc p | return none
+    return if t.lanes?.isSome then some (.call machineIndexName [.call knownVectorIndex [v]]) else none
   let st ← get
   unless st.checking && args.isEmpty && (m == "copy" || m == "__getitem__") && (findStruct st.source otherMlirName).isSome do return none
   if (← typeOf sc (.place p)) != some indexTy then return none
@@ -182,7 +186,7 @@ def valueAttribute (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
   match ← r.meaning { sc with static := true } .unknown e with
   | .value v t =>
     if (markIn? [v]).isSome then pure v
-    else if !reducedThere (← get).source 100 e then pure parameter
+    else if !reducedThere (← get).source 100 e || (Expr.callNames v).contains knownVectorIndex then pure parameter
     else if (writtenIndex? v).isSome then pure v
     else if t == indexTy then pure (if ofOpenType sc e || (← ofParameter sc v) then parameter else indexConstant 0)
     else pure v

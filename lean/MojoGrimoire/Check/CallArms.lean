@@ -69,6 +69,15 @@ def builtinCall (prog : Program) (f : Name) (args : List Expr) (err : CheckError
   | rangeMore, [.place (.var x)], .unknownVariable _
   | rangeNext, [.place (.var x)], .unknownVariable _ =>
     checkCursor prog x (f == rangeNext)
+  | g, [e], .unknownVariable _ => do
+    if g == vectorIndex || g == knownVectorIndex then
+      typing
+      let t := (← operandTy prog e).getD .unknown
+      operation (check [⟨.read, "self", t⟩]) fun _ => pure ()
+      instThrow (vectorIndexError g t e)
+      pure .int
+    else if lacksBrackets prog g 1 then rejectAfter typing (.noMatchingInit .unknown)
+    else rejectStringMethod prog f args typing err
   | g, _, .unknownVariable _ =>
     if lacksBrackets prog g args.length then rejectAfter typing (.noMatchingInit .unknown)
     else rejectStringMethod prog f args typing err

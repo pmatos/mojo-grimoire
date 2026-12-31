@@ -123,10 +123,21 @@ def otherValue : List Token → Bool
     | _ => false
   | _ => false
 
+/-- Whether a word between the tokens `before` and `after` is declared there. -/
+def declaresWord (before after : Tok) : Bool :=
+  ["var", "ref", "for", "def", "struct", "comptime", "read", "imm", "mut", "deinit", "out", "as", "import"].any (before == .ident ·) ||
+    after == .sym ":" && before != .sym "[" && before != .ident "raises" ||
+    after == .sym "=" && (before matches .indent _ | .newline)
+
+/-- Whether a word between the tokens `before` and `after` is only a name: that of a member, of an argument or of what
+is declared there. -/
+def onlyNames (before after : Tok) : Bool :=
+  before == .sym "." || declaresWord before after || after == .sym "=" && ["(", ",", "["].any (before == .sym ·)
+
 /-- One step of the pass, before the token `t` and the tokens `ts`, inside the brackets `open_`, the innermost first:
 the tokens in the place of those that it reads, the brackets then open, and the tokens left. `own` holds the words that
-the program gives a meaning of its own. -/
-def mlirStep (own : List String) (open_ : List MlirBracket) (t : Token) (ts : List Token) :
+the program gives a meaning of its own, and `before` is the token before `t`. -/
+def mlirStep (own : List String) (open_ : List MlirBracket) (before : Tok) (t : Token) (ts : List Token) :
     Except String (List Tok × List MlirBracket × List Token) :=
   let plain := Except.ok ([t.tok], open_, ts)
   let valued := match ts with
@@ -166,7 +177,7 @@ def mlirStep (own : List String) (open_ : List MlirBracket) (t : Token) (ts : Li
       .ok (if w == "Int" then (callStart mlirValueOf, .plain :: open_, rest)
         else (.ident w :: .sym "(" :: callStart mlirNoValue, .value :: open_, rest)) else
     if w == "Scalar" && scalarInt ts then .ok ([.ident "Int"], open_, ts.drop 5) else
-    if !mlirWords.contains w || own.contains w then plain else
+    if !mlirWords.contains w || own.contains w || onlyNames before ((ts.head?.map (·.tok)).getD .newline) then plain else
     match ts with
     | ⟨.sym ".", _⟩ :: ⟨.ident x, _⟩ :: rest =>
       let text := Name.shown x
@@ -207,43 +218,77 @@ def mlirStep (own : List String) (open_ : List MlirBracket) (t : Token) (ts : Li
     | _ => bare w
   | _ => plain
 
-/-- The declarations of the file that the tokens hold, the rest of them in `part`, the last one first, at the depth `depth`
-of blocks. -/
-def declarationsOf : Nat → List Token → List Token → List (List Token)
-  | _, part, [] => [part.reverse]
-  | depth, part, t :: ts =>
+/-- The declaration that the tokens begin with, its line and the block under it, after its part `done`, the last token
+first, at the depth `depth` of blocks, and the tokens after it. -/
+def firstDeclaration : Nat → List Token → List Token → List Token × List Token
+  | _, done, [] => (done.reverse, [])
+  | depth, done, t :: ts =>
     let after := match t.tok with
       | .indent _ => depth + 1
       | .dedent => depth - 1
       | _ => depth
-    if after == 0 && (t.tok == .newline || t.tok == .dedent) && !ts.head?.any (·.tok matches .indent _) then (t :: part).reverse :: declarationsOf after [] ts
-    else declarationsOf after (t :: part) ts
+    if after == 0 && (t.tok == .newline || t.tok == .dedent) && !ts.head?.any (·.tok matches .indent _) then ((t :: done).reverse, ts)
+    else firstDeclaration after (t :: done) ts
+
+/-- The declarations of the file that the tokens hold, at most `n`. -/
+def declarationsOf : Nat → List Token → List (List Token)
+  | _, [] => []
+  | 0, ts => [ts]
+  | n + 1, ts => let (part, rest) := firstDeclaration 0 [] ts; part :: declarationsOf n rest
+
+/-- Whether the token `t` before the tokens `ts` declares a function: `def` before a name, and not in a type. -/
+def startsFunction (t : Token) (ts : List Token) : Bool :=
+  t.tok == .ident "def" && ts.head?.any (·.tok matches .ident _)
+
+/-- The tokens without the functions declared among them, except for their names. -/
+def withoutFunctions : Nat → List Token → List Token
+  | 0, ts => ts
+  | _, [] => []
+  | n + 1, t :: ts =>
+    if startsFunction t ts then t :: ts.take 1 ++ withoutFunctions n (firstDeclaration 0 [] (t :: ts)).2
+    else t :: withoutFunctions n ts
 
 /-- The words of inline MLIR that the tokens `toks` give a meaning of their own. -/
 def ownMlirWords (toks : List Token) : List String :=
   let around := ((⟨.newline, 0⟩ : Token) :: toks).zip (toks.zip (toks.drop 1))
-  ("mlir_value" :: mlirWords).filter fun w => around.any fun (a, t, c) => t.tok == .ident w &&
-    (["var", "ref", "for", "def", "struct", "comptime", "read", "imm", "mut", "deinit", "out", "as", "import"].any (a.tok == .ident ·) ||
-      c.tok == .sym ":" && a.tok != .sym "[" && a.tok != .ident "raises" ||
-      c.tok == .sym "=" && w != "mlir_value" && (a.tok matches .indent _ | .newline))
+  ("mlir_value" :: mlirWords).filter fun w => around.any fun (a, t, c) => t.tok == .ident w && declaresWord a.tok c.tok &&
+    (w != "mlir_value" || c.tok != .sym "=")
+
+/-- The words that a declaration gives a meaning of their own, from the tokens after its name: its parameters, in brackets
+or not, and what its lines declare. -/
+def wordsWithin (ts : List Token) : List String :=
+  ownMlirWords <| match withoutFunctions ts.length ts with
+    | ⟨.sym "[", l⟩ :: ts => ⟨.sym "(", l⟩ :: ts
+    | ts => ts
+
+/-- The words that the declaration `part` of a type gives a meaning of their own in all of it: its parameters, and no
+member. -/
+def wordsOfType (part : List Token) : List String :=
+  match part.dropWhile fun t => t.tok != .ident "struct" && t.tok != .ident "trait" with
+  | _ :: _ :: ts => wordsWithin (ts.takeWhile fun t => !(t.tok matches .indent _))
+  | _ => []
 
 /-- The tokens `toks` of a file with inline MLIR as calls, and the first text or operation of it that the
 model does not read. -/
 def withInlineMlir (toks : List Token) : List Token × Option SyntaxError :=
   if !toks.any fun t => match t.tok with | .ident w => w == "mlir_value" || w.startsWith "__mlir_" && mlirWords.contains w | _ => false then (toks, none) else
-  let parts := declarationsOf 0 [] toks
+  let parts := declarationsOf toks.length toks
   -- A name that the file declares hides one everywhere, and any other only where it is declared.
   let ofFile := (parts.flatMap fun part => ownMlirWords (part.take 3)) ++ (ownMlirWords toks).filter (· == "mlir_value")
-  let rec go (own : List String) : Nat → List MlirBracket → List Token → List Token → List Token × Option SyntaxError
-    | 0, _, done, ts => (done.reverse ++ ts, none)
-    | _, _, done, [] => (done.reverse, none)
-    | n + 1, open_, done, t :: ts =>
-      match mlirStep own open_ t ts with
+  let rec go : List String → Nat → List MlirBracket → List Token → List Token → List Token × Option SyntaxError
+    | _, 0, _, done, ts => (done.reverse ++ ts, none)
+    | _, _, _, done, [] => (done.reverse, none)
+    | own, n + 1, open_, done, t :: ts =>
+      if startsFunction t ts then
+        let (part, rest) := firstDeclaration 0 [] (t :: ts)
+        let (part, wrong) := go (own ++ wordsWithin (part.drop 2)) n [] (part.take 2).reverse (part.drop 2)
+        if wrong.isSome then (done.reverse ++ part ++ rest, wrong) else go own n open_ (part.reverse ++ done) rest
+      else match mlirStep own open_ ((done.head?.map (·.tok)).getD .newline) t ts with
       | .ok (new, open_, rest) => go own n open_ ((new.map (⟨·, t.line⟩)).reverse ++ done) rest
       | .error what => (done.reverse ++ t :: ts, some ⟨t.line, "outside the subset: " ++ what⟩)
   parts.foldl (init := ([], none)) fun (done, wrong) part =>
     if wrong.isSome then (done ++ part, wrong) else
-    let (part, wrong) := go (ofFile ++ ownMlirWords part) part.length [] [] part
+    let (part, wrong) := go (ofFile ++ wordsOfType part) part.length [] [] part
     (done ++ part, wrong)
 
 end MojoGrimoire.Parse

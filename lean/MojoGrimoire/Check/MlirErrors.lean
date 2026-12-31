@@ -48,6 +48,13 @@ def mlirError? (f : Name) : Option CheckError :=
       | .init => .noMatchingInit (.struct x.toString)
       | .member => .unknownAttribute "" x.toString
 
+/-- The callee of the index `v.__mlir_index__()` of a vector `v` of several lanes, as an `Int`. It has none, which is
+found once the function is built. -/
+def vectorIndex : Name := "$mlir vector"
+
+/-- The callee of such an index when the vector is known as the program is built, as a name of a constant is. -/
+def knownVectorIndex : Name := "$mlir known vector"
+
 /-- Whether the callee `f` is a fault that only the last errors of a function come after. -/
 def mlirLate (f : Name) : Bool := f.startsWith MlirFault.late.mark
 

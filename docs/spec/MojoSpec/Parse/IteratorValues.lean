@@ -23,6 +23,7 @@ The elements of a list, an array and a view must be of a type that can be copied
 which holds the iterators over its arguments. The function has a version that reads and one that owns, and the call
 chooses between them as in a loop. `product` walks a place as one that may change, unless another
 argument is the same place. A statement that only makes an iterator, such as `s.__reversed__()`, makes the value and drops it.
+The index of a constant vector is an error only where it is used, so a statement may drop it.
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.givenIterator MojoGrimoire.Parse.givenIterators

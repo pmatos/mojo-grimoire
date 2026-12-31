@@ -20,7 +20,8 @@ before a parameter in brackets. A constant or a type of another kind than an ind
 :::readable MojoGrimoire.Comptime.indexOfNumber MojoGrimoire.Comptime.mlirConstant? MojoGrimoire.Comptime.knownForm?
 *Rule: indices that are known.* `n.__mlir_index__()` of a number that is known is an index that is known, and
 `Int(mlir_value=i)` of such an index is a number that is known. Each may stand in brackets, in a constant and
-in a type. An index is never converted: where another type is expected it is `typeMismatch`.
+in a type. An index is never converted: where another type is expected it is `typeMismatch`. The index of a
+vector of several lanes is an error, but only where it is used.
 :::
 
 :::readable MojoGrimoire.Comptime.reducedThere MojoGrimoire.Comptime.ofParameter MojoGrimoire.Comptime.ofOpenType MojoGrimoire.Comptime.valueAttribute
@@ -42,6 +43,7 @@ It counts as a constant there only if an argument is an operation that is one.
 operation is `valueAsType`, whatever its operands are. A function that holds one may be called there.
 
 A type parameter that stands for `__mlir_type.index` has the members that its bounds give it. The type as it is written has none.
+The index of a vector that a name stands for is that of a constant.
 :::
 
 ```pins

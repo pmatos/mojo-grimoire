@@ -34,8 +34,8 @@ runs first, also where it is the right operand. `x.__iadd__(y)` on a line of its
 `x += y`. The power in place takes an `Int` only: another number is a `typeMismatch`, and
 a literal of a fraction a `violatedConstraint`. A number written out has a type
 of its own, which has the operators, `__int__` and `__bool__`, and `__float__` when it has
-a fraction, but not the other functions. `n.__mlir_index__()` of an integer is its index, and that of a `Bool` or of a
-number with a fraction is an error.
+a fraction, but not the other functions. `n.__mlir_index__()` of an integer is its index, and that of a `Bool`, of a
+number with a fraction or of a vector of several lanes is an error.
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.numberArgs

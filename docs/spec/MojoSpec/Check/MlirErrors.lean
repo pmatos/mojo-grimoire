@@ -11,13 +11,13 @@ open MojoSpecSite
 :::
 
 
-:::readable MojoGrimoire.Check.MlirFault MojoGrimoire.Check.MlirFault.mark MojoGrimoire.Check.mlirError? MojoGrimoire.Check.mlirLate
+:::readable MojoGrimoire.Check.MlirFault MojoGrimoire.Check.MlirFault.mark MojoGrimoire.Check.mlirError? MojoGrimoire.Check.mlirLate MojoGrimoire.Check.vectorIndex MojoGrimoire.Check.knownVectorIndex
 *Rule: the errors of an operation.* An unknown attribute, one given twice, one without a
 name, an operand given by name and an unknown operation are `unexpectedKeyword`. A `_type` that is no type, and an
 operation where a constant must stand, are `valueAsType`. An operand or a `value` that is no index is `typeMismatch`.
 Another number of operands is `arityMismatch`. An operand that cannot be copied is `implicitCopy`.
 A call of `__mlir_type.index` is `noMatchingInit`, and so is `Int(mlir_value=x)` when $`x` is no
-index. A member of an index is `unknownAttribute`.
+index. A member of an index is `unknownAttribute`. A vector of several lanes has no index.
 
 What is wrong in the text of an operation with a constant in it and no `_type` is found only when its function has no other error.
 :::

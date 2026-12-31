@@ -32,11 +32,21 @@ private def tokens (words : List Tok) : List Token := words.map (⟨·, 1⟩)
 
 private def written (words : List Tok) : List Tok := (withInlineMlir (tokens words)).1.map (·.tok)
 
+private def typed (line : List Tok) : List Tok :=
+  [.ident "def", .ident "f", .sym "(", .ident "__mlir_type", .sym ":", .ident "Int", .sym ")", .sym ":", .newline, .indent 4] ++ line ++ [.newline, .dedent]
+private def named : List Tok := [.ident "__mlir_type", .sym ".", .ident "index"]
+
 -- The type is a name, unless the program gives the word to something else.
 #guard written [.ident "__mlir_type", .sym ".", .ident "index", .newline] == [.ident machineIndexName, .newline]
 #guard
-  let own : List Tok := [.ident "var", .ident "__mlir_type", .sym "=", .ident "x", .newline, .ident "__mlir_type", .sym ".", .ident "index"]
-  written (.indent 4 :: own) == .indent 4 :: own
+  let line : List Tok := [.ident "var", .ident "__mlir_type", .sym "=", .ident "x", .newline] ++ named
+  let own : List Tok := [.ident "def", .ident "f", .sym "(", .sym ")", .sym ":", .newline, .indent 4] ++ line ++ [.newline, .dedent]
+  written own == own
+-- A member, an argument and a parameter may have the name, which then hides the word in its own function alone.
+#guard
+  let member : List Tok := [.ident "x", .sym ".", .ident "__mlir_op", .sym "(", .ident "__mlir_attr", .sym "=", .int 3, .sym ")"]
+  written member == member
+#guard written (typed named ++ named) == typed named ++ [.ident machineIndexName]
 -- The comparisons are outside the subset.
 #guard (withInlineMlir (tokens [.ident "__mlir_op", .sym ".", .ident "index.cmp", .sym "(", .sym ")"])).2.isSome
 

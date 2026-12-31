@@ -11,10 +11,17 @@ open MojoSpecSite
 :::
 
 
-:::readable MojoGrimoire.Parse.withInlineMlir MojoGrimoire.Parse.ownMlirWords MojoGrimoire.Parse.declarationsOf
+:::readable MojoGrimoire.Parse.withInlineMlir MojoGrimoire.Parse.ownMlirWords MojoGrimoire.Parse.wordsWithin MojoGrimoire.Parse.wordsOfType MojoGrimoire.Parse.withoutFunctions MojoGrimoire.Parse.startsFunction MojoGrimoire.Parse.firstDeclaration MojoGrimoire.Parse.declarationsOf
 *Rule: names of the program come first.* `__mlir_type`, `__mlir_attr` and `__mlir_op` are no reserved
 words. A program may give each to something else. A name that a file declares hides the word in the whole
-file, and one that a function declares hides it in this function.
+file. One that a function declares, or that is a parameter of it, hides it in this function and in those
+inside it. A parameter of a struct hides it in the struct, and a field or a method hides nothing.
+:::
+
+:::readable MojoGrimoire.Parse.declaresWord MojoGrimoire.Parse.onlyNames
+*Rule: where a word is only a name.* After a `.`, before the `=` of an argument, and where it is declared, each
+of these words is the name of a member, of a parameter or of what is declared: `x.__mlir_op` and
+`f(__mlir_attr=3)` have nothing to do with MLIR.
 :::
 
 :::readable MojoGrimoire.Parse.mlirStep MojoGrimoire.Parse.MlirBracket MojoGrimoire.Parse.callStart MojoGrimoire.Parse.integerToks MojoGrimoire.Parse.mlirToks MojoGrimoire.Parse.startPart MojoGrimoire.Parse.endsPart MojoGrimoire.Parse.quotedText? MojoGrimoire.Parse.joinedTexts MojoGrimoire.Parse.scalarInt
