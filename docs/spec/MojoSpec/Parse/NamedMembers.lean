@@ -119,7 +119,7 @@ MojoGrimoire.Parse.namedFunction? 1239211265025883903
 
 MojoGrimoire.Parse.writtenNumber 166313804457964830
 
-MojoGrimoire.Parse.TyEnv.numberMethod 607923903657742398
+MojoGrimoire.Parse.TyEnv.numberMethod 6966664981463081069
 
 MojoGrimoire.Parse.TyEnv.numberUpdate 15230465604317798029
 

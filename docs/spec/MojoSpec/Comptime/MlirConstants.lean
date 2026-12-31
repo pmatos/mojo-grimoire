@@ -28,8 +28,8 @@ vector of several lanes is an error, but only where it is used.
 *Rule: the attribute `value`.* `index.constant` takes a constant that is known where it is written: a constant of the
 program, a sum of constants, a choice between them, or a call of a function with
 `@always_inline("builtin")`. A parameter in brackets and the variable of a `comptime for` are not known
-there, and neither are a constant of `Self` or of a type parameter, an element of a list and the result of any other
-function.
+there, and neither are a constant of `Self` or of a type parameter, an element of a list, the index of a vector and the
+result of any other function.
 :::
 
 :::readable MojoGrimoire.Comptime.inlinedCall?
@@ -51,7 +51,7 @@ MojoGrimoire.Comptime.pastedText 14818305053175427831
 
 MojoGrimoire.Comptime.joinedConstant 272507362232139941
 
-MojoGrimoire.Comptime.indexOfNumber 1010016134722314914
+MojoGrimoire.Comptime.indexOfNumber 105114523835228555
 
 MojoGrimoire.Comptime.mlirConstant? 10662485415638380917
 
@@ -63,11 +63,11 @@ MojoGrimoire.Comptime.ofParameter 13040570350102487789
 
 MojoGrimoire.Comptime.ofOpenType 11920259316396087287
 
-MojoGrimoire.Comptime.valueAttribute 18295097855824981927
+MojoGrimoire.Comptime.valueAttribute 11809907397204697264
 
 MojoGrimoire.Comptime.inlinedCall? 16099357170982592202
 
-MojoGrimoire.Comptime.indexMember? 17588908374444100980
+MojoGrimoire.Comptime.indexMember? 2235770340513974881
 
 MojoGrimoire.Comptime.mlirStep 4478214322495569676
 ```

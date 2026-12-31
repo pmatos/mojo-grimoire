@@ -30,4 +30,8 @@ MojoGrimoire.Check.MlirFault.mark 17054619728430355668
 MojoGrimoire.Check.mlirError? 14313948629199053227
 
 MojoGrimoire.Check.mlirLate 17370387748865546731
+
+MojoGrimoire.Check.vectorIndex 18309392161750485280
+
+MojoGrimoire.Check.knownVectorIndex 1471745000519787368
 ```

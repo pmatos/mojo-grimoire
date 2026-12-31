@@ -44,13 +44,13 @@ truth value of MLIR.
 :::
 
 ```pins
-MojoGrimoire.Parse.withInlineMlir 7041727982026564354
+MojoGrimoire.Parse.withInlineMlir 11570289600643384670
 
-MojoGrimoire.Parse.ownMlirWords 8239645554093457898
+MojoGrimoire.Parse.ownMlirWords 15904141672728614863
 
-MojoGrimoire.Parse.declarationsOf 1415075405445378213
+MojoGrimoire.Parse.declarationsOf 9330436629378891151
 
-MojoGrimoire.Parse.mlirStep 14041124630251099101
+MojoGrimoire.Parse.mlirStep 18066586950537309597
 
 MojoGrimoire.Parse.MlirBracket 1454740491400105385
 
@@ -79,4 +79,18 @@ MojoGrimoire.Parse.otherIndexOperations 8799949229592338642
 MojoGrimoire.Parse.outsideOperation 11679047547491932803
 
 MojoGrimoire.Parse.otherValue 13172500795945782631
+
+MojoGrimoire.Parse.wordsWithin 15406757113514124135
+
+MojoGrimoire.Parse.wordsOfType 16148791062741324427
+
+MojoGrimoire.Parse.withoutFunctions 8760653366195090906
+
+MojoGrimoire.Parse.startsFunction 2049028445884729095
+
+MojoGrimoire.Parse.firstDeclaration 9931921875757638040
+
+MojoGrimoire.Parse.declaresWord 1869133794984540402
+
+MojoGrimoire.Parse.onlyNames 3415166605167578043
 ```

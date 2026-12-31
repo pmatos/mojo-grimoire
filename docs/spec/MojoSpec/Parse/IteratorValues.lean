@@ -89,7 +89,7 @@ MojoGrimoire.Parse.TyEnv.givenIterator 13858738893573199544
 
 MojoGrimoire.Parse.givenIterators 4826943502849119376
 
-MojoGrimoire.Parse.TyEnv.unkeptValue 17912578843092343941
+MojoGrimoire.Parse.TyEnv.unkeptValue 2296952057528377689
 
 MojoGrimoire.Parse.copyableOnly 16336514374894196331
 
