@@ -61,6 +61,10 @@ type `def(a: Int, b: String) thin -> Int` gives `Int` and `String` for `Ts`.
 :::
 
 ```pins
+MojoGrimoire.Comptime.Found.isLength 13587604420706616972
+
+MojoGrimoire.Comptime.Found.of 6833141575597125239
+
 MojoGrimoire.Comptime.constantKey 7806210115701633179
 
 MojoGrimoire.Comptime.constantAt? 14766057429324253856
@@ -69,7 +73,7 @@ MojoGrimoire.Comptime.parametersOf 12681902762796815199
 
 MojoGrimoire.Comptime.appliedOf 1496032155593569227
 
-MojoGrimoire.Comptime.Found 7157982049078879132
+MojoGrimoire.Comptime.Found 4993782313983957596
 
 MojoGrimoire.Comptime.Found.add 1301312761210807819
 
@@ -79,7 +83,7 @@ MojoGrimoire.Comptime.mentions 11130917762983592811
 
 MojoGrimoire.Comptime.valuesOf 8810571363566678179
 
-MojoGrimoire.Comptime.matchTy 12963093137271699454
+MojoGrimoire.Comptime.matchTy 3322934783834117791
 
 MojoGrimoire.Comptime.matchAll 11082660199755909251
 

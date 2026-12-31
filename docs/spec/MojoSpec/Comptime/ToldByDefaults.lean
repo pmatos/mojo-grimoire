@@ -30,11 +30,21 @@ default values tell in the order of the parameters.
 :::
 
 ```pins
+MojoGrimoire.Comptime.isToldType 590080929877228588
+
+MojoGrimoire.Comptime.appliedBy? 17376623141932316781
+
+MojoGrimoire.Comptime.namesUnknown 13895628622313422432
+
+MojoGrimoire.Comptime.typeWithUnknown? 5794512670263408452
+
+MojoGrimoire.Comptime.toldInOrder 13721424758666202293
+
 MojoGrimoire.Comptime.namesParameter 10985869411159153200
 
-MojoGrimoire.Comptime.toldByDefault 14203625878451470572
+MojoGrimoire.Comptime.toldByDefault 7780527036757895698
 
-MojoGrimoire.Comptime.inferDefaults 15911828992667388706
+MojoGrimoire.Comptime.inferDefaults 17441470011690148115
 
-MojoGrimoire.Comptime.inferCall 3364087435751269871
+MojoGrimoire.Comptime.inferCall 11995891616221884592
 ```

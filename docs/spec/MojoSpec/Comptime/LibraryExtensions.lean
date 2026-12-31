@@ -25,6 +25,8 @@ type of its elements; both are errors.
 :::
 
 ```pins
+MojoGrimoire.Comptime.strategyOf 10794718097240545475
+
 MojoGrimoire.Comptime.sizeName 15207447599965420737
 
 MojoGrimoire.Comptime.laneName 13380272858910729755
@@ -33,7 +35,7 @@ MojoGrimoire.Comptime.extensionCall? 8588116787259125478
 
 MojoGrimoire.Comptime.receiverType? 2441098562948766094
 
-MojoGrimoire.Comptime.extensionOf? 17854556639989013406
+MojoGrimoire.Comptime.extensionOf? 3278281587328552027
 
-MojoGrimoire.Comptime.vectorStrategy? 4906460832186974540
+MojoGrimoire.Comptime.vectorStrategy? 2370218846505874917
 ```

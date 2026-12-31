@@ -45,7 +45,7 @@ MojoGrimoire.Comptime.MayRun 16830843385986616085
 
 MojoGrimoire.Comptime.withLambdas 6210898093131423179
 
-MojoGrimoire.Comptime.toldBefore 1713503768977543109
+MojoGrimoire.Comptime.toldBefore 6069745275490495449
 
 MojoGrimoire.Comptime.expectedTypes 12891144760884403671
 

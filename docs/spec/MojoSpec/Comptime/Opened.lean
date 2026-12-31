@@ -63,6 +63,8 @@ a struct of its name, so in `def f[P: AnyType](x: P)` nothing is open.
 :::
 
 ```pins
+MojoGrimoire.Comptime.isParamOf 8944690251835793513
+
 MojoGrimoire.Comptime.splitText 16657628226416641751
 
 MojoGrimoire.Comptime.writtenType? 13966419977740893723
@@ -85,9 +87,9 @@ MojoGrimoire.Comptime.opensIn 13720374554061601926
 
 MojoGrimoire.Comptime.openTy 1249163689553076385
 
-MojoGrimoire.Comptime.openedSig 17331533011116694428
+MojoGrimoire.Comptime.openedSig 4971939548240568913
 
-MojoGrimoire.Comptime.openedParams 12499357670046531982
+MojoGrimoire.Comptime.openedParams 18071662519662672386
 
 MojoGrimoire.Comptime.openedDecls 9956368010921736144
 
