@@ -259,6 +259,29 @@ class LibraryFailure(unittest.TestCase):
                     failed_output(line + " x\n", PROGRAM), ((line + " x",), None)
                 )
 
+    def test_the_message_of_a_missing_c_function(self):
+        at = "ABORT: Mojo/stdlib/std/ffi/__init__.mojo:798:18: "
+        for name in ("nosuch", "", " ", 'a "b" é', "f: g(1).*"):
+            reason = f"symbol not found: {name}"
+            for prior in ((), ("a",), (at + reason,), (reason,)):
+                with self.subTest(name=name, prior=prior):
+                    text = "\n".join((*prior, at + reason)) + "\n"
+                    self.assertEqual(failed_output(text, PROGRAM), (prior, reason))
+        line = at + "symbol not found: nosuch"
+        for text in (
+            "symbol not found: nosuch",
+            line + "\nafter",
+            "before " + line,
+            line + "\0",
+            line.replace("found: ", "found"),
+            line.replace("symbol", "a symbol"),
+            line.replace("Mojo/stdlib/std/ffi/__init__.mojo", "/x/a.mojo"),
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(
+                    failed_output(text, PROGRAM), (tuple(text.splitlines()), None)
+                )
+
     def test_similar_text_is_ordinary_output(self):
         for line, source, number, word in (
             (POWER, "Mojo/stdlib/std/simd.mojo", "4117", "negative"),
