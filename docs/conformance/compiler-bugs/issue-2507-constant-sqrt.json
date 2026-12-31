@@ -9,8 +9,8 @@
   },
   "reproducer": "from std.math import sqrt\n\n\ndef main():\n    comptime big = Float64(1e200) * Float64(1e200)\n    print(big)\n    comptime root = sqrt(big)\n    print(root)\n",
   "compiler": "rejects the program at the default level and with -O0: \"function instantiation failed\", with the notes \"failed to compile-time evaluate function call\" and \"LLVM could not constant fold intrinsic: llvm.sqrt\". The same for a NaN and for `sqrt(Float64(-1))`, and for `norm()` and `abs()` of a `ComplexSIMD` whose sum of squares is infinite or NaN. Other operations that overflow at compile time give `inf`, and a float divided by zero too",
-  "fixed": "proposed, not ruled: accepts the program and prints `inf` twice, as it does at run time",
-  "model": "does what the pin does (`Comptime.finiteRoots`): a square root of an infinite, NaN or negative number at compile time is `failedEvaluation`. The probes are `math/ct_sqrt_inf`, `math/ct_sqrt_nan`, `math/ct_sqrt_negative`, `complex-forms/l_k_over_norm` and `complex-forms/r_k_norm_nan`",
+  "fixed": "accepts the program and prints `inf` twice, as it does at run time",
+  "model": "does what the pin does (`Comptime.finiteRoots`): a square root of an infinite, NaN or negative number at compile time is `failedEvaluation`. The human ruled that the model gives the result of a run; that departure needs its decision-log entry on `main` first and lands in a PR of its own. The probes are `math/ct_sqrt_inf`, `math/ct_sqrt_nan`, `math/ct_sqrt_negative`, `complex-forms/l_k_over_norm` and `complex-forms/r_k_norm_nan`",
   "upstream": {
     "status": "unfiled",
     "draft": null,
@@ -24,11 +24,12 @@
     "notes": "2026-12-30: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. Checked read-only that day: modular/modular#7884, open, has the same note, \"LLVM could not constant fold intrinsic\", for vector intrinsics that can never be folded; here it depends on the value. A search of the issues for the message found no other report."
   },
   "notes": [
-    "2026-12-30: found by the probes of complex numbers (#2507), as `abs()` of a constant whose square overflows."
+    "2026-12-30: found by the probes of complex numbers (#2507), as `abs()` of a constant whose square overflows.",
+    "2026-12-30: the human ruled it a compiler bug (https://github.com/pmatos/mojo-grimoire/issues/2507): the fixed compiler, and so the model, gives the result of a run."
   ],
   "confirmation": {
     "status": "pending",
-    "notes": "proposed as a bug, not ruled; if Modular says that this limit of compile-time code is meant, it is not a bug"
+    "notes": "provisional, until the human has discussed it with Modular; if Modular says that this limit of compile-time code is meant, it is not a bug"
   },
   "nightly": {
     "version": "1.4.0.dev2026121305",
