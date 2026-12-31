@@ -22,7 +22,8 @@ def refuseTrait {α : Type} (r : Reader) (sc : Scope) (t u : Ty) : M α := do
     | .fn ps .. => (repeatedParam [] ps).map CheckError.duplicate
     | _ => none
   -- `own` finds each name that is unknown: the type of a vector is none of them.
-  let other := (annotationError st.out u).filter fun e => !(e matches .unknownVariable _)
+  -- `NoneType` has a name that only the model gives it.
+  let other := (annotationError st.out (Ty.substStructs [(noneTypeName, .noneType)] u)).filter fun e => !(e matches .unknownVariable _)
   reject sc ((own <|> twice <|> other).getD (.typeMismatch t .unknown))
 
 /-- The parameters `ps` of a function type with one for each type that `*Ts` stands for in the place of
