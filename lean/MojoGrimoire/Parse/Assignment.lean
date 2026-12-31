@@ -148,8 +148,6 @@ def storeInto (l : ChainLink) (v : Expr) : P (List Stmt) := do
     match op with
     | some op => pure (typeOnly l.ty ++ [.expr (.call (augCallee op) [.place p, v])])
     | none =>
-      -- An error of the value comes before that of a target that nothing can change.
-      if p matches .deref _ (.int _) then return typeOnly l.ty ++ [.discard v, .assign p v]
       if l.ty != .unknown && takesContext v then
         pure [.decl typedName l.ty (some v), .assign p (.transfer (.var typedName))]
       else pure (typeOnly l.ty ++ [.assign p v])
