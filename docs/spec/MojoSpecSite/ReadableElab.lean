@@ -314,6 +314,19 @@ def checkModuleDocs (lit : VersoLiterate.LitMod) (doc : Name) : TermElabM Unit :
   unless (pinsBlockExt.getState env).contains doc do
     logError m!"{doc} does not end in a pins block. Add one, a code block ```pins … ```, build, and set the lines that the build prints after reading each block against the Lean"
 
+/--
+The literate JSON of the Lean module `mod`, for the document package at
+`path`. Lake writes it before it builds a chapter (`needs` in the
+lakefile), so this only reads the file. Verso's `loadModuleJson` starts
+Lake again for each module, one after the other within a chapter.
+-/
+def literateJson (path : StrLit) (mod : Ident) : TermElabM String := do
+  let dir : System.FilePath := path.getString
+  let file := Lean.modToFilePath (dir / ".lake" / "build" / "literate") mod.getId "json"
+  unless ← file.pathExists do
+    throwErrorAt mod "{mod.getId} has no literate JSON at {file}; is it a module of lean/MojoGrimoire?"
+  IO.FS.readFile file
+
 /-- The `VersoDoc` of the Lean module `mod` as a readable section, with the blocks of `doc`. -/
 def readableModule (path : StrLit) (mod : Ident) (title : StrLit) (doc : Ident) : TermElabM Name := do
   let titleParts ← stringToInlines title
@@ -327,7 +340,7 @@ def readableModule (path : StrLit) (mod : Ident) (title : StrLit) (doc : Ident) 
   let g := ctx.genre
   let (titleTerm, _) ← DocElabM.run ctx {} initState <| do
     titleParts.mapM (elabInline ⟨·⟩)
-  let modJson ← VersoLiterate.loadModuleJson path.getString mod.getId.toString
+  let modJson ← literateJson path mod
   let lit ← match VersoLiterate.loadJsonString modJson s!"JSON for {mod.getId}" with
     | .ok lit => pure lit
     | .error e => throwErrorAt mod e
