@@ -74,11 +74,19 @@ its result, or what excuses it, to get past a check.
 ## Before you mark the PR ready
 
 - Its own checks pass on its last commit.
-- **The spec** passes here, when the change touches `lean/`, `docs/spec/` or
-  `scripts/build-spec.sh`. Run that script once the Lean has settled, such as
-  while CI checks the push. CI builds the spec only in the merge queue, where
-  a failure takes the PR out. When a fingerprint changed, read the prose of
-  that block against the Lean before you write the new one.
+- **The spec** passes, when the change touches `lean/`, `docs/spec/` or
+  `scripts/build-spec.sh`. Once the review is done and the Lean has settled,
+  build it once on CI, not here:
+
+  ```sh
+  gh workflow run spec.yml --ref BRANCH
+  gh run list --workflow spec.yml --branch BRANCH --limit 1
+  ```
+
+  No push starts it, and in the merge queue a failure takes the PR out. When
+  a fingerprint changed, read the prose of that block against the Lean before
+  you write the new one. `scripts/build-spec.sh` builds it here, to work on
+  the document itself.
 
 Proofs are not part of this: the nightly run builds `proofs/`, and a change to
 `lean/` does not wait for it.
