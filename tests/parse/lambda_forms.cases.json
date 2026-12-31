@@ -8,8 +8,8 @@
 {"name": "lambda_forms_prose_type_no_parens", "statements": ["def app[F: def[w: Int] -> Int](f: F): pass\ndef main(): print(\"ok\")"], "line": 1, "diagnostic": "expected '(' for argument list"},
 {"name": "lambda_forms_prose_type_brackets_after", "statements": ["def app[F: def(Int)[w: Int] -> Int](f: F): pass\ndef main(): print(\"ok\")"], "line": 1, "diagnostic": "expected ']' in function origins"},
 {"name": "lambda_forms_prose_type_where_before_result", "statements": ["comptime K = def[w: Int](Int) thin where w > 0 -> Int\ndef main(): print(\"ok\")"], "line": 1, "diagnostic": "unknown tokens at the end of a declaration"},
-{"name": "lambda_forms_prose_type_where_empty", "statements": ["comptime K = def[w: Int](Int) thin -> Int where\ndef main(): print(\"ok\")"], "excused": "#2504", "line": 2, "diagnostic": "expected '(' for argument list"},
-{"name": "lambda_forms_prose_type_else_empty", "statements": ["comptime K = def[w: Int](Int) thin -> Int where w > 0 else\ndef main(): print(\"ok\")"], "excused": "#2504", "line": 2, "diagnostic": "expected '(' for argument list"},
+{"name": "lambda_forms_prose_type_where_empty", "statements": ["comptime K = def[w: Int](Int) thin -> Int where\ndef main(): print(\"ok\")"], "line": 2, "diagnostic": "expected '(' for argument list"},
+{"name": "lambda_forms_prose_type_else_empty", "statements": ["comptime K = def[w: Int](Int) thin -> Int where w > 0 else\ndef main(): print(\"ok\")"], "line": 2, "diagnostic": "expected '(' for argument list"},
 {"name": "lambda_forms_prose_type_else_no_where", "statements": ["comptime K = def[w: Int](Int) thin -> Int else \"x\"\ndef main(): print(\"ok\")"], "line": 1, "diagnostic": "unknown tokens at the end of a declaration"},
 {"name": "lambda_forms_prose_type_where_in_brackets", "statements": ["comptime K = def[w: Int where w > 0](Int) thin -> Int\ndef main(): print(\"ok\")"], "line": 1, "diagnostic": "'where' clauses inside parameter lists are no longer supported"},
 {"name": "lambda_forms_prose_type_named", "statements": ["comptime K = def k[w: Int](Int) thin -> Int\ndef main(): print(\"ok\")"], "line": 1, "diagnostic": "expected '(' for argument list"},
@@ -26,5 +26,14 @@
 {"name": "lambda_forms_prose_lambda_raises_before", "statements": ["def main():\n    var f = lambda raises [n: Int](x: Int) -> Int: x\n    print(1)"], "line": 2, "diagnostic": "expected ':' in lambda expression"},
 {"name": "lambda_forms_prose_lambda_captures_before", "statements": ["def main():\n    var k = 1\n    var f = lambda {var k} [n: Int](x: Int) -> Int: x\n    print(1)"], "line": 3, "diagnostic": "expected ':' in lambda expression"},
 {"name": "lambda_forms_prose_argument_underscore", "statements": ["def main():\n    var f: def(Int, Int) thin -> Int = lambda a, _: a\n    print(f(1, 2))"], "line": 2, "diagnostic": "expected argument name"},
-{"name": "lambda_forms_prose_parameter_underscore", "statements": ["def main():\n    var f = lambda [_: Int](x: Int) -> Int: x\n    print(f[1](2))"], "line": 2, "diagnostic": "expected parameter name"}
+{"name": "lambda_forms_prose_parameter_underscore", "statements": ["def main():\n    var f = lambda [_: Int](x: Int) -> Int: x\n    print(f[1](2))"], "line": 2, "diagnostic": "expected parameter name"},
+{"name": "lambda_forms_prose_assign_argument", "statements": ["def go[F: def() -> None](f: F): f()\ndef main():\n    var x = 3\n    go(lambda () {mut x}: x = 4)"], "line": 4, "diagnostic": "expected ')' in call argument list"},
+{"name": "lambda_forms_prose_assign_named", "statements": ["def go[F: def() -> None](f: F): f()\ndef main():\n    var x = 3\n    go(f=lambda () {mut x}: x = 4)"], "line": 4, "diagnostic": "expected ')' in call argument list"},
+{"name": "lambda_forms_prose_assign_augmented", "statements": ["def go[F: def() -> None](f: F): f()\ndef main():\n    var x = 3\n    go(lambda () {mut x}: x += 4)"], "line": 4, "diagnostic": "expected ')' in call argument list"},
+{"name": "lambda_forms_prose_assign_parentheses", "statements": ["def main():\n    var x = 3\n    var f = (lambda () {mut x}: x = 4)"], "line": 3, "diagnostic": "expected ')' in parenthesized expression"},
+{"name": "lambda_forms_prose_assign_list", "statements": ["def main():\n    var x = 3\n    var f = [lambda () {mut x}: x = 4]"], "line": 3, "diagnostic": "expected ']' in list expression"},
+{"name": "lambda_forms_prose_assign_default", "statements": ["def go(f: def(Int) thin -> None = lambda a: a = 4): print(\"ok\")\ndef main():\n    go()"], "line": 1, "diagnostic": "expected ')' in argument list"},
+{"name": "lambda_forms_prose_assign_constant", "statements": ["def main():\n    comptime f = lambda (a: Int): a = 4\n    print(\"ok\")"], "line": 2, "diagnostic": "unknown tokens at the end of a declaration"},
+{"name": "lambda_forms_prose_where_same_column_type", "statements": ["comptime K = def[w: Int](Int) thin -> Int where\nw > 0\ndef main(): print(\"ok\")"], "line": 2, "diagnostic": "expressions must not appear at file scope; move this into a function body"},
+{"name": "lambda_forms_prose_where_same_column_function", "statements": ["def k[w: Int](x: Int) -> Int where\nw > 0: return x\ndef main(): print(\"ok\")"], "line": 2, "diagnostic": "unexpected token in expression"}
 ]}

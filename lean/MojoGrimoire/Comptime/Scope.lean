@@ -114,10 +114,11 @@ structure Task where
   refs : List (Name × List Place) := []
 
 /-- What surrounds a function inside another: the names in scope where it
-stands, and the variables that the closures it may hold refer to. -/
+stands, the variables that the closures it may hold refer to, and its number. -/
 structure Env where
   names : List (Name × Meaning) := []
   refs : List (Name × List Place) := []
+  number : Nat := 0
 
 /-- A parameter that a function takes beside the written ones: a variable that
 the closure `closure`, which an argument holds, refers to, the one of the
@@ -283,8 +284,8 @@ structure State where
   brackets, by the bodies that they stand in and their texts, each with the
   place of the declaration that it runs (`chosenRival`). -/
   chosen : List (String × Nat) := []
-  /-- Whether closures that hold a type parameter are in registers, by name and body (`heldInRegisters`). -/
-  closureKinds : List (Name × List Stmt × Bool) := []
+  /-- Whether closures that hold a type parameter are in registers, by number. -/
+  closureKinds : List (Nat × Bool) := []
   /-- The claims that hold in the whole body that is read. -/
   bodyFacts : List Claim := []
 

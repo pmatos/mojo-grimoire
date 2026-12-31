@@ -251,6 +251,10 @@ def meaningStep (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
     -- The type of an expression stays one, until inference finds it.
     | .call "$type" [.list (.struct s) []] => if s.startsWith "type_of(" then e else .place (.var s)
     | e => evaluatedCalls library e
+  if let .struct k := t then if let some (_, _, _, names) := (← get).openTypes.lookup k then
+    -- A constant of a function type with parameters is called as the type says.
+    let .family g given closed ← thinValue r sc k (withOpenTypes (writtenOpen k) e names) | reject sc (.typeMismatch t .unknown)
+    return .family g ((typedAs, .type t) :: given) closed
   if t == lengthTy then
     let .value e _ ← r.meaning sc .int e | reject sc (.typeMismatch t .unknown)
     return .value e t

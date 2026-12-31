@@ -36,13 +36,14 @@ def asFree (fd : FunDecl) : FunDecl :=
           | c => c } }
 
 /-- Puts a copy of the function around `sc` before it, with the statements that
-stand before the current one there, and `last` after them. -/
+stand before the current one there, and `last` after them. No path of it comes to its end,
+where a result could be missing. -/
 def addHeadCopy (sc : Scope) (last : List Stmt) : M Unit := do
   let name := s!"before__c{← nextNumber}"
   modify fun st => { st with
     headCopies := name :: st.headCopies
     out := { st.out with
-      funs := st.out.funs ++ [{ asFree sc.within with name, body := sc.wrap last }]
+      funs := st.out.funs ++ [{ asFree sc.within with name, body := sc.wrap last ++ stubBody }]
       order := st.out.order ++ [.func st.out.funs.length] } }
   turnInMethod name
 
@@ -102,7 +103,6 @@ where the closures that it uses refer to `refs`, and `sig` its parameters in bra
 which no value is known here: the type of a result that names one of them is left out. -/
 def lambdaBody (r : Reader) (names : List (Name × Meaning)) (refs : List (Name × List Place)) (sig : CtSig) (fd : FunDecl)
     (e : Expr) : M (Ty × List Stmt) := do
-  if let .call "$set" [.place p, e] := e then return (.noneType, [.assign p e])
   let st ← get
   let prints := e matches .call "print" _ && (names.lookup "print").isNone && !st.source.funs.any (·.name == "print")
   if prints && (fd.result matches .noneType | .unknown) then return (.noneType, [exprStmt e])
@@ -154,7 +154,7 @@ def declarePlain (r : Reader) (sc : Scope) (h : NestedHead) (body : List Stmt �
   let i := st.source.funs.length
   let k := st.source.funs.countP (·.name == g)
   modify fun st => { st with
-    envs := (g, { names }) :: st.envs, source := Program.indexed { st.source with funs := st.source.funs ++ [fd] } }
+    envs := (g, { names, number := h.number }) :: st.envs, source := Program.indexed { st.source with funs := st.source.funs ++ [fd] } }
   addHead h (signatureKey none g k) (overloadName g k) h.markers
   if !st.checking then return g
   inOrder sc do
@@ -211,7 +211,7 @@ def declareClosure (r : Reader) (sc : Scope) (h : NestedHead) (body : List Stmt 
   let kept := cs.filter (!·.way.refers)
   let out := (← get).out
   let trivial := cs.all (isTrivial out ·.ty)
-  let (register, declared) ← heldInRegisters sc h.name body cs
+  let (register, declared) ← heldInRegisters sc h.number cs
   let copying : Copying := if kept.all (copiedByCapture out ·.ty) then .implicit
     else if kept.all (conformsTo out ·.ty "Copyable") then .explicit else .none
   let sd (call : FunDecl) : StructDecl :=
@@ -238,7 +238,7 @@ def declareClosure (r : Reader) (sc : Scope) (h : NestedHead) (body : List Stmt 
   let refs := if origin.isNone then [] else originMarkers taken
   addHead h (signatureKey (some c) "__call__" 0) key { slash := shift h.markers.slash, star, refs }
   modify fun st => { st with
-    envs := (c, { names, refs := inner }) :: st.envs, made := c :: st.made
+    envs := (c, { names, refs := inner, number := h.number }) :: st.envs, made := c :: st.made
     source := Program.indexed { st.source with structs := st.source.structs.map fun s => if s.name == c then sd call else s } }
   let c ← inOrder sc do
     let c ← requestStruct r c []

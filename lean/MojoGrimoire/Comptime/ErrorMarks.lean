@@ -81,7 +81,7 @@ def boundError? (sc : Scope) (e : Expr) : M (Option Ty) := do
   let called (p : Place) : M (Option Ty) := do
     if !sc.callsByBound then return none
     let some (.struct s) ← typeOf sc (.place p) | return none
-    let some (.type (.fn ps _ effect)) := sc.names.lookup (calledPrefix ++ s) | return none
+    let some (.fn ps _ effect) ← calledAt? sc p s | return none
     pure (if effect == .mayRaise then plainError? st.source (ps.raised.getD errorType) else none)
   match e with
   | .method p m _ =>

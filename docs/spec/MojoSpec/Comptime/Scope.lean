@@ -104,7 +104,7 @@ MojoGrimoire.Comptime.Slot 2406046419497958735
 
 MojoGrimoire.Comptime.Task 7608495314568406542
 
-MojoGrimoire.Comptime.State 7723594266487099898
+MojoGrimoire.Comptime.State 18251108544949712950
 
 MojoGrimoire.Comptime.M 10323409292544954956
 
@@ -144,7 +144,7 @@ MojoGrimoire.Comptime.Meaning.isVariable 3092477614224611538
 
 MojoGrimoire.Comptime.Scope.real 15255053875053893659
 
-MojoGrimoire.Comptime.Env 8933087478708606763
+MojoGrimoire.Comptime.Env 7035945916484733475
 
 MojoGrimoire.Comptime.Hidden 2836402241142524366
 

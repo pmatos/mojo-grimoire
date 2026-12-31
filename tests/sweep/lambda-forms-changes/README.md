@@ -56,6 +56,11 @@ This rule explains the recorded result of every probe in this folder.
    - a struct that is `RegisterPassable where …` when its claim holds
      (`ch_cond_struct_*`). A struct that is only made of such fields is in memory, a
      wrapper around a closure in registers too (`ch_wrapper_captured`).
+
+   It is decided once for each closure in the text of the program, where the declaration around it is checked. Another
+   closure of the same name and body is another one, in another function, overload, method or `lambda`, and a copy of
+   the declaration changes nothing (`ch_kind_*`). A default method of a trait is checked for a type of which only the trait is
+   known, so its `self` counts by the bounds of the trait (`ch_kind_trait_default*`).
 5. **A closure in memory is a value with changing fields.** `f.s` reads what the last
    call left (`ch_in_field`, `ch_field_outside`). Passing it `read` or `mut`, a loop over a
    list of them, an element, or a capture by `imm`, `mut` or `ref` uses the same one

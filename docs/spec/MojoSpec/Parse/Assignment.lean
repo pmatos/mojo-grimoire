@@ -81,7 +81,8 @@ and $`x` must be a place that the program may assign to. An element there is eva
 expression with neither a type nor an `=` is evaluated, and its value is discarded.
 
 A call may stand before an `=` too, as in `u.value() = e`. The value is then
-stored where the reference that the call returns points.
+stored where the reference that the call returns points. A `lambda` may stand there as a literal may,
+and nothing can be stored into either: `immutablePlace`, after the errors of $`e` when the target has no operator.
 :::
 
 :::readable MojoGrimoire.Parse.bindsSelf
@@ -109,7 +110,7 @@ MojoGrimoire.Parse.target 6526987947325604121
 
 MojoGrimoire.Parse.namesTarget 8809926285588789682
 
-MojoGrimoire.Parse.storeInto 18048881634787820984
+MojoGrimoire.Parse.storeInto 14120400173268198588
 
 MojoGrimoire.Parse.typeOnly 2393457933680640854
 
@@ -127,13 +128,13 @@ MojoGrimoire.Parse.targetRoot 8525670451697985976
 
 MojoGrimoire.Parse.assignment 16371887877745057685
 
-MojoGrimoire.Parse.ChainLink.placed 6437323435704166556
+MojoGrimoire.Parse.ChainLink.placed 2104640043381670861
 
 MojoGrimoire.Parse.hasElement 7317675265604868091
 
 MojoGrimoire.Parse.keepsIndex 7416968663200962949
 
-MojoGrimoire.Parse.hoistIndices 15024555837196812362
+MojoGrimoire.Parse.hoistIndices 10962513347385814172
 
 MojoGrimoire.Parse.chainIndices 7803477445726536739
 

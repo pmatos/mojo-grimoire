@@ -26,7 +26,7 @@ another may have parameters in brackets, a `where` and decorators, as any functi
 :::readable MojoGrimoire.Comptime.lambdaBody MojoGrimoire.Comptime.withResult
 *Rule: the result of a `lambda`.* `lambda (a: Int) -> Int: e` gives the value of
 `e`. Without `->` the result has the type of `e`, and there is none when `e` has
-none. A type that names a parameter in brackets of the `lambda` has to be written. `x = e` may stand there instead of an expression.
+none. A type that names a parameter in brackets of the `lambda` has to be written.
 :::
 
 :::readable MojoGrimoire.Comptime.declarePlain
@@ -79,13 +79,13 @@ MojoGrimoire.Comptime.checkedParams 8336624959164994808
 
 MojoGrimoire.Comptime.addHead 15077201295524241430
 
-MojoGrimoire.Comptime.lambdaBody 6968025395030889677
+MojoGrimoire.Comptime.lambdaBody 1942175919383893267
 
-MojoGrimoire.Comptime.declarePlain 3668244311925701523
+MojoGrimoire.Comptime.declarePlain 4659349204094599710
 
 MojoGrimoire.Comptime.closureInit 18195121895709906784
 
-MojoGrimoire.Comptime.declareClosure 17339934933750426962
+MojoGrimoire.Comptime.declareClosure 7904134465038368158
 
 MojoGrimoire.Comptime.usesFor 12580651421088989288
 
@@ -97,7 +97,7 @@ MojoGrimoire.Comptime.Read 8005683075298439364
 
 MojoGrimoire.Comptime.makeClosure 17122813771366737706
 
-MojoGrimoire.Comptime.addHeadCopy 11020945643561741198
+MojoGrimoire.Comptime.addHeadCopy 8124509257834843103
 
 MojoGrimoire.Comptime.withResult 13699122995250309641
 ```

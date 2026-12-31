@@ -86,10 +86,11 @@ def withLambdas (r : Reader) (sc : Scope) (callees : M (List LambdaCallee)) (arg
   let source := st.source
   let callees ← callees
   let isInit (c : LambdaCallee) : Bool := c.owner != "" && (c.key == "" || c.key.startsWith (c.owner ++ ".__init__"))
-  let fitting := callees.filterMap fun c => (filledBy source c.key c.params args).toOption.map (c, ·)
-  let typed (c : LambdaCallee) (given : List (Ty × Expr)) : M (List Expr) := args.mapM fun a => do
+  let fitting := callees.filterMap fun c => (filledAt source c.key c.params args).toOption.map (c, ·)
+  let typed (c : LambdaCallee) (filled : List (Nat × Ty × Expr)) : M (List Expr) := args.zipIdx.mapM fun (a, i) => do
     let (x, e) := splitKeyword a
-    let some (t, _) := given.find? (·.2 == e) | return a
+    let given := filled.map (·.2)
+    let some (t, _) := filled.lookup i | return a
     if named && e matches .place _ then
       let some k ← openBound? r sc c given t | do
         -- Another declaration of the name may take a function with parameters in brackets.
@@ -105,25 +106,27 @@ def withLambdas (r : Reader) (sc : Scope) (callees : M (List LambdaCallee)) (arg
     if !leavesTypes e then return a
     if st.opens then if let some k ← openBound? r sc c given t then
       let names := (((← get).openTypes.lookup k).map (·.2.2.2)).getD []
-      let e := withOpenTypes ((k.splitOn " with ").headD k) e names
+      let e := withOpenTypes (writtenOpen k) e names
       if leavesTypes e then
         let count := (signature? (← get).source (k ++ ".__call__")).elim 0 (·.params.length)
         reject sc (if e.lambda?.any (·.1.brackets.length == count) then .invalidType .unknown else .typeMismatch t .unknown)
       return x.elim e (keywordArg · e)
     let (want, unknown) ← expectedLambda r sc c given t
     let e := withTypes want e unknown
-    if leavesTypes e && (behindName source c.sig t || isInit c) then
+    if leavesTypes e && (e.lambda?.isSome || behindName source c.sig t || isInit c) then
       reject sc (if isInit c then .noMatchingInit (.struct c.owner) else .typeMismatch t .unknown)
     pure (x.elim e (keywordArg · e))
   let some (c, given) := fitting.head? | do
     if let some c := callees.head? then if callees.all isInit && args.any fun a => leavesTypes (splitKeyword a).2 then
       reject sc (.noMatchingInit (.struct c.owner))
     return args
-  if fitting.length == 1 || !(named || st.opens) then return ← typed c given
+  if fitting.length == 1 then return ← typed c given
   for (c, given) in fitting do
     if let .ok (args, st) := (typed c given).run (← get) then
       set st
       return args
+  -- No declaration takes the `lambda`.
+  if args.any fun a => (splitKeyword a).2.lambda?.isSome then reject sc (.noMatchingInit (.struct c.owner))
   typed c given
 
 /-- The parameters of the function types `ts`, as `withLambdas` takes them. -/
@@ -162,6 +165,26 @@ may run, as `withLambdas` takes them. -/
 def familyCallees (r : Reader) (sc : Scope) (m : Meaning) (brackets : List BracketArg) : M (List LambdaCallee) := do
   let .family g given _ := m | return []
   pure ((← calleesOf r sc g brackets).map fun c => { c with known := c.known ++ given })
+
+/-- The declarations that a call of the constant or the parameter in brackets `m` may run, as
+`withLambdas` takes them: a function that it names, or one of its type. -/
+def constantCallees (r : Reader) (sc : Scope) (m : Option Meaning) : M (List LambdaCallee) := do
+  match m with
+  | some m@(.family ..) => familyCallees r sc m []
+  | some (.value e t) => do
+    let named ← match e with
+      | .place (.var f) => calleesOf r { sc with names := [] } f
+      | _ => pure []
+    pure (if named.isEmpty then typeCallees [t] else named)
+  | _ => pure []
+
+/-- The declarations that a call of the name `g` with `brackets` may run, as `withLambdas` takes them,
+also where a constant names the function or is a `lambda`. -/
+def namedCallees (r : Reader) (sc : Scope) (g : Name) (brackets : List BracketArg) : M (List LambdaCallee) := do
+  if let some m@(.family ..) := sc.names.lookup g then return ← familyCallees r sc m brackets
+  let callees ← calleesOf r sc g brackets
+  if !callees.isEmpty || !brackets.isEmpty || (sc.names.lookup g).any (·.isVariable) then return callees
+  constantCallees r sc (← r.known { sc with static := true } (.var g))
 
 /-- The method `__call__` of the type `t`, when it has parameters in brackets, as `withLambdas` takes it. -/
 def openCallees (t : Option Ty) : M (List LambdaCallee) := do
@@ -206,5 +229,12 @@ def methodsOf (m : Name) (t : Option Ty) : M (List LambdaCallee) := do
         params := if sd.statics.contains (overloadName m k) then fd.params else fd.params.drop 1
         sig := { own with params := own.params ++ ((signature? source sd.name).getD {}).params }
         known := own? })
+
+/-- The declarations that the call `p.m` may run with a receiver of the type `t`, if that is known: the
+methods `m`, or the constant `m` of a type, as `withLambdas` takes them. -/
+def memberCallees (r : Reader) (sc : Scope) (p : Place) (m : Name) (t : Option Ty) : M (List LambdaCallee) := do
+  let methods ← methodsOf m t
+  if !methods.isEmpty then return methods
+  constantCallees r sc (← r.known { sc with static := true } (.field p m))
 
 end MojoGrimoire.Comptime

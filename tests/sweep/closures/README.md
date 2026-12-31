@@ -258,20 +258,16 @@ move adds 1000), `M` can only be moved, and `P` holds two of `T`.
 
 ## Status
 
-Steps 1 to 5 of the loop are done. The model agrees with 1,769 of the 1,772
+Steps 1 to 5 of the loop are done. The model agrees with 1,771 of the 1,772
 probes of the two folders. `Comptime/Closures` and the modules beside it
 replace each closure by a struct whose method takes the variables that it
 refers to ([the design](../../../docs/decisions/semantics-closures.md)).
-The others are in the `behind.json` of their folder:
+The other one is in `behind.json`:
 
-- One uses a form that the model reads as a syntax error, a function type with
-  parameters of its own in brackets, `def[N: Int](Int) -> None` (`fk_brackets`, #2501).
 - In a loop that only discards a closure and then ends by a `break` or a `return`, what the closure
   refers to is destroyed twice, a likely compiler bug
   ([record](../../../docs/conformance/compiler-bugs/issue-1594-discarded-pointer-loop.json),
   #177; `dt_loop_discard`).
-- One is outside the subset: a closure that changes a variable that another
-  captured by `var`, as ruled above (`sc_nested_mut_in_var`, #177).
 
 Two kinds of programs are not recorded, since the compiler has a bug there
 ([compiler-bugs](../../../docs/conformance/compiler-bugs/)): reading a reference to

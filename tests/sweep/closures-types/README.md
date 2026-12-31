@@ -184,5 +184,6 @@ A syntax error has no class, so these are not recorded here.
 
 ## Status
 
-See [closures](../closures/README.md#status). Of the 913 probes here, the
-model agrees with 911. The others are in this folder's `behind.json`.
+See [closures](../closures/README.md#status). Of the 917 probes here, the
+model agrees with 914. The others are in `behind.json`: a struct that declares a function type, `struct M(def(Int) -> Int)`,
+which no other declaration of the program writes (`sd_*`, #2501).

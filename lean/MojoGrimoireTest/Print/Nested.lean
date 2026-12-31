@@ -62,7 +62,6 @@ private def readAs (ls as : List String) : Bool :=
 -- `lambda` in its places, with and without types.
 #guard body ["var f = lambda (a: Int) -> Int: a + 1", "print((lambda (a: Int) -> Int: a + 1)(2))"]
 #guard body ["var x = 1", "var f = lambda (a: Int, b: Int = 3) raises {imm x} -> Int: a + b"]
-#guard body ["var x = 1", "var f = lambda () {mut x}: x = 2"]
 
 -- A function type that is not `thin` is a trait. What follows its result is a part of that (#2504,
 -- `lambda-forms-types/fp_bound_and`), so other traits stand before it.

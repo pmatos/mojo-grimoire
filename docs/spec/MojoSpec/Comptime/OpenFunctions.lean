@@ -25,8 +25,9 @@ For a `thin` type, each claim of the function must follow from the claims of the
 receiver as the first argument. An overloaded function fits none.
 :::
 
-:::readable MojoGrimoire.Comptime.thinValue
+:::readable MojoGrimoire.Comptime.thinValue MojoGrimoire.Comptime.typedAs MojoGrimoire.Comptime.heldType?
 *Rule: a parameter of such a type.* For `f: def[n: Int](Int) thin -> Int`, the argument in brackets is a function that fits. Any other value is `typeMismatch`.
+A constant declared with such a type holds a function that fits too, and keeps the type. Given for another parameter it is that function.
 :::
 
 :::readable MojoGrimoire.Comptime.openCall? MojoGrimoire.Comptime.meetsOpen
@@ -34,7 +35,7 @@ receiver as the first argument. An overloaded function fits none.
 :::
 
 :::readable MojoGrimoire.Comptime.calledByType
-*Rule: the type says how it is called.* A call through a parameter follows the function type and not the function given for it.
+*Rule: the type says how it is called.* A call through a parameter follows the function type that bounds this parameter, and not the function given for it.
 :::
 
 :::readable MojoGrimoire.Comptime.throughBounds
@@ -57,13 +58,17 @@ MojoGrimoire.Comptime.openNamed? 8259298284108396714
 
 MojoGrimoire.Comptime.openMethod? 6807224600545858591
 
-MojoGrimoire.Comptime.thinValue 9582412062144648896
+MojoGrimoire.Comptime.thinValue 9431262744461867933
 
 MojoGrimoire.Comptime.openCall? 1478937110850503844
 
 MojoGrimoire.Comptime.meetsOpen 8011931485679049991
 
-MojoGrimoire.Comptime.calledByType 9993530019999013537
+MojoGrimoire.Comptime.calledByType 5812306595006472089
 
 MojoGrimoire.Comptime.throughBounds 10701423987933889612
+
+MojoGrimoire.Comptime.typedAs 7448020788764273552
+
+MojoGrimoire.Comptime.heldType? 5348615958390725282
 ```

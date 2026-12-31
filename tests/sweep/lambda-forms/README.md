@@ -78,7 +78,10 @@ said there of a `lambda`, a closure or a generic function in general is not repe
 6. **The body** is checked where the `lambda` stands, used or not
    (`lg_body_error_unused`, `lg_order_*`). A constant in a function is checked when it
    is first used, or at the end of the function, as any constant
-   (`lg_order_constant_*`), and one at the top level in its place.
+   (`lg_order_constant_*`), and one at the top level in its place. It may stand in a branch or a loop that returns
+   (`lg_ret_*`). The body is an expression and never an assignment: `f = lambda (): x = e` stores `e` into the `lambda`,
+   which is `immutablePlace`, as `3 = e` is. With `=` an error of `e` comes first, with `+=` it does not, and the
+   `lambda` is not read (`lg_target_*`). Inside a call or brackets the `=` is an error of the syntax.
 7. **Types left out.** Where a function type with brackets is expected, each type in the
    brackets and of the arguments may be left out by itself,
    `lambda [n](x): x + n`, and comes from that type by position
@@ -106,7 +109,12 @@ said there of a `lambda`, a closure or a generic function in general is not repe
      parameter of the call not known yet, `-> R` must be written (`lg_open_result*`).
      One that is written must be the same (`lg_result_written_other`).
    - Overloads are told apart by the number of arguments (`lg_overload_set`).
-   - With no such type, `invalidType` (`lg_untyped_no_context`, `lg_untyped_arg`).
+   - Each `lambda` has the types of its own parameter, also when another argument has the same text (`lg_twice_*`).
+   - A constant that names a function, or is a `lambda`, gives the types as the function does, in a call with or without
+     brackets, and so do a constant of a struct and a parameter `f` in brackets (`lg_named_*`, `lg_in_lambda`).
+   - With no such type, `invalidType` (`lg_untyped_no_context`, `lg_untyped_arg`). A type with another number of
+     arguments, or no function type, is `typeMismatch` where the `lambda` is an argument, and an overload that
+     takes as many is chosen (`lg_unfit_*`).
 
 ## Errors
 
@@ -159,9 +167,9 @@ no type, which is `typeMismatch` after the errors of the names in it, also in a 
 
 All five steps of the loop are done for most of the rules A to E. `behind.json` here and in the four other
 directories lists what the model still gets wrong, and the status of each directory says why.
-Here that is four probes: `lg_mixed_kinds` prints with `sep` of the type `StaticString` in brackets, which
+Here that is five probes: `lg_mixed_kinds` prints with `sep` of the type `StaticString` in brackets, which
 no function with brackets can do yet, a `lambda` or not. `fw_claimed_by_name` gives a plain function with a
 `where` for a bound, as `fw_nonthin_plain_*` of [lambda-forms-types](../lambda-forms-types/README.md) do.
 `fa_len_trait` and `fa_values_trait` write a list of a trait inside an expression,
 `len(List[Copyable]())`, which the model accepts, or rejects for its values, as it did before
-this feature.
+this feature. `lg_target_returned` has another first error than that of the syntax.

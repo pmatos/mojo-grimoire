@@ -37,7 +37,8 @@ structure Capture where
 brackets and its claims, its parameters with their default values and
 markers, whether it is declared `raises` and with which errors, its capture list
 if it has one, its result, and its decorators. A `lambda` may leave out the type of its result and of a
-parameter, which are `unknown` then. -/
+parameter, which are `unknown` then. Its number in the program is 0 until it has one
+(`MojoGrimoire.Comptime.withClosureNumbers`). -/
 structure NestedHead where
   name : Name
   brackets : List CtParam := []
@@ -50,6 +51,7 @@ structure NestedHead where
   origin : Option (List OriginPart) := none
   result : Ty := .noneType
   decorators : List Decorator := []
+  number : Nat := 0
   deriving BEq
 
 /-- What the head `h` says of its parameters in brackets. -/
@@ -88,10 +90,6 @@ def isCapturedName (x : Name) : Bool := x.endsWith "$c"
 
 /-- The callee of a `lambda`: its arguments are its body and its head. -/
 def lambdaCall : Name := "$lambda"
-
-/-- The callee that stands for the assignment `x = e` as the body of a
-`lambda`. -/
-def lambdaSet : Name := "$set"
 
 /-- The conventions of parameters, by their numbers in a written head. -/
 def convOrder : List Conv := [.read, .mutable, .owned, .ref, .out, .deinit]
@@ -139,8 +137,11 @@ def decoratorArgExpr : DecoratorArg → Expr
 def decoratorExpr (d : Decorator) : Expr :=
   .call "$decorator" (.str d.name :: .bool d.args.isSome :: (d.args.getD []).map decoratorArgExpr)
 
+/-- The mark of the number `n` in a written head. -/
+def headNumber (n : Nat) : Expr := .call "$nth" [.int n]
+
 /-- The head `h` as the arguments of a marked call, with its decorators last if
-it has any. -/
+it has any, and then its number. -/
 def NestedHead.toExprs (h : NestedHead) : List Expr :=
   let count (n : Option Nat) : Expr := .int ((n.map fun (k : Nat) => (k : Int)).getD (-1))
   [.str h.name, .call "$brackets" (h.brackets.map bracketExpr), .call "$claims" h.claims,
@@ -148,7 +149,8 @@ def NestedHead.toExprs (h : NestedHead) : List Expr :=
     raisingExpr h.raises,
     .call "$captures" ((h.captures.getD []).map fun c => .call c.mode c.target.toList), .bool h.captures.isSome,
     .call "$origin" ((h.origin.getD []).map (.str <| heldPart ·)), .bool h.origin.isSome, typeValue h.result] ++
-    (if h.decorators.isEmpty then [] else [.call "$decorators" (h.decorators.map decoratorExpr)])
+    (if h.decorators.isEmpty then [] else [.call "$decorators" (h.decorators.map decoratorExpr)]) ++
+    (if h.number == 0 then [] else [headNumber h.number])
 
 /-- The text of a string literal. -/
 def Expr.text? : Expr → Option String
@@ -207,8 +209,10 @@ def NestedHead.ofExprs? (es : List Expr) : Option NestedHead := do
   let captures ← captures.mapM exprCapture?
   let origin ← origin.mapM fun e => (Expr.text? e).bind heldPart?
   let raises ← exprRaising? raises
+  let numbers := (es.drop 12).filterMap fun | .call "$nth" [.int n] => some n.toNat | _ => none
   pure { name, claims, raises, result
-         decorators := ← exprDecorators? (es.drop 12)
+         number := numbers.headD 0
+         decorators := ← exprDecorators? ((es.drop 12).filter (!· matches .call "$nth" _))
          brackets := ← brackets.mapM exprBracket?
          params := params.map (·.1)
          defaults := params.filterMap fun (p, d) => d.map (p.name, ·)

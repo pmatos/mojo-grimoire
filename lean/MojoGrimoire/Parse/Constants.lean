@@ -57,7 +57,8 @@ def constValue (fuel : Nat) : P Expr := do
     return e
   | .error e => match (annotation fuel).run st with
     | .ok (t, st') => if whole st' then set st'; return typeValue t else throw e
-    | .error _ => throw e
+    -- What starts with `def` is a function type, and the error is in that.
+    | .error e' => throw (if st.toks.head?.any (·.tok == .ident "def") then e' else e)
 
 /-- What stands before the `=` of a constant: a name, or several of these with
 commas, in parentheses or not. -/

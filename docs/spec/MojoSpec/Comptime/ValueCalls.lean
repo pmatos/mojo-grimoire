@@ -22,12 +22,19 @@ can a field that holds a closure.
 change.
 :::
 
-```pins
-MojoGrimoire.Comptime.callValueAt 11569396625578281580
+:::readable MojoGrimoire.Comptime.callNamed
+*Rule: calling a constant of a function type with brackets.* With `comptime k: def[w: Int](x: Int) thin -> Int where w > 0 = f`, a call
+of `k` follows this type and not the declaration of `f`: its names, its default values, its claims and its `raises`.
+:::
 
-MojoGrimoire.Comptime.callResult 6112324026872475256
+```pins
+MojoGrimoire.Comptime.callValueAt 11992303102840006628
+
+MojoGrimoire.Comptime.callResult 2931838865019050005
 
 MojoGrimoire.Comptime.closureField? 699758679698597891
 
 MojoGrimoire.Comptime.withMutClosures 17169782366883490903
+
+MojoGrimoire.Comptime.callNamed 9249026359517217502
 ```

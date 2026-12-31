@@ -1,3 +1,4 @@
+import MojoGrimoire.Comptime.ClosureNumbers
 import MojoGrimoire.Comptime.EqualForOneType
 import MojoGrimoire.Comptime.TraitClauses
 import MojoGrimoire.Comptime.Hashers
@@ -224,7 +225,7 @@ def checkDeclared (uncovered : Program → Option String) (source : Program) : E
 have, as `checkDeclared` finds it, but for a missing constant that a trait
 promises, which comes after all of them. -/
 def declaredTypeError (uncovered : Program → Option String) (source : Program) : Option Rejection :=
-  match (declared (reader readerFuel)).run { checkedState (withEqualMarks (withNamedTraits (withLiteralTexts (withDefaultLambdas (numbered (withIteratorTrait source)))))) with cut := true } with
+  match (declared (reader readerFuel)).run { checkedState (withEqualMarks (withNamedTraits (withLiteralTexts (withDefaultLambdas (withClosureNumbers (numbered (withIteratorTrait source))))))) with cut := true } with
   | .error _ => none
   | .ok (made, st) =>
     if (uncovered (viewedProgram st made {})).isSome then none else
@@ -257,7 +258,7 @@ def indexError? (prog : Program) : Option Rejection :=
 /-- The program without compile-time code that runs as `source` does, where
 `uncovered` finds a construct outside the subset. -/
 def expand (uncovered : Program → Option String) (source : Program) : Except Stop Program := do
-  let source := withEqualMarks (withNamedTraits (withLiteralTexts (withDefaultLambdas (numbered (withIteratorTrait source)))))
+  let source := withEqualMarks (withNamedTraits (withLiteralTexts (withDefaultLambdas (withClosureNumbers (numbered (withIteratorTrait source))))))
   let found ← checkDeclared uncovered source
   let (prog, st) ← (reached (reader readerFuel) indexError?).run
     { source := { (withAnyWriters (withOpened (withOpenForms (withHasherMethods (withDefaults source false))))) with copied := found.out.copied }.indexed, checking := false, decided := found.decided, viaTrait := found.viaTrait, opens := found.opens

@@ -93,43 +93,49 @@ def bracketsFor? (want own : List CtParam) (args : List BracketArg) : Option (Li
       | e :: _ => (out ++ [(if byName || !p.kind.byPosition then some p.name else none, e)], byName)
   some (pairs.foldl (fun acc (p, many, es) => step acc p many es) ([], false)).1
 
-/-- What a call with `brackets` and `args` of what the scope `sc` knows under `x` is for the declaration
-that it runs, whose parameters in brackets are `own` and whose others a call sees as `formals`: where a
-function type with parameters says how it is called (`calledByType`), these take its names, its
-markers and its default values. -/
-def throughType (sc : Scope) (x : Name) (own : List CtParam) (formals : List Formal) (brackets : List BracketArg)
-    (args : List Expr) : M (List BracketArg × List Expr) := do
-  let some (.type (.struct k)) := sc.names.lookup (calledPrefix ++ x) | return (brackets, args)
+/-- What a call of `x` with `brackets` and `args` is for the declaration that it runs, whose
+parameters in brackets are `own` and whose others a call sees as `formals`: where the function type
+with parameters `t` says how it is called (`calledByType`), these take its names, its markers and
+its default values. -/
+def throughType (sc : Scope) (x : Name) (t : Option Ty) (own : List CtParam) (formals : List Formal)
+    (brackets : List BracketArg) (args : List Expr) : M (List BracketArg × List Expr) := do
+  let some (.struct k) := t | return (brackets, args)
   let some (sig, _, .fn ps .., _) := (← get).openTypes.lookup k | return (brackets, args)
   let written (ps : List Formal) : List Formal := ps.zipIdx.map fun (f, i) => if f.name == "" then { f with name := s!"$a{i}" } else f
   match bracketsFor? sig.params (writtenFirst own) brackets, argumentsFor? (written ps.formals) formals args with
   | some brackets, some args => pure (brackets, args)
   | _, _ => reject sc (.arityMismatch x sig.params.length brackets.length)
 
-/-- What such a call of the function that the parameter in brackets `x` is, `m`, runs. -/
-def throughFunction (sc : Scope) (x : Name) (m : Meaning) (brackets : List BracketArg) (args : List Expr) :
-    M (List BracketArg × List Expr) := do
-  if !sc.callsByBound then return (brackets, args)
+/-- What such a call of the function `m` runs, which the parameter in brackets `x` is or a constant
+of the type `held`. -/
+def throughFunction (sc : Scope) (x : Name) (m : Meaning) (held : Option Ty) (brackets : List BracketArg)
+    (args : List Expr) : M (List BracketArg × List Expr) := do
+  if !sc.callsByBound && held.isNone then return (brackets, args)
   let .family g given closed := m | return (brackets, args)
   let source := (← get).source
   let some fd := source.funs.find? (·.name == g) | return (brackets, args)
   let sig := (signature? source (signatureKey none g 0)).getD {}
   let left := sig.params.filter fun p => (given.lookup p.name).isNone && !closed.contains p.name
-  throughType sc x left ((formalParams source g fd.params).map (·.2)) brackets args
+  let t := held <|> match sc.names.lookup (calledBy x) with
+    | some (.type t) => some t
+    | _ => none
+  throughType sc x t left ((formalParams source g fd.params).map (·.2)) brackets args
 
-/-- What such a call of a value of the struct `s`, whose `__call__` has parameters in brackets, runs. -/
-def throughValue (sc : Scope) (s : Name) (brackets : List BracketArg) (args : List Expr) :
+/-- What such a call of the value at `p`, of the struct `s`, whose `__call__` has parameters in brackets, runs. -/
+def throughValue (sc : Scope) (p : Place) (s : Name) (brackets : List BracketArg) (args : List Expr) :
     M (List BracketArg × List Expr) := do
   if !sc.callsByBound then return (brackets, args)
   let some (have_, key, ps) ← openCall? s | return (brackets, args)
   let source := (← get).source
   let all := (((source.structs.find? (·.name ++ ".__call__" == key)).bind (·.methods.find? (·.name == "__call__"))).map (·.params)).getD []
-  throughType sc s have_.sig.params (((formalParams source key all).map (·.2) |>.drop 1).take ps.length) brackets args
+  throughType sc s (← calledAt? sc p s) have_.sig.params (((formalParams source key all).map (·.2) |>.drop 1).take ps.length) brackets args
 
 /-- What the argument `e` is that is given for a parameter of a type that the bound `k`, a function type
 with parameters, has: a function with parameters is a value there. Gives none for any other value. -/
 def openArgument? (r : Reader) (sc : Scope) (e : Expr) (k : Name) : M (Option Expr) := do
   let some m ← openNamed? r sc e | return none
+  -- A constant of a `thin` type is a value of that type, which is no closure.
+  if (heldType? m).2.isSome then reject sc (.typeMismatch (.struct k) .unknown)
   let some e ← openValue? r sc m k | reject sc (.typeMismatch (.struct k) .unknown)
   pure (some e)
 

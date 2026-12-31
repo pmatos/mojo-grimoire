@@ -1,4 +1,8 @@
 {
   "note": "Probes of tests/sweep/closures-types/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
-  "behind": {}
+  "behind": {
+    "closures-types/sd_alone": 2501,
+    "closures-types/sd_lacks_call": 2501,
+    "closures-types/sd_other_names": 2501
+  }
 }

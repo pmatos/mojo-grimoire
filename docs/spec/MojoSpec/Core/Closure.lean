@@ -30,12 +30,11 @@ The origin of a result `ref[s.n] Int` names parameters or parts of them, as in a
 function, or variables of the function around it.
 :::
 
-:::readable MojoGrimoire.Core.heldReference MojoGrimoire.Core.nestedCall MojoGrimoire.Core.closureStart MojoGrimoire.Core.isClosureName MojoGrimoire.Core.capturedName MojoGrimoire.Core.isCapturedName MojoGrimoire.Core.lambdaCall MojoGrimoire.Core.lambdaSet MojoGrimoire.Core.convOrder MojoGrimoire.Core.kindOrder MojoGrimoire.Core.paramExpr MojoGrimoire.Core.bracketExpr MojoGrimoire.Core.raisingExpr MojoGrimoire.Core.decoratorArgExpr MojoGrimoire.Core.decoratorExpr MojoGrimoire.Core.NestedHead.toExprs MojoGrimoire.Core.nestedStmt MojoGrimoire.Core.lambdaExpr
+:::readable MojoGrimoire.Core.heldReference MojoGrimoire.Core.nestedCall MojoGrimoire.Core.closureStart MojoGrimoire.Core.isClosureName MojoGrimoire.Core.capturedName MojoGrimoire.Core.isCapturedName MojoGrimoire.Core.lambdaCall MojoGrimoire.Core.convOrder MojoGrimoire.Core.kindOrder MojoGrimoire.Core.paramExpr MojoGrimoire.Core.bracketExpr MojoGrimoire.Core.raisingExpr MojoGrimoire.Core.decoratorArgExpr MojoGrimoire.Core.decoratorExpr MojoGrimoire.Core.headNumber MojoGrimoire.Core.NestedHead.toExprs MojoGrimoire.Core.nestedStmt MojoGrimoire.Core.lambdaExpr
 *Definition: marks.* The abstract syntax writes a `def` in a block as an
 `if` whose condition is the head under the mark `$def`, and a `lambda` as a
 call of the mark `$lambda` with its body and its head. No program can write
-these marks. The body of a `lambda` may be an assignment, `x = e`, which is
-the call `$set(x, e)`. The struct that a closure becomes has a name of its own kind too, and so have the
+these marks. The head may hold a number, which tells the function from every other one of the program. The struct that a closure becomes has a name of its own kind too, and so have the
 parameters for the variables that it refers to. A field of the closure that is a captured reference has the type `heldReference`.
 :::
 
@@ -62,13 +61,11 @@ MojoGrimoire.Core.heldReference 5292202813536833275
 
 MojoGrimoire.Core.Capture 15691905324836400777
 
-MojoGrimoire.Core.NestedHead 16862878143159841382
+MojoGrimoire.Core.NestedHead 5719135930969643369
 
 MojoGrimoire.Core.nestedCall 3532559523427033026
 
 MojoGrimoire.Core.lambdaCall 16819385646084807526
-
-MojoGrimoire.Core.lambdaSet 8371766395140419458
 
 MojoGrimoire.Core.convOrder 7671469836126933201
 
@@ -78,7 +75,7 @@ MojoGrimoire.Core.paramExpr 2961664703795839074
 
 MojoGrimoire.Core.bracketExpr 5271417022638628358
 
-MojoGrimoire.Core.NestedHead.toExprs 10594408287016448529
+MojoGrimoire.Core.NestedHead.toExprs 15299880561065872722
 
 MojoGrimoire.Core.nestedStmt 2654429568113534154
 
@@ -92,7 +89,7 @@ MojoGrimoire.Core.exprBracket? 13618656666838191655
 
 MojoGrimoire.Core.exprCapture? 13271738698684859939
 
-MojoGrimoire.Core.NestedHead.ofExprs? 13632563081296829734
+MojoGrimoire.Core.NestedHead.ofExprs? 4273751259010888485
 
 MojoGrimoire.Core.Stmt.nested? 3955561249131529491
 
@@ -129,4 +126,6 @@ MojoGrimoire.Core.NestedHead.sig 16717265987676727783
 MojoGrimoire.Core.NestedHead.ownNames 10188265125494578439
 
 MojoGrimoire.Core.Param.isCalledClosure 245156347315887672
+
+MojoGrimoire.Core.headNumber 528486639284546493
 ```

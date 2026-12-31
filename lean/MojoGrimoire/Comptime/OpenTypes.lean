@@ -33,6 +33,22 @@ def openFunction? (k : Name) : Option (CtSig × Bool × Ty) := do
   let ((sig, thin, t), _) ← (read.run (textState k toks)).toOption
   some (sig, thin, Ty.substStructs [("Never", neverType)] t)
 
+/-- The names that the function type with the text `k` uses, whose parameters in brackets are `own`:
+no name of a parameter where it is declared, no word for an effect, and nothing that a text in it says. -/
+def usedNames (k : Name) (own : List Name) : List Name :=
+  let toks := ((lex k).toOption.getD []).map (·.tok)
+  ((toks.zip (toks.drop 1 ++ [.newline])).filterMap fun
+    | (.ident _, .sym ":") => none
+    | (.ident x, _) => if ["def", "thin", "raises", "abi", "where", "else"].contains x || own.contains x then none else some x
+    | _ => none).eraseDups
+
+/-- What stands between the text of a function type and the names around it that it uses, in its
+name (`openType`). The text of a program's own type has no line break. -/
+def aroundMark : String := "\nwith "
+
+/-- The text of the function type with the name `k` (`openType`). -/
+def writtenOpen (k : Name) : Name := (k.splitOn aroundMark).headD k
+
 /-- Rejects the traits `ks` where a type is needed. A name in a function type among them that nothing
 declares is the first error. -/
 def rejectTraits {α : Type} (sc : Scope) (ks : List Name) : M α := do
@@ -74,10 +90,13 @@ around it that it uses are a part of it. One that is a trait is declared as one,
 the signature in brackets. -/
 def openType (_r : Reader) (sc : Scope) (k : Name) : M Name := do
   let st ← get
-  let names (sig : CtSig) : List (Name × Meaning) :=
-    sc.names.filter fun (x, m) => !m.isVariable && mentions x k && !sig.params.any (·.name == x)
+  let known? := st.openTypes.lookup k
+  if known?.isSome && writtenOpen k != k then return k
+  let own := ((known?.map (·.1)) <|> (openFunction? k).map (·.1)).elim [] (·.params.map (·.name))
+  let used := usedNames k own
+  let around := sc.names.filter fun (x, m) => !m.isVariable && used.contains x
   -- One that was read where a name around it had no value yet is another one here.
-  if let some (sig, _) := st.openTypes.lookup k then if (k.splitOn " with ").length > 1 || (names sig).isEmpty then return k
+  if known?.isSome && around.isEmpty then return k
   let some (sig, thin, t) := openFunction? k | outside s!"the function type `{k}`"
   if !thin && !sig.claims.isEmpty then reject sc (.typeMismatch (.struct k) .unknown)
   -- A claim of the type is about its brackets.
@@ -87,9 +106,9 @@ def openType (_r : Reader) (sc : Scope) (k : Name) : M Name := do
   -- A parameter with no name is given by position only, so it stands alone or before a `/`.
   if sig.params.length > 1 then if let some p := sig.params.find? fun p => p.name.startsWith "$p" && p.kind != .positional then
     reject sc (.invalidParameter p.name)
-  let around := (names sig).foldl (fun acc (x, m) => if acc.any (·.1 == x) then acc else acc ++ [(x, m)]) []
+  let around := around.foldl (fun acc (x, m) => if acc.any (·.1 == x) then acc else acc ++ [(x, m)]) []
   let key := if around.isEmpty then k else
-    s!"{k} with {", ".intercalate (around.map fun (x, m) => s!"{x} = {meaningText st.table m}")}"
+    s!"{k}{aroundMark}{", ".intercalate (around.map fun (x, m) => s!"{x} = {meaningText st.table m}")}"
   if (st.openTypes.lookup key).isSome then return key
   let (fd, defaults) := describedBy "__call__" t
   let (fd, sig) := openedParams st.source none fd sig

@@ -51,7 +51,7 @@ type needs a member that a trait of this type asks for and the type lacks, it is
 *Definition: expressions at compile time.* An expression means the
 type, the traits or the declaration that it names, or else its value. An expression that starts with a dot, such as `.k` or
 `.k.f(x)`, starts with a member of the type that is expected (`startedBy`), a case of an `enum`
-included, or is `unknownAttribute`.
+included, or is `unknownAttribute`. Where a function type with parameters in brackets is expected, it means a function that fits the type.
 :::
 
 :::readable MojoGrimoire.Comptime.valueMember
@@ -68,7 +68,7 @@ MojoGrimoire.Comptime.headOf 5985947019758891640
 
 MojoGrimoire.Comptime.knownStep 13371957069262799006
 
-MojoGrimoire.Comptime.meaningStep 695032071883262686
+MojoGrimoire.Comptime.meaningStep 8176308555854832440
 
 MojoGrimoire.Comptime.memberMeaning 5826728499830551504
 

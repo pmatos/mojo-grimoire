@@ -10,12 +10,13 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.LambdaCallee MojoGrimoire.Comptime.withLambdas MojoGrimoire.Comptime.calleesOf MojoGrimoire.Comptime.familyCallees MojoGrimoire.Comptime.methodsOf MojoGrimoire.Comptime.typeCallees MojoGrimoire.Comptime.openCallees MojoGrimoire.Comptime.receiverType? MojoGrimoire.Comptime.openBound?
+:::readable MojoGrimoire.Comptime.LambdaCallee MojoGrimoire.Comptime.withLambdas MojoGrimoire.Comptime.calleesOf MojoGrimoire.Comptime.familyCallees MojoGrimoire.Comptime.namedCallees MojoGrimoire.Comptime.constantCallees MojoGrimoire.Comptime.memberCallees MojoGrimoire.Comptime.methodsOf MojoGrimoire.Comptime.typeCallees MojoGrimoire.Comptime.openCallees MojoGrimoire.Comptime.receiverType? MojoGrimoire.Comptime.openBound?
 *Rule: a `lambda` as an argument.* It takes the types that it leaves out from the parameter of
-the declaration that the call runs. Where several may run, the first one that the call fits gives them. A function with parameters in brackets is
+the declaration that the call runs. Two equal ones take the types of their own parameters each. Where several may run, the first one that the call fits gives them. A
+constant that names a function, or is a `lambda`, gives the types as that function does. A function with parameters in brackets is
 an argument where a function type with brackets bounds the type of the parameter. A `lambda` given for one writes as many parameters in brackets as
-the type does, or it is `typeMismatch`: `def(Some[K])` writes none. A `lambda` without
-types that fits no initializer of a struct is `noMatchingInit`.
+the type does, or it is `typeMismatch`: `def(Some[K])` writes none. So is a `lambda` that leaves out a type where the parameter has no function type, or one with
+another number of arguments. Where several declarations may run and none takes it, or it fits no initializer of a struct, it is `noMatchingInit`.
 :::
 
 :::readable MojoGrimoire.Comptime.toldBy MojoGrimoire.Comptime.expectedLambda
@@ -31,7 +32,7 @@ a `lambda` no types: one that leaves out a type is `typeMismatch` there, and `no
 ```pins
 MojoGrimoire.Comptime.LambdaCallee 13427912119416321599
 
-MojoGrimoire.Comptime.withLambdas 3958047948654656059
+MojoGrimoire.Comptime.withLambdas 13785918825471606584
 
 MojoGrimoire.Comptime.calleesOf 4640516600052240885
 
@@ -52,4 +53,10 @@ MojoGrimoire.Comptime.toldBy 5252826062120771963
 MojoGrimoire.Comptime.expectedLambda 7756634016799727902
 
 MojoGrimoire.Comptime.behindName 1429515041498752300
+
+MojoGrimoire.Comptime.namedCallees 277092177679903134
+
+MojoGrimoire.Comptime.constantCallees 16200261562953700964
+
+MojoGrimoire.Comptime.memberCallees 17225215129383734893
 ```

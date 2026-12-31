@@ -1,6 +1,7 @@
 {
   "note": "Probes of tests/sweep/lambda-forms-types/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
+    "lambda-forms-types/fp_const_conditional": 2501,
     "lambda-forms-types/fp_default_for_bound_is_a_type": 2504,
     "lambda-forms-types/fp_explicit_type": 2504,
     "lambda-forms-types/fp_list_type": 2504,
@@ -9,9 +10,12 @@
     "lambda-forms-types/fp_pointer_origin": 2504,
     "lambda-forms-types/fp_result_ref_unnamed": 2504,
     "lambda-forms-types/fp_trait_param_plain": 2504,
+    "lambda-forms-types/fp_two_callable_struct": 2501,
+    "lambda-forms-types/fp_two_ref_names": 2501,
+    "lambda-forms-types/fp_two_result_and_trait": 2504,
     "lambda-forms-types/fp_var_named_given_thin": 2504,
-    "lambda-forms-types/fw_constant_broken": 2504,
     "lambda-forms-types/fw_first_error": 2504,
+    "lambda-forms-types/fw_line_else_text": 2504,
     "lambda-forms-types/fw_message_both": 2504,
     "lambda-forms-types/fw_message_function_not_literal": 2504,
     "lambda-forms-types/fw_message_not_literal": 2504,

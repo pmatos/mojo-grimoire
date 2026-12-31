@@ -55,7 +55,7 @@ This rule explains the recorded result of every probe in this folder.
      brackets of one shape and `typeMismatch` when they differ, and for a `thin` type
      `typeMismatch` (`fp_overload*`, `fp_method_unbound_overloaded`). The functions
      that take them may be overloaded by their function types (`fp_overload_by_*`).
-   - `k if c else j` of two functions with brackets is `arityMismatch`
+   - `k if c else j` of two functions with brackets is `arityMismatch` as an argument
      (`fp_conditional_fn`), and a method of a value, `a.mul`, is `typeMismatch`
      (`fp_bound_method_value`).
    - Origins are parameters too: `def[o: Origin](ref[o] String)` (`fp_origin_param`,
@@ -65,6 +65,12 @@ This rule explains the recorded result of every probe in this folder.
    `fp_star_marker`, `fp_slash_marker*`), and infers from the arguments (`fp_two_types`,
    `fp_partial_infer`). `SIMD[d, w]` gives a `SIMDLength` and not an `Int` (`fp_simd*`).
    A value for the brackets that is not constant is `valueAsType`.
+   The type is that of the parameter which the declaration writes. In `app(c, c)` the parameters `F` and `G` are
+   the type of one closure, and each call still follows its own bound, also through a copy, a field, an element or a
+   capture. This holds for bounds without brackets too (`fp_two_*`), and in a method for the parameters of the struct
+   (`fp_field_*`).
+   A constant of a `thin` type is called as this type says as well, its claims and its `raises` too, and fits
+   no bound (`fp_const_*`). A function that does not fit the type is `typeMismatch` where the constant is declared.
 5. **`f[2]` with no call** is a value for a `thin` `f`, and `unsupportedBoundMethod` for a
    bound (`fp_thin_bound_value`, `fp_bound_value`).
 6. The copy of the function is made for each value used, with its own errors
@@ -105,6 +111,13 @@ This rule explains the recorded result of every probe in this folder.
    `fw_var_with_where`).
 6. **A bound takes a function with `where` and forgets the clause**: `f[0]` then runs a
    function that asks for `w > 0` (`fw_nonthin_claimed_broken`), a likely compiler bug.
+
+7. **Only names name something.** The words of a text, `else "use with n > 0"`, those of a default value and the
+   name of a parameter in the brackets or of an argument, also when a declaration has the same name, do not
+   (`fw_word_*`). A type that uses the struct whose parameter it bounds is `recursiveStruct`
+   (`fw_word_needs_itself*`).
+8. **The claim after `where` may stand on the next line**, for a type, a function, a struct and a constant, if that line
+   is deeper than the statement (`fw_line_*`). On any other line it is an error.
 
 ## Errors with no class
 
@@ -147,10 +160,13 @@ The model follows the rule. `behind.json` lists what it still gets wrong:
 - An origin among the parameters, as in [lambda-forms-open](../lambda-forms-open/README.md): `fp_origin_param`,
   `fp_pointer_origin`, `fp_result_ref_unnamed`.
 - A value of such a type outside brackets: `fp_list_*`, `fp_var_named_given_thin`, `fw_runtime`, `fw_result_not_called`,
-  `fw_var_with_where`; and the claims of the type of a constant, `fw_constant_broken`, which the model does not check.
-- A plain function with a `where` given for a bound, `fw_nonthin_plain_*`. Three attempts to pass
-  an instance of the function without its `where` (`requestFun` in `withLambdas`) left the result as it was, and the reason is
-  not known. The type of a function in brackets,
+  `fw_var_with_where`.
+- A plain function with a `where` given for a bound, `fw_nonthin_plain_*`. Three attempts failed, and #2570 says
+  what they were and asks how to go on. The type of a function in brackets,
   `fp_explicit_type`; an argument whose type is a function type that is not `thin`, `fp_trait_param_plain`.
-- Another first error: `fw_first_error`. The messages of `fw_message_*`,
+- What `main` gets wrong without such types too (#2501): a `ref` name of a value in registers whose type is a parameter
+  (`fp_two_ref_names`), a struct that declares a function type which no other declaration writes (`fp_two_callable_struct`),
+  and `k if c else j` of two functions with brackets as a constant (`fp_const_conditional`).
+- The text after an `else` at the end of a line at file scope, `fw_line_else_text`.
+- Another first error: `fw_first_error`, `fp_two_result_and_trait`. The messages of `fw_message_*`,
   `fw_order_*`, `fw_nonthin_unused` and `fp_default_for_bound_is_a_type` have no class.

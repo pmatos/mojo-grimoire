@@ -156,13 +156,52 @@ def asBound (want : Ty) (m : Meaning) (held : Bool := false) : Meaning :=
 values of a struct are called as (`calledNames`). -/
 def calledPrefix : String := "$called "
 
+/-- The name under which a scope holds the function type of the parameter in brackets `x`. -/
+def calledBy (x : Name) : Name := calledPrefix ++ "by " ++ x
+
+/-- What a scope holds of the parameter in brackets `x`, whose values are of the struct `s` and are
+called as the function type `t` says. Two parameters may stand for one struct. -/
+def calledEntries (x s : Name) (t : Ty) : List (Name × Meaning) :=
+  [(calledPrefix ++ s, .type t), (calledBy x, .type t)]
+
 /-- For each parameter in brackets of `sig` that a function type bounds and
-that is a struct among `params`: that type, under a name that tells the
-struct. -/
+that is a struct among `params`: that type (`calledEntries`). -/
 def calledNames (sig : CtSig) (params : List (Name × Meaning)) : List (Name × Meaning) :=
-  sig.params.filterMap fun p => do
-    let .type (.struct s) ← params.lookup p.name | none
-    pure (calledPrefix ++ s, .type (← calledAs? p))
+  sig.params.flatMap fun p => match params.lookup p.name, calledAs? p with
+    | some (.type (.struct s)), some t => calledEntries p.name s t
+    | _, _ => []
+
+/-- The key of a call of the value at `p` in the body being read. -/
+def calledKey (st : State) (p : Place) : String := s!"{st.current} {Print.placeText p}$called"
+
+/-- Notes, in the pass that checks every declaration, for which parameter in brackets the type of
+the value at `p` stands, which the program calls: in a copy of the body two of these may be one struct. -/
+def noteCalled (sc : Scope) (p : Place) (type : M (Option Ty)) : M Unit := do
+  let st ← get
+  if !st.checking || !(st.opens || sc.names.any (·.1.startsWith calledPrefix)) then return
+  let some (.struct s) ← type | return
+  if !isArchetype st.out s then return
+  let stands : Name × Meaning → Bool
+    | (x, .type (.struct a)) => a == s && s.startsWith s!"_{x}_"
+    | _ => false
+  -- A parameter of the struct around a method has only the name `Self.F`.
+  let around := match sc.names.lookup "Self" with
+    | some (.type (.struct x)) => ((st.structs.lookup x).map (·.2)).getD []
+    | _ => []
+  if let some (x, _) := (sc.names ++ around).find? stands then
+    modify fun st => { st with viaTrait := (calledKey st p, x) :: st.viaTrait }
+
+/-- The function type that the call of the value at `p`, of the struct `s`, follows in the scope
+`sc`: that of the parameter in brackets for which its type stands (`noteCalled`). -/
+def calledAt? (sc : Scope) (p : Place) (s : Name) : M (Option Ty) := do
+  let some (.type t) := sc.names.lookup (calledPrefix ++ s) | return none
+  let st ← get
+  let key := calledKey st p
+  let [x] := (st.viaTrait.filterMap fun (k, x) => if k == key then some x else none).eraseDups | return some t
+  match sc.names.lookup x, sc.names.lookup (calledBy x) with
+  | some (.type (.struct u)), some (.type v) => pure (some (if u == s then v else t))
+  | none, some (.type v) => pure (some v)
+  | _, _ => pure (some t)
 
 /-- The names in scope at the top of the body of `fd`: its arguments, then
 `names`. The receiver of a closure has no name there, since `self` is that of
@@ -174,14 +213,14 @@ def bodyNames (fd : FunDecl) (names : List (Name × Meaning)) : List (Name × Me
 /-- Whether a function type bounds the type of some value in the scope `sc`. -/
 def Scope.callsByBound (sc : Scope) : Bool := sc.names.any (·.1.startsWith calledPrefix)
 
-/-- The arguments `args` of a call of a value whose type `type` finds. Where it stands
+/-- The arguments `args` of a call of the value at `p`, whose type `type` finds. Where it stands
 for a parameter that a function type bounds, they follow the names and the
 default values of that type, and here they become arguments for the
 parameters of the value's own `__call__`. -/
-def ownArgs (sc : Scope) (type : M (Option Ty)) (args : List Expr) : M (List Expr) := do
+def ownArgs (sc : Scope) (p : Place) (type : M (Option Ty)) (args : List Expr) : M (List Expr) := do
   if !sc.callsByBound then return args
   let some (.struct s) ← type | return args
-  let some (.type (.fn ps ..)) := sc.names.lookup (calledPrefix ++ s) | return args
+  let some (.fn ps ..) ← calledAt? sc p s | return args
   let own := (callParams (← get) s).map (·.2)
   let (names, values) := (args.map splitKeyword).unzip
   let taken ← match bindArgs ps.formals names with

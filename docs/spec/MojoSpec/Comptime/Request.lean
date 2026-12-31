@@ -74,7 +74,7 @@ MojoGrimoire.Comptime.withSelf 7472261009514382392
 
 MojoGrimoire.Comptime.requestInit 5166060439788818557
 
-MojoGrimoire.Comptime.calledIn 15691668759741839749
+MojoGrimoire.Comptime.calledIn 6153644773318804488
 
 MojoGrimoire.Comptime.mostInstances 3711830000592913950
 

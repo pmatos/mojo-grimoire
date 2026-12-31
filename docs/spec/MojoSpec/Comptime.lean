@@ -76,6 +76,7 @@ import MojoSpec.Comptime.Matching
 import MojoSpec.Comptime.PatternValues
 import MojoSpec.Comptime.TypeComparison
 import MojoSpec.Comptime.Decided
+import MojoSpec.Comptime.ClosureNumbers
 import MojoSpec.Comptime.ExpectedMembers
 import MojoSpec.Comptime.OpenVariables
 import MojoSpec.Comptime.OpenedHeads
@@ -291,6 +292,8 @@ struct of the program, as the next chapter says.
 {includeReadable "." MojoGrimoire.Comptime.TypeComparison "Types as values that are compared" MojoSpec.Comptime.TypeComparison (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Decided "Conditions known in every instance" MojoSpec.Comptime.Decided (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.ClosureNumbers "Closures that are one in every instance" MojoSpec.Comptime.ClosureNumbers (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.ExpectedMembers "Members of the expected type" MojoSpec.Comptime.ExpectedMembers (level := 1)}
 

@@ -52,7 +52,7 @@ def lambdaStep (r : Reader) (sc : Scope) (es : List Expr) : M Expr := do
 a function of the program that has them open. -/
 def lambdaConstant? (r : Reader) (sc : Scope) (e : Expr) (t : Ty := .unknown) : M (Option Meaning) := do
   let e := match t with
-    | .struct k => withOpenTypes ((k.splitOn " with ").headD k) e
+    | .struct k => withOpenTypes (writtenOpen k) e
     | _ => e
   let .call "$lambda" es := e | return none
   if (← e.lambda?.mapM (openedHead sc ·.1)).all (·.sig == {}) then return none
@@ -74,7 +74,7 @@ def lambdaFor (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Expr := do
     | .list t => .list <$> named t
     | .array t n => (.array · n) <$> named t
     | t => named t
-  if let .struct k := t then return withOpenTypes ((k.splitOn " with ").headD k) e
+  if let .struct k := t then return withOpenTypes (writtenOpen k) e
   pure (withTypes t e)
 
 /-- The type `t` that the declaration of a variable or a constant with the value `e` gives, but none

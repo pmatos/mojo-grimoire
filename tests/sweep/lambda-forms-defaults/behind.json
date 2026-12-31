@@ -5,7 +5,6 @@
     "lambda-forms-defaults/ld_getitem": 2504,
     "lambda-forms-defaults/ld_mut_arg_default": 2504,
     "lambda-forms-defaults/ld_mut_param": 2504,
-    "lambda-forms-defaults/ld_named_context_and_names": 2504,
     "lambda-forms-defaults/ld_named_context_append": 2504,
     "lambda-forms-defaults/ld_nested_bad_order_second": 2504,
     "lambda-forms-defaults/ld_nested_captures": 2504,

@@ -37,9 +37,9 @@ MojoGrimoire.Comptime.lambdaStep 10414502713839706820
 
 MojoGrimoire.Comptime.expectedOf 7713058078637482968
 
-MojoGrimoire.Comptime.lambdaFor 12266506796194361354
+MojoGrimoire.Comptime.lambdaFor 757422298111150397
 
-MojoGrimoire.Comptime.lambdaConstant? 293134491718079322
+MojoGrimoire.Comptime.lambdaConstant? 8607479910213893438
 
 MojoGrimoire.Comptime.readLambda 5313102039571662218
 ```

@@ -99,7 +99,7 @@ MojoGrimoire.Core.overloadName 8839912704566241859
 
 MojoGrimoire.Core.isOpenFunction 10785537796818473996
 
-MojoGrimoire.Core.isThinText 2222280299545128494
+MojoGrimoire.Core.isThinText 988397214606284077
 
 MojoGrimoire.Core.isOpenFunction_hidden 4099118060036231545
 ```

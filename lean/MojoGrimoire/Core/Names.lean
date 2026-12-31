@@ -100,15 +100,17 @@ def isOpenFunction (k : Name) : Bool := k.startsWith "def["
 /-- Whether the function type with the text `k` is `thin`: this word comes first after the
 parentheses of its parameters. -/
 def isThinText (k : Name) : Bool :=
-  let step := fun ((depth, text, after) : Nat × Bool × Option (List Char)) (c : Char) =>
+  -- In a text, the last character matters: `\"` does not end it.
+  let step := fun ((depth, text, after) : Nat × Option Char × Option (List Char)) (c : Char) =>
     if let some cs := after then (depth, text, some (c :: cs))
-    else if text then (depth, c != '"', none)
-    else if c == '"' then (depth, true, none)
-    else if c == '(' || c == '[' then (depth + 1, false, none)
-    else if c == ')' && depth == 1 then (0, false, some [])
-    else if c == ')' || c == ']' then (depth - 1, false, none)
-    else (depth, false, none)
-  isOpenFunction k && ((k.toList.foldl step (0, false, none)).2.2.any fun cs =>
+    else if let some last := text then
+      (depth, if last == '\\' then some ' ' else if c == '"' then none else some c, none)
+    else if c == '"' then (depth, some c, none)
+    else if c == '(' || c == '[' then (depth + 1, none, none)
+    else if c == ')' && depth == 1 then (0, none, some [])
+    else if c == ')' || c == ']' then (depth - 1, none, none)
+    else (depth, none, none)
+  isOpenFunction k && ((k.toList.foldl step (0, none, none)).2.2.any fun cs =>
     (String.ofList cs.reverse).startsWith " thin")
 
 /-- Nor is it one with parameters in brackets. -/

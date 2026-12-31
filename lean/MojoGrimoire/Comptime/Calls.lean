@@ -71,9 +71,7 @@ def callStep (r : Reader) (sc : Scope) (f : Name) (args : List Expr) : M Expr :=
     | some (g, _) => sc.real g
     | none => f
   let after := (bracketed? (.var f)).elim [] (·.2)
-  let args ← withLambdas r sc (match sc.names.lookup called with
-    | some m@(.family ..) => familyCallees r sc m after
-    | _ => calleesOf r sc called after) args
+  let args ← withLambdas r sc (namedCallees r sc called after) args
   let args' := args.mapM (r.expr sc)
   if let some g ← tableMaker? r sc f then return .call g (← args')
   if f != "Self" && baseName f == "Self" then
@@ -97,8 +95,7 @@ def callStep (r : Reader) (sc : Scope) (f : Name) (args : List Expr) : M Expr :=
   | _ => pure ()
   let open_ : M (Option Expr) := do
     let some (m, brackets) ← openCallee r sc (.var f) | return none
-    let (brackets, args) ← throughFunction sc called m brackets (← args')
-    return some (← (markIn? args).elim (callFamily r sc (Print.exprText 0 e) 100 m brackets args) pure)
+    return some (← callNamed r sc called (Print.exprText 0 e) m brackets (← args'))
   match bracketed? (.var f) with
   | some (g, brackets) =>
     if ← callsForeign sc g then return ← foreignCall r sc brackets args
@@ -139,7 +136,7 @@ def methodCall (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List
     | targets => spreadPacks r sc targets args
   if m == "deinit_with" then if ← endsByConstant r sc p args then return ← erroneous sc (.typeMismatch .bool .unknown)
   let args ← if m == "deinit_with" then endingLambda r sc p args else pure args
-  let args ← (← withLambdas r sc (do methodsOf m (← receiverType? r sc p)) args).mapM (r.expr sc)
+  let args ← (← withLambdas r sc (do memberCallees r sc p m (← receiverType? r sc p)) args).mapM (r.expr sc)
   let brackets ← withTraitBrackets r sc p m brackets
   let generic ← isOpenMethod m
   let args ← if generic then args.mapM onlyPlain else pure args
@@ -170,7 +167,7 @@ def methodCall (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List
     if let some e ← staticInit? r sc t m brackets args then return e
     match (← memberOf t m), t with
     | some k, _ => match ← force r sc k with
-      | k@(.family ..) => callFamily r sc call 100 k brackets args
+      | k@(.family ..) => callNamed r sc "" call k brackets args
       | k => callMember r sc t m call k args
     | none, .struct x => do
       if m == "__init__" && generic then return ← initOpen r sc x call brackets args
@@ -187,12 +184,13 @@ def methodCall (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List
         let kept := m == "unsafe_ptr" && !checking && !(p matches .deref ..)
         pure (.deref k (if kept then .call "StaticString" [.str s] else .str s))
       | q => pure q
+    noteCalled sc (.field q m) (typeOf sc (.place (.field q m)))
     if !(← get).closures.isEmpty then
       match ← typeOf sc (.place q) with
       | some (.struct x) =>
         if (← closureField? x m) then return ← callValueAt r sc (.field q m) brackets args
       | _ => pure ()
-    if sc.callsByBound then
+    if sc.callsByBound || (← get).opens then
       let some (.struct x) ← typeOf sc (.place q) | pure ()
       if (((findStruct (← get).out x).bind (·.fields.lookup m)).any fun t => t matches .struct _) then
         return ← callValueAt r sc (.field q m) brackets args
@@ -228,6 +226,7 @@ def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
   readOperations r
   refuseUses r sc e
   if let some (p, brackets, args) ← calledValue? r sc e then
+    noteCalled sc p (typeOf sc (.place p))
     return ← methodCall r sc p "__call__" brackets args
   match e with
   | .int _ | .num _ | .bool _ | .str _ | .funRef _ => pure e
@@ -341,7 +340,7 @@ def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
           if let some e ← bracketCall? r sc g brackets args then return e
       if let some (m, brackets) ← openCallee r sc p then
         let args ← (← withLambdas r sc (familyCallees r sc m brackets) args).mapM (r.expr sc)
-        return ← (markIn? args).elim (callFamily r sc (Print.exprText 0 e) 100 m brackets args) pure
+        return ← callNamed r sc "" (Print.exprText 0 e) m brackets args
       if let some (g, brackets) := bracketed? p then
         if let some e ← refusedBrackets sc g brackets then return ← erroneous sc e
       match ← r.known sc p with

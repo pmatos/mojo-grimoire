@@ -92,11 +92,11 @@ struct `x`: `Self`, but in a closure that is the struct around it. -/
 def selfName (env : Env) (x : Name) : Name := if (env.names.lookup "Self").isSome then x else "Self"
 
 /-- How the program calls the values whose types the struct `x` was given in
-brackets (`calledNames`). -/
+brackets (`calledNames`), the types with parameters among its arguments too (`calledByType`). -/
 def calledIn (x : Name) : M (List (Name × Meaning)) := do
   let st ← get
   pure (match st.structs.lookup x with
-    | some (s, params) => calledNames ((signature? st.source s).getD {}) params
+    | some (s, params) => calledNames ((signature? st.source s).getD {}) params ++ params.filter (·.1.startsWith calledPrefix)
     | none => [])
 
 /-- Puts the method of index `k` of the struct that the struct `x` of the program

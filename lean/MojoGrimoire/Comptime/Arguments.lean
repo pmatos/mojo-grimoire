@@ -131,14 +131,14 @@ def argumentFor (r : Reader) (sc own : Scope) (p : CtParam) (e : Expr) : M Meani
       let written := (p.ty :: p.bounds.map .struct).any fun | .struct x => isOpenFunction x | _ => false
       if !written && leavesTypes e then reject sc (.typeMismatch t .unknown)
       let names := (((← get).openTypes.lookup k).map (·.2.2.2)).getD []
-      return ← thinValue r sc k (withOpenTypes ((k.splitOn " with ").headD k) e names)
+      return ← thinValue r sc k (withOpenTypes (writtenOpen k) e names)
     if let some l := literalsIn? (← get).source t then
       -- The value of a type of literals is a literal wherever it stands.
       let .value v _ ← r.meaning sc .unknown e | reject sc (.typeMismatch t .unknown)
       let some v := literalAs? l v | reject sc (.typeMismatch t .unknown)
       return .value v .unknown
     let e := if p.ty matches .fn .. then withTypes t e else e
-    if t matches .fn .. && !(p.ty matches .fn ..) && leavesTypes e then reject sc (.typeMismatch t .unknown)
+    if t matches .fn .. && (e.lambda?.isSome || !(p.ty matches .fn ..)) && leavesTypes e then reject sc (.typeMismatch t .unknown)
     let m ← argumentValue t e (r.meaning sc t e)
     match m with
     | .value v _ =>
@@ -293,15 +293,19 @@ def bindParams (r : Reader) (sc : Scope) (g : Name) (sig : CtSig) (outer : List 
   pure (all ++ (← calledByType r (own all) sig all))
 
 /-- The type of each parameter of `ps` that one of the arguments `args` of a
-call fills, by its place or its name, with that argument, in the order of the
+call fills, by its place or its name, with that argument and its index, in the order of the
 parameters; the others take their default values. `key` is the name of the
 declaration in `Program.defaults`. -/
-def filledBy (p : Program) (key : Name) (ps : List Param) (args : List Expr) :
-    Except Misbinding (List (Ty × Expr)) := do
+def filledAt (p : Program) (key : Name) (ps : List Param) (args : List Expr) :
+    Except Misbinding (List (Nat × Ty × Expr)) := do
   let (names, values) := (args.map splitKeyword).unzip
   let params := spreadKeywords names (spreadFormals names (formalParams p key ps))
   let filled ← bindArgs (params.map (·.2)) names
-  pure ((params.zip filled).filterMap fun ((q, _), i) => (i.bind (values[·]?)).map (q.ty, ·))
+  pure ((params.zip filled).filterMap fun ((q, _), i) => do pure (← i, q.ty, ← values[← i]?))
+
+/-- What `filledAt` gives, without the indices. -/
+def filledBy (p : Program) (key : Name) (ps : List Param) (args : List Expr) :
+    Except Misbinding (List (Ty × Expr)) := (·.map (·.2)) <$> filledAt p key ps args
 
 /-- The error of a call of `g`, with `n` arguments for its `k` parameters,
 that `why` says do not fit. -/

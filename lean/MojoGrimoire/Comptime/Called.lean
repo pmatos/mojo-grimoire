@@ -61,7 +61,7 @@ def calledValue? (r : Reader) (sc : Scope) (e : Expr) :
     | .var x => if isVar x then whole p args else pure none
     | .index q i =>
       if let .var x := q then if !isVar x then return none
-      match ← given q [(none, i)] args with
+      match ← given q (indexArgs i) args with
       | some call => pure (some call)
       | none => whole p args
     | .field .. => pure none

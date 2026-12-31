@@ -140,20 +140,18 @@ def registerType (facts : List Claim) : Nat → Ty → M Bool
       pure (meets st t registerTrait)
     | _ => pure (meets st t registerTrait)
 
-/-- Whether the closure named `x` with the body `body` and the captures `cs`, in the scope `sc`, is held
+/-- Whether the closure with the number `n` and the captures `cs`, in the scope `sc`, is held
 in registers, when the declared type of each variable is `RegisterPassable`, and whether the types say
 so without a claim. The checks of the declaration tell that, and not the type that stands for a type
 parameter in a copy. What is known of a variable that the closure refers to is what is known where it is declared. -/
-def heldInRegisters (sc : Scope) (x : Name) (body : List Stmt ⊕ Expr) (cs : List Captured) : M (Bool × Bool) := do
+def heldInRegisters (sc : Scope) (n : Nat) (cs : List Captured) : M (Bool × Bool) := do
   let st ← get
-  let b : List Stmt := body.elim id fun e => [.expr e]
-  if !st.checking then
-    if let some (_, _, known) := st.closureKinds.find? fun (y, c, _) => y == x && c == b then return (known, known)
+  if !st.checking && n != 0 then if let some known := st.closureKinds.lookup n then return (known, known)
   let known ← cs.allM fun v =>
     registerType (if v.way.refers then (sc.factsOf? (placeRoot v.place)).getD st.bodyFacts else sc.facts) 10 v.ty
   let plain ← if known then cs.allM (registerType [] 10 ·.ty) else pure false
   if st.checking && cs.any fun v => (Ty.structNames (writtenTy v.ty)).any (isArchetype st.out) then
-    modify fun st => { st with closureKinds := (x, b, known) :: st.closureKinds }
+    modify fun st => { st with closureKinds := (n, known) :: st.closureKinds }
   pure (known, plain)
 
 end MojoGrimoire.Comptime

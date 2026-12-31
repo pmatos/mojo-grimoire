@@ -145,6 +145,18 @@ def openMethod? (sc : Scope) (t : Ty) (m : Name) : M (Option Meaning) := do
         markers := st.source.markers ++ copied st.source.markers } }
   pure (some (.family g [] []))
 
+/-- The name under which a function with parameters that a constant holds keeps the function type
+of the constant, which says how a call of the constant is written. -/
+def typedAs : Name := "$typed as"
+
+/-- The function `m` without the type of the constant that holds it, and that type (`typedAs`). -/
+def heldType? (m : Meaning) : Meaning × Option Ty :=
+  match m with
+  | .family g given closed => (.family g (given.filter (·.1 != typedAs)) closed, match given.lookup typedAs with
+    | some (.type t) => some t
+    | _ => none)
+  | m => (m, none)
+
 /-- The function with parameters in brackets that the expression `e` names, if it names one. -/
 def openNamed? (r : Reader) (sc : Scope) (e : Expr) : M (Option Meaning) := do
   let .place p := e | return none
@@ -166,9 +178,9 @@ def thinValue (r : Reader) (sc : Scope) (k : Name) (e : Expr) : M Meaning := do
   let refused {α : Type} : M α := reject sc (.typeMismatch (.struct k) .unknown)
   let some (want, _) ← openSignature? k | refused
   let m ← match ← openNamed? r sc e with
-    | some m => pure m
+    | some m => pure (heldType? m).1
     | none => match ← r.meaning sc .unknown e with
-      | m@(.family ..) => pure m
+      | m@(.family ..) => pure (heldType? m).1
       | .value (.funRef g) _ | .value (.place (.var g)) _ =>
         if want.sig.params.isEmpty && (← get).source.funs.any (·.name == g) then pure (.family g [] []) else refused
       | _ => refused
@@ -176,20 +188,19 @@ def thinValue (r : Reader) (sc : Scope) (k : Name) (e : Expr) : M Meaning := do
   if ← fitsOpen r want have_ true then pure m else refused
 
 /-- The function types with parameters that say how the values are called that the parameters in
-brackets of `sig` are, `all`, in the scope `sc` of these: by the type of a value or by the name of a
-function (`calledPrefix`). -/
+brackets of `sig` are, `all`, in the scope `sc` of these (`calledEntries`). -/
 def calledByType (r : Reader) (sc : Scope) (sig : CtSig) (all : List (Name × Meaning)) : M (List (Name × Meaning)) := do
   let st ← get
   if st.openTypes.isEmpty then return []
   let isOpen (k : Name) : Bool := (st.openTypes.lookup k).isSome
-  sig.params.filterMapM fun p => do
+  List.flatten <$> sig.params.mapM fun p => do
     match all.lookup p.name with
     | some (.type (.struct s)) =>
-      return ((← boundsOf r sc p).find? isOpen).map fun k => (calledPrefix ++ s, Meaning.type (.struct k))
+      return ((← boundsOf r sc p).find? isOpen).elim [] fun k => calledEntries p.name s (.struct k)
     | some (.family ..) => match ← paramTy r sc p with
-      | some t@(.struct k) => return if isOpen k then some (calledPrefix ++ p.name, .type t) else none
-      | _ => return none
-    | _ => return none
+      | some t@(.struct k) => return if isOpen k then [(calledBy p.name, .type t)] else []
+      | _ => return []
+    | _ => return []
 
 /-- The method `__call__` of the struct `s` of the program, when it has parameters in brackets, as
 what may fit a function type, with its name in `Program.defaults`. -/

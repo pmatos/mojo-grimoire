@@ -64,7 +64,12 @@ A call through such a bound takes the names, the markers and the default values 
 the bound. The copy of a generic function for one closure knows the closure's
 own `__call__` only, so each call there is written for its parameters
 (`ownArgs`). A plain function given for `F` gets a type with the names of
-the bound instead (`asBound`).
+the bound instead (`asBound`). Two parameters may stand for one closure in a copy, `app(c, c)`,
+though their bounds differ. So the checks of the generic function tell which parameter each call goes through
+(`noteCalled`), and the copy asks for that (`calledAt?`).
+
+Each function inside another has a number (`withClosureNumbers`), as each condition has. What the checks of a
+generic declaration tell of a closure is kept by it, since two closures may have one name and one body.
 
 ## Closures that change what they hold
 
@@ -96,7 +101,7 @@ freed memory, so the ruling is provisional until Modular answers
 
 - Such a type is `Ty.struct` of its text, `def[n: Int](Int) thin -> Int where n > 0`
   (`isOpenFunction`), since `Ty.fn` has no place for the parameters. The names around it that it uses are
-  added to the key, ` with T = Int` (`openType`). `State.openTypes` holds what each says.
+  added to the key after a line break, `with T = Int` (`openType`), which no text of a program holds. `State.openTypes` holds what each says.
 - One that is not `thin` becomes a trait of the program with a generic `__call__`, and a function given
   for it becomes a closure that holds nothing (`openValue?`), so calls, inference and
   copies are those of closures with brackets.
@@ -110,7 +115,7 @@ freed memory, so the ruling is provisional until Modular answers
 - What the other arguments of a call tell comes before an argument that is a `lambda` or such a function
   is read (`toldBy`): the bound may name it, as `T` in `F: def[n: Int](T) -> None`.
 - Whether a closure over a `T` is held in registers is decided once, in the checks of the generic
-  declaration, by the claims known where each variable is declared (`Scope.factsOf?`).
+  declaration, by the claims known where each variable is declared (`Scope.factsOf?`), and kept by the number of the closure.
 
 ## Left open
 

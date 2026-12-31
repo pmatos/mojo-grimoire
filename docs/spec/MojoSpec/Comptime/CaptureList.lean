@@ -25,6 +25,7 @@ it, or holds a value of its own, which is a copy or is moved out of the variable
 *Rule: closures held in registers.* A closure is held in registers when all that it captures is `RegisterPassable`: numbers, `Bool`, `StaticString`, plain functions, views, pointers, the structs that
 declare it, a `Tuple`, an `Optional` or a `Variant` of such types, and closures held in registers. A parameter `T` is, when its bounds or a claim that is known
 say so. What is captured by reference counts by the type of the variable and by the claims known where that is declared. Any other closure is held in memory.
+The declaration as written tells it, once for each closure in its text and for all the instances.
 :::
 
 :::readable MojoGrimoire.Comptime.isPassedByValue
@@ -86,7 +87,7 @@ MojoGrimoire.Comptime.isPassedByValue 5368985702904060235
 
 MojoGrimoire.Comptime.registerType 12818096084055063882
 
-MojoGrimoire.Comptime.heldInRegisters 9161516413752776499
+MojoGrimoire.Comptime.heldInRegisters 12088234932648948524
 
 MojoGrimoire.Comptime.copiedByCapture 2233198901381483979
 ```

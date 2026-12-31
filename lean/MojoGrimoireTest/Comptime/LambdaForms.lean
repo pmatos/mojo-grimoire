@@ -121,6 +121,73 @@ def main():
 "
   ["3 3", "3 a"]
 
+-- Two closures of one name and body: each is in registers or in memory by its own declaration.
+#guard prints "def a[T: Copyable](w: T):
+    var n = 1
+    def step() {var n, imm w} -> Int:
+        n += 1
+        return n
+    print(step(), step())
+def b(w: Int):
+    var n = 1
+    def step() {var n, imm w} -> Int:
+        n += 1
+        return n
+    print(step(), step())
+def main():
+    a(5)
+    b(5)
+"
+  ["2 3", "2 2"]
+
+-- Two parameters that stand for one closure are called by their own bounds.
+#guard prints "def app[F: def[a: Int = 1](Int) -> Int, G: def[b: Int = 2](Int) -> Int](f: F, g: G):
+    print(f(10), g(10), f[a=3](10), g[b=4](10))
+def main():
+    var k = 0
+    def c[n: Int](x: Int) {var k} -> Int: return x * n + k
+    app(c, c)
+"
+  ["10 20 30 40"]
+#guard prints "def app[F: def(x: Int, y: Int) -> Int, G: def(y: Int, x: Int) -> Int](f: F, g: G):
+    def inner() {imm f, imm g} -> Int: return f(x=10, y=3) * 100 + g(x=10, y=3)
+    print(f(x=10, y=3), g(x=10, y=3), inner())
+def main():
+    var k = 0
+    def c(a: Int, b: Int) {var k} -> Int: return a - b + k
+    app(c, c)
+"
+  ["7 -7 693"]
+
+-- The words of a text and the name of a parameter name nothing.
+#guard prints "def app[f: def[n: Int](app: Int) thin -> Int where n > 0 else \"app with n\"](x: Int) -> Int: return f[2](x)
+def main(): print(app[lambda [n](x): x * n](4))
+"
+  ["8"]
+
+-- Equal arguments have the types of their own parameters.
+#guard prints "def pipe[F: def(Int) -> String, G: def(Float64) -> String](f: F, g: G): print(f(3), g(2.5))
+def main(): pipe(lambda x: String(x), lambda x: String(x))
+"
+  ["3 2.5"]
+
+-- A constant gives a `lambda` its types as the function that it names does.
+#guard prints "def go(f: def(Int) thin -> Int, x: Int) -> Int: return f(x)
+def main():
+    comptime named = go
+    comptime once = lambda [F: def(Int) -> Int](f: F, x: Int) -> Int: f(x)
+    print(named(lambda a: a * a, 3), once(lambda a: a + a, 3))
+"
+  ["9 6"]
+
+-- A `lambda` in a branch that returns.
+#guard prints "def pick(b: Bool) -> def(Int) thin -> Int:
+    if b: return lambda x: x + 1
+    return lambda x: x - 1
+def main(): print(pick(True)(5), pick(False)(5))
+"
+  ["6 4"]
+
 /-- Whether the program `source` is printed as a text that says the same. -/
 private def roundTrips (source : String) : Bool := (parseLines source).toOption.any (·.1.roundTrips)
 
@@ -129,5 +196,53 @@ private def roundTrips (source : String) : Bool := (parseLines source).toOption.
     var f = lambda [T: Copyable & Writable, //, n: Int = 2, *, b: Bool](x: T) -> Int: n
     comptime g = lambda [*ns: Int](x): x
 "
+
+-- A constant of a function type is called as the type says, and its claim is proved.
+#guard prints "def g[n: Int](x: Int) -> Int: return n * x
+def main():
+    comptime k: def[w: Int = 5](y: Int) thin -> Int = g
+    print(k(y=3), k[w=2](4))
+"
+  ["15 8"]
+#guard rejected "def g[n: Int](x: Int) -> Int: return n * x
+def main():
+    comptime k: def[w: Int](Int) thin -> Int where w > 0 = g
+    print(k[0](4))
+"
+  "violatedConstraint"
+
+-- The body of a `lambda` is no assignment, so the `lambda` is a target. An error of the value comes first.
+#guard rejected "def main():
+    var x = 3
+    var f = lambda () {mut x}: x = 4
+"
+  "immutablePlace"
+#guard rejected "def main():
+    var x = 3
+    var f = lambda () {mut x}: x = nope
+"
+  "unknownVariable"
+
+-- A `lambda` with another number of arguments fits no declaration, or the one that takes as many.
+#guard rejected "def go(f: def(Int) thin -> Int) -> Int: return f(3)
+def main(): print(go(lambda a, b: a))
+"
+  "typeMismatch"
+#guard prints "def go(f: def(Int) thin -> Int): print(1)
+def go(f: def(Int, Int) thin -> Int): print(2)
+def main():
+    go(lambda a, b: a)
+    go(lambda a: a)
+"
+  ["2", "1"]
+
+-- The claim after `where` may stand on a deeper line.
+#guard prints "comptime K = def[w: Int](Int) thin -> Int where
+    w > 0
+def app[f: K](): print(f[2](3))
+def k[n: Int](x: Int) -> Int: return n * x
+def main(): app[k]()
+"
+  ["6"]
 
 end MojoGrimoireTest.Comptime.LambdaForms
