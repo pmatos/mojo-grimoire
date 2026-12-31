@@ -35,7 +35,7 @@ is the one that the function declares: a parameter of the type `T`, which stands
 `Int` in some call, is a place.
 :::
 
-:::readable MojoGrimoire.Comptime.isReferred MojoGrimoire.Comptime.holdHere MojoGrimoire.Comptime.capture
+:::readable MojoGrimoire.Comptime.isReferred MojoGrimoire.Comptime.holdHere MojoGrimoire.Comptime.copiedByCapture MojoGrimoire.Comptime.capture
 *Rule: the words of a capture list.*
 
 - `imm x` refers to `x`, which the body can only read.
@@ -87,4 +87,6 @@ MojoGrimoire.Comptime.isPassedByValue 5368985702904060235
 MojoGrimoire.Comptime.registerType 12818096084055063882
 
 MojoGrimoire.Comptime.heldInRegisters 9161516413752776499
+
+MojoGrimoire.Comptime.copiedByCapture 2233198901381483979
 ```

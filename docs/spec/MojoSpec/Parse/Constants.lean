@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.ctParams MojoGrimoire.Parse.boundName MojoGrimoire.Parse.paramBound MojoGrimoire.Parse.plainTypeParams? MojoGrimoire.Parse.ctClaims MojoGrimoire.Parse.addSignature
+:::readable MojoGrimoire.Parse.ctParams MojoGrimoire.Parse.boundName MojoGrimoire.Parse.plainTypeParams? MojoGrimoire.Parse.ctClaims MojoGrimoire.Parse.addSignature
 *Definition: parameters in brackets.*
 $$`\begin{array}{lcl}
 \mathit{tparams} & ::= & [\,(\mathit{tparam}~,)^*~\mathit{tparam}^?\,] \\
@@ -22,7 +22,7 @@ call's arguments and of the values of later parameters, and those after `*`, or 
 name. So there is one `*` at most, and a parameter `*ns` has no default value.
 `//` stands at most once, and after a parameter. Whether a single name after `:` is a trait or the type of a value
 depends on its declaration. A bound `K` may also be a function type that is
-not `thin`, as in `F: def(Int) -> Int & Copyable`. A declaration whose parameters are only types
+not `thin`, as in `F: Copyable & def(Int) -> Int`. A `&` after such a type belongs to its result. A declaration whose parameters are only types
 with their bounds is a generic one, and the program keeps any other's
 parameters with the claims after its `where`. There may be several, `where a
 where b`, and all must hold. A claim may have a message for its error, a string
@@ -75,8 +75,6 @@ the `try`, and each is tried when those before it do not take the error.
 
 ```pins
 MojoGrimoire.Parse.ctParams 348223286202302658
-
-MojoGrimoire.Parse.paramBound none
 
 MojoGrimoire.Parse.plainTypeParams? 12091027679321870816
 

@@ -67,7 +67,7 @@ MojoGrimoire.Comptime.addLate 16408523626414732111
 
 MojoGrimoire.Comptime.declaredConformances 10950685873566376056
 
-MojoGrimoire.Comptime.declaredFields 13652879446763456145
+MojoGrimoire.Comptime.declaredFields 4016230968331899652
 
 MojoGrimoire.Comptime.possibleTraits 14594148121082289976
 

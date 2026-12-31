@@ -72,7 +72,8 @@ def declaredFields (r : Reader) (sd : StructDecl) : M Unit := do
   let some made := findStruct out sd.name | return
   if source.cases.any (·.name == sd.name) then
     if let some e := heldError out sd then return ← addError e
-  let fields := made.fields.filter (!destroyed out ·.2)
+  -- A trait is no type of a field, which is an error of its own.
+  let fields := made.fields.filter fun (_, t) => !destroyed out t && !isTraitTy out t
   -- One that ends only under a condition has fields that end where it holds.
   -- The body of a destructor knows only its own `where`.
   let bare := made.deinit.isSome && (signature? source (sd.name ++ ".__deinit__")).all (·.claims.isEmpty)

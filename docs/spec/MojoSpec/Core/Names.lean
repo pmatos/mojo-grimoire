@@ -31,7 +31,7 @@ name that this specification makes up. The text of a value shows it as written.
 An identifier token begins with a letter or underscore and continues with letters, digits or underscores. The maximal run of these characters from a valid first character always has this spelling.
 :::
 
-:::readable MojoGrimoire.Core.Name.loopExits MojoGrimoire.Core.Name.keywords MojoGrimoire.Core.isFunctionTrait MojoGrimoire.Core.isFunctionTrait_hidden MojoGrimoire.Core.Name.isQuoted MojoGrimoire.Core.Name.isQuoted_hidden MojoGrimoire.Core.Name.isStructName
+:::readable MojoGrimoire.Core.Name.loopExits MojoGrimoire.Core.Name.keywords MojoGrimoire.Core.isFunctionTrait MojoGrimoire.Core.isFunctionTrait_hidden MojoGrimoire.Core.isOpenFunction MojoGrimoire.Core.isThinText MojoGrimoire.Core.isOpenFunction_hidden MojoGrimoire.Core.Name.isQuoted MojoGrimoire.Core.Name.isQuoted_hidden MojoGrimoire.Core.Name.isStructName
 A struct declaration requires a non-keyword identifier after `struct`, or any
 name between backticks, as in ``struct `my type`:``. A
 function type that is not `thin`, such as `def(Int) -> Int`, is the trait of
@@ -96,4 +96,10 @@ MojoGrimoire.Core.noMatchName 3380364885549218648
 MojoGrimoire.Core.overloadIndex 12694516303182708125
 
 MojoGrimoire.Core.overloadName 8839912704566241859
+
+MojoGrimoire.Core.isOpenFunction 10785537796818473996
+
+MojoGrimoire.Core.isThinText 2222280299545128494
+
+MojoGrimoire.Core.isOpenFunction_hidden 4099118060036231545
 ```

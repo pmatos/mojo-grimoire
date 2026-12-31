@@ -51,7 +51,7 @@ MojoGrimoire.Comptime.typeExpression 16758974127501552574
 
 MojoGrimoire.Comptime.rejectMarked 10144932764341046669
 
-MojoGrimoire.Comptime.rejectValue 7729594375321567598
+MojoGrimoire.Comptime.rejectValue 1830116125525316271
 
 MojoGrimoire.Comptime.rejectUnknown 17018400805480619815
 ```

@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.withTypes MojoGrimoire.Comptime.functionConstant? MojoGrimoire.Comptime.boundType
+:::readable MojoGrimoire.Comptime.isUntyped MojoGrimoire.Comptime.leavesTypes MojoGrimoire.Comptime.withTypes MojoGrimoire.Comptime.functionConstant? MojoGrimoire.Comptime.boundType
 *Rule: the types that a function type gives.* `lambda (a): e` takes the types that it
 leaves out from the function type that is expected: also the convention of each parameter, the result, and
 whether it raises. It has as many parameters as that type, or it takes nothing. The type expected is that of the parameter that
@@ -29,6 +29,10 @@ nothing.
 those of one that is the default value of a parameter in brackets, or of an argument of a method or of a function inside another.
 When the type of the parameter is a parameter `F` in brackets, the function type that bounds `F` gives them, and a call that gives no
 argument takes the type of the `lambda` for `F`.
+:::
+
+:::readable MojoGrimoire.Comptime.usesName
+*Definition: the names in a `lambda`.* An expression names what its text does, and what the types that a `lambda` in it writes do.
 :::
 
 ```pins
@@ -55,4 +59,10 @@ MojoGrimoire.Comptime.typedHead 13050289096792468589
 MojoGrimoire.Comptime.signatureOf 4554547154730904913
 
 MojoGrimoire.Comptime.withDefaultLambdas 4571762726665988581
+
+MojoGrimoire.Comptime.isUntyped 5437784834965337098
+
+MojoGrimoire.Comptime.leavesTypes 15709595261360015364
+
+MojoGrimoire.Comptime.usesName 1789370481317510220
 ```

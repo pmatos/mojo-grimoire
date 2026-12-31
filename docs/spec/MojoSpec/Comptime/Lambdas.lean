@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.lambdaStep
+:::readable MojoGrimoire.Comptime.readLambda MojoGrimoire.Comptime.lambdaStep
 *Rule: `lambda`.* `lambda (a: Int) {imm x} -> Int: e` is a function where it
 stands, a closure as a `def` with this list is. Without a list it captures what it
 uses by `imm`. When it captures nothing, and the list is empty or left out, it is
@@ -40,4 +40,6 @@ MojoGrimoire.Comptime.expectedOf 7713058078637482968
 MojoGrimoire.Comptime.lambdaFor 12266506796194361354
 
 MojoGrimoire.Comptime.lambdaConstant? 293134491718079322
+
+MojoGrimoire.Comptime.readLambda 5313102039571662218
 ```

@@ -104,13 +104,6 @@ and two getters whose signatures need each other are rejected as recursive.
 Each need of a statement is met in one of these ways.
 :::
 
-:::readable MojoGrimoire.Check.traitsPart MojoGrimoire.Check.wherePart
-*Definition: the parts with conditions.* The conditions on the traits of a struct, and the
-`where` of each of its methods, are parts of the struct like its fields. Whether a type
-meets such a condition is asked of the whole type, so the part needs what the struct of
-that type holds.
-:::
-
 ```pins
 MojoGrimoire.Check.Resolved 2583652636832927300
 
@@ -175,8 +168,4 @@ MojoGrimoire.Check.resolveParts 17468455914488501182
 MojoGrimoire.Check.resolvePart 12937400349043706774
 
 MojoGrimoire.Check.resolveMethodIn 9669773302868180281
-
-MojoGrimoire.Check.traitsPart 10403935057673324871
-
-MojoGrimoire.Check.wherePart 5501735093001440511
 ```

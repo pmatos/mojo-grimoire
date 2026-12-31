@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Check.Turn MojoGrimoire.Check.Site MojoGrimoire.Check.defaultPart MojoGrimoire.Check.traitsPart MojoGrimoire.Check.wherePart MojoGrimoire.Check.Checks
+:::readable MojoGrimoire.Check.Turn MojoGrimoire.Check.Site MojoGrimoire.Check.defaultPart MojoGrimoire.Check.Checks
 *Definition: the checks of compile-time code.* The check of a constant, of a
 claim or of a default value is a function of its own that nothing in the text
 of the program calls. A use of the constant calls it. A check that no use has
@@ -21,6 +21,13 @@ place in the file for the rest; with the members of its struct;
 after the bodies, for an unused constant of a function; or when the
 struct's traits are looked at. The functions that a `lambda` in a default value makes are checked
 with that value.
+:::
+
+:::readable MojoGrimoire.Check.traitsPart MojoGrimoire.Check.wherePart
+*Definition: the parts with conditions.* The conditions on the traits of a struct, and the
+`where` of each of its methods, are parts of the struct like its fields. Whether a type
+meets such a condition is asked of the whole type, so the part needs what the struct of
+that type holds.
 :::
 
 ```pins

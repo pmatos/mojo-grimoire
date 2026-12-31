@@ -108,14 +108,7 @@ def argumentFor (r : Reader) (sc own : Scope) (p : CtParam) (e : Expr) : M Meani
         reject sc (.typeMismatch (.struct "AnyType") t)
       checkBounds r { own with facts := sc.facts } p t
       pure (.type t)
-    | .traits ks =>
-      -- A trait is no type. A name in a function type that nothing declares comes first.
-      for k in ks do
-        let (own, t) := ((openFunction? k).map fun (sig, _, t) => (sig.params.map (·.name), t)).getD ([], (traitType? k).getD .unknown)
-        for x in Ty.structNames t do
-          if !own.contains x && (sc.names.lookup x).isNone then
-            if let some x := unknownIn (← get) (.struct x) then reject sc (.unknownVariable x)
-      reject sc (.typeMismatch (.struct "AnyType") .unknown)
+    | .traits ks => rejectTraits sc ks
     | .family g .. => reject sc (.typeMismatch (.struct "AnyType") (.struct g))
     | _ =>
       let out := (← get).out
@@ -131,7 +124,6 @@ def argumentFor (r : Reader) (sc own : Scope) (p : CtParam) (e : Expr) : M Meani
           if literalTypes.contains g then reject sc (.typeMismatch .unknown .unknown)
           if preludeGenerics.contains g then outside s!"the type `{g}[…]`"
           unless preludeNonTraits.contains g do reject sc (.unknownVariable g)
-      rejectUndeclaredIn sc e
       notType sc e
   | some t =>
     if let .struct k := t then if ((← get).openTypes.lookup k).isSome then

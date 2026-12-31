@@ -33,6 +33,16 @@ def openFunction? (k : Name) : Option (CtSig × Bool × Ty) := do
   let ((sig, thin, t), _) ← (read.run (textState k toks)).toOption
   some (sig, thin, Ty.substStructs [("Never", neverType)] t)
 
+/-- Rejects the traits `ks` where a type is needed. A name in a function type among them that nothing
+declares is the first error. -/
+def rejectTraits {α : Type} (sc : Scope) (ks : List Name) : M α := do
+  for k in ks do
+    let (own, t) := ((openFunction? k).map fun (sig, _, t) => (sig.params.map (·.name), t)).getD ([], (traitType? k).getD .unknown)
+    for x in Ty.structNames t do
+      if !own.contains x && (sc.names.lookup x).isNone then
+        if let some x := unknownIn (← get) (.struct x) then reject sc (.unknownVariable x)
+  reject sc typeArgumentMismatch
+
 /-- Whether the program `p` names a function type with parameters. -/
 def namesOpenFunctions (p : Program) : Bool :=
   let named (k : Name) : Bool := (k.splitOn "def[").length > 1

@@ -12,6 +12,7 @@ import MojoGrimoire.Comptime.HeldArguments
 import MojoGrimoire.Comptime.OpenCalls
 import MojoGrimoire.Comptime.ValueCalls
 import MojoGrimoire.Comptime.CasePatterns
+import MojoGrimoire.Comptime.TypeExpressions
 import MojoGrimoire.Comptime.PatternValues
 import MojoGrimoire.Comptime.LibraryBrackets
 
@@ -316,8 +317,9 @@ def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
         | _ => es
       pure (.list (← r.ty sc t) (← es.mapM (r.expr sc)))
   | .listInit t es =>
+    let t ← Comptime.elementTy r sc t
     if let some e ← lackedByValues r sc "List" es then return ← erroneous sc e
-    pure (.listInit (← r.ty sc t) (← es.mapM (r.expr sc)))
+    pure (.listInit t (← es.mapM (r.expr sc)))
   | .callValue t c args =>
     if let .place (.index (.field q m) i) := c then
       if ← onVector r sc q m then return ← methodStep r sc q (Print.placeText (.index (.var m) i)) args

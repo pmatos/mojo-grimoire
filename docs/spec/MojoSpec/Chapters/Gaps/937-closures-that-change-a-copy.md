@@ -2,15 +2,15 @@
 
 ```
 def main():
-    var x = 1
-    def f() {var x}:
-        x += 1    # changes the copy that the closure holds
-        print(x)
+    var a = [1, 2, 3]
+    var s = Span(a)
+    def f() {var s}:    # outside the subset
+        print(len(s))
     f()
 ```
 
-The specification says that such a change lasts to the next call only when the closure is held
-in memory, as Mojo does without optimization. With it, Mojo may lose a change of a
+A closure may change what it holds by `var`. The specification says that such a change lasts to the next call
+only when the closure is held in memory, as Mojo does without optimization. With it, Mojo may lose a change of a
 closure in memory, or read a value that has been destroyed.
 
 The specification defines functions inside functions, closures and `lambda`.

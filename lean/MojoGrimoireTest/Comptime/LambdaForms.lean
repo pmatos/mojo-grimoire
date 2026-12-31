@@ -90,6 +90,17 @@ def main(): print(\"ok\")
 "
   "unknownVariable"
 
+-- A function type that is not `thin` is no type of an element. An unknown name in it comes first.
+#guard rejected "def main(): print(len(List[def[n: Int](Int) -> Int](capacity=3)))
+"
+  "typeMismatch"
+#guard rejected "def main(): print(len(List[def[n: Int](Int) -> Int]()))
+"
+  "typeMismatch"
+#guard rejected "def main(): print(len(List[def(Nope) -> Int]()))
+"
+  "unknownVariable"
+
 -- A call through a trait takes the default value of the trait.
 #guard prints "trait Tr:
     def go[F: def(Int) -> Int, //](self, v: Int, g: F = lambda x: x + 1) -> Int: ...

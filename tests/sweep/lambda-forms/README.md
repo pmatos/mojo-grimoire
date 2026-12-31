@@ -153,12 +153,15 @@ probes of the model's mistakes suggested: a clause of a function type names no a
 bound forgets the clause of a function without brackets, and an initializer that a `lambda` does not fit
 is `noMatchingInit`, though the `lambda` has no types.
 `fa_*` give a function type for a type parameter, `Box[def(Int) -> Int]`: one that is not `thin` is a trait and
-no type, which is `typeMismatch` after the errors of the names in it.
+no type, which is `typeMismatch` after the errors of the names in it, also in a `List`, an `Optional` or a `Dict`. The type of a field is `invalidType` then.
 
 ## Status
 
 All five steps of the loop are done for most of the rules A to E. `behind.json` here and in the four other
 directories lists what the model still gets wrong, and the status of each directory says why.
-Here that is two probes: `lg_mixed_kinds` prints with `sep` of the type `StaticString` in brackets, which
+Here that is four probes: `lg_mixed_kinds` prints with `sep` of the type `StaticString` in brackets, which
 no function with brackets can do yet, a `lambda` or not. `fw_claimed_by_name` gives a plain function with a
 `where` for a bound, as `fw_nonthin_plain_*` of [lambda-forms-types](../lambda-forms-types/README.md) do.
+`fa_len_trait` and `fa_values_trait` write a list of a trait inside an expression,
+`len(List[Copyable]())`, which the model accepts, or rejects for its values, as it did before
+this feature.

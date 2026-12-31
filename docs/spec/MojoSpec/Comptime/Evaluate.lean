@@ -22,7 +22,7 @@ that come later in the file count as well (`withLaterDefaults`).
 compile-time code runs it.
 :::
 
-:::readable MojoGrimoire.Comptime.evalFuel MojoGrimoire.Comptime.withoutHeld MojoGrimoire.Comptime.neverComputed MojoGrimoire.Comptime.namedConstant MojoGrimoire.Comptime.evaluate
+:::readable MojoGrimoire.Comptime.evalFuel MojoGrimoire.Comptime.withoutHeld MojoGrimoire.Comptime.neverComputed MojoGrimoire.Comptime.namedConstant MojoGrimoire.Comptime.closuresInMemory MojoGrimoire.Comptime.evaluate
 *Rule: evaluation.* The value of `e` at compile time is the value that a
 function `def value() -> T: return e` of the program returns, by the rules of
 the chapter on execution. What it prints is lost. A change that a closure makes to what it holds
@@ -98,4 +98,6 @@ MojoGrimoire.Comptime.Stmt.blockUnflushed 17490493985908115271
 MojoGrimoire.Comptime.calledFunction? 14340088236750525751
 
 MojoGrimoire.Comptime.namedConstant 2445856277393380206
+
+MojoGrimoire.Comptime.closuresInMemory 4336391254592409813
 ```

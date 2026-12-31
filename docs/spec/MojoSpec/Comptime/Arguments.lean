@@ -28,7 +28,7 @@ of the library stands for its value: with `comptime K = 2`, `v.slice[K]()` is
 `v.slice[2]()`.
 :::
 
-:::readable MojoGrimoire.Comptime.paramTy MojoGrimoire.Comptime.checkBounds MojoGrimoire.Comptime.argumentFor MojoGrimoire.Comptime.heldArgument?
+:::readable MojoGrimoire.Comptime.checkBounds MojoGrimoire.Comptime.argumentFor MojoGrimoire.Comptime.heldArgument?
 *Rule: values of parameters.* A parameter whose `:` is followed by traits
 takes a type that has each of them, and any other type is `typeMismatch`. So is
 `None`, which is a value: its type is `NoneType`. A trait is no type either, nor is a function type that is not `thin`. A name in the brackets that
@@ -87,11 +87,9 @@ MojoGrimoire.Comptime.filledBy 5485096787225968947
 
 MojoGrimoire.Comptime.misfit 15505489429590470649
 
-MojoGrimoire.Comptime.paramTy 6149511370660629209
-
 MojoGrimoire.Comptime.checkBounds 4404571755763769488
 
-MojoGrimoire.Comptime.argumentFor 7969937153576979481
+MojoGrimoire.Comptime.argumentFor 2954644888307510926
 
 MojoGrimoire.Comptime.bindParams 11528232556614693101
 

@@ -52,7 +52,7 @@ the arguments of the first initializer of `Box` that the braces fill. For an `Op
 gives `T`, and several are `noMatchingInit`. For a `Set[T]` the elements do.
 :::
 
-:::readable MojoGrimoire.Comptime.inferCall
+:::readable MojoGrimoire.Comptime.refuseSharedLambda MojoGrimoire.Comptime.inferCall
 *Rule: default values that tell.* An argument that a call leaves out tells of the parameters in brackets by its
 default value: `def f[X: Writable](a: X = 5)` runs with `X` as `Int` for `f()`. Arguments and
 default values tell in the order of the parameters. A `lambda` that is the default value of `g: F` gives
@@ -82,4 +82,6 @@ MojoGrimoire.Comptime.matchBraces 15915514725556636219
 MojoGrimoire.Comptime.inferCall 5688627647013142878
 
 MojoGrimoire.Comptime.givenTy 1948781189016271621
+
+MojoGrimoire.Comptime.refuseSharedLambda 10134487856315936498
 ```

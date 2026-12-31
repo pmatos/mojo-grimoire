@@ -19,13 +19,13 @@ has, and `var x` makes a copy when the `def` runs, or takes the value with
 variables that the body uses and the list does not name.
 :::
 
-:::readable MojoGrimoire.Core.NestedHead
+:::readable MojoGrimoire.Core.NestedHead MojoGrimoire.Core.NestedHead.sig MojoGrimoire.Core.NestedHead.ownNames
 *Definition: heads.* The head of a `def` in a block has all the parts of a
 free function's head, the type of its errors included, and may have a capture list
 before its result. Without
 one, or with the empty one `{}`, it declares a function that captures nothing.
 With any other one it makes a value. A `lambda` has the same parts but for the
-name, the decorators, the parameters in brackets and the claim, and may leave out the types.
+name, the decorators and the claim, and may leave out the types. The names of its parameters and of those in brackets are its own.
 The origin of a result `ref[s.n] Int` names parameters or parts of them, as in a free
 function, or variables of the function around it.
 :::
@@ -47,6 +47,14 @@ what the marks hold.
 :::readable MojoGrimoire.Core.familyCall MojoGrimoire.Core.localFamily?
 *Definition: constants with parameters in a block.* `comptime M[n: Int] = e` in a
 block has a head as well, which its value holds.
+:::
+
+:::readable MojoGrimoire.Core.Param.isCalledClosure
+*Rule: a body that changes what the closure holds.* The body may change a variable that it captures by `var` as it may change one of its own. The variable outside
+does not change. A closure in memory keeps the change, so the next call sees it, and a copy of the closure has the value of the moment and is apart
+from then on. Each call of a closure in registers works on a copy of the closure, so it starts from what was captured: with `n` of `1`,
+three calls of `def step() {var n} -> Int: n += 1; return n` give `2` each. At compile time every change lasts. A call reads the closure, so two arguments of one call
+may be the same closure. A variable that the body moves away and does not fill again is `uninitializedAtExit`.
 :::
 
 ```pins
@@ -115,4 +123,10 @@ MojoGrimoire.Core.exprRaising? 15964865809078672297
 MojoGrimoire.Core.capturedName 15597818288936547108
 
 MojoGrimoire.Core.isCapturedName 8043994060979066848
+
+MojoGrimoire.Core.NestedHead.sig 16717265987676727783
+
+MojoGrimoire.Core.NestedHead.ownNames 10188265125494578439
+
+MojoGrimoire.Core.Param.isCalledClosure 245156347315887672
 ```

@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.openFunction? MojoGrimoire.Comptime.openType MojoGrimoire.Comptime.typeParams MojoGrimoire.Comptime.describedBy MojoGrimoire.Comptime.writtenFirst
+:::readable MojoGrimoire.Comptime.openFunction? MojoGrimoire.Comptime.namesOpenFunctions MojoGrimoire.Comptime.openType MojoGrimoire.Comptime.typeParams MojoGrimoire.Comptime.describedBy MojoGrimoire.Comptime.writtenFirst
 *Definition: function types with parameters in brackets.* `def[n: Int](Int) -> Int` is a trait: what has it can be called with
 brackets, `f[3](4)`. It is a bound, alone or joined to others by `&`. `def[n: Int](Int) thin -> Int` is a type, and only a parameter in brackets has a
 value of it. The type of a variable, a field or an element cannot be one, an `arityMismatch`. A type or a constant around it may be named in it, and its value is
@@ -29,6 +29,11 @@ of the type must hold for it, as those of a declared function must.
 *Rule: function types as bounds.* A function type that bounds a parameter is a trait of the program.
 :::
 
+:::readable MojoGrimoire.Comptime.rejectTraits
+*Rule: a trait in the place of a type.* The trait `def(A) -> B` is no type, so `Box[def(A) -> B]` and
+`List[def(A) -> B]` are `typeMismatch`. A name in it that nothing declares comes first, `unknownVariable`.
+:::
+
 ```pins
 MojoGrimoire.Comptime.openFunction? 3140236968881404769
 
@@ -43,4 +48,8 @@ MojoGrimoire.Comptime.writtenFirst 11917395449140125058
 MojoGrimoire.Comptime.declareTyped 15512794782064017257
 
 MojoGrimoire.Comptime.readTrait 3613226862472305280
+
+MojoGrimoire.Comptime.namesOpenFunctions 6690745645561414367
+
+MojoGrimoire.Comptime.rejectTraits 10319710986616835704
 ```

@@ -23,7 +23,7 @@ not, after the statements before it and before those after it. A function inside
 another may have parameters in brackets, a `where` and decorators, as any function has. An argument with the name of a parameter in brackets is `duplicate`.
 :::
 
-:::readable MojoGrimoire.Comptime.lambdaBody
+:::readable MojoGrimoire.Comptime.lambdaBody MojoGrimoire.Comptime.withResult
 *Rule: the result of a `lambda`.* `lambda (a: Int) -> Int: e` gives the value of
 `e`. Without `->` the result has the type of `e`, and there is none when `e` has
 none. A type that names a parameter in brackets of the `lambda` has to be written. `x = e` may stand there instead of an expression.
@@ -51,14 +51,6 @@ A closure is made in these steps:
 - each field is made, in order, by a copy of what was passed, or by a move for
   `var x^`;
 - what was passed dies, the last one first.
-:::
-
-:::readable MojoGrimoire.Core.Param.isCalledClosure
-*Rule: a body that changes what the closure holds.* The body may change a variable that it captures by `var` as it may change one of its own. The variable outside
-does not change. A closure in memory keeps the change, so the next call sees it, and a copy of the closure has the value of the moment and is apart
-from then on. Each call of a closure in registers works on a copy of the closure, so it starts from what was captured: with `n` of `1`,
-three calls of `def step() {var n} -> Int: n += 1; return n` give `2` each. At compile time every change lasts. A call reads the closure, so two arguments of one call
-may be the same closure. A variable that the body moves away and does not fill again is `uninitializedAtExit`.
 :::
 
 :::readable MojoGrimoire.Comptime.usesFor MojoGrimoire.Comptime.declareUnused
@@ -107,5 +99,5 @@ MojoGrimoire.Comptime.makeClosure 17122813771366737706
 
 MojoGrimoire.Comptime.addHeadCopy 11020945643561741198
 
-MojoGrimoire.Core.Param.isCalledClosure 245156347315887672
+MojoGrimoire.Comptime.withResult 13699122995250309641
 ```
