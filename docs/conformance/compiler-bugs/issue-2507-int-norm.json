@@ -10,7 +10,7 @@
   "reproducer": "from std.complex import ComplexScalar\n\n\ndef main():\n    var c = ComplexScalar[DType.int32](3, 4)\n    print(c.squared_norm())\n    print(c.norm())\n",
   "compiler": "rejects the program at the default level and with -O0, with an error inside the library: \"call intrinsic signature i32 (i32) to overloaded intrinsic \"llvm.sqrt\" : !kgen.string does not match any of the overloads: intrinsic return type (overload type 0) expected any fp or fp vector, but got i32\". It comes after every type error, and only where `norm` or `abs` is instantiated",
   "fixed": "proposed, not ruled: rejects the program with a constraint of `norm` that names the type of the parts, at the call; giving the whole root, as `sqrt` of `std.math` does for an integer, is the other choice",
-  "model": "has no complex numbers yet (#2507). The probes `complex/m_int_norm`, `complex/m_int_abs` and `complex/m_int_norm_vec` record the rejection, with no class",
+  "model": "rejects the program too, with `violatedConstraint` where `norm` is instantiated (`Parse.complexRoot`), and with `failedEvaluation` at compile time. The probes `complex/m_int_norm`, `complex/m_int_abs` and `complex/m_int_norm_vec` record the rejection, with no class",
   "upstream": {
     "status": "unfiled",
     "draft": null,

@@ -54,6 +54,11 @@ of an `if` or a `while` of the running program, `and`, `or` and a conditional
 expression are never known.
 :::
 
+:::readable MojoGrimoire.Comptime.runsMethod
+*Rule: an operation on a value of a struct.* The normal form of `0 * V(3)` says nothing of its value: the
+method of the struct runs, whatever the other operand is.
+:::
+
 ```pins
 
 MojoGrimoire.Comptime.Poly 7464321883041087968
@@ -109,4 +114,6 @@ MojoGrimoire.Comptime.normKeys 3605983930924899472
 MojoGrimoire.Comptime.placeKey 10743009398503215801
 
 MojoGrimoire.Comptime.plainNorm 16193316977415424294
+
+MojoGrimoire.Comptime.runsMethod 17119219991438713823
 ```

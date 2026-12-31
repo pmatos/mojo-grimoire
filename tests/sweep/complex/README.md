@@ -277,4 +277,5 @@ The proposed fixes change the last digit of many results.
 Each `NAME.cases.json` holds one subject: `construct`, `lanes`, `operators`, `methods`,
 `printing`, `traits`, `names`, `context` (other constructs, and functions with
 parameters), `order` (of evaluation), `errors` (which one comes first), `rounding`, and
-`random`. `later` holds what later rounds asked about any of them.
+`random`. `later` holds what later rounds asked about any of them. The model agrees with
+all but `t_f8_print` (8-bit floats, #2501).

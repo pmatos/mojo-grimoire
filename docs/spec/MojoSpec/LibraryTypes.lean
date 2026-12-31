@@ -26,6 +26,7 @@ import MojoSpec.Parse.MaybeSource
 import MojoSpec.Parse.OwnerSource
 import MojoSpec.Parse.AtomicSource
 import MojoSpec.Parse.NoneSource
+import MojoSpec.Parse.ComplexSource
 import MojoSpec.Parse.DictSource
 import MojoSpec.Parse.LayoutArguments
 import MojoSpec.Parse.DictTypes
@@ -161,6 +162,8 @@ names such a type has. The rules of the other chapters then hold for them too.
 {includeReadable "." MojoGrimoire.Parse.DequeTypes "Declaring the types of deques, linked lists, heaps and bit sets" MojoSpec.Parse.DequeTypes (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.NoneSource "The type `NoneType`" MojoSpec.Parse.NoneSource (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.ComplexSource "Complex numbers" MojoSpec.Parse.ComplexSource (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.AtomicSource "Atomic values" MojoSpec.Parse.AtomicSource (level := 1)}
 

@@ -142,10 +142,19 @@ def keptIn (w : Name) (r : Rejection) : Option Name := match r.error with
   | .missingExplicitDestruction x => if r.decl == w then some x else none
   | _ => none
 
+/-- The program `source` with no body for the methods of complex numbers (#2507), whose text is valid for
+all values of its parameters: checking it again would take most of the time of a small program. -/
+def withSettledText (source : Program) : Program :=
+  if !source.imported.any complexNames.contains then source else
+  let settled (fd : FunDecl) : FunDecl := { fd with body := stubBody }
+  { source with structs := source.structs.map fun sd => if sd.name != complexStruct source.imported then sd else
+      { sd with init := sd.init.map settled, replacedInits := sd.replacedInits.map settled, methods := sd.methods.map settled } }
+
 /-- What the pass that checks every declaration of the program `source` starts
 with: each struct has the default methods of its traits (`withDefaults`), whose
 bodies are checked where the traits stand. -/
 def checkedState (source : Program) : State :=
+  let source := withSettledText source
   { source := (withOpened (withDefaults source true)).indexed, checking := true
     declaredMethods := source.structs.map fun sd => (sd.name, sd.methods.length) }
 

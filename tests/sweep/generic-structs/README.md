@@ -102,6 +102,12 @@ points below are what the written-out form does not show.
    moves (`gc_transfer`). What counts is the type as the code declares it: a value
    of `W[Z]`, or of a plain type in a function with parameters, moves as
    elsewhere (`gc_wrapped`, `gc_self_whole`, `gc_ctparam_value`, `gc_shadow`).
+9. **An error in the brackets comes first.** In `P[…](…)`, with one initializer or
+   several, a name in the brackets that `P` lacks is `unexpectedKeyword`, a value too many
+   `arityMismatch`, a type where a value stands `typeMismatch`, and a variable
+   `valueAsType`, before any error of the arguments (`be_k1` to `be_k10`). A bad length of a vector in
+   a field is reported where `P` is instantiated, with no class (`be_dup2`). A parameter
+   of the type `SIMDLength` prints as its number, `Wave[DType.float32, 2]` (`be_n1`).
 
 ## Probes
 
@@ -114,4 +120,4 @@ others are named for what they show.
 
 ## Status
 
-As in [comptime](../comptime/README.md#status). This folder holds 243 probes.
+As in [comptime](../comptime/README.md#status). This folder holds 255 probes.

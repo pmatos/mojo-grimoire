@@ -44,7 +44,8 @@ chapter on compile-time code describes. Those stand in inner modules of
 `std.sys.intrinsics`, `size_of` and `align_of` in `std.sys.info`, and the names
 for tests and for values held back in `std.testing.suite` and
 `std.benchmark.compiler`, and those that measure a function in
-`std.benchmark.benchmark` and `std.benchmark.bencher`. For files
+`std.benchmark.benchmark` and `std.benchmark.bencher`. It may name `ComplexSIMD`, `ComplexScalar`,
+`ComplexFloat32`, `ComplexFloat64` and `abs` of `std.complex` or `std.complex.complex`. For files
 and input it may name `IOError` and `IOErrorKind` of `std.io`,
 `Path` of `std.pathlib`, `stdout`, `stderr`, `stdin` and `argv` of `std.sys`, `argv` of
 `std.sys.arg`, the functions of `std.os` and `std.os.path` that the sections on
@@ -126,11 +127,11 @@ MojoGrimoire.Parse.boundConstants 7285242119556592829
 
 MojoGrimoire.Parse.moduleName 545347457191048276
 
-MojoGrimoire.Parse.importedNames 13380478549322725391
+MojoGrimoire.Parse.importedNames 11512217280378091206
 
 MojoGrimoire.Parse.importLine 4322857148484111931
 
-MojoGrimoire.Parse.importable 11992178165819598993
+MojoGrimoire.Parse.importable 6329985817188108794
 
 MojoGrimoire.Parse.importsOf 16672648240080267133
 
@@ -146,7 +147,7 @@ MojoGrimoire.Parse.withBuildImports 17276118153203530300
 
 MojoGrimoire.Parse.setCalls 8603009428230696015
 
-MojoGrimoire.Parse.modelled 3459709356182825237
+MojoGrimoire.Parse.modelled 2244431118683362410
 
 MojoGrimoire.Parse.memoryOwn 1829562043275103188
 

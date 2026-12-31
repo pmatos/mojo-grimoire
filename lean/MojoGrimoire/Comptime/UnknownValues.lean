@@ -36,7 +36,7 @@ def unknownValue (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
       if (valuesOf st.out named t).isEmpty then reject sc (.typeMismatch t .unknown)
     let u := settledTy u
     if takesReference u then return .value e u
-    let n := match norm st.table false e, u with
+    let n := match norm st.table false (st.wholeValue e), u with
       | .other k, .num (.int j) => .atom j k
       | n@(.int ..), .num _ | n@(.bool _), .bool | n@(.bool _), .num .bool => n
       | n, _ => .other n.key

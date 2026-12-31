@@ -32,7 +32,8 @@ def valueOf (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
     | _, .str _, .num _ | _, .str _, .bool => some .string
     | _, _, _ => none
   if let some u := mismatch then reject sc (.typeMismatch t u)
-  let chosen := e matches .call "$if" _
+  let out := (← get).out
+  let chosen := runsMethod (findStruct out · |>.isSome) e
   let quick : Option (Expr × Ty) := if chosen then none else match plainNorm e, e with
     | .int none p, _ => p.const?.bind fun n => match t with
       | .unknown => some (.int n, .int)
@@ -131,7 +132,7 @@ def memberMeaning (r : Reader) (sc : Scope) (m : Meaning) (k : Name) : M (Option
     let isField : Bool := match t with
       | .struct x => (findStruct out x).any fun sd => sd.fields.any (·.1 == k)
       | _ => false
-    if isField then some <$> valueOf r sc .unknown (.place (.field (.deref "$ref0" e) k)) else pure none
+    if isField then some <$> valueOf r sc .unknown (.place (.field (.deref "$refMember" e) k)) else pure none
   | .family .. => openMember r sc m k
   | _ => pure none
 

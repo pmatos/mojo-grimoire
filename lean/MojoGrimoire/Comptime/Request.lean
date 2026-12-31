@@ -209,8 +209,10 @@ def requestStruct (r : Reader) (s : Name) (params : List (Name × Meaning)) : M 
       (whereOf source sd k).isNone && !(fd.name == "__exit__" && fd.params.length > 1) then
     outside s!"one of several `{fd.name}` with parameters in brackets"
   let cases := (source.cases.filter (·.name == s)).flatMap fun t => t.cases.map (·.1)
+  -- `abs` calls a method only of a type that is `Absable`.
+  let calls (m : Name) := calledByLanguage m && (m != "__abs__" || conformsTo source (.struct s) "Absable")
   let (now, later) := methods.partition fun (fd, k) =>
-    (calledByLanguage fd.name || promised.contains fd.name || cases.contains fd.name) && (!kept k || known fd.name)
+    (calls fd.name || promised.contains fd.name || cases.contains fd.name) && (!kept k || known fd.name)
   modify fun st => { st with uncalled := later.map (fun (fd, k) => (x, fd.name, k)) ++ st.uncalled }
   let tasks ← now.mapM fun (_, k) => installMethod r x k
   for t in tasks.reverse do
@@ -223,12 +225,15 @@ def requestStruct (r : Reader) (s : Name) (params : List (Name × Meaning)) : M 
   if let some fd := sd.init.map own then addTask ⟨.init i, fd, bodyNames fd names, [], []⟩
   -- A method with parameters in brackets has its own with each copy (`requestMethod`).
   let ownKeys := opened.map fun (fd, k) => s ++ "." ++ overloadName fd.name ((sd.methods.take k).countP (·.name == fd.name))
-  for key in declaredKeys source do
-    if ((key == s && origins.isEmpty) || key.startsWith (s ++ ".")) && !ownKeys.contains key then
-      let own := x ++ (key.drop s.length).toString
-      let own := if baseName key != s ++ ".__init__" then some own else
-        (inits.idxOf? ((overloadIndex key).getD 0)).map (overloadName (x ++ ".__init__"))
-      if let some own := own then copyDefaults r key own (defaultParams source key).1 names
+  let copied := (declaredKeys source).filterMap fun key => do
+    guard (((key == s && origins.isEmpty) || key.startsWith (s ++ ".")) && !ownKeys.contains key)
+    let own := x ++ (key.drop s.length).toString
+    let own ← if baseName key != s ++ ".__init__" then some own else
+      (inits.idxOf? ((overloadIndex key).getD 0)).map (overloadName (x ++ ".__init__"))
+    pure (key, own)
+  -- The value of a default is computed beside the struct, whose initializers their markers tell apart.
+  for (key, own) in copied do copyMarkers r key (defaultParams source key).1 names (countedKey · own)
+  for (key, own) in copied do copyDefaults r key own (defaultParams source key).1 names
   pure (heldName x origins)
 
 /-- The method of index `k` of the struct that the struct `x` of the program

@@ -158,9 +158,41 @@ def instanceIdent (x : Name) (params : List (Name × Meaning)) : M Name := do
   let y := s!"{x.replace "." "_"}__v{st.instances.length}"
   pure (if taken y then y ++ "_" else y)
 
+/-- The value `e` in brackets with each argument in its place and the default values that its call leaves out:
+`C(1)` and `C(1, im=0)` are the same value as `C(1, 0)` where the only initializer of the struct that takes these
+arguments gives `0` to `im` (#2507). `p` is the program as written, where `written` tells the name of a struct. -/
+def withLeftOut (p : Program) (written : Name → Name) : Expr → Expr
+  | .call s args =>
+    let x := written s
+    let inits := ((findStruct p x).map fun sd => (sd.earlierInits ++ sd.init.toList).zipIdx).getD []
+    let given := args.map splitKeyword
+    let (placed, named) := (given.takeWhile (·.1.isNone), given.dropWhile (·.1.isNone))
+    let whole := inits.filterMap fun (fd, i) => do
+      let key := overloadName (x ++ ".__init__") i
+      let ps := formals ((p.markers.lookup key).getD {}) ((p.defaults.lookup key).getD []) fd.params
+      let after := ps.drop placed.length
+      guard (placed.length ≤ ps.length && (ps.take placed.length).all (·.kind matches .regular | .positional) &&
+        named.all fun (x, _) => after.any (some ·.name == x))
+      let rest ← after.mapM fun f => match named.lookup (some f.name), f.default with
+        | some e, _ => some e
+        | none, some e@(.int _) | none, some e@(.num _) | none, some e@(.bool _) | none, some e@(.str _) => some e
+        | _, _ => none
+      pure (placed.map (·.2) ++ rest)
+    match args, whole with
+    | _ :: _, [es] => .call s es
+    | _, _ => .call s args
+  | e => e
+
+/-- The value `e` with all the arguments of its initializer (`withLeftOut`), in the state `st`. -/
+def State.wholeValue (st : State) (e : Expr) : Expr :=
+  withLeftOut st.source (fun s => (st.structs.lookup s).elim s (·.1)) e
+
 /-- The key of the declaration `x` with the parameters `params`. -/
 def instanceKey (x : Name) (params : List (Name × Meaning)) : M String := do
   let st ← get
-  pure (x ++ "[" ++ ", ".intercalate (params.map fun (_, m) => meaningText st.table m) ++ "]")
+  let whole : Meaning → Meaning
+    | .value e t => .value (st.wholeValue e) t
+    | m => m
+  pure (x ++ "[" ++ ", ".intercalate (params.map fun (_, m) => meaningText st.table (whole m)) ++ "]")
 
 end MojoGrimoire.Comptime

@@ -25,7 +25,7 @@ for them. An argument tells the number of lanes of its type only to the paramete
 `lengths`, and it is a `misfit` when its number of lanes stays open after it. `hidden` are the bounds
 of the type of a parameter's argument that the argument has not (`hiddenBounds`). `held` are the parameters whose argument is a
 place that holds a function (`holdsThinFunction`). `filled` are the types of the parameters that the arguments
-fill. -/
+fill, and `known` the values of the parameters that are not open. -/
 structure Found where
   names : List Name
   lengths : List Name := []
@@ -33,6 +33,7 @@ structure Found where
   hidden : List (Name × List Name) := []
   held : List Name := []
   filled : List Ty := []
+  known : List (Name × Meaning) := []
   got : List (Name × Meaning) := []
 
 /-- What `Found.hidden` holds for an argument that is a function in a variable, or a
@@ -198,6 +199,12 @@ def ownerArguments? (prog : Program) (s : Name) : Option (Name × List Ty) := do
   guard (importedOwners.contains g)
   pure (g, ← appliedArguments prog s)
 
+/-- The parameter that an argument in brackets names, by itself or as a member of `Self`. -/
+def ownParam? : Expr → Option Name
+  | .place (.var x) => some (paramName x)
+  | .place (.field (.var "Self") x) => some x
+  | _ => none
+
 mutual
 /-- Compares the type `p` of a parameter of a call, in the scope `sc` of its
 declaration, with the type `u` of its argument, and gives what this tells of
@@ -228,10 +235,11 @@ def matchTy (r : Reader) (sc : Scope) : Nat → Ty → Ty → Found → M Found
         | [k'] => matchArg r sc n k (.value (st.sizeValue ((typeNumber? k').getD 0)) .int) f
         | _ => pure f
       | some ("SIMD", [.brackets [(_, t), (_, k)]]), u => do
-        let x := match k with
-          | .place (.var x) => paramName x
-          | _ => ""
-        let lane (v : VectorTy) := ((dtypeName? t).bind NumTy.ofDType?).all (· == v.lane)
+        let x := (ownParam? k).getD ""
+        let same (e e' : Expr) := (norm st.table false e).key == (norm st.table false e').key
+        let lane (v : VectorTy) := match (ownParam? t).bind (f.known.lookup ·) with
+          | some (.value e _) => same e (st.dtypeOf v.lane)
+          | _ => ((dtypeName? t).bind NumTy.ofDType?).all (· == v.lane)
         let f ← match u.vector? with
           | some v => do
             let f ← matchArg r sc n t (.value (st.dtypeOf v.lane) dtypeTy) f
@@ -246,8 +254,11 @@ def matchTy (r : Reader) (sc : Scope) : Nat → Ty → Ty → Found → M Found
           return ← matchAll r sc n ps ((us.filter (·.1 == g)).map (·.2) |>.getD []) f
         let some (g, sig, given, pairs) ← appliedOf r sc (heldStruct s) | return f
         let through (values : List (Name × Meaning)) := pairs.foldlM (init := f) fun f (q, e) =>
+          -- A length tells only a parameter that is one, as it does for a vector.
+          let other := sig.params.any (fun p => p.name == q && p.bounds == ["SIMDLength"]) &&
+            (ownParam? e).any fun x => f.names.contains x && !f.lengths.contains x && (f.got.lookup x).isNone
           match values.lookup q with
-          | some m => matchArg r sc n e m f
+          | some m => if other then pure { f with misfit := true } else matchArg r sc n e m f
           | none => pure f
         if let some values := valuesOf st g u then return ← through values
         -- A constant with parameters: its value tells what they are.

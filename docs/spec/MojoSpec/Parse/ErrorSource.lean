@@ -52,6 +52,7 @@ full name that reflection gives, the type stands with the module that declares i
 `std.collections.dict.DictKeyError[String]`. That of an output has two parameters, which
 stand as `{}`. A type that a program declares under one of
 these names is another type.
+A complex number is `std.complex.complex.ComplexSIMD` with its two parameters.
 :::
 
 ```pins
@@ -70,11 +71,11 @@ MojoGrimoire.Parse.emptyErrors 16653773205210112802
 
 MojoGrimoire.Parse.emptyDictName 16186825977553367249
 
-MojoGrimoire.Parse.typeModules 6774553523640022248
+MojoGrimoire.Parse.typeModules 1682963704615304568
 
-MojoGrimoire.Parse.moduleType? 16831351090282875595
+MojoGrimoire.Parse.moduleType? 18041733833009823454
 
 MojoGrimoire.Parse.hasModule 15327656952048942551
 
-MojoGrimoire.Parse.moduleText 15395502946987179725
+MojoGrimoire.Parse.moduleText 18158067862746718394
 ```

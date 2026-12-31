@@ -105,7 +105,8 @@ behaved alike. The `random_*` probes of `comptime-if/` and
    recursion, lists, strings and dictionaries work (`eval_fn_*`,
    `eval_list_*`, `eval_string_*`, `eval_dict`). A left shift by a count
    that is negative, or not less than the width of the type, gives 0, and
-   a right shift by one cannot be computed; a literal shifted either way by a
+   a right shift by one cannot be computed (an integer `/` by zero neither, but `//` and
+   `%` give 0: `zd_*`; nor a square root of a float that is negative, infinite or NaN: `rt_*`); a literal shifted either way by a
    negative count is 0 (`sh_*`). Two differences: what it
    prints is not output of the program (`eval_print*`, `eval_loud*`), and
    where the run-time code would stop the program, such as at an index out of
@@ -154,6 +155,11 @@ behaved alike. The `random_*` probes of `comptime-if/` and
      works when `N` cannot be copied, and no destructor of `N` runs
      (`eval_struct_movable`, `use_field_*`, `made_int*`, `made_prt`).
      A method call on `N` makes the whole of `N`.
+     After that use, a write through a pointer works as in any program (`cu_w*`).
+   - An operator on a value of a struct runs its method, also for `0 * V(3)` (`cu_z*`).
+     A literal without a type has no methods, `cast` among them (`cu_c1`).
+   - As a value in brackets, `V(1)` is `V(1, 0)` and `V(1, b=0)` when the initializer gives
+     `0` to `b`, but not when another initializer makes the same value (`cu_d*`).
    - A subscript of a constant is one of its value, with several indices or
      a keyword too: `N[at=i]`, `N[i, 2]` (`ks_*`). Its getter is looked for
      before `N` is made, so a value that has none is `notAList` even where it
@@ -242,6 +248,7 @@ Their probes have no recorded result:
   `if x > 0`, needs a copy for every value: the compiler stops with "the
   Mojo compiler ran out of memory". By points 6 and 10 of the rule neither
   has a result, so the model may stop on them in any way.
+- `Int32.MIN / -1` at compile time ends outside the subset (`zd_least`, #2501).
 - Compile-time `match` (#1810), closures as parameters (#937), what vectors do
   (#1813), pointers in constants and reflection.
 
@@ -259,6 +266,8 @@ Their probes have no recorded result:
 - `up_`, `uq_`: patterns of constants. `lp_`: constants with parameters in a block.
   `sh_`: shifts by any count. `il_`: `comptime` statements within a line.
 - `ks_`: a subscript of a constant, and of a variable of the same type.
+- `cu_`: constants of structs in use, found by generated programs with complex numbers (#2507).
+  `cf_`: constants whose computation fails.
 - `reach_`: which code is reached, and the first error; `reach_late_`: after a
   `return` in a chosen branch; `reach_unread_`: parameters that nothing reads.
 - `al_n_`: computed lengths of arrays.

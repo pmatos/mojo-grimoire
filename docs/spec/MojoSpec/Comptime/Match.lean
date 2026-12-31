@@ -15,7 +15,7 @@ open MojoSpecSite
 and `n` for its parameters. With `comptime Q = P[3, _]`, so does `Q[n]`.
 :::
 
-:::readable MojoGrimoire.Comptime.Found MojoGrimoire.Comptime.heldFunction MojoGrimoire.Comptime.Found.add MojoGrimoire.Comptime.Found.addToPack MojoGrimoire.Comptime.paramName MojoGrimoire.Comptime.mentions MojoGrimoire.Comptime.writtenArguments MojoGrimoire.Comptime.tupleParts? MojoGrimoire.Comptime.valuesOf MojoGrimoire.Comptime.genericIn? MojoGrimoire.Comptime.isSequence MojoGrimoire.Comptime.iteratorType? MojoGrimoire.Comptime.libraryMember? MojoGrimoire.Comptime.ownerArguments? MojoGrimoire.Comptime.matchTy MojoGrimoire.Comptime.matchAll MojoGrimoire.Comptime.matchArg
+:::readable MojoGrimoire.Comptime.Found MojoGrimoire.Comptime.heldFunction MojoGrimoire.Comptime.Found.add MojoGrimoire.Comptime.Found.addToPack MojoGrimoire.Comptime.paramName MojoGrimoire.Comptime.mentions MojoGrimoire.Comptime.writtenArguments MojoGrimoire.Comptime.tupleParts? MojoGrimoire.Comptime.valuesOf MojoGrimoire.Comptime.genericIn? MojoGrimoire.Comptime.isSequence MojoGrimoire.Comptime.iteratorType? MojoGrimoire.Comptime.libraryMember? MojoGrimoire.Comptime.ownerArguments? MojoGrimoire.Comptime.ownParam? MojoGrimoire.Comptime.matchTy MojoGrimoire.Comptime.matchAll MojoGrimoire.Comptime.matchArg
 *Rule: inference.* What the brackets of a call leave open comes from the
 types of its arguments: the declared type of each parameter is laid beside the
 type of its argument, and a parameter `T` or `n` in brackets that stands alone
@@ -46,6 +46,9 @@ tell it.
 An iterator of the library has a member `Element`, the type of what it gives. So with
 `I: Iterator`, a condition such as `conforms_to(I.Element, Writable)` holds for the iterator of a
 list of numbers and not for that of a dictionary's items.
+A struct with a parameter of the type `SIMDLength` tells it in the same way: `ComplexSIMD[dt, W]`
+beside a complex number gives `W: SIMDLength` its number of lanes, and is a type mismatch for `W:
+Int`.
 :::
 
 :::readable MojoGrimoire.Comptime.isOpened MojoGrimoire.Comptime.opensDefault MojoGrimoire.Comptime.signatureShape
@@ -69,7 +72,7 @@ MojoGrimoire.Comptime.parametersOf 12681902762796815199
 
 MojoGrimoire.Comptime.appliedOf 1496032155593569227
 
-MojoGrimoire.Comptime.Found 14870180266629143404
+MojoGrimoire.Comptime.Found 2734670008171491377
 
 MojoGrimoire.Comptime.Found.add 1301312761210807819
 
@@ -79,7 +82,7 @@ MojoGrimoire.Comptime.mentions 11130917762983592811
 
 MojoGrimoire.Comptime.valuesOf 8810571363566678179
 
-MojoGrimoire.Comptime.matchTy 12963093137271699454
+MojoGrimoire.Comptime.matchTy 1443887173022405281
 
 MojoGrimoire.Comptime.matchAll 11082660199755909251
 
@@ -109,4 +112,6 @@ MojoGrimoire.Comptime.heldFunction 11322663707301980766
 MojoGrimoire.Comptime.Found.addFunctionPack 15010794129057179253
 
 MojoGrimoire.Comptime.iteratorType? 5460503222394637138
+
+MojoGrimoire.Comptime.ownParam? 1614341672658354389
 ```

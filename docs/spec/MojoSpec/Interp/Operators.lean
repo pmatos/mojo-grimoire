@@ -27,7 +27,7 @@ one is a NaN counts as different for `==` and `!=`, and as equal for the
 other four, which go on to the next pair.
 :::
 
-:::readable MojoGrimoire.Interp.divisionOf MojoGrimoire.Interp.scalarBinary (pin := MojoGrimoire.Core.IntDivision.settled) (pin := MojoGrimoire.Core.IntOp.eval)
+:::readable MojoGrimoire.Interp.divisionOf MojoGrimoire.Interp.zeroDivision MojoGrimoire.Interp.scalarBinary (pin := MojoGrimoire.Core.IntDivision.settled) (pin := MojoGrimoire.Core.IntOp.eval)
 *Definition: arithmetic on integers.* An operator on two integers of one
 type gives an integer of that type, computed exactly and then wrapped to its
 width. The exponent of a power may have another integer type.
@@ -38,6 +38,7 @@ at run time. A shift by a count below zero or at least the width is outside
 the subset. A division with no one result (`IntDivision.settled`) is too,
 unless both operands are constant and the operator is `//` or `%`, whose
 result is then the wrapped one.
+A division of an integer by zero with `/` has no value even in compile-time code.
 :::
 
 :::readable MojoGrimoire.Interp.intBinary MojoGrimoire.Interp.literalBinary MojoGrimoire.Interp.computed (pin := MojoGrimoire.Core.wrap) (pin := MojoGrimoire.Core.IntOp.evalLiteral)
@@ -94,7 +95,7 @@ MojoGrimoire.Interp.ordered 9554934326353934424
 
 MojoGrimoire.Interp.divisionOf 17231151421166342218
 
-MojoGrimoire.Interp.scalarBinary 17591831703784940842
+MojoGrimoire.Interp.scalarBinary 16482512175562359302
 
 MojoGrimoire.Core.IntDivision.settled 5630468028535701809
 
@@ -123,4 +124,6 @@ MojoGrimoire.Interp.invertedValue 4295269515632919646
 MojoGrimoire.Interp.constantExpr 7853166089197815420
 
 MojoGrimoire.Core.Number.cast? 8603685692609129461
+
+MojoGrimoire.Interp.zeroDivision 13363580998036596298
 ```

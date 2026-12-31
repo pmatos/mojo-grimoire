@@ -2,9 +2,6 @@
   "note": "Probes of tests/sweep/math/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
     "math/ct_copysign_same_lanes": 2501,
-    "math/ct_sqrt_inf": 2501,
-    "math/ct_sqrt_nan": 2501,
-    "math/ct_sqrt_negative": 2501,
     "math/ct_sqrt_same_lanes": 2501
   }
 }

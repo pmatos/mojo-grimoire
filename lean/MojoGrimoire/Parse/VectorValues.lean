@@ -37,18 +37,25 @@ def filled? (v : VectorTy) (r : Expr × Option Ty) : Option (Expr × Option Ty) 
   | _ => none
 
 /-- The vector of the type `v` with the lanes `es`, or the construction of it
-that fits none, where a type is wrong. A wrong number of them is an error
-only of a program that uses the function (`vectorFault`). -/
+that fits none, where a type is wrong. A wrong number of them, and a fraction among
+integers, is an error only of a program that uses the function (`vectorFault`). -/
 def vectorOfLanes (v : VectorTy) (es : List (Expr × Option Ty)) : Expr × Option Ty :=
-  if es.all (·.2 == some (.num v.lane)) then
+  let fraction := es.findSome? fun
+    | (.num (.literal x), _) => if (Number.ofLiteral? v.lane x).isSome then none else Number.ofLiteral? (.float .float64) x
+    | _ => none
+  let whole := es.filter fun r => !(r.1 matches .num (.literal _))
+  if let (some x, true) := (fraction, whole.all (·.2 == some (.num v.lane))) then
+    vectorCall { fn := "inexact", self := v } [.num x]
+  else if es.all (·.2 == some (.num v.lane)) then
     let c : VectorCall := if es.length == v.length then { fn := "lanes", self := v }
       else { fn := "list", args := [es.length], self := v }
     vectorCall c (es.map (·.1))
   else (.call (noMatchName (methodCallee v.name "__init__")) (es.map (·.1)), some v.ty)
 
-/-- Whether an argument of the type `t`, a literal of an integer when
-`integer` holds, becomes a vector where the type `u` is expected. -/
-def fillsVector (t : Option Ty) (integer : Bool) (u : Ty) : Bool :=
-  u.lanes?.any fun v => integer && (v.lane.isFloat || t == some .int) || t == some (.num v.lane)
+/-- Whether an argument of the type `t`, a literal of a number when
+`literal` holds, becomes a vector where the type `u` is expected. A fraction for integers and a `Bool` for
+several lanes do, and `filled?` tells what is wrong with them. -/
+def fillsVector (t : Option Ty) (literal : Bool) (u : Ty) : Bool :=
+  u.lanes?.any fun v => literal && (v.lane != .bool || t == some .int) || t == some (.num v.lane) || t == some .bool && v.lane == .bool
 
 end MojoGrimoire.Parse

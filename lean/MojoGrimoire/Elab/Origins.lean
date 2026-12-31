@@ -372,6 +372,12 @@ receiver `p`, in the variables `env`, if it has one. -/
 def methodSigOn (prog : Program) (env : TyEnv) (p : Place) (m : Name) (n : Nat) : Option Signature :=
   (placeTyOf prog env p).bind fun t => (methodSig prog t m n).toOption
 
+/-- Whether each argument of the method `m` of a value of type `t`, with the parameters `ps`, is read once. A search
+of a list compares the struct that it is given where it is, also one passed in registers (#2507). -/
+def argModes (prog : Program) (t : Option Ty) (m f : Name) (ps : List Param) : List Bool :=
+  let searches := searchMethods.contains (listMethodName m) && !(t matches some (.struct _))
+  ps.map fun prm => readsOnce prog prm f && !(searches && prm.ty matches .struct _)
+
 /-- Whether the receiver `p` of a call of the method `m` with `n` arguments,
 and each argument, is passed by value, as the method's signature says. The
 receiver of `copy` is read by the call. -/
@@ -383,7 +389,7 @@ def methodModes (prog : Program) (env : TyEnv) (p : Place) (m : Name) (n : Nat) 
   | some sig =>
     -- A comparison of pointers reads only the pointers (#1822).
     if sig.self.any (isPointer ·.ty) && sig.result == .bool then (true, sig.params.map fun _ => true)
-    else (sig.self.any (readsOnce prog), sig.params.map (readsOnce prog · (methodOf m)))
+    else (sig.self.any (readsOnce prog), argModes prog (placeTyOf prog env p) m (methodOf m) sig.params)
   | none => (false, [])
 
 end MojoGrimoire.Elab

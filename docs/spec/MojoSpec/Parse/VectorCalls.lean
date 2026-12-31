@@ -42,7 +42,8 @@ number gives a number. A literal of a fraction is a $`\mathsf{Float64}` first, s
 `SIMD[DType.int8](1.5)` is 1. Any other arguments than one number or one vector
 are `noMatchingInit`, and a $`\mathsf{Bool}` for a boolean scalar is
 `violatedConstraint`. So is a vector of several lanes for a type that takes one
-number, as in $`\mathsf{Int8}(v)`.
+number, as in $`\mathsf{Int8}(v)`. Only a number and a vector have `cast`: for any other value, a
+$`\mathsf{Bool}` and a literal of a fraction among them, `x.cast[t]()` is `unknownAttribute`.
 :::
 
 :::readable MojoGrimoire.Parse.vectorMethod MojoGrimoire.Parse.vectorMethod.call? MojoGrimoire.Parse.vectorMethod.lanePicks
@@ -132,5 +133,5 @@ MojoGrimoire.Parse.vectorConversion 1962082086624443845
 MojoGrimoire.Parse.pointerHelper 2097644918461402570
 MojoGrimoire.Parse.firstLanes 13732286784156534265
 MojoGrimoire.Parse.scalarOf 6198561887716569813
-MojoGrimoire.Parse.vectorOfAny 7734580324832265516
+MojoGrimoire.Parse.vectorOfAny 17287802359422067792
 ```

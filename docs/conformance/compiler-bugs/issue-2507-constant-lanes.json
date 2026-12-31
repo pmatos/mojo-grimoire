@@ -10,7 +10,7 @@
   "reproducer": "from std.math import sqrt\n\n\ndef main():\n    comptime differ = sqrt(SIMD[DType.float32, 2](9, 16))\n    print(differ)\n    comptime same = sqrt(SIMD[DType.float32, 2](9, 9))\n    print(same)\n",
   "compiler": "rejects the program at the default level and with -O0: \"LLVM Translation failed for operation: builtin.unrealized_conversion_cast\", with the note \"(f32) -> !kgen.simd<2, f32>\". The same happens with `copysign` of `std.math` and with `norm()` and `abs()` of a `ComplexSIMD` of several lanes; `S.norm()[1]` and `S.norm() + 1` fail too, with other messages. A result whose lanes differ is right, and so is a constant that is never used, `n[0]`, and every result at run time. `floor` and `round` of equal lanes are right",
   "fixed": "proposed, not ruled: accepts the program and prints `[3.0, 4.0]` and `[3.0, 3.0]`, as it does at run time and for lanes that differ",
-  "model": "gives the fixed result for `sqrt` and `copysign`, so the probes `math/ct_sqrt_same_lanes` and `math/ct_copysign_same_lanes` are in `behind.json` under #2501. It has no complex numbers yet (#2507): `complex-forms/r_k_norm_same` records the rejection, with no class",
+  "model": "gives the fixed result for `sqrt`, `copysign` and the `norm` of complex numbers, so the probes `math/ct_sqrt_same_lanes`, `math/ct_copysign_same_lanes` and `complex-forms/r_k_norm_same` are in `behind.json` under #2501",
   "upstream": {
     "status": "unfiled",
     "draft": null,

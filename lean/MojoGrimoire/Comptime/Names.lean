@@ -47,7 +47,7 @@ def constMeanings (keys : Name) (names : List (Name × Meaning)) (within : FunDe
   match x.splitOn ", " with
   | [x] => [(x, .later (keys ++ x) t e names within wrap)]
   | xs => xs.zipIdx.map fun (x, i) =>
-    (x, .later (keys ++ x) .unknown (.place (.index (.deref "$ref0" e) (.int i))) names within wrap)
+    (x, .later (keys ++ x) .unknown (.place (.index (.deref "$refMember" e) (.int i))) names within wrap)
 
 /-- The function that a constant of the file or of the struct `owner` stands
 in, where nothing else is. -/

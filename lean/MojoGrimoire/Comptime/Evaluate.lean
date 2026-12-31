@@ -209,6 +209,19 @@ def withoutHeld (prog : Program) : Program :=
   let funs := prog.funs.map fun f => if held f then { f with body := ending } else f
   if prog.funs.any held then { prog with funs } else prog
 
+/-- The inferred program `prog` with the square roots that compile time computes: of a number that is infinite, NaN or
+negative there is none, nor of the parts of a complex number that are integers, and the computation ends (#2507). -/
+def finiteRoots (prog : Program) : Program :=
+  let ending : Stmt := .expr (.call "$outside" [.str (crashReport ++ "a square root at compile time")])
+  mapFuns prog fun fd => match fd.body with
+    | [.ret (some (.call f [x]))] =>
+      if f == unmetMark ++ complexRoot then { fd with body := [ending, .ret (some x)] }
+      else if (numberCall? f).any fun (g, t) => g == "sqrt" && t matches .float _ then
+        let zero : Expr := .binary .sub x x
+        { fd with body := .ifElse (.binary .or (.binary .ne zero zero) (.binary .lt x zero)) [ending] [] :: fd.body }
+      else fd
+    | _ => fd
+
 /-- The constant that the name `e` of a function is, whose type `u` has a `ref` parameter, where `t` is expected: it
 stays a name (#934), and one of several functions is named by its own copy (`withOverloadedValues`). -/
 def namedConstant (prog : Program) (sc : Scope) (t : Ty) (e e' : Expr) (u : Ty) : M (Expr × Ty) := do
@@ -223,10 +236,10 @@ def namedConstant (prog : Program) (sc : Scope) (t : Ty) (e e' : Expr) (u : Ty) 
   pure (e, u)
 
 /-- Whether a run at compile time that stops outside the subset with the report `what`
-is one that the compiler cannot do either: one that ends the program, or a shift by
+is one that the compiler cannot do either: one that ends the program, a division by zero, or a shift by
 a negative count or by one that is not less than the width of the type. -/
 def neverComputed (what : String) : Bool :=
-  what.startsWith crashReport || what == "a shift by a count outside the width of its type"
+  what.startsWith crashReport || what == zeroDivision || what == "a shift by a count outside the width of its type"
 
 mutual
 /-- The statement `s` as it runs at compile time, where no output can be flushed: a
@@ -263,7 +276,7 @@ def evaluate (prog : Program) (make : Name → List (Name × Expr) → M Expr) (
   | _, _ => pure ()
   let whole (prog : Program) : Program :=
     let prog := mapFuns prog fun fd => { fd with body := Stmt.blockUnflushed fd.body }
-    inferRaw { prog with
+    finiteRoots <| inferRaw { prog with
       funs := prog.funs.filter (·.name != "main") ++
         [main [.ret (some e)] (writtenTy u) askedVariable, main [.discard (.call askedVariable [])] .noneType "main"]
       order := [] }

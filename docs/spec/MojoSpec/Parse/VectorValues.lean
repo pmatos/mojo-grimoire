@@ -23,7 +23,7 @@ for integer lanes and a $`\mathsf{Bool}` for boolean ones are
 *Rule: a list literal for a vector.* A list literal becomes a vector when it
 has an element for each lane, each of which converts to the type of the lanes.
 Otherwise it is `noMatchingInit`, found at instantiation when only the number of
-elements is wrong.
+elements is wrong. A fraction among lanes of integers is found there too, as `violatedConstraint`.
 :::
 
 ```pins
@@ -32,9 +32,9 @@ MojoGrimoire.Parse.filled? 12011631497282790514
 
 MojoGrimoire.Parse.filled 11818921463478486380
 
-MojoGrimoire.Parse.fillsVector 15102228367826705098
+MojoGrimoire.Parse.fillsVector 2821068139224556804
 
 MojoGrimoire.Parse.vectorCall 1096233082557542855
 
-MojoGrimoire.Parse.vectorOfLanes 12827132459228253427
+MojoGrimoire.Parse.vectorOfLanes 5647422132673189030
 ```

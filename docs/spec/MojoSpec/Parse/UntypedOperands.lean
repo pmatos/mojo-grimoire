@@ -31,11 +31,14 @@ print(1.5 * {n=1})    # noMatchingMethod: so does a literal
 An unknown name inside the braces comes before all this. Beside `and` and `or` no type is expected.
 :::
 
-:::readable MojoGrimoire.Parse.TyEnv.rightOperand MojoGrimoire.Parse.TyEnv.updateOperand
+:::readable MojoGrimoire.Parse.TyEnv.rightOperand MojoGrimoire.Parse.openOperand MojoGrimoire.Parse.TyEnv.openOperation? MojoGrimoire.Parse.TyEnv.updateOperand
 *Rule: what an operator expects of its right operand.* A member has the type of the
 parameter (`besideMember`), and so has a literal in braces (`operandBeside`). Braces with names have the type of a parameter whose initializer takes them, and a list literal
 that holds a member has the type of the left operand. After `x += e`, the parameter is that of the method that
 changes `x` in place.
+Where the struct has several declarations of the method, braces and a list literal on the right
+wait for the choice among them, as an argument of any call of overloads does: with `__mul__(self,
+o: Self)` and `__mul__(self, o: Float32)`, `p * {2}` is `ambiguousCall` when `{2}` can make both.
 :::
 
 ```pins
@@ -57,4 +60,8 @@ MojoGrimoire.Parse.untypedRight? 6769180333144785390
 MojoGrimoire.Parse.TyEnv.rightOperand 19550067965498120
 
 MojoGrimoire.Parse.TyEnv.updateOperand 1894022467261779322
+
+MojoGrimoire.Parse.openOperand 1595411696506174035
+
+MojoGrimoire.Parse.TyEnv.openOperation? 17570386975861732189
 ```

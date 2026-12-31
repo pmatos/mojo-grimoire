@@ -106,8 +106,12 @@ def fillCallee (s : Name) : Name := "$fill " ++ s
 to its argument. -/
 def anyLengthPrefix : Name := "$lanes "
 
-/-- The type `t` of the lanes in the callee of `SIMD[t](…)`, if `f` is one. -/
-def anyLengthOf? (f : Name) : Option NumTy := do NumTy.ofDType? (← f.dropPrefix? anyLengthPrefix).toString
+/-- The start of the callee of `x.cast[t]()`, which is `SIMD[t](x)` for a number or a vector `x` alone (#2507). -/
+def castPrefix : Name := "$cast "
+
+/-- The type `t` of the lanes in the callee of `SIMD[t](…)` or of `x.cast[t]()`, if `f` is one. -/
+def anyLengthOf? (f : Name) : Option NumTy := do
+  NumTy.ofDType? (← f.dropPrefix? anyLengthPrefix <|> f.dropPrefix? castPrefix).toString
 
 /-- A name of the vector type `v` for use inside an internal name. -/
 def VectorTy.key (v : VectorTy) : Name := s!"{v.lane.dtypeName}:{v.length}"

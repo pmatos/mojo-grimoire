@@ -19,10 +19,13 @@ declares each of them in a program that imports it. A function that holds a valu
 calls another one, `heldInstruction`, that stands for its instruction of the machine.
 :::
 
-:::readable MojoGrimoire.Core.smallNames MojoGrimoire.Core.randomNames
+:::readable MojoGrimoire.Core.smallNames MojoGrimoire.Core.complexNames MojoGrimoire.Core.complexAbs MojoGrimoire.Core.complexStruct MojoGrimoire.Core.randomNames
 *Definition: the small names of the library.* These are functions, types and
 constants of the library that a file must import, each with the module that has
 it. The exceptions are `debug_assert`, `breakpoint`, `InlineLevel` and `CallingConvention`, which every file has. `Ordering`, `PrefetchOptions`, `StackTrace` and `time_function` are among them.
+The names of `std.complex` are `ComplexSIMD`, `ComplexScalar`, `ComplexFloat32`, `ComplexFloat64`
+and an `abs` of its own. A file that imports only some of them has the type under a name that no
+program can write.
 :::
 
 ```pins
@@ -40,7 +43,13 @@ MojoGrimoire.Core.benchmarkNames 5860060219854556419
 
 MojoGrimoire.Core.helperNames 247800102771983521
 
-MojoGrimoire.Core.smallNames 6985219439711230033
+MojoGrimoire.Core.smallNames 9237135023739485800
 
 MojoGrimoire.Core.randomNames 15760067022717212552
+
+MojoGrimoire.Core.complexNames 3011048659555635945
+
+MojoGrimoire.Core.complexAbs 2892577297582437884
+
+MojoGrimoire.Core.complexStruct 4625836087167260161
 ```

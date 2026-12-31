@@ -22,7 +22,7 @@ parameters cannot be compared.
 be joined with another trait. A trait has no other operator.
 :::
 
-:::readable MojoGrimoire.Parse.TyEnv.binary (pin := MojoGrimoire.Parse.chooseBinary) (pin := MojoGrimoire.Check.testedSame) (pin := MojoGrimoire.Parse.stringCall) (pin := MojoGrimoire.Parse.TyEnv.heldCopy) (pin := MojoGrimoire.Parse.converts) (pin := MojoGrimoire.Parse.TyEnv.compared) (pin := MojoGrimoire.Parse.borrowedOperand)
+:::readable MojoGrimoire.Parse.TyEnv.binary MojoGrimoire.Parse.meetsVector MojoGrimoire.Parse.TyEnv.operation (pin := MojoGrimoire.Parse.chooseBinary) (pin := MojoGrimoire.Check.testedSame) (pin := MojoGrimoire.Parse.stringCall) (pin := MojoGrimoire.Parse.TyEnv.heldCopy) (pin := MojoGrimoire.Parse.converts) (pin := MojoGrimoire.Parse.TyEnv.compared) (pin := MojoGrimoire.Parse.borrowedOperand)
 First infer the operands independently. An integer literal beside a number
 then takes the number's type (`balanced`), and an operation on two integer
 literals is computed exactly (`foldBinary`). When `and` or `or` returns
@@ -74,10 +74,14 @@ to open literals. They keep each other operand as first inferred.
 `==` and `!=` between the names of two types come before all this, then those on
 an optional value, by the rule of optional values, those on a view next, by the rule
 of views, and then those on two lists or arrays of views of a text, by the rule of
-their elements. An operator with a vector as an operand is one on vectors. Two
+their elements. An operator with a vector as an operand is one on vectors, unless a struct of
+the program is on the left, whose own method decides, or is on the right and declares a reflected
+method that takes the vector (`meetsVector`). Two
 lists or arrays whose elements have operators of their own are compared as the
 section on the operations of lists says (`sequenceComparison`). The operators of a
 pointer are those that the section on inference for pointers gives.
+Braces and list literals beside a struct with several declarations of the operator's method are
+the argument of a call of overloads (`TyEnv.openOperation?`), so they can be `ambiguousCall`.
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.wrongReference
@@ -107,7 +111,7 @@ one of numbers and Booleans, and `not` borrows a transfer.
 :::
 
 ```pins
-MojoGrimoire.Parse.TyEnv.binary 11666836640542440817
+MojoGrimoire.Parse.TyEnv.binary 17757793224111801898
 
 MojoGrimoire.Parse.chooseBinary 16708164223281695231
 
@@ -134,4 +138,8 @@ MojoGrimoire.Parse.TyEnv.wrongReference 15417317077456971782
 MojoGrimoire.Parse.typeComparison 14503312865260454932
 
 MojoGrimoire.Parse.joinedTraits 14882166997186008000
+
+MojoGrimoire.Parse.meetsVector 5944924550616983950
+
+MojoGrimoire.Parse.TyEnv.operation 2095905756279770366
 ```

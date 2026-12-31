@@ -333,4 +333,12 @@ end
 /-- The normal form of an expression with no names of compile-time code. -/
 def plainNorm (e : Expr) (running : Bool := false) : Norm := norm (fun _ => none) running e
 
+/-- Whether the value of `e` is no number that its normal form tells: a value that a condition chooses, or an
+operation on a value of a struct, of those that `isStruct` tells, whose method runs. -/
+def runsMethod (isStruct : Name → Bool) : Expr → Bool
+  | .call f _ => f == "$if" || isStruct f
+  | .unary _ a => runsMethod isStruct a
+  | .binary _ a b => runsMethod isStruct a || runsMethod isStruct b
+  | _ => false
+
 end MojoGrimoire.Comptime

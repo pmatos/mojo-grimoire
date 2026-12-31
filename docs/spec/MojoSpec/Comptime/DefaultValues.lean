@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.defaultValue MojoGrimoire.Comptime.memberSite MojoGrimoire.Comptime.copyDefaults MojoGrimoire.Comptime.namedByDefaults
+:::readable MojoGrimoire.Comptime.defaultValue MojoGrimoire.Comptime.memberSite MojoGrimoire.Comptime.copyDefaults MojoGrimoire.Comptime.copyMarkers MojoGrimoire.Comptime.namedByDefaults
 *Rule: the value of a default.* A default value is computed as a constant of the
 type of its parameter, in the scope of its declaration: a parameter in brackets
 and `Self` have the values that the call gives them. Naming a parameter of the
@@ -43,7 +43,7 @@ receives the text of its literal, a `StaticString`.
 ```pins
 MojoGrimoire.Comptime.defaultValue 4217390165280181190
 
-MojoGrimoire.Comptime.copyDefaults 12745205411218320848
+MojoGrimoire.Comptime.copyDefaults 5041873054546465841
 
 MojoGrimoire.Comptime.namedByDefaults 902360849212135256
 
@@ -52,4 +52,6 @@ MojoGrimoire.Comptime.stub 1960285965910830550
 MojoGrimoire.Comptime.memberSite 16428253076119984982
 
 MojoGrimoire.Comptime.markedOrigin 195387559773020874
+
+MojoGrimoire.Comptime.copyMarkers 17448321340714134239
 ```

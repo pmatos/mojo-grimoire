@@ -10,7 +10,7 @@
   "reproducer": "from std.math import sqrt\n\n\ndef main():\n    comptime big = Float64(1e200) * Float64(1e200)\n    print(big)\n    comptime root = sqrt(big)\n    print(root)\n",
   "compiler": "rejects the program at the default level and with -O0: \"function instantiation failed\", with the notes \"failed to compile-time evaluate function call\" and \"LLVM could not constant fold intrinsic: llvm.sqrt\". The same for a NaN and for `sqrt(Float64(-1))`, and for `norm()` and `abs()` of a `ComplexSIMD` whose sum of squares is infinite or NaN. Other operations that overflow at compile time give `inf`, and a float divided by zero too",
   "fixed": "proposed, not ruled: accepts the program and prints `inf` twice, as it does at run time",
-  "model": "gives the fixed result for `sqrt`, so the probes `math/ct_sqrt_inf`, `math/ct_sqrt_nan` and `math/ct_sqrt_negative` are in `behind.json` under #2501. It has no complex numbers yet (#2507): `complex-forms/l_k_over_norm` and `complex-forms/r_k_norm_nan` record the rejection, `failedEvaluation`",
+  "model": "does what the pin does (`Comptime.finiteRoots`): a square root of an infinite, NaN or negative number at compile time is `failedEvaluation`. The probes are `math/ct_sqrt_inf`, `math/ct_sqrt_nan`, `math/ct_sqrt_negative`, `complex-forms/l_k_over_norm` and `complex-forms/r_k_norm_nan`",
   "upstream": {
     "status": "unfiled",
     "draft": null,

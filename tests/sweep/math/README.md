@@ -139,7 +139,8 @@ last point says what no rule covers yet.
     rejected when all lanes of the result are equal and it is used (`ct_*_same_lanes`), a likely
     compiler bug
     ([issue-2507-constant-lanes.json](../../../docs/conformance/compiler-bugs/issue-2507-constant-lanes.json)).
-    The probes of complex numbers found both (#2507); the model gives the results of a run.
+    The probes of complex numbers found both (#2507). The model has the first, and gives the
+    results of a run for the second.
 
 ## In the model
 

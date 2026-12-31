@@ -15,7 +15,7 @@ open MojoSpecSite
 views that a method such as `split` gives is a value of its own, though its views show the text of the receiver.
 :::
 
-:::readable MojoGrimoire.Parse.vectorMark MojoGrimoire.Parse.valueCandidates MojoGrimoire.Parse.vectorMethodCall MojoGrimoire.Parse.untypedList MojoGrimoire.Parse.TyEnv.knownLeaves MojoGrimoire.Parse.TyEnv.knownLeavesAll MojoGrimoire.Parse.calledForReference MojoGrimoire.Parse.TyEnv.refResult MojoGrimoire.Parse.TyEnv.setterSubscript MojoGrimoire.Parse.TyEnv.typedArg MojoGrimoire.Parse.TyEnv.resArg MojoGrimoire.Parse.TyEnv.knownBraces MojoGrimoire.Parse.TyEnv.reusedArgs MojoGrimoire.Parse.TyEnv.overloadCall MojoGrimoire.Parse.TyEnv.searchCall MojoGrimoire.Parse.elementMethod MojoGrimoire.Parse.TyEnv.elementCall
+:::readable MojoGrimoire.Parse.vectorMark MojoGrimoire.Parse.valueCandidates MojoGrimoire.Parse.vectorMethodCall MojoGrimoire.Parse.untypedList MojoGrimoire.Parse.TyEnv.knownLeaves MojoGrimoire.Parse.TyEnv.knownLeavesAll MojoGrimoire.Parse.calledForReference MojoGrimoire.Parse.TyEnv.refResult MojoGrimoire.Parse.TyEnv.setterSubscript MojoGrimoire.Parse.TyEnv.typedArg MojoGrimoire.Parse.TyEnv.fillsLanes MojoGrimoire.Parse.TyEnv.resArg MojoGrimoire.Parse.TyEnv.knownBraces MojoGrimoire.Parse.TyEnv.reusedArgs MojoGrimoire.Parse.TyEnv.overloadCall MojoGrimoire.Parse.TyEnv.searchCall MojoGrimoire.Parse.elementMethod MojoGrimoire.Parse.TyEnv.elementCall
 *Rule: a call of overloads.* A call of an overloaded name, `f(…)` of a
 free function, `p.m(…)` of a method, static or not, its receiver first, or `S.m(…)` of
 a method of the struct `S`, gives of each argument its type, whether it
@@ -67,6 +67,9 @@ the setter, or is the reference that a getter with no setter returns.
 tuple by a conversion too, so any other type that they fit is better (`TyEnv.resArg`).
 A method that is an operation on vectors has one declaration, by the section on
 expressions with vectors, and so has a method of a pointer that is made of others.
+A list literal fits a number or a vector to whose lanes each of its values converts, whatever
+their number: with a wrong number of values the call is `noMatchingInit`, and it is found late,
+where the call runs.
 :::
 
 :::readable MojoGrimoire.Parse.literalBesideIndex MojoGrimoire.Parse.TyEnv.besideLiterals
@@ -111,9 +114,9 @@ MojoGrimoire.Parse.valueCandidates 3388241808811070640
 
 MojoGrimoire.Parse.vectorMethodCall 14925415610310487544
 
-MojoGrimoire.Parse.TyEnv.typedArg 10568957814547218680
+MojoGrimoire.Parse.TyEnv.typedArg 1406541106438069022
 
-MojoGrimoire.Parse.TyEnv.knownBraces 12218308374301091540
+MojoGrimoire.Parse.TyEnv.knownBraces 10300014951580582259
 
 MojoGrimoire.Parse.calledForReference 6887555438988961683
 
@@ -128,4 +131,6 @@ MojoGrimoire.Parse.TyEnv.inPlace 1444404176490226787
 MojoGrimoire.Parse.literalBesideIndex 4051568840255655398
 
 MojoGrimoire.Parse.TyEnv.besideLiterals 5019573937067385971
+
+MojoGrimoire.Parse.TyEnv.fillsLanes 9163491613263498178
 ```

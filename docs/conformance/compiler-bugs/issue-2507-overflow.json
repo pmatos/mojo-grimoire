@@ -10,7 +10,7 @@
   "reproducer": "from std.complex import ComplexFloat64, abs\n\n\ndef main():\n    var c = ComplexFloat64(1e200, 1e200)\n    print(abs(c), c / c)\n",
   "compiler": "prints `inf nan + nani` at the default level and with -O0, where the magnitude is 1.414213562373095e+200 and the quotient 1. For parts of 1e-200 the magnitude is 0.0",
   "fixed": "proposed, not ruled: Modular accepted both reports as bugs. The open pull requests give the magnitude by `hypot` and the quotient by Smith's algorithm, for floats alone, which also changes the last digit of other results",
-  "model": "has no complex numbers yet (#2507). The probes `complex/m_overflow`, `complex/m_underflow`, `complex/m_huge`, `complex/m_huge32` and `complex/m_subnormal` record what the pin does",
+  "model": "does what the pin does: the size is computed as written, with no scaling (`Parse/ComplexSource.lean`). The probes `complex/m_overflow`, `complex/m_underflow`, `complex/m_huge`, `complex/m_huge32` and `complex/m_subnormal` record it",
   "upstream": {
     "status": "not-filed",
     "draft": null,

@@ -99,6 +99,16 @@ def stub (r : Reader) (names : List (Name × Meaning)) (fd : FunDecl) (site : Si
     | raises => pure raises
   pure { fd with params, result, raises, body := stubBody, origin := fd.origin.map (markedOrigin (← get) names params) }
 
+/-- Copies the markers of the parameters `ps` of `key`, in the scope of `names`, to the name that `place` gives,
+unless it has some. -/
+def copyMarkers (r : Reader) (key : Name) (ps : List Param) (names : List (Name × Meaning)) (place : Program → Name) : M Unit := do
+  let out := (← get).out
+  if let some m := ((← get).source.markers.lookup key).filter fun _ => (out.markers.lookup (place out)).isNone then
+    let m ← withSlotMarkers r { names, within := declScope key } ps m
+    modify fun st =>
+      let m := { m with refs := m.refs.map fun (x, os) => (x, markedOrigin st names ps os) }
+      { st with out := { st.out with markers := st.out.markers ++ [(place st.out, m)] } }
+
 /-- Copies the decorators of `key`, and the default values and the markers of its
 parameters `ps`, to `key'`, in the scope of `names`. A default value is computed there as a
 constant is (`defaultValue`), so it may name no parameter before its own. `place`
@@ -109,12 +119,7 @@ def copyDefaults (r : Reader) (key key' : Name) (ps : List Param) (names : List 
     M Unit := do
   let noted {α : Type} (x : Name) (read : M α) : M α := site.elim read fun s => noting s (defaultPart x) read
   let source := (← get).source
-  let out := (← get).out
-  if let some m := (source.markers.lookup key).filter fun _ => (out.markers.lookup (place out)).isNone then
-    let m ← withSlotMarkers r { names, within := declScope key } ps m
-    modify fun st =>
-      let m := { m with refs := m.refs.map fun (x, os) => (x, markedOrigin st names ps os) }
-      { st with out := { st.out with markers := st.out.markers ++ [(place st.out, m)] } }
+  copyMarkers r key ps names place
   if let some ds := source.decorators.lookup key then
     let struct := source.structs.any (·.name == key)
     let ds ← ds.filterMapM (namedLevels r { names, within := declScope key, static := true } own struct)

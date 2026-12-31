@@ -52,6 +52,28 @@ lanes is that of the argument.
    - `DType` has no `invalid`, `uint1`, `uint2` or `uint4` (`unknownAttribute`:
      `inv_*`, `al_29`, `al_30`). It has `float8_e3m4`, `float6_e2m3fn` and
      `float6_e3m2fn`, whose values the compiler cannot print (`al_31`, `al_32`).
+6. **`[a, b]` where a number or a vector is expected** has a value for each lane, and a
+   number is one lane (`ln_n1` to `ln_n16`). Whether it fits is asked twice.
+   - While types are found it fits when each value converts to the type of the lanes,
+     whatever their number, and any literal of a number converts, a fraction to an
+     integer too. So `f([1, 2, 3])` with `f(v: SIMD[DType.float64, 2])` and `f(v: String)`
+     chooses the first, `[1.0, 2.0]` for a vector and an `Array` or for two types of
+     vectors is `ambiguousCall`, and `["a", "b"]` fits none (`lo_h1` to `lo_h14`).
+   - Where the call is instantiated, a wrong number of values is `noMatchingInit` and a
+     fraction for integers `violatedConstraint`, after every type error. A function that
+     nothing calls has neither (`lo_h8` to `lo_h10`).
+   - A plain literal is chosen in the same way: `f(2.5)` fits `SIMD[DType.int32, 2]`
+     (`ln_w6` to `ln_w11`). `True` fits a vector of bools: one lane is right, and more are
+     `violatedConstraint` (`ln_w1` to `ln_w4`).
+   - `any` and `all` take a vector of bools with one lane too, but no `Bool` (`ln_x*`).
+7. **Braces beside an operator** wait for the choice among the declarations of its
+   method: `v * {4}` is `ambiguousCall` when both `__mul__(self, o: Int)` and
+   `__mul__(self, o: Self)` can take it (`lo_b4` to `lo_b6`). An augmented operator on a
+   place that cannot change is `immutablePlace` before its right side is looked at
+   (`lo_b1` to `lo_b3`).
+8. **What a function with parameters learns** from a literal for `SIMD[D, N]`, also inside
+   braces and through a default value (`lo_a1`, `lo_a3`, `lo_a4`, `ln_w12`): a literal is an
+   `Int` or a `Float64` of one lane, and a list tells `D` when `N` is known.
 
 ## The programs left out
 

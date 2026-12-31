@@ -1,0 +1,19 @@
+{"template": "whole.template", "cases": [
+{"name": "zd_called", "statements": ["def f(a: Int32, b: Int32) -> Int32:\n    return a / b\n\ncomptime X = f(1, 0)\n\ndef main():\n    print(X)"], "outcome": "rejected", "class": "failedEvaluation", "diagnostic": "function instantiation failed: failed to compile-time evaluate function call"},
+{"name": "zd_number", "statements": ["comptime X = Int32(1) / Int32(0)\n\ndef main():\n    print(X)"], "outcome": "rejected", "diagnostic": "function instantiation failed"},
+{"name": "zd_int", "statements": ["comptime X = Int(7) // Int(0)\n\ndef main():\n    print(X)"], "outcome": "finished", "stdout": ["0"]},
+{"name": "zd_mod", "statements": ["comptime X = Int32(7) % Int32(0)\n\ndef main():\n    print(X)"], "outcome": "finished", "stdout": ["0"]},
+{"name": "zd_float", "statements": ["comptime X = Float64(1) / Float64(0)\n\ndef main():\n    print(X)"], "outcome": "finished", "stdout": ["inf"]},
+{"name": "zd_lanes", "statements": ["comptime X = SIMD[DType.int32, 2](4, 6) / SIMD[DType.int32, 2](2, 0)\n\ndef main():\n    print(X)"], "outcome": "rejected", "diagnostic": "function instantiation failed"},
+{"name": "zd_lanes_fine", "statements": ["comptime X = SIMD[DType.int32, 2](4, 7) / SIMD[DType.int32, 2](2, -2)\n\ndef main():\n    print(X)"], "outcome": "finished", "stdout": ["[2, -3]"]},
+{"name": "zd_least", "statements": ["def f(a: Int32, b: Int32) -> Int32:\n    return a / b\n\ncomptime X = f(Int32.MIN, -1)\n\ndef main():\n    print(X)"], "outcome": "finished", "stdout": ["-2147483648"]},
+{"name": "zd_local", "statements": ["def main():\n    comptime x = UInt8(1) / UInt8(0)\n    print(x)"], "outcome": "rejected", "diagnostic": "function instantiation failed"},
+{"name": "zd_never", "statements": ["def f():\n    comptime x = UInt8(1) / UInt8(0)\n    print(x)\n\ndef main():\n    print(1)"], "outcome": "finished", "stdout": ["1"]},
+{"name": "zd_then_type", "statements": ["def main():\n    comptime x = UInt8(1) / UInt8(0)\n    print(x)\n    var y: Bool = 1"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'IntLiteral[1]' value to 'Bool'"},
+{"name": "zd_guard", "statements": ["def f(a: Int32, b: Int32) -> Int32:\n    if b == 0:\n        return 0\n    return a / b\n\ncomptime X = f(1, 0)\n\ndef main():\n    print(X)"], "outcome": "finished", "stdout": ["0"]},
+{"name": "rt_inf_called", "statements": ["from std.math import sqrt\n\ndef f(x: Float32) -> Float32:\n    return sqrt(x)\n\ncomptime X = f(-4)\n\ndef main():\n    print(X)"], "outcome": "rejected", "class": "failedEvaluation", "diagnostic": "function instantiation failed: failed to compile-time evaluate function call"},
+{"name": "rt_lanes", "statements": ["from std.math import sqrt\n\ncomptime X = sqrt(SIMD[DType.float32, 2](4, -4))\n\ndef main():\n    print(X)"], "outcome": "rejected", "class": "failedEvaluation", "diagnostic": "function instantiation failed: failed to compile-time evaluate function call"},
+{"name": "rt_zero", "statements": ["from std.math import sqrt\n\ncomptime X = sqrt(Float64(-0.0))\n\ndef main():\n    print(X)"], "outcome": "finished", "stdout": ["-0.0"]},
+{"name": "rt_int", "statements": ["from std.math import sqrt\n\ncomptime X = sqrt(Int32(-4))\n\ndef main():\n    print(X)"], "outcome": "finished", "stdout": ["0"]},
+{"name": "rt_power", "statements": ["comptime X = Float64(-4) ** 0.5\n\ndef main():\n    print(X)"], "outcome": "finished", "stdout": ["nan"]}
+]}
