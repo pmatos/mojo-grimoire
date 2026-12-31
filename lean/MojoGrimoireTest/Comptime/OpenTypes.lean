@@ -1,4 +1,5 @@
 import MojoGrimoire.Driver.Main
+import MojoGrimoireTest.SourceText
 
 /-!
 Tests of types with open parameters, `P[3, _]`, `P[...]` and a bare `P`, and
@@ -9,17 +10,7 @@ of constants with parameters (#2052), from the probes of
 namespace MojoGrimoireTest.Comptime.OpenTypes
 
 open MojoGrimoire.Check MojoGrimoire.Parse MojoGrimoire.Interp MojoGrimoire.Driver
-
-/-- What the program `source` prints, or the class of its error. -/
-private def result (source : String) : Except String (List String) :=
-  match parseSubset source with
-  | .error (.rejected r) => .error (CheckError.className r.error)
-  | .error (.syntax e) => .error ("syntax: " ++ e.message)
-  | .error (.outside o) => .error ("outside: " ++ o.message)
-  | .ok prog => match run prog 100000 with
-    | .rejected r => .error (CheckError.className r.error)
-    | .finished out => .ok out
-    | _ => .error "stopped"
+open MojoGrimoireTest.SourceText
 
 /-- The structs that most of the programs use. -/
 private def structs : String := "@fieldwise_init
