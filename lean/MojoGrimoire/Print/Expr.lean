@@ -51,7 +51,7 @@ def pairsText (args : List String) : String :=
 
 /-- The types of the library a construction of which fits no initializer as soon
 as it is read. -/
-def misfitNames : List Name := "Set" :: "Counter" :: "Atomic" :: "Variant" :: "StaticTuple" :: "IndexList" :: Parse.collectionNames
+def misfitNames : List Name := "Optional" :: "Tuple" :: "Set" :: "Counter" :: "Atomic" :: "Variant" :: "StaticTuple" :: "IndexList" :: Parse.collectionNames
 
 /-- The text of the callee `f`: the method of a struct whose origins the call gives has them in brackets,
 `V[origin_of(a)].make`. -/
@@ -67,7 +67,7 @@ def callText (f : Name) (args : List String) : String :=
   if f == Check.numberCallee "fence" (.int .int) then
     s!"fence[{orderingText (args.headD "")}](" ++ ", ".intercalate args.tail ++ ")" else
   match misfitNames.find? (noMatchName · == f) with
-  | some g => g ++ (if ["Atomic", "Set", "Counter"].contains g then " [Int](" else "(") ++ ", ".intercalate (args.zipIdx.map fun (a, i) => s!"none{i}={a}") ++ ")"
+  | some g => g ++ (if ["Atomic", "Set", "Counter", "Optional", "Tuple"].contains g then " [Int](" else "(") ++ ", ".intercalate (args.zipIdx.map fun (a, i) => s!"none{i}={a}") ++ ")"
   | none =>
     let f := (shortNames.find? (noMatchName ·.1 == f)).elim (calleeText f) fun (g, t) => g ++ "[" ++ t ++ "]"
     f ++ "(" ++ ", ".intercalate args ++ ")"

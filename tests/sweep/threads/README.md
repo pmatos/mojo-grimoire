@@ -55,7 +55,12 @@ default order.
    `relaxed` alone promises only that the operation is one step
    (`count_relaxed`, `atomic_uint32`). Memory beside it may be touched at the
    same time: neighbouring bytes, fields and elements are places of their own
-   (`neighbours`, `neighbour_fields`).
+   (`neighbours`, `neighbour_fields`). That holds
+   - in new memory from `malloc`, `calloc` or `mmap`, whichever thread uses it first (`fresh_*`), also for a
+     `String` that is put among numbers (`texts_among_words`);
+   - for the fields and elements of a value that a pointer finds in the bytes of numbers
+     (`fields_among_words`, `elements_among_words`);
+   - for a list and its address: `Int(Pointer(to=xs[0]))` only reads `xs` (`element_address*`).
 5. **Waiting.** A loop that reads an `Atomic` sees a store of another thread
    after some time, with a `sleep` in it or without (`pass_value`,
    `sleep_zero`). `sleep(t)` and `nanosleep` hold back only the thread that
@@ -108,7 +113,9 @@ programs, each run five times at `-O3` and five times at `-O0`. The probes are
 
 All steps of the loop are done. The threads of the model take turns
 ([semantics-threads.md](../../../docs/decisions/semantics-threads.md)). It
-agrees with every probe.
+agrees with every probe but three. Two threads that use two parts of one number, such as the two halves of an
+`Int64` through pointers to `Int32`, do not race (point 4), but the model marks the whole number and
+stops (`bytes_of_a_number`, `halves_of_a_number`, `atomic_half_of_a_number`; #2501).
 
 Random programs without a race: 150 of 150 agree in each of four orders of
 turns. Random programs with a mistake put in, such as an atomic operation made

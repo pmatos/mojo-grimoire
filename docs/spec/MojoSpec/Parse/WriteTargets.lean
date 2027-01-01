@@ -30,7 +30,8 @@ temporary that cannot be changed, and is left in the destination, which
 the write then rejects: `mk(1).n = 5` is `immutablePlace`. When `f`
 returns a reference, `f(p).a += g()` runs `f` just once, even though the
 operation both reads and writes the field. In `xs[f()] += g()`, `f` runs
-once, before `g`, and the read and the write use the same index. So `f`
+once, before `g`, and the read and the write use the same index. A temporary in
+the index ends there: `xs[T(1).n] += g()` destroys the `T` before `g` runs. So `f`
 may change what it reads: with `c = range(2)`, `xs[next(c)] += 1` takes one
 value from `c`. A subscript whose getter returns a reference, of a struct
 that declares no `__setitem__`, is assigned through that reference, which
@@ -144,7 +145,7 @@ element that holds it: in `xs[0][0][f()] += 1`, to `xs[0]`.
 :::
 
 ```pins
-MojoGrimoire.Parse.bindTarget 11639405869753542067
+MojoGrimoire.Parse.bindTarget 9987726986424620724
 
 MojoGrimoire.Parse.savesIndices 12069769460793380870
 

@@ -32,7 +32,7 @@ def main():
 
 This prints `info::: size 3`. A message is what `print` writes for the same values, `sep`
 and `end`, after a head: the `prefix` of the logger, or the name of the level and
-`:::` when that is empty. It goes to standard output, or to the descriptor `fd`.
+`:::` when that is empty. It goes to standard output, or to `fd`, a view with a static origin such as `stderr`.
 
 The values may be those of a parameter `*values`, passed on with `*`. The values of a
 message that is not written are computed all the same. Only their `write_to` does not run.
@@ -47,7 +47,7 @@ MojoGrimoire.Parse.logLevels 2144842813994768486
 
 MojoGrimoire.Parse.levelSource 17436342571636540914
 
-MojoGrimoire.Parse.loggerSource 4253943092103761291
+MojoGrimoire.Parse.loggerSource 11981301902900418924
 
 MojoGrimoire.Parse.logMethod 6868828492309854935
 ```

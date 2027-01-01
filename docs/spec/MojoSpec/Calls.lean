@@ -24,6 +24,7 @@ import MojoSpec.Core.ReferenceResult
 import MojoSpec.Parse.FunctionConversions
 import MojoSpec.Parse.MathTraits
 import MojoSpec.Parse.ManyUpdates
+import MojoSpec.Parse.IndexNames
 import MojoSpec.Parse.IndexerSource
 import MojoSpec.Parse.VariadicValues
 import MojoSpec.Parse.OriginFunctions
@@ -45,6 +46,7 @@ import MojoSpec.Parse.BracketedIterators
 import MojoSpec.Comptime.AskedInits
 import MojoSpec.Check.RivalInits
 import MojoSpec.Comptime.PlainResults
+import MojoSpec.Comptime.NamedCalls
 
 open Verso.Genre Manual
 open MojoSpecSite
@@ -127,6 +129,8 @@ of the parameters. The later chapters only know such calls.
 
 {includeReadable "." MojoGrimoire.Parse.IndexerSource "Values that stand for an index" MojoSpec.Parse.IndexerSource (level := 1)}
 
+{includeReadable "." MojoGrimoire.Parse.IndexNames "Names of the type that takes an index" MojoSpec.Parse.IndexNames (level := 1)}
+
 {includeReadable "." MojoGrimoire.Parse.BindCalls "Binding every call of a statement" MojoSpec.Parse.BindCalls (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.MethodBrackets "Brackets after a method" MojoSpec.Parse.MethodBrackets (level := 1)}
@@ -153,3 +157,5 @@ of the parameters. The later chapters only know such calls.
 {includeReadable "." MojoGrimoire.Check.RivalInits "Initializers beside those that copy or move" MojoSpec.Check.RivalInits (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.PlainResults "Results that are copies" MojoSpec.Comptime.PlainResults (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.NamedCalls "Calls of a name at compile time" MojoSpec.Comptime.NamedCalls (level := 1)}

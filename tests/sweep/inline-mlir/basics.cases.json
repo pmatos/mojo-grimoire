@@ -1,0 +1,5 @@
+{"template": "index.template", "cases": [
+{"name": "is_const", "statements": ["def main():\n    var a = __mlir_op.`index.constant`[value=__mlir_attr.`3:index`]()\n    print(Int(mlir_value=__mlir_op.`index.add`(a, a)))"], "outcome": "finished", "stdout": ["6"]},
+{"name": "is_attr", "statements": ["def main():\n    var a = __mlir_attr.`3 : index`\n    print(Int(mlir_value=__mlir_op.`index.add`(a, a)))"], "outcome": "finished", "stdout": ["6"]},
+{"name": "is_chain", "statements": ["def main():\n    var x = Int(3).__mlir_index__()\n    print(I(__mlir_op.`index.add`(__mlir_op.`index.mul`(x, x), x)))"], "outcome": "finished", "stdout": ["12"]}
+]}

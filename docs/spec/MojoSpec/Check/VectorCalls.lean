@@ -44,6 +44,13 @@ operation is called on.
 An argument of another type is a type mismatch.
 :::
 
+:::readable MojoGrimoire.Check.vectorIndexError MojoGrimoire.Check.constantVectorIndex MojoGrimoire.Check.filledConstant
+*Rule: a vector is no index.* `v.__mlir_index__()` of a vector $`v` of several lanes is `violatedConstraint`, found at
+instantiation. When $`v` is a constant and its lanes are of the type `Int`, the error is `typeMismatch`. A constant is
+here a name of one, `SIMD[DType.int, 2](1)` with one number that is written for every lane, or what an operator
+gives of these. A division, `//`, `%` and `**` give no constant.
+:::
+
 :::readable MojoGrimoire.Core.VectorCall.holds MojoGrimoire.Check.vectorFault
 *Rule: the constraints of an operation.* Each is `violatedConstraint` when it
 does not hold, found at instantiation, after every error in the types. None
@@ -94,4 +101,10 @@ MojoGrimoire.Check.vectorSig 7936694817901754369
 MojoGrimoire.Core.VectorCall.holds 2511906377086679752
 
 MojoGrimoire.Check.vectorFault 16179388493571560104
+
+MojoGrimoire.Check.vectorIndexError 15954961865279144160
+
+MojoGrimoire.Check.constantVectorIndex 16956522418989575954
+
+MojoGrimoire.Check.filledConstant 6616136952952503062
 ```

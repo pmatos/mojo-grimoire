@@ -67,6 +67,14 @@ the struct, and a list whose elements cannot be copied is
 `violatedConstraint`. `format` instantiates both what `print` writes of each
 argument and its representation, whichever the template asks for, and `join` the
 first of the two for its elements (`checkTextWriters`). `print` calls six C functions (`recordPrint`).
+A `String` made of anything but a literal is a write of a text.
+:::
+
+:::readable MojoGrimoire.Check.recordWrite (pin := MojoGrimoire.Check.writtenStructs)
+*Rule: a write to a file descriptor.* A descriptor calls the C function `write` for each text that it is
+given (`sendingCall`), an empty one too, and `write` then has one signature in the program. Each value is a
+text here, but for a struct that writes itself: its `write_to` says whether it writes a text. So `out.write()` calls nothing,
+nor does `out.write(s)` when the `write_to` of `s` writes nothing. What a t-string writes is always a text.
 :::
 
 :::readable MojoGrimoire.Check.checkWriter (pin := MojoGrimoire.Check.requireMutableArg) (pin := MojoGrimoire.Check.checkExclusive)
@@ -76,7 +84,7 @@ a part of it, else `argumentExclusivity`: `s.write(s)` and `b.write(b.n)` are
 rejected. In `b.n.write_to(b)` the value is the receiver, and a number is
 passed by value there. An argument that cannot be written is `notPrintable`.
 `write` of a `String` has two overloads, so there each of `immutablePlace` and
-`notPrintable` is `noMatchingMethod`.
+`notPrintable` is `noMatchingMethod`. What a write calls is noted when its function is instantiated (`recordWrite`).
 :::
 
 :::readable MojoGrimoire.Check.stringIndexError MojoGrimoire.Check.checkSubscriptType MojoGrimoire.Check.rejectStringMethod (pin := MojoGrimoire.Check.sliceMisfit) (pin := MojoGrimoire.Check.operandTy.argumentTy)
@@ -124,7 +132,7 @@ the argument.
 :::
 
 ```pins
-MojoGrimoire.Check.checkWriter 9869519657410772012
+MojoGrimoire.Check.checkWriter 9178543098527428069
 
 MojoGrimoire.Check.requireMutableArg 5768506084584153655
 
@@ -136,7 +144,7 @@ MojoGrimoire.Check.callOrder 8785426352198096248
 
 MojoGrimoire.Check.writableArg 5339077418382903413
 
-MojoGrimoire.Check.checkWriting 7656806633224357636
+MojoGrimoire.Check.checkWriting 16122787196996391429
 
 MojoGrimoire.Check.printable 11959962396629291049
 
@@ -175,4 +183,8 @@ MojoGrimoire.Check.checkTextWriters 12394272537624227114
 MojoGrimoire.Check.shownPointer 2570531892872860057
 
 MojoGrimoire.Check.checkOptions 1046952648568181433
+
+MojoGrimoire.Check.recordWrite 15384501024412093961
+
+MojoGrimoire.Check.writtenStructs 14487148817243995742
 ```

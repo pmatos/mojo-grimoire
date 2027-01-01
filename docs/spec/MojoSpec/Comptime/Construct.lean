@@ -46,7 +46,8 @@ the call, so a list is no `notMaterializable` here.
 :::readable MojoGrimoire.Comptime.structScope MojoGrimoire.Comptime.givenInits MojoGrimoire.Comptime.constructOpen
 *Rule: constructing a struct with parameters.* `Box[Int](1)` constructs a
 value of the instance `Box[Int]`. In `Box(1)` the parameters come from the
-arguments, by the first initializer that they fit. When none fits, it is
+arguments, by the first initializer that they fit. An error in the brackets themselves, such as one
+value too many or one of another type, comes before any error of the arguments. When none fits, it is
 `noMatchingInit`, and without brackets so is a call of a struct whose claim does not
 hold. The initializer that `Defaultable` derives, under a condition or not, is tried
 last, for a construction without arguments, and so are those of `Box(copy=b)` and
@@ -56,7 +57,7 @@ last, for a construction without arguments, and so are those of `Box(copy=b)` an
 ```pins
 MojoGrimoire.Comptime.initOpen 7907256820679140002
 
-MojoGrimoire.Comptime.constructed 4049134007654323028
+MojoGrimoire.Comptime.constructed 14856841242421941245
 
 MojoGrimoire.Comptime.callOf 16882478582807992544
 
@@ -64,7 +65,7 @@ MojoGrimoire.Comptime.structScope 4262812064832458511
 
 MojoGrimoire.Comptime.givenInits 7576949656544247563
 
-MojoGrimoire.Comptime.constructOpen 745987514538654455
+MojoGrimoire.Comptime.constructOpen 14270181685683480587
 
 MojoGrimoire.Comptime.memberMade? 16275778397843832078
 

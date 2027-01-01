@@ -320,7 +320,7 @@ def bindCall (prog : Program) (env : TyEnv) (f : Name) (args : List Expr) : Expr
         if !builtinName prog f && !((f == "Variant" || importedFunctions.contains f) && prog.imported.contains f) then .call f values else
         if plain && !namesArguments f then (env.templateWriter f args).getD (.call f args) else
         if f == "print" && names.contains (some keywordsMark) then .call (misboundCallee .extra) values else
-        if f == "print" && names.contains (some "file") then (printToFile prog env names values).getD (.call f args) else
+        if let some e := if f == "print" then printToFile prog env names values else none then e else
         let copied := match names, values with
           | [some x], [e] => env.libraryCopy prog none f x e <|> bareTable f values
           | _, _ => bareTable f values

@@ -97,10 +97,10 @@ def BodyScope.hoist (sc : BodyScope) : Expr → LowerM Expr
     if lateGetter sc.prog ((boundName? f).getD f) then
       let q ← sc.hoistPlace q
       pure (.call f (.place q :: (← sc.hoistAll es)))
-    else sc.save (.call f (.place q :: es))
+    else if standsAsWritten f then pure (.call f (.place q :: es)) else sc.save (.call f (.place q :: es))
   | .call f es => do
     if isBoundIndices f then return .call (withoutTurns f) (inTurn (indexTurns f) (← sc.hoistAll es))
-    if constantArg (.call f es) || madeConstant (.call f es) then pure (.call f es) else sc.save (.call f es)
+    if standsAsWritten f || constantArg (.call f es) || madeConstant (.call f es) then pure (.call f es) else sc.save (.call f es)
   | e => if constantArg e || madeConstant e then pure e else sc.save e
 
 /-- Each of the operands `es` as `hoist` gives it, in order. -/

@@ -32,12 +32,13 @@ One operation takes its operands in five steps:
      reference;
    - every index of a place is evaluated to its value, with the calls and
      late getters inside it, so the place is located then (`m_`, `i1574`).
-     It is evaluated once, also in an augmented assignment (`c_add_*`).
+     It is evaluated once, also in an augmented assignment (`c_add_*`), and
+     a temporary in it ends then, before the value runs (`tx_*`).
 2. **Load.** In operand order, from the right for a reflected operator:
    - an operand that a `var` parameter or a struct field takes by copy is
      copied,
    - a literal is built from its elements, which it loads one by one by
-     this same rule,
+     this same rule, and what an element refers to lives until then (`tl_*`),
    - a late getter loads and reads its index, then calls its getter.
 
    Late getters that a parameter takes `ref` come before all of these, in operand

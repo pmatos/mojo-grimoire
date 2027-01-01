@@ -16,6 +16,11 @@ it is left out. It is a `Slice`, or one of the two other types when a getter or 
 takes one of these. A slice may be given by keyword, as in `q[s=a:b]`.
 :::
 
+:::readable MojoGrimoire.Parse.isSliceIndex MojoGrimoire.Parse.evaluatedIndices
+*Rule: slices that no method takes.* When the indices of a subscript fit no method, a slice among them counts as
+the parts of it that are written, in their order: an error in one of these comes before that of the subscript.
+:::
+
 :::readable MojoGrimoire.Parse.Callee.takesIndices MojoGrimoire.Parse.chooseSlices
 *Rule: the type of a written slice.* A slice without a step may be a `Slice` or a
 `ContiguousSlice`, and one with a step a `Slice` or a `StridedSlice`. It takes the types with
@@ -58,4 +63,8 @@ MojoGrimoire.Parse.sliceTarget 11053416760531543399
 MojoGrimoire.Parse.slicesApart 17703992322156792022
 
 MojoGrimoire.Parse.storedSlices 1890227624287608828
+
+MojoGrimoire.Parse.isSliceIndex 6521140111082153897
+
+MojoGrimoire.Parse.evaluatedIndices 2747365216188009243
 ```

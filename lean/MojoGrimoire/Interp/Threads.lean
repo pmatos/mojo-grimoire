@@ -62,12 +62,14 @@ def Thread.stopping (t : Thread) (e : Signal) : Signal :=
   | true, .error (.stuck what) => .outside s!"after a jump, {what}"
   | _, e => e
 
-/-- Whether a thread that waits for `w` can go on. In an order that depends on a
+/-- Whether a thread that waits for `w` can go on. A lock is free when its first number is 0, and one whose memory
+is gone never is. In an order that depends on a
 number, the next turn can also come so late that a wait for a time is over
 (`late`). -/
 def Wait.over (m : Machine) (late : Bool) : Option Wait → Bool
   | none => true
   | some (.thread r) => !(m.store[r]? matches some (.bool false))
+  | some (.lock r) => ((m.store[r.loc]?.bind (·.get r.path)).bind (·.bits?)) == some 0
   | some (.clock time) => late || m.system.all (time ≤ ·.clock)
   | some (.mark ..) | some (.jump _) => true
 

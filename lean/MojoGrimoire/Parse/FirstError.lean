@@ -54,6 +54,13 @@ def firstError (mark : String) (modules : List String) (ts : List Token) (e : Sy
         | _ => .rejected r
     | none => f.error.read
 
+/-- Parses the tokens `ts` into a program of the subset, or gives the first error in the
+compiler's order (`firstError`), where `mark` marks the names of other files and `modules`
+names the modules. -/
+def readTokens (mark : String) (modules : List String) (ts : List Token) : Except ReadError Program := do
+  let (raw, bodies, declared) ← (parseTokens ts).mapError (firstError mark modules ts)
+  subsetProgram ts { raw with mark, modules } bodies declared
+
 /-- Reads the text of a `.mojo` file as `parseSubset` does,
 and gives the first error in the compiler's order (`firstError`). An error at
 file scope comes before all others. -/

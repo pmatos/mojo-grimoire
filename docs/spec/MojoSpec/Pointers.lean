@@ -8,6 +8,8 @@ import MojoSpec.Check.IndexCalls
 import MojoSpec.Check.OriginIndex
 import MojoSpec.Check.WrittenOrigins
 import MojoSpec.Check.HeldCalls
+import MojoSpec.Parse.HeldStructs
+import MojoSpec.Parse.UngivenOrigins
 import MojoSpec.Check.PointerMethods
 import MojoSpec.Check.PointerParameters
 import MojoSpec.Check.PointerPlaces
@@ -51,6 +53,10 @@ has, and until when it is valid.
 {includeReadable "." MojoGrimoire.Check.OriginIndex "The index in an origin" MojoSpec.Check.OriginIndex (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.WrittenOrigins "What is no origin" MojoSpec.Check.WrittenOrigins (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.HeldStructs "The syntax of the origins of a struct" MojoSpec.Parse.HeldStructs (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.UngivenOrigins "Origins that no argument gives" MojoSpec.Parse.UngivenOrigins (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.HeldCalls "Static methods and origins" MojoSpec.Check.HeldCalls (level := 1)}
 

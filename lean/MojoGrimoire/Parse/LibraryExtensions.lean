@@ -38,7 +38,7 @@ def libraryHead (mark : String) (target : Name) (ps : List (Name × String)) : L
     star ++ [Tok.ident (typeParamName mark x), .sym ":"] ++ boundTokens mark own bound
   let applied := (ps.filter (·.1 != "mut")).map fun (x, _) =>
     let (star, x) := bare x
-    star ++ [Tok.ident (typeParamName mark x)]
+    (if onlyInferred.contains target then [Tok.ident x, .sym "="] else star) ++ [Tok.ident (typeParamName mark x)]
   let inBrackets (parts : List (List Tok)) := (parts.intersperse [.sym ","]).flatten
   (inBrackets declared, if isLiteralTarget target then applied.flatten else
     .ident target :: if applied.isEmpty then [] else [.sym "["] ++ inBrackets applied ++ [.sym "]"])
@@ -105,11 +105,14 @@ def libraryMember (e : FoundExtension) (target : Name) (m : List Token) : Walk (
   let more := splitParts (.sym ",") brackets.length brackets
   let more : List Token := (more.intersperse (at_ [.sym ","])).flatten
   let several := ps.any (·.1.startsWith "*")
-  -- Nothing holds the origin of a view where neither the parameters nor the body name its type.
-  let declared := if isStatic && !ofType && ps.any (·.1 == "origin") then [] else declared
+  let (params, after) := splitGroup (rest.drop 1)
+  -- Nothing holds the origin of a view where neither the parameters nor the body name it.
+  let isOther := isStatic || ((splitParts (.sym ",") params.length params).head?).any (·.any (·.tok == .sym ":"))
+  let isNamed (x : Name) := body.any (·.tok == .ident (typeParamName mark x))
+  let declared := if !isOther || !ps.any (·.1 == "origin") then declared else
+    (libraryHead mark target (ps.filter fun (x, _) => isNamed x || x == "mut" && isNamed "origin")).1
   let brackets := if declared.isEmpty then more else at_ declared ++
     (if several then [] else at_ [.sym ",", .sym "//"]) ++ (if more.isEmpty then [] else at_ [.sym ","] ++ more)
-  let (params, after) := splitGroup (rest.drop 1)
   let params := match splitParts (.sym ",") params.length params with
     | p :: ps => if isStatic then params else ((receiverParam type p :: ps).intersperse (at_ [.sym ","])).flatten
     | [] => params

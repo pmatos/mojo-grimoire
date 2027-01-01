@@ -100,7 +100,7 @@ def comparisonSymbols : List (Name × List Name) :=
 /-- The members that the tokens `ts` use: each name after a `.`, and the
 operators of `comparisonSymbols`. -/
 def usedMembers : List Token → List Name
-  | ⟨.sym ".", _⟩ :: ⟨.ident x, l⟩ :: ts => x :: usedMembers (⟨.ident x, l⟩ :: ts)
+  | ⟨.sym ".", _⟩ :: ⟨.ident x, l⟩ :: ts => writtenMethod x :: usedMembers (⟨.ident x, l⟩ :: ts)
   | ⟨.sym s, _⟩ :: ts => if ["==", "!=", "<", ">", "<=", ">="].contains s then s :: usedMembers ts else usedMembers ts
   | ⟨.ident "in", _⟩ :: ts => "in" :: usedMembers ts
   | _ :: ts => usedMembers ts

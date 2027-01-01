@@ -116,6 +116,30 @@ def vectorSig (f : Name) : Option Signature := do
   let (ts, r) ← c.types
   pure (readingSig ts r)
 
+/-- Whether the vector `e` is a constant with one value in every lane: a number that is written, or a sum or another
+operation of such vectors that is no call (`MojoGrimoire.Core.writtenResult?`). -/
+def filledConstant : Nat → Expr → Bool
+  | 0, _ => false
+  | n + 1, e => match e with
+    | .int _ | .num _ | .bool _ => true
+    | .unary _ e | .place (.deref _ e) => filledConstant n e
+    | .binary _ a b => filledConstant n a && filledConstant n b
+    | .call f args => match VectorCall.ofName? f with
+      | some c => (c.fn == "fill" || (unaryNamed? c.fn).isSome || (binaryNamed? c.fn).any (![.div, .floorDiv, .mod, .pow].contains ·)) &&
+          args.all (filledConstant n)
+      | none => false
+    | _ => false
+
+/-- Whether the index that `f` gives of the vector `e` is computed where it is written, for a vector that is a constant. -/
+def constantVectorIndex (f : Name) (e : Expr) : Bool :=
+  f == knownVectorIndex || f == vectorIndex && filledConstant 100 e
+
+/-- The error of the index that `f` gives of the vector `e` of the type `t`: a constant whose lanes are `Int`s is converted
+to one `Int`, which fails, before the condition on the lanes is read. -/
+def vectorIndexError (f : Name) (t : Ty) (e : Expr) : CheckError :=
+  if constantVectorIndex f e && t.vector?.any (·.lane == .int .int) then .typeMismatch .int t
+  else .violatedConstraint t "__mlir_index__"
+
 /-- The error of the operation on vectors that `f` names when its types or
 its numbers break a condition, on the number of lanes first. A list literal
 with another number of elements than lanes is one too, and so is the use of a

@@ -1,0 +1,20 @@
+{
+  "note": "Probes of tests/sweep/lock-guards/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
+  "behind": {
+    "lock-guards/ex_dict_store_text_key": 2501,
+    "lock-guards/ex_or_value": 2501,
+    "lock-guards/ex_owned_pointer_guard": 2501,
+    "lock-guards/li_closure_owns_guard": 2501,
+    "lock-guards/li_swap_guards": 2501,
+    "lock-guards/pa_field_and_read_field_text": 2501,
+    "lock-guards/pa_guard_moves_with_element_ref": 2501,
+    "lock-guards/pa_sort_ints": 2501,
+    "lock-guards/pa_swap_fields": 2501,
+    "lock-guards/pa_swap_guards_two_mutexes": 2501,
+    "lock-guards/pa_swap_tuple": 2501,
+    "lock-guards/pa_text_slice": 2501,
+    "lock-guards/ty_conforms": 2501,
+    "lock-guards/ty_generic_default_missing": 2501,
+    "lock-guards/ty_trivial": 2501
+  }
+}

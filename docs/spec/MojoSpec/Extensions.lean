@@ -9,6 +9,7 @@ import MojoSpec.Parse.ExtensionMembers
 import MojoSpec.Parse.JoinedExtensions
 import MojoSpec.Core.LibraryExtension
 import MojoSpec.Parse.LibraryExtensions
+import MojoSpec.Parse.StructNames
 import MojoSpec.Comptime.StructBrackets
 import MojoSpec.Comptime.GivenTraits
 import MojoSpec.Comptime.Lookups
@@ -39,6 +40,8 @@ gives holds only in some places. This chapter says which.
 {includeReadable "." MojoGrimoire.Core.Extension "What an extension is" MojoSpec.Core.Extension (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.ExtensionMethods "The methods of an extension" MojoSpec.Parse.ExtensionMethods (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.StructNames "The names that a struct declares" MojoSpec.Parse.StructNames (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.LibraryClashes "Clashes with a type of the library" MojoSpec.Parse.LibraryClashes (level := 1)}
 

@@ -1,6 +1,7 @@
 import MojoGrimoire.Core.Conventions
 import MojoGrimoire.Core.HelperNames
 import MojoGrimoire.Print.Function
+import MojoGrimoire.Print.LockTypes
 import MojoGrimoire.Print.Printable
 import MojoGrimoire.Parse.Generics
 import MojoGrimoire.Core.StaticMethods
@@ -154,10 +155,13 @@ def buildImports (prog : Program) : List (List String) :=
     small.map fun (x, m) => [s!"from {m} import {x}"]
 
 /-- The imports of the names that `prog` imports of `std.itertools`, of test
-suites and of the functions that hold a value back, each as one text. -/
+suites, of the functions that hold a value back and of property tests, each as one text. -/
 def helperImports (prog : Program) : List (List String) :=
   [("std.itertools", iterationFunctions), ("std.testing.suite", suiteNames), ("std.testing", ["assert_raises"]),
-    ("std.benchmark", heldBackFunctions ++ benchmarkNames)].filterMap fun (m, names) =>
+    ("std.benchmark", heldBackFunctions ++ benchmarkNames), ("std.testing.prop", ["PropTest", "PropTestConfig", "Rng", "Strategy"]),
+    ("std.testing.prop.runner", ["_PropTestError"]), ("std.testing.prop.strategy.simd_strategy", ["_SIMDStrategy"]),
+    ("std.testing.prop.strategy.list_strategy", ["_ListStrategy"]),
+    ("std.testing.prop.strategy.string_strategy", ["_StringStrategy", "_CodepointStrategy"])].filterMap fun (m, names) =>
       let used := prog.imported.filter names.contains
       if used.isEmpty then none else some ["from " ++ m ++ " import " ++ ", ".intercalate used]
 
@@ -231,7 +235,7 @@ def selfNamed (prog : Program) (sd : StructDecl) : StructDecl :=
 `Program.declOrder`, a blank line between two, and a line break at the end. A
 constant stands where the program records it. -/
 def _root_.MojoGrimoire.Core.Program.print (prog : Program) : String :=
-  let prog := withConventions (fun raises a => .abi ("$" ++ raisingText raises ++ " abi(" ++ decoratorArgText a ++ ")")) (withOriginParams prog)
+  let prog := withConventions (fun raises a => .abi ("$" ++ raisingText raises ++ " abi(" ++ decoratorArgText a ++ ")")) (withOriginParams (withLockTypes prog))
   let prog := { prog with structs := prog.structs.map (selfNamed prog) }
   let text : Decl → List String
     | .func i => (prog.funs[i]?).toList.flatMap fun fd =>

@@ -97,10 +97,18 @@ def reached (r : Reader) (earlier : Program → Option Rejection) : M Program :=
     { structs := (source.structs.filter (·.trait)).map (plainTrait source), funs := [], mark := source.mark
       modules := source.modules, shown := source.shown, imported := importedByLanes source.imported, cases := source.cases
       decorators := source.decorators.filter fun (_, ds) => ds.any (·.name == extendsDecorator) } }
+  modify fun st => { st with out := { st.out with markers := traitMethodMarkers source } }
+  -- Inference writes the calls that a `print` to a file stands for, also in what is computed.
+  for f in inferredCalls do if source.funs.any (·.name == f) then requestPlain r f
+  if source.structs.any (·.name == outputName) then let _ ← requestStruct r outputName []
+  drain r earlier 1000000
   requestPlain r "main"
   -- Inference writes the call that `e.get_stack_trace()` stands for.
   if source.funs.any (·.name == "$stackTrace") then requestPlain r "$stackTrace"
-  modify fun st => { st with out := { st.out with markers := traitMethodMarkers source } }
+  -- Inference writes calls of these where inline MLIR stands (#2505).
+  if source.structs.any (·.name == otherMlirName) then
+    for s in [machineIndexName, otherMlirName, heldIndexName] do let _ ← requestStruct r s []
+    for f in [indexValueName, heldValueName] do requestPlain r f
   drain r earlier 1000000
   for (w, _) in exports source do requestExported r w
   -- An assert may hold a place whose type the program does not name.

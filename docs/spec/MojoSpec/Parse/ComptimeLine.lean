@@ -18,7 +18,7 @@ names a vector type whose parameters are not written out, or a type that leaves 
 parameter open, gives a generic
 function a type with arguments of its own, `f[Optional[Int]]`, other than a list
 or an array (`appliedArgumentLine`), asks for the name of a function with `reflect_fn`, may give
-an assert a place with `location=` (`givesPlaces`), or
+an assert a place with `location=` (`givesPlaces`), has an operation or a constant of inline MLIR or the name `mlir_value`, or
 has a default value that must be computed (`computedDefault`). So does one that may give a
 type parameter a pointer or a view (`passesOrigins`), or that visits the pairs of a dictionary of a type
 parameter (`visitsOpenPairs`).
@@ -26,5 +26,5 @@ The word `comptime` as the name of a method, `s.comptime()`, is no such code.
 :::
 
 ```pins
-MojoGrimoire.Parse.comptimeLine 668187669896259800
+MojoGrimoire.Parse.comptimeLine 9555283709646999179
 ```

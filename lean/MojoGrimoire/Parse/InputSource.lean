@@ -1,6 +1,8 @@
 import MojoGrimoire.Parse.OriginMembers
 import MojoGrimoire.Check.InputCalls
+import MojoGrimoire.Parse.DescriptorSource
 import MojoGrimoire.Parse.ErrorSource
+import MojoGrimoire.Parse.HandleSource
 import MojoGrimoire.Parse.ForeignSource
 import MojoGrimoire.Parse.Generics
 import MojoGrimoire.Parse.Library
@@ -30,69 +32,8 @@ def unmodelledFileMember (s m : Name) : Bool :=
     false
   | "stat_result" | "stat_result[]" =>
     ["st_dev", "st_ino", "st_blocks", "st_blksize"].contains m
-  | "FileHandle" | "FileHandle[]" | "NamedTemporaryFile" | "NamedTemporaryFile[]" => m == "_get_raw_fd"
+  | "NamedTemporaryFile" | "NamedTemporaryFile[]" => m == "_get_raw_fd"
   | _ => false
-
-/-- An open file, which closes when it dies. -/
-def handleSource : String := "
-struct FileHandle(Movable, Writer):
-    var _file: Int
-
-    def __init__(out self, path: String, mode: String) raises IOError:
-        self._file = _fileOpenTyped(path, mode)
-
-    def __deinit__(deinit self):
-        _fileClose(self._file)
-
-    def __enter__(var self) -> Self:
-        return self^
-
-    def close(deinit self) raises IOError:
-        _fileClose(self._file)
-
-    def read(self, size: Int = -1) raises IOError -> String:
-        return _fileReadTyped(self._file, size, \"read\")
-
-    def read_bytes(self, size: Int = -1) raises IOError -> List[UInt8]:
-        return _fileReadBytesTyped(self._file, size, \"read\")
-
-    def seek(self, offset: Int, whence: UInt8 = 0) raises IOError -> UInt64:
-        return _fileSeekTyped(self._file, offset, whence)
-
-    def write(mut self, text: String):
-        _fileWrite(self._file, text)
-
-    def write_string(mut self, string: StringSpan[_]):
-        _fileWriteString(self._file, String(string))
-
-    def _print(self, text: String):
-        _fileWrite(self._file, text)
-
-    def _readFor(self, path: String) raises IOError -> String:
-        return _fileReadTyped(self._file, -1, \"read \" + path)
-
-    def _readBytesFor(self, path: String) raises IOError -> List[UInt8]:
-        return _fileReadBytesTyped(self._file, -1, \"read \" + path)
-"
-
-/-- The method of an open file that fills a buffer with bytes, as many as there are. -/
-def handleBufferSource : String := "
-    def read[dt: DType](self, buffer: MutSpan[Scalar[dt], _]) raises IOError -> Int:
-        var first = buffer.unsafe_ptr()
-        var size = Int(first + 1) - Int(first)
-        var found = _fileReadBytesTyped(self._file, len(buffer) * size, \"read\")
-        var bytes = first.unsafe_bitcast[UInt8]()
-        for i in range(len(found)):
-            bytes[i] = found[i]
-        return len(found)
-"
-
-/-- The methods of an open file that write bytes. One that is not open for writing
-stops `write_bytes`, and is an error of `write_all`. -/
-def handleBytesSource : String := descriptorBytesSource ++ "
-    def write_all(mut self, bytes: Span[UInt8, _]) raises IOError:
-        _fileWriteAllTyped(self._file, List(bytes))
-"
 
 /-- The method of a path that writes bytes. -/
 def pathBytesSource : String := "
@@ -329,13 +270,13 @@ def inputLibrary (toks : List Token) (prog : Program) : Program × Bool :=
   -- What `stat` gives, for the files that name the function, the method or the type.
   let status := toks.any fun t => [.ident "stat", .ident "lstat", .ident "stat_result"].contains t.tok
   -- What writes bytes, for the files that name one of these methods.
-  let bytes := toks.any fun t => [.ident "write_bytes", .ident "write_all"].contains t.tok
+  let bytes := toks.any fun t => [.ident "write_bytes", .ident "write_all", .ident "write_once"].contains t.tok
   let ks := toks.map (·.tok)
   let fills := (ks.zip ((ks.drop 1).zip (ks.drop 2))).any fun (m, bracket, arg) =>
     m == .ident "read" && bracket == .sym "(" && arg != .sym ")"
   let opens := callsName toks "open" && !taken "open"
   let path := imports.contains "Path" && !taken "Path"
-  let handle := toks.any (·.tok == .ident "FileHandle") && !taken "FileHandle"
+  let handle := (toks.any fun t => [.ident "FileHandle", .ident "_file_handle"].contains t.tok) && !taken "FileHandle"
   let arguments := imports.contains "argv" && !taken "argv"
   let asked := fun (xs : List (Name × String)) => xs.filter fun (x, _) => imports.contains x && !taken x
   let system := asked (osSources ++ osPathSources ++ linkSources)
@@ -346,28 +287,33 @@ def inputLibrary (toks : List Token) (prog : Program) : Program × Bool :=
   let errors := asked errorSources
   let error := (imports.contains "ErrNo" || !errors.isEmpty) && !taken "ErrNo"
   let named (x : Name) (own : Bool) : Name × Ty := (x, .struct (if own then x else appliedName x []))
-  let σ := [named "Path" path, named "FileHandle" (!taken "FileHandle"), named "BorrowedFileDescriptor" false,
+  let σ := descriptorMembers.map (fun x => (x, .struct x)) ++ [named "Path" path, ("_Output", .struct outputName),
+    named "RawFileDescriptor" (!taken "RawFileDescriptor"), named "BorrowedFileDescriptor" (!taken "BorrowedFileDescriptor"),
+    named "FileDescriptor" (imports.contains "FileDescriptor" && !taken "FileDescriptor"), named "FileHandle" (!taken "FileHandle"),
     named "_CTimeSpec" false, named "stat_result" (imports.contains "stat_result" && !taken "stat_result"),
     named "ErrNo" (imports.contains "ErrNo" && error), named "IOError" (imports.contains "IOError" && !taken "IOError"),
     named "IOErrorKind" (imports.contains "IOErrorKind" && !taken "IOErrorKind")]
   let stops := (boundsIterable toks ||
     toks.any fun t => [.ident stopName, .ident "Iterator", .ident "next", .ident "__next__"].contains t.tok) && !taken stopName
   let files := opens || path || handle || !system.isEmpty
+  let descriptors := descriptorTexts ks (fun x => !taken x && if ["FileDescriptor", "Pipe"].contains x then imports.contains x else ks.contains (.ident x))
+    files (outputs.map (·.1)) logs
   let likePath := if imports.contains "PathLike" && !taken "PathLike" then pathSource.replace "Boolable):" "Boolable, PathLike):" else pathSource
   let sources := (if stops then [stopSource] else []) ++
     (if imports.contains "EmptyDictError" && !taken "EmptyDictError" then [emptyErrorSource "EmptyDictError()"] else []) ++
     (if files then
-      [handleSource ++ (if bytes then handleBytesSource else "") ++ (if fills then handleBufferSource else "")] ++ (if status then [statusSource] else []) ++
+      [handleWith (fun x => ks.contains (.ident x)) handleSource ++ (if bytes then handleBytesSource else "") ++ (if fills then handleBufferSource else "") ++
+        (if ks.contains (.ident "_get_raw_fd") then handleNumberSource else "")] ++ (if status then [statusSource] else []) ++
         [likePath ++ (if status then pathStatusSource else "") ++ (if bytes then pathBytesSource else "")] else []) ++ (if opens then [withTextForm openSource] else []) ++
     (if (callsName toks "input" || namesUncalled toks "input") && !taken "input" then [inputSource] else []) ++
     (if toks.any (·.tok == .ident "get_stack_trace") then [stackTraceSource] else []) ++
     (if arguments then [argumentsSource] else []) ++ system.map (withTextForm ·.2) ++ (asked kindSources).map (·.2) ++
-    (if temporary.isEmpty then [] else temporaryDirectorySource :: temporary.map (·.2)) ++
-    (if outputs.isEmpty && !logs then [] else [descriptorSource ++ (if bytes then descriptorBytesSource else "")]) ++ outputs.map (·.2) ++
+    (if temporary.isEmpty then [] else temporaryDirectorySource :: temporary.map fun (_, text) => temporaryWith (ks.contains (.ident "_file_handle")) text) ++
+    descriptors ++
     (if error then [errorSource] else []) ++ errors.map (·.2)
   -- An operation on files raises an `IOError` (#1918).
   let sources := String.join sources
-  let sources := if files || imports.contains "IOError" || imports.contains "IOErrorKind" then
+  let sources := if files || !descriptors.isEmpty || imports.contains "IOError" || imports.contains "IOErrorKind" then
     ioErrorSource ++ ioOperationsIn sources ++ sources else sources
   (((libraryText σ sources).getD { structs := [], funs := [] }), arguments)
 
@@ -395,7 +341,10 @@ def withInput (toks : List Token) (prog : Program) (bodies : List (Declared × L
       let outputs := outputs.filter fun x => !fd.params.any (·.name == x)
       let fd := FunDecl.mapIn id bind fd
       { fd with body := bindOutputs outputs fd.body }
-    (mapConstants (mapFuns prog f) (bindOutput outputs ∘ bind), bodies.map fun (d, lines) => ({ d with decl := f d.decl }, lines))
+    let prog := mapConstants (mapFuns prog f) (bindOutput outputs ∘ bind)
+    let defaults := if outputs.isEmpty then prog.defaults else
+      prog.defaults.map fun (key, ds) => (key, ds.map fun (x, e) => (x, Expr.mapIn id (bindOutput outputs) e))
+    ({ prog with defaults }, bodies.map fun (d, lines) => ({ d with decl := f d.decl }, lines))
   if lib.structs.isEmpty && lib.funs.isEmpty then (prog, bodies) else
   let prog := withDeclarations prog lib
   if !arguments then (prog, bodies) else

@@ -130,11 +130,19 @@ marked (`bracedCall`). -/
 def withTypeInside (x : Name) (e : Expr) : Expr :=
   if isBraces e then .call bracedCall [withType x e] else withType x e
 
+/-- The value `e` of a statement with no mark on the braces that it is, or that an element of its literal is: these are
+made in turn, and fit an initializer or none (#2507). -/
+def elementsUnbraced : Expr → Expr
+  | .call "$braced" [e] => e
+  | .list t es => .list t (es.attach.map fun ⟨e, _⟩ => elementsUnbraced e)
+  | e@(.call f es) => if f == tupleCall then .call f (es.attach.map fun ⟨e, _⟩ => elementsUnbraced e) else e
+  | e => e
+
 /-- The statement `s` with no mark on the braces that are its whole value, or that it raises. -/
 def wholeUnbraced : Stmt → Stmt
-  | .decl x t e => .decl x t (e.map unbraced)
-  | .assign p e => .assign p (unbraced e)
-  | .ret e => .ret (e.map unbraced)
+  | .decl x t e => .decl x t (e.map elementsUnbraced)
+  | .assign p e => .assign p (elementsUnbraced e)
+  | .ret e => .ret (e.map elementsUnbraced)
   | .discard e => .discard (unbraced e)
   | .expr (.call "$raise" args) => .expr (.call raiseCallee (args.map unbraced))
   | .expr e => .expr (unbraced e)
@@ -211,7 +219,8 @@ def madeByType (e : Expr) (t : Ty) : M Bool := do
   if !isBraces e || e matches .call "$braces" _ then return true
   if isOptionalTy t then return true
   let .struct x := t | return false
-  pure ((← sourceStruct? (bareName x)).any fun sd => !sd.trait && !isLibraryName x)
+  let declared := (((← get).structs.lookup (heldStruct x)).map (·.1)).getD (bareName x)
+  pure ((← sourceStruct? declared).any fun sd => !sd.trait && !isLibraryName x)
 
 /-- The statement `asked` with its numbered members as `T.c`, for the types that
 inference told in the function `fd`, and the scope `sc` with a name for each type. -/

@@ -1,11 +1,16 @@
 {
   "note": "Probes of tests/sweep/simd/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
+    "simd/co_ca8": 2501,
     "simd/f_reduce": 2501,
     "simd/k_nan_int": 2501,
     "simd/pb_infer_2": 2501,
     "simd/pb_infer_w4": 2501,
     "simd/w_s_pack_un": 2501,
+    "simd/wo_bool_default": 2501,
+    "simd/wo_bool_default_init": 2501,
+    "simd/wo_bool_default_open": 2501,
+    "simd/wo_bool_default_told": 2501,
     "simd/x_len_list_only": 2501
   }
 }

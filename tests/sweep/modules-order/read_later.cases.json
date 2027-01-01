@@ -1,0 +1,3 @@
+{"cases": [
+{"name": "later_method_then_function", "files": {"main.mojo": "from suites import run_all\ndef main() raises:\n    run_all()\n", "suites.mojo": "from first import EvenSuite\nfrom second import run_bytes\ndef run_all() raises:\n    EvenSuite().run()\n    run_bytes()\n", "first.mojo": "struct EvenSuite:\n    def __init__(out self):\n        pass\n    def run(self) raises:\n        print(in_method)\n", "second.mojo": "def run_bytes() raises:\n    print(in_function)\n"}, "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'in_method'", "at": "first.mojo:5"}
+]}

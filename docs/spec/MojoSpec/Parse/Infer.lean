@@ -107,7 +107,7 @@ each destructor when some body names one (`withDestructors`), and each transfer 
 call borrows written as a borrowed place (`borrowProgram`). What a call that
 never returns uses is written out after that (`withNever`). Last come the copies that a
 generic function makes (`withGenericCopies`) and the values that a `ref` is given,
-each in a variable (`withHeldCopies`).
+each in a variable (`withHeldCopies`), and the calls that leave out an origin which no argument gives (`withUngivenOrigins`).
 Each initializer that a struct declares before its last gets a name of its
 own (`renameInits`), and is read as a method is. The constructs outside the subset
 are found apart, by `parseSubset`.
@@ -133,7 +133,7 @@ MojoGrimoire.Parse.inferStruct 13173683642535705262
 
 MojoGrimoire.Parse.inferProgram 1075477745676165813
 
-MojoGrimoire.Parse.inferRaw 8942652000924220805
+MojoGrimoire.Parse.inferRaw 6379174883638409966
 
 MojoGrimoire.Parse.lowered 503761073909233859
 

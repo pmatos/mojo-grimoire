@@ -11,20 +11,6 @@ namespace MojoGrimoire.Interp
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
-/-- What stands for an element of the type `t` that was never given a value: that of
-each field for a struct, of each element for an array, and the missing bytes of
-a number. The end of one that needs no destruction (`trivialType`) does nothing. -/
-def unsetOf (prog : Program) (trivial : List Name) : Nat → Ty → Value
-  | n + 1, .struct s => match dataStruct prog s with
-    | some sd => .struct (heldStruct s) (sd.fields.map fun (f, t) => (f, unsetOf prog trivial n t))
-    | none => loud
-  | n + 1, .array t k => .packed (List.replicate k (unsetOf prog trivial n t))
-  | _, t =>
-    if t matches .num _ | .bool then (Value.ofBytes t (List.replicate (numberSize t) none)).getD loud
-    else if trivialType trivial t then .struct someBytes [("", .uninit)] else loud
-where
-  loud : Value := .struct unsetName [("", .uninit), ("", .bool true)]
-
 /-- The end of what stands for the element or the field `s` that holds no value. It does
 nothing for one that needs no destruction, and that of any other is not defined. -/
 def endUnset (s : Name) : EvalM Unit :=

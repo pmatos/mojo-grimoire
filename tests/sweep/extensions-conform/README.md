@@ -170,6 +170,8 @@ All probes are recorded and explained; see
   gives the trait with `E`.
 - `q2_variadic_pack` and `l_pack_trait`: an element of a pack of several types as
   a value.
+- `bt_static_and_value_rev_*` and `bt_two_defaults_left_out_*`: a type parameter with
+  two traits that both ask for a method `f`.
 - `q2_where_assert_in_generic`: `downcast` of `std.builtin.rebind`.
 - `bt_two_defaults_left_out_*`, `rm_02` and three of `random_reqs_*`: two requirements of one name,
   some with a member type `Self.E` that two traits ask for. See

@@ -65,11 +65,15 @@ def divisionOf : BinOp → Option IntDivision
   | .div => some .truncated
   | _ => none
 
+/-- The report of an integer divided by zero with `/`, which has no value at compile time either. -/
+def zeroDivision : String := "a division by zero whose result depends on how the program is built"
+
 /-- The result of the operator `op` on two integers. When both are
 constant expressions, as `constant` tells, a division has its wrapped
 result whatever it is, but by zero for `/`. -/
 def scalarBinary (op : BinOp) (x y : ScalarInt) (constant : Unit → Bool) : EvalM ScalarInt := do
   if let some d := divisionOf op then
+    if op == .div && y.toInt == 0 then throw (.outside zeroDivision)
     unless d.settled x y || (d != .truncated && constant ()) do
       throw (.outside "a division whose result depends on how the program is built")
   let some o := op.intOp? |

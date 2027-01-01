@@ -1,4 +1,4 @@
-import MojoGrimoire.Parse.ModuleNames
+import MojoGrimoire.Parse.ShownExtensions
 
 /-!
 The names inside a declaration, in a program of several files (#1817).
@@ -58,11 +58,13 @@ structure Block where
 
 /-- What a use of the member `name` sees: which extensions, the first one that is looked at first,
 and whether it sees the members of the struct itself, which a bare name in the body of an extension
-does not (#2503). -/
+does not (#2503). A use that needs no name of its own for that is one of `written`, which says for a
+method of an extension of the library what it sees of these. -/
 structure MemberView where
   name : Name
   extensions : List Nat
   own : Bool := true
+  written : Name := name
   deriving BEq
 
 /-- What the renaming of a program gathers: the separator of the names it
@@ -71,7 +73,8 @@ library that the prelude lacks and something uses; the errors, each under
 the name that stands for it; and those of the local imports of the main
 file, which are reported after the bodies of its functions; the line at
 which the logical line ends that is renamed; the names that an extension of some file gives a
-member; and which extensions each use of such a member sees (`MemberView`). -/
+member; which extensions each use of such a member sees (`MemberView`); and what the files see of the
+extensions of the library. -/
 structure WalkState where
   mark : String
   needed : List (Nat × Name) := []
@@ -84,12 +87,10 @@ structure WalkState where
   signed : List (Nat × Name) := []
   views : Array MemberView := #[]
   localStars : List (Nat × Nat × ModulePath) := []
+  shown : ShownExtensions := {}
 
 /-- The monad of the renaming of one file. -/
 abbrev Walk := ReaderT ReadModule (StateT WalkState Link)
-
-/-- How deep imports may lead. -/
-def linkFuel : Nat := 10000
 
 /-- The name in the joined program of the declaration `n` of the file number
 `k`: its own, the mark and the number, but for the `main` of the main
@@ -153,6 +154,65 @@ def lookupLocal (r : ReadModule) (n : Name) : List Block → Link (Option (Optio
       let found ← locate linkFuel r.found.file line m
       if let some e ← lookupName linkFuel found n true [] then return some (some e)
     lookupLocal r n bs
+
+/-- Runs `l`, which asks which extensions of the library something gives. What it looks up does
+not show the extensions of the program to anything. -/
+def aside {α : Type} (l : Link α) : Walk α := do
+  if (← get).extended.isEmpty then return ← l
+  let before ← getThe LinkState
+  let a ← l
+  modifyThe LinkState fun s => { s with added := before.added, followed := before.followed }
+  return a
+
+/-- Notes that the name `x`, in the blocks `bs`, is resolved, with the extensions
+that this gives its file, or the function whose import it is. -/
+def noteShown (bs : List Block) (x : Name) : Walk Unit := do
+  let s := (← get).shown
+  unless s.active do return
+  let r ← read
+  let keep (line : Nat) (got : ShownExtensions × List Name) : Walk Unit :=
+    modify ({ · with shown := { got.1 with inner := ((r.number, line, x), got.2) :: got.1.inner } })
+  for b in bs do
+    match b.names.lookup x with
+    | some (.name m n line) =>
+      if (s.inner.lookup (r.number, line, x)).isNone then keep line (← aside (givenExtensions linkFuel s r line m n))
+      return
+    | some _ => return
+    | none =>
+      for (m, line) in b.stars do
+        if (s.inner.lookup (r.number, line, x)).isSome then return
+        if let some got ← aside (starredExtensions linkFuel s r line m x) then return ← keep line got
+  let s ← aside (resolveShown linkFuel s r x)
+  modify ({ · with shown := s })
+
+/-- Notes the names that the imports in the functions of the main file take and that nothing
+has needed, after the bodies of all its functions. -/
+def noteWaiting : Walk Unit := do
+  let r ← read
+  for (line, x, m, n) in (← get).shown.waiting.reverse do
+    let s := (← get).shown
+    if (s.inner.lookup (r.number, line, x)).isNone then
+      let (s, es) ← aside (givenExtensions linkFuel s r line m n)
+      modify ({ · with shown := { s with inner := ((r.number, line, x), es) :: s.inner } })
+
+/-- The name that the method `m` of a call in the blocks `bs` gets, whose other
+tokens start with `after`: one that says which extensions the call sees. -/
+def shownMethod (bs : List Block) (m : Name) (after : List Token) : Walk Name := do
+  unless (← get).shown.active && strategyMethods.contains m && after.head?.any (·.tok == .sym "(") do return m
+  for x in conditionWords after do noteShown bs x
+  let r ← read
+  let s := (← get).shown
+  let mut es ← aside (fileExtensions s r)
+  for b in bs do
+    for (m, line) in b.stars do
+      es := es ++ (← aside (givenExtensions linkFuel s r line m "")).2 ++
+        (s.inner.filter fun ((k, l, _), _) => k == r.number && l == line).flatMap (·.2)
+    for (x, n) in b.names do
+      if let .name _ _ line := n then es := es ++ (s.inner.lookup (r.number, line, x)).getD []
+  let known := es.filter strategyTypes.contains
+  unless known.isEmpty do
+    modify fun s => { s with shown := { s.shown with used := true }, library := known ++ s.library }
+  return seenMethod m es
 
 /-- What the member `n` of the module at `path` is, through which the
 modules at `reachable` inside it can be reached, for a use at the line `line`
@@ -250,7 +310,11 @@ def followPath (line : Nat) : Nat → Entity → List Token → Walk (Name × Li
       match rest with
       | ⟨.sym ".", _⟩ :: ⟨.ident n, l⟩ :: rest' =>
         match ← attempt (moduleMember r.found.file l path reachable n) with
-        | .ok e => followPath line fuel e rest'
+        | .ok e =>
+          if s.shown.active then
+            let shown ← aside (resolveMember linkFuel s.shown path n)
+            modify ({ · with shown })
+          followPath line fuel e rest'
         | .error e => return (← reportName e, rest')
       | _ =>
         if rest.head?.map (·.tok) != some (.sym "(") then return (moduleValueName (showPath path), rest)

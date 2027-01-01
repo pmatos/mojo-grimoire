@@ -29,6 +29,32 @@ def listOfLiteral (t : Option Ty) (es : List Expr) (typed : List TypedArg) (unfi
     if first == t then some (.listInit t [.list (.list t) es])
     else do guard (first.isNum && t.isNum); pure unfit
 
+/-- What the braces `e` hold that are no value, those included for which a struct is already chosen. Where no type
+is expected (`open_`), those with no names are a set or a dictionary, and so a value. -/
+def heldInFill? (open_ : Bool) : Expr → Option (List Expr)
+  | .call f args =>
+    if f == bracedCall then (match args with
+      | [.call _ es] => some es
+      | _ => none)
+    else if f == askedBraces then some args.dropLast
+    else if f == namedBraces || !open_ && (f == setCall || f == dictCall) then some args else none
+  | _ => none
+
+/-- What a call that fits no constructor reads of its arguments, the values `values` given by the names
+`names`, which `typed` infers: of braces given to `fill`, what they hold (`heldInFill?`, #2507). -/
+def unfitParts (prog : Program) (env : TyEnv) (open_ : Bool) (names : List (Option Name)) (values : List Expr)
+    (typed : List TypedArg) : List Expr :=
+  (names.zip (values.zip typed)).flatMap fun (x, e, r) =>
+    match (heldInFill? open_ e).filter fun _ => x == some "fill" with
+    | some es => es.map fun a => (inferExpr prog env .unknown (splitKeyword a).2).1
+    | none => [borrowedTransfer r.1]
+
+/-- Whether inference found no initializer of the struct that takes what the braces hold of which it made `r`. -/
+def unfitBraces (r : TypedArg) : Bool :=
+  match r.1 with
+  | .call f _ => (caseFault? f).any (· matches .unfit _)
+  | _ => false
+
 /-- The new list of elements of the type `t`, when it is written, that a
 call with the values `values`, given by the names `names`, makes. One that
 gives no name copies the elements of its argument. The call that fits no
@@ -42,7 +68,7 @@ def TyEnv.newList (prog : Program) (env : TyEnv) (t : Option Ty) (names : List (
     if r.2.any isTextSpan then env.heldElement prog r else r
   let given := names.filterMap id
   let unfit : Expr :=
-    let read := typed.get.map (borrowedTransfer ·.1)
+    let read := unfitParts prog env t.isNone names values typed.get
     match t with
     | some t => .listInit t (read ++ [.bool false])
     | none => .call (noMatchName "$List") read
@@ -73,7 +99,7 @@ def TyEnv.newList (prog : Program) (env : TyEnv) (t : Option Ty) (names : List (
   match given.length == names.length, given.mergeSort (· ≤ ·), t with
   | true, ["fill", "length"], _ =>
     let some t := t <|> (at_ "fill").bind fun r => materialized r.1 r.2 | some unfit
-    some (if copies t then call "listFilled" t [⟨.read, "length", .int⟩, ⟨.read, "fill", t⟩] else unfit)
+    some (if copies t && !(at_ "fill").any unfitBraces then call "listFilled" t [⟨.read, "length", .int⟩, ⟨.read, "fill", t⟩] else unfit)
   | true, ["capacity"], some t => some (call "listReserved" t [⟨.read, "capacity", .int⟩])
   | true, [n], some t => if n == uninitLength then some (call "listUnset" t [⟨.read, n, .int⟩]) else
     some (if n == "iterable" then .listInit t values else unfit)
@@ -123,15 +149,25 @@ def filledArray (prog : Program) (env : TyEnv) (f : Name) (names : List (Option 
     match names, typed.get with
     | [], _ => if (defaultElement prog t).isSome || hasDefault prog t then some (made "arrayDefault" []) else none
     | [some "fill"], [r] =>
-      guard (copyingOf prog t != .none)
-      pure (made "arrayFilled" [← argumentFor prog env t r])
+      guard (copyingOf prog t != .none && !unfitBraces r)
+      let written := (args.head?.map (splitKeyword · |>.2)).filter takesExpected
+      let fitting ← argumentFor prog env t r
+      pure (made "arrayFilled" [written.getD fitting])
     | [some "fill_with"], [(e, some (.fn ps u .plain))] =>
       guard (ps.types == [.int] && u == t)
       pure (made "arrayBuilt" [e])
     | _, _ => none
   let filled := if ((appliedArguments prog (tupleName [f])).any fun | [.array _ n] => n ≥ negativeLength | _ => false) then
     filled.map fun _ => otherType .int else filled
-  pure (filled.getD (.call (noMatchName f) (typed.get.map (borrowedTransfer ·.1))))
+  pure (filled.getD (.call (noMatchName f) (unfitParts prog env (f == "Array") names (args.map (splitKeyword · |>.2)) typed.get)))
+
+/-- The type of the elements of the list, whose type is `t` when it is written, or of the array that a call
+of `f` makes: that of the value of `fill`, which braces take (#2507). -/
+def filledElement (prog : Program) (env : TyEnv) (f : Name) (t : Option Ty) : Option Ty :=
+  match t, appliedArguments prog (tupleName [f]) with
+  | some t, _ => some (env.collectionType prog false t)
+  | none, some [.array t _] => some t
+  | _, _ => none
 
 /-- The call of `f` with the arguments `args`, whose own calls are bound: a
 constructor of a list of elements of the type `t`, when it is written
@@ -143,7 +179,11 @@ def bindNewList (prog : Program) (env : TyEnv) (f : Name) (t : Option Ty) (args 
   let list := f == "List" && (t.isSome ||
     (findStruct prog f).isNone && (findFun prog f).isNone && (env.lookup f).isNone)
   let (names, values) := (args.map splitKeyword).unzip
-  let typed := Thunk.mk fun _ => values.map (inferExpr prog env .unknown)
+  let expected (x : Option Name) (e : Expr) : Ty :=
+    let braces := (heldInFill? false e).isSome
+    if x == some "fill" && (takesExpected e || braces) then (filledElement prog env f t).getD .unknown
+    else if braces && ["length", "capacity", uninitLength].any (some · == x) then .int else .unknown
+  let typed := Thunk.mk fun _ => (names.zip values).map fun (x, e) => inferExpr prog env (expected x e) e
   if let some e := (if args.isEmpty then defaultArray prog f else filledArray prog env f names args typed) then e else
   let scalar (r : TypedArg) : Bool := (materialized r.1 r.2).any fun u =>
     isTextSpan u || u matches .num _ | .bool | .string

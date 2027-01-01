@@ -30,7 +30,7 @@ here, so a program that takes one from it is outside the subset.
 
 MojoGrimoire.Parse.packageModules 10234180498763351528
 
-MojoGrimoire.Parse.packageNames 15830586138054809367
+MojoGrimoire.Parse.packageNames 15188541104217857865
 
 MojoGrimoire.Parse.packageOwn 4923738403924089177
 

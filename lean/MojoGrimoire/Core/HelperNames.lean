@@ -1,8 +1,9 @@
 import MojoGrimoire.Core.Library
+import MojoGrimoire.Core.Names
 
 /-!
 The names of the library that a text of the library declares: those that help to test and
-to measure a program (#2053, #2055), those of `std.random` and the small ones (#2079).
+to measure a program (#2053, #2055), those of `std.random`, the locks and the small ones (#2079).
 -/
 
 namespace MojoGrimoire.Core
@@ -31,8 +32,18 @@ def benchNames : List Name :=
 library declares (`MojoGrimoire.Parse.benchmarkSources`). -/
 def benchmarkNames : List Name := measuringNames ++ benchNames
 
+/-- The types of `std.testing.prop.strategy` that are made by the methods which the
+library gives to vectors, lists and texts there (#2508). -/
+def strategyTypes : List Name := ["_SIMDStrategy", "_ListStrategy", "_StringStrategy"]
+
+/-- The names of `std.testing.prop` (#2508), which a text of the library declares
+(`MojoGrimoire.Parse.propertySources`). -/
+def propertyNames : List Name :=
+  ["Rng", "Strategy", "PropTest", "PropTestConfig", "_PropTestError", "_CodepointStrategy"] ++ strategyTypes
+
 /-- Every name that `MojoGrimoire.Parse.helperSources` declares. -/
-def helperNames : List Name := suiteNames ++ "assert_raises" :: heldBackFunctions ++ benchmarkNames
+def helperNames : List Name :=
+  suiteNames ++ "assert_raises" :: heldBackFunctions ++ benchmarkNames ++ propertyNames
 
 /-- The names of `std.random` that a text of the library declares
 (`MojoGrimoire.Parse.randomSource`, #2048). -/
@@ -40,13 +51,32 @@ def randomNames : List Name :=
   ["seed", "random_ui64", "random_si64", "random_float64", "randint", "rand", "randn", "randn_float64",
    "shuffle", "Random", "NormalRandom"]
 
+/-- The name of the function `abs` of `std.complex` (#2507), which is not that of the prelude. -/
+def complexAbs : Name := Name.unwritten "abs"
+
+/-- The names of `std.complex`, which a text of the library declares
+(`MojoGrimoire.Parse.complexSource`, #2507). -/
+def complexNames : List Name := ["ComplexSIMD", "ComplexScalar", "ComplexFloat32", "ComplexFloat64", complexAbs]
+
+/-- The name of the struct of complex numbers in a program that imports the names `imported`: one that
+no program needs where it does not import that of the type, which it may declare itself. -/
+def complexStruct (imported : List Name) : Name :=
+  if imported.contains "ComplexSIMD" then "ComplexSIMD" else Name.unwritten "ComplexSIMD"
+
+/-- The names of `std.utils.lock` (#2510), which a text of the library declares
+(`MojoGrimoire.Parse.lockSource`). -/
+def spinLockNames : List Name := ["SpinWaiter", "BlockingSpinLock", "BlockingScopedLock"]
+
+/-- The names of `std.experimental.sync.mutex` (#2510), which a text declares too. -/
+def mutexNames : List Name := ["Mutex", "LockGuard"]
+
 /-- The small functions and constants of the library that a text of the library
 declares (`MojoGrimoire.Parse.smallSource`, #2079), each with a module that has
 it. Every file has `debug_assert`, `breakpoint`, `InlineLevel` and `CallingConvention` without an import. -/
 def smallNames : List (Name × String) :=
   [("debug_assert", "std.builtin.debug_assert"), ("breakpoint", "std.builtin.breakpoint"),
    ("InlineLevel", "std.builtin.inline_level"), ("CallingConvention", "std.builtin.calling_convention"),
-   ("AddressSpace", "std.memory"), ("OriginSet", "std.origin"), ("RawFileDescriptor", "std.io"),
+   ("AddressSpace", "std.memory"), ("OriginSet", "std.origin"),
    ("Ordering", "std.atomic"), ("PrefetchOptions", "std.sys.intrinsics"), ("time_function", "std.time"),
    ("platform_map", "std.sys.info"), ("StackTrace", "std.builtin.error"),
    ("get_defined_string", "std.sys"), ("get_defined_dtype", "std.sys"),
@@ -59,6 +89,8 @@ def smallNames : List (Name × String) :=
    ("default_level", "std.logger.logger"), ("DEFAULT_LEVEL", "std.logger.logger")] ++
     ["max_finite", "min_finite", "max_or_inf", "min_or_neg_inf", "inf", "neg_inf", "nan", "get_accum_type", "FPUtils"].map
       (·, "std.utils.numerics") ++
-    [("Endian", "std.sys"), ("abort", "std.os"), ("getuid", "std.os"), ("PathLike", "std.os"), ("sep", "std.os"), ("dir_separator", "std.pathlib.path")] ++ randomNames.map (·, "std.random")
+    [("Endian", "std.sys"), ("abort", "std.os"), ("getuid", "std.os"), ("PathLike", "std.os"), ("sep", "std.os"), ("dir_separator", "std.pathlib.path")] ++ randomNames.map (·, "std.random") ++
+    complexNames.map (·, "std.complex") ++
+    spinLockNames.map (·, "std.utils.lock") ++ mutexNames.map (·, "std.experimental.sync.mutex")
 
 end MojoGrimoire.Core

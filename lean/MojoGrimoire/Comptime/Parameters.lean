@@ -1,4 +1,4 @@
-import MojoGrimoire.Comptime.Inferred
+import MojoGrimoire.Comptime.Arguments
 
 /-!
 The parameters in brackets of a declaration that is checked as it is declared,
@@ -15,7 +15,7 @@ def errorStmt (e : CheckError) : M Stmt := do pure (.expr (.call (← marked e) 
 
 /-- The claim that the condition `c`, which names nothing of compile-time
 code any more, makes. A chain of comparisons claims each of them. -/
-def conditionClaim (c : Expr) : M Claim := do pure (claimOf (← get).table (joinChains (evaluatedCalls (← get).source c)))
+def conditionClaim (c : Expr) : M Claim := do pure (claimOf (← get).table (joinChains (← evaluatedOutside c)))
 
 /-- Adds the error `e` to what checks the current declaration. -/
 def addError (e : CheckError) : M Unit := do addExtra (← errorStmt e)

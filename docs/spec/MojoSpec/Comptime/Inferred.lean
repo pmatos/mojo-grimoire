@@ -27,47 +27,33 @@ function type, which many functions share (`boundConversionError?`).
 :::readable MojoGrimoire.Comptime.matchConverted MojoGrimoire.Comptime.matchOrConvert MojoGrimoire.Comptime.givenTy
 *Rule: conversion to an open type.* An argument whose own type tells nothing may
 convert, when that determines all that is open: `3` to an `Optional`, `[1, 2]` to
-a `SIMD[_, 2]`, a `Deque` or a `LinkedList`, `[4]` to a `Scalar`, and any value by an `@implicit` initializer of the struct.
+a `SIMD[_, 2]`, a `Deque` or a `LinkedList`, `[4]` to a `Scalar`, `True` to a `SIMD[_, 1]` of
+booleans, and any value by an `@implicit` initializer of the struct.
 For an `Optional`, `{3}` tells that it holds an `Int`: the braces hold the argument of its
 initializer and are no set.
 :::
 
-:::readable MojoGrimoire.Comptime.inferDefaults
-*Rule: inference from default values.* A parameter in brackets that neither the
-brackets nor the arguments of the call fix takes what the type of a default
-value that the call uses tells: with `def f[X: Copyable](a: X = 5)`, the call
-`f()` has `X` equal to `Int`, and `f("a")` has `String`. A default value that
-names the parameter, such as `X()`, tells nothing of it. For `a: IntLiteral = 5` it is
-the literal itself.
-:::
-
 :::readable MojoGrimoire.Comptime.severalNamed?
 *Definition: an argument that names several functions.* It is the name of more than one
-function of the program, of which none was chosen for an open type.
+function of the program, or `S.f` for more than one static method `f` of `S`, of which none was chosen
+for an open type.
 :::
 
 :::readable MojoGrimoire.Comptime.initParams MojoGrimoire.Comptime.heldInBraces? MojoGrimoire.Comptime.matchBraces
 *Rule: what braces tell of parameters.* With `def f[T: Writable & Copyable](b: Box[T])`, the call `f({1})` finds `T` from
 the arguments of the first initializer of `Box` that the braces fill. For an `Optional[T]` the one value
-gives `T`, and several are `noMatchingInit`. For a `Set[T]` the elements do.
-:::
-
-:::readable MojoGrimoire.Comptime.inferCall
-*Rule: default values that tell.* An argument that a call leaves out tells of the parameters in brackets by its
-default value: `def f[X: Writable](a: X = 5)` runs with `X` as `Int` for `f()`. Arguments and
-default values tell in the order of the parameters.
+gives `T`, and several are `noMatchingInit`. For a `Set[T]` the elements do. What an earlier argument has told
+holds for the braces too.
 :::
 
 ```pins
-MojoGrimoire.Comptime.matchConverted 18300958310086966932
+MojoGrimoire.Comptime.matchConverted 1916700896962298025
 
-MojoGrimoire.Comptime.matchOrConvert 16603922503265043208
+MojoGrimoire.Comptime.matchOrConvert 17965780051111282240
 
 MojoGrimoire.Comptime.inferFrom 11753593587281974329
 
-MojoGrimoire.Comptime.inferDefaults 1081356050067132311
-
-MojoGrimoire.Comptime.severalNamed? 12344983346642222447
+MojoGrimoire.Comptime.severalNamed? 13150563740012141447
 
 MojoGrimoire.Comptime.holdsFunction 15721065333476300007
 
@@ -75,9 +61,7 @@ MojoGrimoire.Comptime.initParams 10998478855249267369
 
 MojoGrimoire.Comptime.heldInBraces? 2095123530075028586
 
-MojoGrimoire.Comptime.matchBraces 15915514725556636219
-
-MojoGrimoire.Comptime.inferCall 3364087435751269871
+MojoGrimoire.Comptime.matchBraces 16485369322454175668
 
 MojoGrimoire.Comptime.givenTy 1948781189016271621
 ```

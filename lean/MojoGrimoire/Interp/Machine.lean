@@ -3,7 +3,7 @@ import MojoGrimoire.Core.System
 import MojoGrimoire.Interp.AddressBook
 import MojoGrimoire.Interp.InitReturns
 import MojoGrimoire.Interp.Pausing
-import MojoGrimoire.Interp.Races
+import MojoGrimoire.Interp.ThreadNews
 import MojoGrimoire.Check.Cycles
 import MojoGrimoire.Check.Quick.Callees
 import MojoGrimoire.Check.Places
@@ -111,33 +111,6 @@ inductive Signal where
 
 /-- The signal of an `Error` of the library with the text `message`. -/
 def raiseText (message : String) : Signal := .raised (.error message) builtinErrorType
-
-/-- What a thread waits for: the end of the thread whose result comes to the
-location `result`, or the time `time` on the clock. A thread that sets the mark
-`mark` in the buffer at `buffer`, or jumps to it, waits only to be told (#1947). -/
-inductive Wait where
-  | thread (result : Nat)
-  | clock (time : Nat)
-  | mark (buffer mark : Nat)
-  | jump (mark : Nat)
-
-/-- A thread that has been made and has not run yet: its number, its function,
-the locations of its arguments, and the one that its result comes to. -/
-structure NewThread where
-  number : Nat
-  fd : FunDecl
-  args : List Ref
-  result : Nat
-
-/-- What the thread that runs tells about the threads (#2069): how many
-others have not ended, those that it has made since its turn began, and what
-it waits for at the end of its turn. Once there has been more than one thread,
-`races` tells who has used which place. -/
-structure Threads where
-  others : Nat := 0
-  made : List NewThread := []
-  wait : Option Wait := none
-  races : Option Races := none
 
 /-- The machine: the store, the lines printed so far, and how many more
 levels of the depth of calls are left (`nested`). -/
@@ -302,24 +275,6 @@ returned. -/
 theorem outResult_none {prog : Program} {fd : FunDecl} {bound : Env} {r : Result}
     (h : fd.params.find? (·.conv == .out) = none) : outResult prog fd bound r = pure r := by
   simp [outResult, h]
-
-/-- Does an operation on what surrounds the run, and gives its result or its
-error. Code that runs at compile time has no surroundings, and fails. -/
-def askSystem {α : Type} (act : System → Answer (α × System)) : StepM (Except FileError α) := do
-  let some s ← modifyGet fun m => (m.system, { m with system := none })
-    | stuck "a use of what surrounds a run, at compile time"
-  match act s with
-  | .done (a, s) => modify fun m => { m with system := some s }; pure (.ok a)
-  | .failed e => modify fun m => { m with system := some s }; pure (.error e)
-  | .outside what => modify fun m => { m with system := some s }; throw (.outside what)
-
-/-- `askSystem` for a function of C, which has the number of an error as that of
-its last one (#2086). -/
-def onSystem {α : Type} (act : System → Answer (α × System)) : StepM (Except FileError α) := do
-  let r ← askSystem act
-  if let .error e := r then
-    modify fun m => { m with system := m.system.map fun s => { s with foreign := { s.foreign with error := e.number } } }
-  pure r
 
 /-- Runs `act` with `d` levels of the depth of calls taken, and gives them
 back once it ends: stops the run with `outOfFuel` when fewer than `d` are

@@ -1,5 +1,5 @@
 import MojoGrimoire.Core.FileText
-import MojoGrimoire.Interp.Machine
+import MojoGrimoire.Interp.Surroundings
 
 /-!
 What a run writes to its two outputs, and to its open files (#1821).
@@ -48,12 +48,29 @@ def putOutputBytes (d : Nat) (bytes : ByteArray) : EvalM Unit := do
     { s with unfinished := (if left.size == 0 then [] else [(d, left)]) ++ s.unfinished.filter (·.1 != d) } }
   if !text.isEmpty then putOutput d text
 
-/-- Writes `text` to the descriptor `d`: 1 is what the program prints, 2 the
-standard error output. What is written to a file that is only read is lost, and
-so is what goes to the standard error output at compile time. -/
+/-- The descriptor that the number `d` is. One below 0 is none, and stands for one that is never open. -/
+def numberOf (d : Int) : Nat := if d < 0 then 2 ^ 32 else d.toNat
+
+/-- The output of the program that has the descriptor `d`, if one has. Code that runs at compile
+time finds the two in their places. -/
+def outputOf (d : Nat) : EvalM (Option Nat) := do
+  match (← get).system with
+  | none => pure (if d == 1 || d == 2 then some d else none)
+  | some s => match s.opened.lookup d with
+    | some { target := .output k, .. } => pure (some k)
+    | _ => pure none
+
+/-- Writes `bytes` to the descriptor `d` at once. -/
+def sendBytes (d : Nat) (bytes : ByteArray) : EvalM (Except FileError Unit) := do
+  let some k ← outputOf d | onSystem (changing (·.write d bytes))
+  putOutputBytes k bytes
+  pure (.ok ())
+
+/-- Writes `text` to the descriptor `d`. A write that fails is silent, and so is one at compile
+time that goes to no output. -/
 def writeText (d : Nat) (text : String) : EvalM Unit := do
-  if d == 1 || d == 2 then
-    if ((← get).system.map (·.unfinished)).getD [] == [] then putOutput d text else putOutputBytes d text.toUTF8
-  else let _ ← onSystem (changing (·.write d text.toUTF8))
+  if let some k ← outputOf d then
+    if ((← get).system.map (·.unfinished)).getD [] == [] then putOutput k text else putOutputBytes k text.toUTF8
+  else if (← get).system.isSome then discard (onSystem (changing (·.write d text.toUTF8)))
 
 end MojoGrimoire.Interp

@@ -8,6 +8,7 @@ import MojoSpec.Comptime.Slots
 import MojoSpec.Comptime.Bind
 import MojoSpec.Comptime.Origins
 import MojoSpec.Comptime.EvaluatedCalls
+import MojoSpec.Comptime.ReducedConstants
 import MojoSpec.Comptime.MemberValues
 import MojoSpec.Comptime.Turns
 import MojoSpec.Comptime.Names
@@ -26,6 +27,7 @@ import MojoSpec.Comptime.StructNeeds
 import MojoSpec.Comptime.Arguments
 import MojoSpec.Comptime.Unread
 import MojoSpec.Comptime.Inferred
+import MojoSpec.Comptime.ToldByDefaults
 import MojoSpec.Comptime.Called
 import MojoSpec.Comptime.AddedInits
 import MojoSpec.Comptime.Apply
@@ -156,6 +158,8 @@ struct of the program, as the next chapter says.
 
 {includeReadable "." MojoGrimoire.Comptime.EvaluatedCalls "Evaluated calls in types" MojoSpec.Comptime.EvaluatedCalls (level := 1)}
 
+{includeReadable "." MojoGrimoire.Comptime.ReducedConstants "Constants where nothing is computed" MojoSpec.Comptime.ReducedConstants (level := 1)}
+
 {includeReadable "." MojoGrimoire.Comptime.MemberValues "Members where the struct is known" MojoSpec.Comptime.MemberValues (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Turns "Checks of compile-time code and their turns" MojoSpec.Comptime.Turns (level := 1)}
@@ -187,6 +191,8 @@ struct of the program, as the next chapter says.
 {includeReadable "." MojoGrimoire.Comptime.Unread "Values that nothing reads" MojoSpec.Comptime.Unread (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Inferred "What arguments tell of parameters" MojoSpec.Comptime.Inferred (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.ToldByDefaults "What default values tell of parameters" MojoSpec.Comptime.ToldByDefaults (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Questions "Questions about types" MojoSpec.Comptime.Questions (level := 1)}
 

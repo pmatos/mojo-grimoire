@@ -42,6 +42,25 @@ measurement coverage. A stack made smaller with `LEAN_STACK_SIZE_KB`, or `main` 
 stack with `LEAN_MAIN_USE_THREAD=0`, can overflow first. -/
 def maxDepth : Nat := 2700000
 
+/-- What C keeps of its output, not written yet. -/
+def heldOutput (m : Machine) : ByteArray := (m.system.map fun s => s.foreign.output).getD .empty
+
+/-- What C still keeps of its output comes out at the end, to what has the number 1 by then
+(`flushOutput`). What cannot be written is lost, but a pipe
+that nobody can read ends the program there, and one with no room keeps it waiting (#2509): the result is then the
+signal and no longer `result`. A run that stops in the middle writes nothing at its end. -/
+def lastOutput : Except Signal Result × Machine → Except Signal Result × Machine
+  | (result, m) =>
+    if (heldOutput m).isEmpty || !endsInOrder result then (result, m) else
+    match flushOutput.run m with
+    | (.ok _, m) => (result, m)
+    | (.error e, m) => (.error e, m)
+
+/-- Where C keeps no output, a run ends as it did. -/
+theorem lastOutput_none (r : Except Signal Result × Machine)
+    (none : (heldOutput r.2).isEmpty = true) : lastOutput r = r := by
+  simp [lastOutput, none]
+
 /-- Runs `main` of an elaborated program in the surroundings `system` with
 `fuel`, its steps of evaluation nested at most `depth` levels deep, and gives
 as its output what `parts` makes of the texts printed, and the surroundings
@@ -52,11 +71,8 @@ def runMainIn (prog : Program) (system : System) (fuel : Nat) (depth : Nat := ma
   match findFun prog "main" with
   | none => (.failed (.stuck "no main") [], system)
   | some fd =>
-    let (result, m') := runs prog fd fuel system #[]
-    let s := m'.system.getD {}
-    -- What C still keeps of its output comes out at the end.
-    let last := (String.fromUTF8? s.foreign.output).getD ""
-    (outcome result (parts (m'.output.toList ++ if last.isEmpty then [] else [last])), s)
+    let (result, m') := lastOutput (runs prog fd fuel system #[])
+    (outcome result (parts m'.output.toList), m'.system.getD {})
 where
   /-- Runs `main`, the function `fd`, after the output `output`, and again as often as the program
   starts itself, at most `n` times. -/
@@ -64,7 +80,7 @@ where
     | n, system, output =>
       let m : Machine :=
         ⟨#[], output, depth, Thunk.mk fun _ => trivialStructs prog.structs, none, [], some system, .ofStructs prog.structs prog.decorators, {}⟩
-      let (result, m) := finishRun prog fuel (fuel + 1) (runThreads prog fuel (callFun prog fuel fd []) m)
+      let (result, m) := finishRun prog fuel (fuel + 1) (reported (runThreads prog fuel (callFun prog fuel fd []) m))
       match n, result with
       | n + 1, .error .restarted => runs prog fd n (m.system.getD {}) m.output
       | _, _ => (result, m)
@@ -84,9 +100,9 @@ where
 /-- A run that does not start the program again is one run. -/
 theorem runMainIn.runs_once {fuel depth : Nat} {prog : Program} {fd : FunDecl} {n : Nat} {system : System}
     {output : Array String} {r : Except Signal Result × Machine}
-    (one : finishRun prog fuel (fuel + 1) (runThreads prog fuel (callFun prog fuel fd [])
+    (one : finishRun prog fuel (fuel + 1) (reported (runThreads prog fuel (callFun prog fuel fd [])
       ⟨#[], output, depth, Thunk.mk fun _ => trivialStructs prog.structs, none, [], some system,
-        .ofStructs prog.structs prog.decorators, {}⟩) = r)
+        .ofStructs prog.structs prog.decorators, {}⟩)) = r)
     (ends : r.1 ≠ .error .restarted) : runMainIn.runs fuel depth prog fd n system output = r := by
   unfold runMainIn.runs
   dsimp only

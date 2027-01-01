@@ -36,7 +36,7 @@ own, `comptime Twice[n: Int] = 2 * n`.
 :::readable MojoGrimoire.Core.madeMark MojoGrimoire.Core.madeConstant
 *Definition: made constants.* A value of a struct that a constant or a default
 value makes is a construction with a mark that no program can write, followed
-by the values of the fields. It runs no initializer that the program declares.
+by the values of the fields. Its type may be written before it. It runs no initializer that the program declares.
 :::
 
 :::readable MojoGrimoire.Core.signatureKey MojoGrimoire.Core.constMark MojoGrimoire.Core.ctIfCall MojoGrimoire.Core.ctForCall MojoGrimoire.Core.ctAssertCall MojoGrimoire.Core.ctValueCall MojoGrimoire.Core.expectedMember MojoGrimoire.Core.typeCall MojoGrimoire.Core.typeValue
@@ -87,7 +87,7 @@ MojoGrimoire.Core.expectedMember 4786348529380023397
 
 MojoGrimoire.Core.madeMark 9349384147257307921
 
-MojoGrimoire.Core.madeConstant 6820721318402047028
+MojoGrimoire.Core.madeConstant 13143716446561179877
 
 MojoGrimoire.Core.CtKind.byPosition 8908560147348273189
 

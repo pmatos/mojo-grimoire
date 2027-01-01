@@ -1,4 +1,4 @@
-import MojoGrimoire.Interp.Machine
+import MojoGrimoire.Interp.Surroundings
 
 /-!
 Where the turn of a thread ends (#2069). Threads take turns, and a turn ends

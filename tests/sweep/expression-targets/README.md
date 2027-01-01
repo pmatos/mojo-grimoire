@@ -58,6 +58,7 @@ stand left of an `=`, after `var` and `ref`, and between `for` and `in`:
 - A call in a chain after `var` (`ra_19`, `ra_20`), and a named type of a tuple (`pe_5`) are
   not read as such.
 - The iterable of a `for ref` is a new value (`od_7` to `od_9`, `pf_11`).
+- `:=` to the name of a function or a type of the library or to `__mlir_type` declares no variable: `immutablePlace` (`wn_*`, found in #2505).
 - A generic function with a name of the pattern as its argument (`place2_a4`).
 
 `for [f(x), a] in xs` over a list of lists makes the pinned compiler crash, as

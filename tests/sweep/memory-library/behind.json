@@ -9,6 +9,7 @@
     "memory-library/cm_struct": 2501,
     "memory-library/mu_n_list": 2501,
     "memory-library/mz_ptrs": 2501,
+    "memory-library/rs_struct_with_list": 2501,
     "memory-library/ua_free_read": 2501
   }
 }

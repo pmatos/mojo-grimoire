@@ -113,6 +113,10 @@ the first's errors first.
 zero and less than the array length. The only lane of an `Int` has
 index zero. A negative list index fails when the getter is instantiated.
 An index into a range has neither an upper nor a lower bound.
+
+An index is constant when it is a number that is written: literals and
+numbers such as `Int(3)`, with operators. `//`, `%` and `**` on two numbers of a type, such as
+`Int(9) % 5`, are computed as the program runs, where a wrong index is a run-time error.
 :::
 
 :::readable MojoGrimoire.Check.wrongIntLiteral MojoGrimoire.Check.rejectIntLiteral
@@ -156,7 +160,7 @@ MojoGrimoire.Check.wrongIntLiteral 13991869654845966441
 
 MojoGrimoire.Check.rejectIntLiteral 3245940188589870764
 
-MojoGrimoire.Check.checkConstantIndex 12079480273064853266
+MojoGrimoire.Check.checkConstantIndex 17214286100711465368
 
 MojoGrimoire.Check.fixedLength 3252557218340956237
 ```

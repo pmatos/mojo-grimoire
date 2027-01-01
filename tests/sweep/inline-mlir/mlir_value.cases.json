@@ -1,0 +1,17 @@
+{"template": "index.template", "cases": [
+{"name": "mv_int", "statements": ["def main():\n    print(Int(mlir_value=3))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "mv_Int", "statements": ["def main():\n    print(Int(mlir_value=Int(3)))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "mv_lit", "statements": ["def main():\n    print(Int(mlir_value=__mlir_attr.`3:index`))"], "outcome": "finished", "stdout": ["3"]},
+{"name": "mv_extra", "statements": ["def main():\n    print(Int(3, mlir_value=__mlir_attr.`3:index`))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "mv_pos", "statements": ["def main():\n    print(Int(__mlir_attr.`3:index`))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "mv_UInt", "statements": ["def main():\n    print(UInt(mlir_value=Int(-1).__mlir_index__()))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "mv_i64", "statements": ["def main():\n    print(Int64(mlir_value=Int(-1).__mlir_index__()))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "mv_u8", "statements": ["def main():\n    print(UInt8(mlir_value=Int(-1).__mlir_index__()))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "mv_bool", "statements": ["def main():\n    print(Bool(mlir_value=Int(-1).__mlir_index__()))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "mv_f64", "statements": ["def main():\n    print(Float64(mlir_value=Int(-1).__mlir_index__()))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "mv_transfer", "statements": ["def main():\n    var x = __mlir_attr.`3:index`\n    print(Int(mlir_value=x^), Int(mlir_value=x))"], "outcome": "finished", "stdout": ["3 3"]},
+{"name": "mv_twice", "statements": ["def main():\n    var x = __mlir_attr.`3:index`\n    print(Int(mlir_value=x, mlir_value=x))"], "outcome": "rejected", "diagnostic": "keyword argument 'mlir_value' was already used; remove the duplicate"},
+{"name": "mv_list", "statements": ["def main():\n    print(Int(mlir_value=[1]))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "mv_noarg_name", "statements": ["def main():\n    print(Int(mlir_values=__mlir_attr.`3:index`))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "mv_nested", "statements": ["def main():\n    print(Int(Int(mlir_value=__mlir_attr.`3:index`)) + Int(mlir_value=Int(mlir_value=__mlir_attr.`3:index`).__mlir_index__()))"], "outcome": "finished", "stdout": ["6"]}
+]}

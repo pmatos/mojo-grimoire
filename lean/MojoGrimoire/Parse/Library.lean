@@ -1,4 +1,5 @@
 import MojoGrimoire.Parse.BuiltinNames
+import MojoGrimoire.Parse.HeldStructs
 import MojoGrimoire.Parse.Stmt
 import MojoGrimoire.Print.Type
 
@@ -49,7 +50,8 @@ names stand for. -/
 def libraryText (σ : List (Name × Ty)) (source : String) : Option Program :=
   let toks := ((lex source).toOption.getD []).flatMap (librarySplice σ)
   match (decls (10 * toks.length + 100) { structs := [], funs := [] }).run
-      { toks, lines := [], bodies := [], library := true, imports := "Hasher" :: importedGenerics } with
+      { toks, lines := [], bodies := [], library := true, imports := "Hasher" :: importedGenerics
+        heldStructs := heldStructsIn (toks.map (·.tok)) } with
   | .ok (prog, _) => some (if σ.any fun (_, t) => elemOfNone t then bindBuiltinNames prog else prog)
   | .error _ => none
 

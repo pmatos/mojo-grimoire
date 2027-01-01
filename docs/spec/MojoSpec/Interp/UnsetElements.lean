@@ -18,17 +18,6 @@ grow for them moves the elements it has, as `append` does. `len` counts such ele
 the list moves with them.
 :::
 
-:::readable MojoGrimoire.Interp.unsetOf
-*Definition: what they are.* An assignment to such an element, or to a part of it, gives it a
-value. Each field of a struct and each element of an array can get its value on its own:
-
-```
-var xs = List[Int](unsafe_uninit_length=2)
-for i in range(2):
-    xs[i] = i
-```
-:::
-
 :::readable MojoGrimoire.Interp.endUnset MojoGrimoire.Interp.unsetMethod
 *Limit: uses before there is a value.* Reading such an element or calling a method of it is not defined.
 In a copy of the list the element has no value either. Its end does nothing when its type needs no
@@ -37,8 +26,6 @@ old value in an assignment, so an element of the type `String` gets its first va
 :::
 
 ```pins
-MojoGrimoire.Interp.unsetOf 6435664613047988374
-
 MojoGrimoire.Interp.endUnset 10376452674312561980
 
 MojoGrimoire.Interp.unsetMethod 6403597647317729494

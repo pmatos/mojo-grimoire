@@ -141,6 +141,9 @@ def LinkState.adding (s : LinkState) (f : Nat) (found : FoundModule) : LinkState
 /-- The monad of the lookup, whose state outlives an error. -/
 abbrev Link := ReaderT ModuleFiles (ExceptT Stop (StateM LinkState))
 
+/-- How deep imports may lead. -/
+def linkFuel : Nat := 10000
+
 /-- Fails with an error at a line of a file. -/
 def linkFail {α : Type} (file : List Name) (line : Nat) (message : String)
     (kind : LinkErrorKind := .invalidImport) : Link α :=
@@ -157,7 +160,7 @@ of that name (`packageOwn`), one that the model has (`importable`), a module,
 or one that the model lacks. -/
 def libraryEntity (path : List Name) (n : Name) : Option Entity :=
   if path == ["std", "prelude"] && inPrelude n then some (.prelude n)
-  else if path.take 2 == ["std", "complex"] && ((packageRow packageOwn path).getD []).contains n then some (.unread n)
+  else if path.take 2 == ["std", "complex"] && ((packageRow packageOwn path).getD []).contains n then some (.library complexAbs)
   else if ((importable.lookup (showPath path)).getD []).contains n then
     some (if inPrelude n then .prelude n else .library n)
   else if libraryHas path n != some true then none

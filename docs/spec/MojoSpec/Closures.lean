@@ -7,6 +7,7 @@ import MojoSpec.Comptime.ResultOrigins
 import MojoSpec.Comptime.Closures
 import MojoSpec.Comptime.NestedDecorators
 import MojoSpec.Comptime.Lambdas
+import MojoSpec.Comptime.LambdaTypes
 import MojoSpec.Comptime.Hidden
 import MojoSpec.Comptime.ValueCalls
 import MojoSpec.Comptime.FunctionTraits
@@ -46,6 +47,8 @@ later chapters say what those do.
 {includeReadable "." MojoGrimoire.Comptime.NestedDecorators "Decorators of a function inside another" MojoSpec.Comptime.NestedDecorators (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Lambdas "Functions without a name" MojoSpec.Comptime.Lambdas (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.LambdaTypes "Functions without a name as arguments" MojoSpec.Comptime.LambdaTypes (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Hidden "What a call passes for a closure" MojoSpec.Comptime.Hidden (level := 1)}
 

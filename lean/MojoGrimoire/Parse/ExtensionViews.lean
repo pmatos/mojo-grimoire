@@ -99,10 +99,12 @@ def useStarred (f : Nat) (x : Name) : Walk Unit := do
   for i in file.items do
     if let .declares _ y := i.form then if y == x then resolveSignature file i
 
-/-- The name of a use of the member `x` in the blocks `bs`, where an extension may give it. -/
-def seenMember (bs : List Block) (x : Name) : Walk Name := do
+/-- The name of a use of the member `x` in the blocks `bs`, where an extension may give it. The rest of the
+tokens is `after`. -/
+def seenMember (bs : List Block) (x : Name) (after : List Token) : Walk Name := do
+  let written ← shownMethod bs x after
   let seen ← seenExtensions bs
   lookAtHeads seen
-  useView { name := x, extensions := seen }
+  useView { name := x, extensions := seen, written }
 
 end MojoGrimoire.Parse

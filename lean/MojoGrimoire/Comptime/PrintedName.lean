@@ -23,7 +23,7 @@ def lengthText (n : Nat) : Option String := numberParameter (.int .int) (.int (.
 /-- The value `e` of the type `t` as the name of a struct of the program `prog`
 writes it, `fuel` levels deep at most. A tuple holds its elements in one field.
 A text ends in the character of code zero and says how many bytes it has before
-that; a `String` says after it that its bytes are those of the program's text.
+that, and a number of lanes only its digits; a `String` says after it that its bytes are those of the program's text.
 What is behind an address has no text: the elements of a list, an array or an
 optional value. A list says twice how many elements it has. -/
 def valueText (prog : Program) : Nat → Ty → Expr → Option String
@@ -31,6 +31,7 @@ def valueText (prog : Program) : Nat → Ty → Expr → Option String
   | fuel + 1, t, e => match t, e with
     | .num k, .num x => numberParameter k x
     | .num (.int k), .int n => numberParameter (.int k) (.int (.ofInt k n))
+    | .struct "SIMDLength", e => (plainNorm e).int?.map toString
     | .bool, .bool b => some (if b then "True" else "False")
     | .struct "DType", .place _ => (knownMember? e).map fun (k, _) =>
       "DType." ++ (NumTy.ofDType? k).elim k (·.settled.dtypeName)
@@ -108,7 +109,7 @@ def printedName (prog : Program) (s : Name) (sig : CtSig) (params : List (Name �
       let view := t == .string && param.any fun p => p.ty != .string && p.bounds != ["String"]
       valueText prog 64 (if view then textSpan else t) e
     | _ => none
-  pure s!"{writtenName prog.mark s}[{", ".intercalate texts}]"
+  pure s!"{(prog.shown.lookup s).getD (writtenName prog.mark s)}[{", ".intercalate texts}]"
 
 /-- Whether the struct `sd` writes itself with its name, by `Writable`'s
 default, and that has no text here. -/

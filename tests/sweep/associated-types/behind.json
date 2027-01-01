@@ -15,6 +15,10 @@
     "associated-types/library1_b9": 2501,
     "associated-types/library2_a5": 2501,
     "associated-types/library2_b4": 2501,
-    "associated-types/library2_b5": 2501
+    "associated-types/library2_b5": 2501,
+    "associated-types/ln_parameter_number": 2501,
+    "associated-types/ln_parameter_static": 2501,
+    "associated-types/ln_parameter_static_type": 2501,
+    "associated-types/ln_parameter_vector": 2501
   }
 }

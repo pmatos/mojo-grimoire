@@ -81,15 +81,6 @@ the program carries its value and its type to the nearest enclosing handler. An
 operation of the library raises an `Error` with a text.
 :::
 
-:::readable MojoGrimoire.Interp.Wait MojoGrimoire.Interp.NewThread MojoGrimoire.Interp.Threads
-*Definition: what a thread tells the others.* During its turn a thread can make
-other threads, and at the end of the turn it can wait: for the end of another
-thread, or for a time. It also pauses where it sets a mark or jumps to one, but
-then goes on at once. The machine holds this until the turn is over, and how
-many other threads have not ended. Once a second thread has been made, it also
-holds who has used which place.
-:::
-
 :::readable MojoGrimoire.Interp.withRaces MojoGrimoire.Interp.noteAccess MojoGrimoire.Interp.noteReachable
 *Rule: a data race stops the run.* The machine notes each use of a place that a
 pointer leads to, once there has been more than one thread. When a use races
@@ -109,13 +100,6 @@ that never ran, which die once the parameters have died. It holds what
 surrounds the run, or nothing for code that runs at compile time.
 Evaluation can pause between two of its steps (`MojoGrimoire.Interp.Pausing`);
 a step that only reads or changes the machine cannot.
-:::
-
-:::readable MojoGrimoire.Interp.askSystem MojoGrimoire.Interp.onSystem
-*Definition: using the surroundings.* An operation on the surroundings updates
-them and gives its result, or an error that the evaluation goes on with. At
-compile time there are none, and the operation fails. A function
-of C also keeps the number of the error as that of its last one.
 :::
 
 :::readable MojoGrimoire.Interp.take MojoGrimoire.Interp.keepsBytes MojoGrimoire.Interp.destroyRef
@@ -211,8 +195,6 @@ MojoGrimoire.Interp.literalTy 1348491207388983378
 
 MojoGrimoire.Interp.fieldStep 4353495356950614110
 
-MojoGrimoire.Interp.askSystem 6513038592813633786
-
 MojoGrimoire.Interp.inMemory 12458038007385653799
 
 MojoGrimoire.Interp.missingPart 5332382834375926416
@@ -271,8 +253,6 @@ MojoGrimoire.Interp.emptyStruct 10036315414028829846
 
 MojoGrimoire.Check.indexedOf 3384130234233135905
 
-MojoGrimoire.Interp.onSystem 9815218724376934251
-
 MojoGrimoire.Interp.raiseText 10636439389747042117
 
 MojoGrimoire.Interp.StepM 2952041507264651794
@@ -284,12 +264,6 @@ MojoGrimoire.Interp.keepsBytes 5673478252607676673
 MojoGrimoire.Interp.noteArray 5066616175964640631
 
 MojoGrimoire.Interp.allocAs 10484290742642879799
-
-MojoGrimoire.Interp.Wait 8648348684385320444
-
-MojoGrimoire.Interp.NewThread 4888078752101906461
-
-MojoGrimoire.Interp.Threads 5255768951551084959
 
 MojoGrimoire.Interp.withRaces 16118289469132838867
 

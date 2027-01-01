@@ -64,7 +64,7 @@ def indexErrorType : CheckError → Ty
   | .noMatchingMethod m => hiddenTy (indexNoMatch ++ m)
   | .ambiguousStringIndex => hiddenTy "$indexString"
   | .arityMismatch m n k => hiddenTy s!"{indexCall}arity:{m}:{n}:{k}"
-  | .immutablePlace (.var x) => hiddenTy (indexCall ++ "immutable:" ++ x)
+  | .immutablePlace p => hiddenTy (indexCall ++ "immutable:" ++ if let .var x := p then x else "_")
   | .traitConformance s t => hiddenTy s!"{indexCall}trait:{s}:{t}"
   | .duplicate x => hiddenTy (indexCall ++ "duplicate:" ++ x)
   | .recursiveStruct x => hiddenTy (indexCall ++ "recursive:" ++ x)

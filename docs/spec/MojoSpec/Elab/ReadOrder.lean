@@ -192,7 +192,7 @@ MojoGrimoire.Elab.indexReads 8911564661017412396
 
 MojoGrimoire.Elab.valueIndexReads 7192430252350190159
 
-MojoGrimoire.Elab.operandsOf 11042042472087741944
+MojoGrimoire.Elab.operandsOf 14706992974093930078
 
 MojoGrimoire.Elab.opTurns 2223830169363312740
 

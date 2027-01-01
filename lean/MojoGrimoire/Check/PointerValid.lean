@@ -121,7 +121,8 @@ def rejectOriginNames (prog : Program) (t : Ty) : CheckM Unit := do
       -- An origin parameter of the struct that the method is in.
       if x.startsWith "Self." then continue
       if known x then throw (.valueAsType x)
-      unless known q.root do throw (noOriginError prog false x)
+      -- A type with an origin parameter that leads to no place, as in a view that holds a number, gives no target.
+      unless known q.root || vars.any (fun v => (originParts v.ty).any (·.root == q.root)) do throw (noOriginError prog false x)
     else unless known q.root || q.root == consumedRoot do throw (noOriginError prog true q.root)
   if let some e := originIndexError prog (fun x => (vars.find? (·.name == x)).map fun v => (v.ty, v.access matches .owned | .mutable)) t then throw e
 

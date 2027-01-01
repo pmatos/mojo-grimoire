@@ -52,7 +52,7 @@ def isNamedValue (prog : Program) (fd : FunDecl) (refs := false) : Bool :=
 a number. -/
 def isMadeInstance (f : Name) : Bool :=
   match (f.splitOn "__v").reverse with
-  | n :: _ :: _ => n.isNat
+  | n :: _ :: _ => ((n.dropSuffix? "`").elim n (·.toString)).isNat
   | _ => false
 
 mutual

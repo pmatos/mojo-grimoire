@@ -239,8 +239,8 @@ def main():
         sleep(0.001)
 ") ["0", "0 7", "1"]
 
--- What a lock does between threads is outside the subset.
-#guard (parseSubset (threaded "    _ = external_call[\"pthread_mutex_lock\", c_int](x)
-")).toOption.map (run · 100000) matches some (.outside "`pthread_mutex_lock` with several threads" _)
+-- The number of a thread is outside the subset once there are several.
+#guard (parseSubset (threaded "    _ = external_call[\"pthread_self\", UInt64]()
+")).toOption.map (run · 100000) matches some (.outside "`pthread_self` with several threads" _)
 
 end MojoGrimoireTest.Interp.Foreign

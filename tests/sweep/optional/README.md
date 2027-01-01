@@ -116,6 +116,21 @@ precise which values become one without being asked.
      its own last use, which may be before the assignment (`e_none`,
      `e_reassign`). `o.value() = x` replaces an element: the old value
      dies right before the new one is written (`e_value_store*`).
+   - **With no flag.** When a `T` has a pattern of bytes that stands for no value, the `Optional`
+     is no larger than it, and that pattern is the empty one. A tuple has one where an
+     element has: a `String`, a list, a pointer or a descriptor of a file, and no struct of the program has
+     ([layout](../layout/README.md)). Such an `Optional` moves what it holds twice,
+     out and in, and its copy copies it and moves it once (`mv_text_pair*`, `mv_pointer_pair`,
+     `np_move_*`, `np_copy_full`). One with a flag does either once (`mv_lone`, `mv_own_*`, `mv_plain_*`,
+     `mv_truth_pair`, `mv_nested`).
+   - **The number -1.** So an `Optional` of a tuple whose pattern is that of a descriptor is empty
+     whenever this number is -1 (`file-descriptors`, point 10). Then what its other elements hold
+     is neither copied nor moved nor destroyed (`np_minus_*`, `np_set_minus`), but what `unsafe_take()` gives
+     is destroyed (`np_minus_take`). If the number changes through its memory, the value is there
+     again (`np_minus_set_later`). Memory of numbers can be seen as such pairs (`np_view_*`,
+     `np_bytes`, `np_word`). Of a missing one only the -1 is defined: what the other bytes are
+     after it is written depends on the level of optimization, so the model stops where they are
+     read, until they are written again (`np_view_again`, `np_view_gap`).
 7. **Printing.** `print` writes the value alone, or `None`, inside a list
    or a tuple too (`a_ctor*`, `a_list`, `f_print_*`), when `T` can be
    printed (`f_print_M`, `notPrintable`).
@@ -138,13 +153,17 @@ nor moved.
   `c_*`: the members, the empty one included.
 - `d_*`: copies and moves; `e_*`: deaths, assignments, parameters, returns
   and nesting in structs, lists and tuples; `f_*`: printing.
+- `mv_*`, `np_*`: an `Optional` with no flag, `np_*` with a descriptor of a file (#2509).
 - `h_*`: references and two arguments; `i_*`: `List.try_index` (#1213)
-  and uses in larger programs; `v_*`: what is never read; `mo_*`: `map`; `mq_*`: moves out of one; `ei_*`: `or` and `and` with a plain value; `mp_*`: generic code.
+  and uses in larger programs; `v_*`: what is never read; `mo_*`: `map`; `mq_*`: moves out of one; `ei_*`: `or` and `and` with a plain value; `mp_*`: generic code; `ok_*`, `kv_*`, `ku_*`: the argument `value` by name, and names it does not take. What it gives is
+  what the new value holds, so an `Optional[T]` is no `value` of an `Optional[T]` (`noMatchingInit`, `kv_opt*`), and a name
+  for the type takes it too (`kv_alias*`).
 
 ## Status
 
 The model has `Optional` as a struct over a hidden list of at most one
-element, which gives rules 4 and 6. It agrees on all 406 probes, and on the random programs of
+element, which gives rules 4 and 6. It agrees on all 491 probes but the 13
+in `behind.json`: `Optional(value=x)` with no type in brackets (`kv_bare*`) and `Optional[Int](*t)` (`kv_star`), and on the random programs of
 [tuples](../tuples/README.md#tested-by-prediction), 2,000 of them with
 `Optional`. What `or` and `and` choose is moved out of its operand once, as for any type
 ([ternary](../ternary/README.md), rule 10).

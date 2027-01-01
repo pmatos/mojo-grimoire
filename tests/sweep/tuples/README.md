@@ -241,6 +241,7 @@ nor moved.
 - `lp_*`: a call that returns a reference as a target in a pattern.
 - `ci_*`: an index that is a call.
 - `ol_*`: a literal given to the initializer of `Optional`.
+- `tk_kw_*`: arguments of `Tuple[…](…)` by name, which it takes none of.
 - `x_*`: small programs that mix the rules without unpacking, written with
   the first change to the model.
 

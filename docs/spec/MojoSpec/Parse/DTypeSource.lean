@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.dtypeSource MojoGrimoire.Parse.usesDType MojoGrimoire.Parse.withDType
+:::readable MojoGrimoire.Parse.dtypeSource MojoGrimoire.Parse.usesDType MojoGrimoire.Parse.usesComplex MojoGrimoire.Parse.withDType
 *Rule: `DType` is a type like others.* A value of `DType` names a number type.
 It is copied implicitly, kept in variables, fields, lists and optional values,
 passed and returned, compared with `==` and `!=`, and used as a key:
@@ -31,6 +31,8 @@ This prints `[float32, int64] True DType.int64`. A program gets a value only fro
 `DType.int8` and its like: `DType()` is `noMatchingInit`. Two values have no
 order, and `Int(d)` is `noMatchingInit`. A program that declares a `DType` of
 its own has that one alone.
+A program that names a complex number has the type too, as such a number names the type of its
+parts.
 :::
 
 :::readable MojoGrimoire.Parse.withStructs MojoGrimoire.Core.Program.withOwnStruct MojoGrimoire.Parse.withEllipsisType
@@ -74,7 +76,7 @@ member that the text $`s` names, as `int8` or `DType.int8`, and none for another
 ```pins
 MojoGrimoire.Parse.dtypeSource 14713396254084544584
 
-MojoGrimoire.Parse.usesDType 5093313275562913782
+MojoGrimoire.Parse.usesDType 15048032893764775065
 
 MojoGrimoire.Parse.withDType 18399805414426084430
 
@@ -99,4 +101,6 @@ MojoGrimoire.Parse.widthMethods 17187737342861290887
 MojoGrimoire.Parse.widthSource 17533882529400417782
 
 MojoGrimoire.Parse.namedSource 12661859828583317394
+
+MojoGrimoire.Parse.usesComplex 17394007669298068569
 ```

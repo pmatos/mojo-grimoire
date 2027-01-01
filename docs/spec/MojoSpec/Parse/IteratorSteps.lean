@@ -85,7 +85,8 @@ times more on that way. With four iterables it is the same once again.
 
 :::readable MojoGrimoire.Parse.ForLoop.functions MojoGrimoire.Parse.seenElement
 *Rule: loops over functions.* The variable of a loop over a list of functions refers to an element, and a
-loop over an iterator that owns its elements gives the function itself.
+loop over an iterator that owns its elements gives the function itself. The same holds for indices of
+`__mlir_type.index`, but `reversed` gives the indices themselves.
 :::
 
 :::readable MojoGrimoire.Parse.changingIterator MojoGrimoire.Parse.Steps.changing
@@ -139,7 +140,7 @@ MojoGrimoire.Parse.productSteps 8832635122708732599
 
 MojoGrimoire.Parse.productOf 3401205016530380126
 
-MojoGrimoire.Parse.ForLoop.functions 3524608799008690214
+MojoGrimoire.Parse.ForLoop.functions 10973960730280250749
 
 MojoGrimoire.Parse.seenElement 9881216111481556168
 

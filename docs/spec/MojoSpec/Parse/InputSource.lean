@@ -15,30 +15,14 @@ A program reads what surrounds it with the functions `open`, `input` and
 `std.pathlib` and `argv` from `std.sys`. The other names are known everywhere,
 and a program may declare them itself.
 
-:::readable MojoGrimoire.Parse.handleSource MojoGrimoire.Parse.openSource
-*Rule: `open` and `FileHandle`.* `open(path, mode)` gives a `FileHandle`, a value
-that can be moved but not copied. The file closes when the value dies, or by
-`f^.close()`, which consumes it. In a `with`, the handle itself is what the block
-gets, so the file closes at the end of the block.
-
-- `read()` gives the text from the position to the end, and `read(n)` at most
-  `n` bytes of it. `read_bytes` gives the bytes as a `List[UInt8]`.
-- `seek(offset, whence)` moves the position and gives it, counted from the
-  start as a `UInt64`.
-- `write` writes at the position. It needs a handle that can change, and never
-  raises. The other operations raise an `IOError` when they fail.
-
-A handle conforms to `Writer`, so a function that takes any writer can write to
-a file. It has no `__iter__`: a `for` over a file is a `missingMethod`.
+:::readable MojoGrimoire.Parse.openSource
+*Rule: `open`.* `open(path, mode)` opens a file and gives a `FileHandle`, which owns it. It raises an `IOError`
+when it cannot open the file.
 :::
 
-:::readable MojoGrimoire.Parse.handleBytesSource MojoGrimoire.Parse.handleBufferSource MojoGrimoire.Parse.pathBytesSource
-*Rule: bytes.* `f.write_bytes(b)` and `f.write_all(b)` write the bytes of the view `b`, to
-which a list converts, and a text does not. When the file is not open for writing,
-`write_all` raises an `IOError`, while `write_bytes` and `write_string` end the program with
-a report, which is outside the subset. `f.read(buffer)` fills a view of bytes that can change, from its start, and gives how
-many bytes there were: 0 at the end of the file. `p.write_bytes(b)` makes `b` the bytes of the
-file at the path `p`. Only a view of bytes is taken here, and one of other numbers is not.
+:::readable MojoGrimoire.Parse.pathBytesSource
+*Rule: writing bytes to a path.* `p.write_bytes(b)` makes `b` the bytes of the
+file at the path `p`.
 :::
 
 :::readable MojoGrimoire.Parse.stopSource
@@ -85,15 +69,15 @@ as the function that asks for it.
 :::readable MojoGrimoire.Parse.callsName MojoGrimoire.Parse.withDeclarations MojoGrimoire.Parse.mapConstants MojoGrimoire.Parse.inputLibrary MojoGrimoire.Parse.withInput
 *Definition: the library's declarations.* A program that uses one of these names
 and does not declare it is read with the declarations of the library after its
-own. One that imports `Logger` has the type of `stdout`, which a logger holds.
+own. One that imports `Logger` has the type of `stdout`, which a logger holds, and so has one with a `print` that names a file.
 `Path` stays unknown in a program that does not import it. The library's
 functions then use the type by a name that no program can write, and so for `IOError` and
 `IOErrorKind`. A program that calls `next` has `StopIteration` too. The names mean the
-same in the value of a constant.
+same in the value of a constant and in a default value.
 :::
 
 :::readable MojoGrimoire.Parse.unmodelledFileMember
-*Definition: members outside the subset.* These are the number that the system knows an open file by, and the fields of what
+*Definition: members outside the subset.* These are the number that the system knows a temporary file by, and the fields of what
 `stat` gives that belong to the disk.
 :::
 
@@ -104,8 +88,6 @@ member of that name, a declaration and an import are no use of the function.
 
 ```pins
 MojoGrimoire.Parse.stackTraceSource 827338545439351581
-
-MojoGrimoire.Parse.handleSource 889803363269953075
 
 MojoGrimoire.Parse.openSource 12188989998018804260
 
@@ -127,19 +109,15 @@ MojoGrimoire.Parse.callsName 12615211201118067544
 
 MojoGrimoire.Parse.withDeclarations 10395390793109570839
 
-MojoGrimoire.Parse.inputLibrary 5009309752730943238
+MojoGrimoire.Parse.inputLibrary 6848246714920910233
 
-MojoGrimoire.Parse.withInput 11232222982224940647
+MojoGrimoire.Parse.withInput 8986558155349384469
 
-MojoGrimoire.Parse.unmodelledFileMember 14191533804315579914
+MojoGrimoire.Parse.unmodelledFileMember 12808016138109753304
 
 MojoGrimoire.Parse.mapConstants 7701408871155203000
 
 MojoGrimoire.Parse.stopSource 6013400071341761769
-
-MojoGrimoire.Parse.handleBytesSource 8918950497559132495
-
-MojoGrimoire.Parse.handleBufferSource 2712482247892383109
 
 MojoGrimoire.Parse.pathBytesSource 6958483043732136413
 

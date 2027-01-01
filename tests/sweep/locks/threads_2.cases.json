@@ -1,0 +1,4 @@
+{"template": "threads.template", "cases": [
+{"name": "th_moved_before_start", "statements": ["def work(x: Int) abi(\"C\") -> Int:\n    var g0 = at[Mutex[Int]](x)[].lock()\n    g0[] += 1\n    return 0\n\ndef main():\n    var a = Mutex(5)\n    var g1 = a.lock()\n    g1[] += 1\n    var m = a^\n    run(work, Int(Pointer(to=m)), 3)\n    print(m.lock()[])"], "outcome": "finished", "stdout": ["9"]},
+{"name": "th_own_spin", "statements": ["def work(x: Int) abi(\"C\") -> Int:\n    sleep(0.01)\n    at[Atomic[Int]](x)[].store(5)\n    return 0\n\ndef main():\n    var a = Atomic[Int](0)\n    var t = start(work, Int(Pointer(to=a)))\n    var w = SpinWaiter()\n    while a.load() == 0:\n        w.wait()\n    _ = join(t)\n    print(a.load())"], "outcome": "finished", "stdout": ["5"]}
+]}

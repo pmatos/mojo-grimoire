@@ -10,6 +10,7 @@ import MojoGrimoire.Parse.OriginFunctions
 import MojoGrimoire.Parse.BorrowedArgs
 import MojoGrimoire.Parse.NeededRounds
 import MojoGrimoire.Parse.InputSource
+import MojoGrimoire.Parse.UngivenOrigins
 import MojoGrimoire.Parse.InstanceRounds
 import MojoGrimoire.Parse.BindCalls
 import MojoGrimoire.Parse.NeverReturns
@@ -325,7 +326,8 @@ def startingProgram (raw : Program) : Program := lowered (withFunctionStructs ra
 stands for: inference fills in what the program leaves open, from its `startingProgram`. The parser has already
 bound the builtin type names that the program's structs take
 (`MojoGrimoire.Parse.parseLines`). -/
-def inferRaw (raw : Program) : Program := inferProgram (startingProgram raw)
+def inferRaw (raw : Program) : Program :=
+  withUngivenOrigins (inferProgram (startingProgram raw))
 
 /-- Parses the text of a `.mojo` file into a program of the core calculus,
 as `inferRaw` gives it. It does not check the constructs outside the

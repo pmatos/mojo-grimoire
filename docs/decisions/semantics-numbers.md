@@ -111,6 +111,28 @@ the flag removes is contraction and no bug. The human withdrew
 day, since the flag removes both. A tolerance would hide small
 bugs, and a changed last digit can also turn a comparison round.
 
+## Complex numbers
+
+`std.complex` (#2507) is a struct in Mojo, `Parse/ComplexSource.lean`, written from the
+rule in [`tests/sweep/complex/README.md`](../../tests/sweep/complex/README.md). The
+library itself calls `fma`, so the fused steps there are operations of the program and no
+contraction: change none of them to `a * b + c`. No other part of the model knows the
+type, but for three things.
+
+- The square root in `norm` has a name of its own, `complexRoot`. It is the `sqrt` of
+  `std.math`, but takes no integer.
+- At compile time a square root needs a finite argument that is not negative
+  (`Comptime.finiteRoots`), also that of `std.math`. The human ruled on 2026-12-30 that this limit is a
+  compiler bug, so the model is to give the result of a run once the decision log has the entry
+  ([record](../conformance/compiler-bugs/issue-2507-constant-sqrt.json)).
+- A file that does not import `ComplexSIMD` or `abs` has them under names between backticks
+  that no program needs (`Name.unwritten`, `complexStruct`), so its own names stay free. Only a
+  program that writes the private character U+E00A itself reaches them (`syntax-forms/pu_*`).
+
+The exponential of a complex number is outside the subset, since it needs a sine and a
+cosine, whose last digit the machine's C library decides
+([math](../../tests/sweep/math/README.md), point 9).
+
 ## Names
 
 A struct or a function of the program named `Int8` takes the name from the

@@ -35,9 +35,34 @@ def runInit (prog : Program) (fuel : Nat) (ev : Evaluators) (sd : StructDecl) (f
   let _ ← ev.call (initReturns fd) [.place self, a] (fun _ _ => pure ()) fun _ => pure ()
   take self
 
+/-- The value that moving `v` gives, `depth` levels down: a struct with a
+move initializer runs it, which takes `v`; a struct without one moves its
+fields. An array, of the type `t`, moves its elements, which it holds itself,
+and so does what holds a value for its struct (`heldInside`), twice where that has no flag
+(`AddressBook.flagless`). A list moves as a whole. -/
+def moveValue (prog : Program) (fuel : Nat) (ev : Evaluators) : Nat → Option Ty → Value → EvalM Value
+  | 0, _, v => pure v
+  | depth + 1, t, v => match v with
+    | .struct s fs => match dataStruct prog s with
+      | some sd => match sd.moveInit with
+        | some fd => runInit prog fuel ev sd fd (.value v)
+        | none => do
+          if ← numberedEmpty s fs then return v
+          let twice := (← get).book.flagless s
+          pure (.struct s (← fs.mapM fun (f, w) => do
+            let t := (sd.fields.lookup f).map (heldInside f)
+            let w ← moveValue prog fuel ev depth t w
+            pure (f, ← if twice then moveValue prog fuel ev depth t w else pure w)))
+      | none => pure v
+    | .list es c => match t with
+      | some (.array u _) => do pure (.list (.ofList (← es.toList.mapM (moveValue prog fuel ev depth (some u)))) c)
+      | _ => pure v
+    | v => pure v
+
 /-- The value that copying `v` gives, `depth` levels down: a struct with a
 copy initializer runs it on a borrow of `v`; a struct without one copies
-its fields, and a list its elements. -/
+its fields, and a list its elements. A copy of an optional value that is empty is empty (`numberedEmpty`), and
+one with no flag moves the value that it made (`AddressBook.flagless`). -/
 def copyValue (prog : Program) (fuel : Nat) (ev : Evaluators) : Nat → Value → EvalM Value
   | 0, v => pure v
   | depth + 1, v => match v with
@@ -49,29 +74,13 @@ def copyValue (prog : Program) (fuel : Nat) (ev : Evaluators) : Nat → Value �
           writeRef borrowed .uninit
           pure made
         | none => do
-          pure (.struct s (← fs.mapM fun (f, w) => do pure (f, ← copyValue prog fuel ev depth w)))
+          if ← numberedEmpty s fs then return .struct s (fs.map fun (f, _) => (f, .packed []))
+          let moves := (← get).book.flagless s
+          pure (.struct s (← fs.mapM fun (f, w) => do
+            let w ← copyValue prog fuel ev depth w
+            pure (f, ← if moves then moveValue prog fuel ev depth ((sd.fields.lookup f).map (heldInside f)) w else pure w)))
       | none => ownMemory v
     | .list es c => do pure (.list (.ofList (← es.toList.mapM (copyValue prog fuel ev depth))) c)
-    | v => pure v
-
-/-- The value that moving `v` gives, `depth` levels down: a struct with a
-move initializer runs it, which takes `v`; a struct without one moves its
-fields. An array, of the type `t`, moves its elements, which it holds itself,
-and so does what holds a value for its struct (`heldInside`). A list moves as a
-whole. -/
-def moveValue (prog : Program) (fuel : Nat) (ev : Evaluators) : Nat → Option Ty → Value → EvalM Value
-  | 0, _, v => pure v
-  | depth + 1, t, v => match v with
-    | .struct s fs => match dataStruct prog s with
-      | some sd => match sd.moveInit with
-        | some fd => runInit prog fuel ev sd fd (.value v)
-        | none => do
-          pure (.struct s (← fs.mapM fun (f, w) => do
-            pure (f, ← moveValue prog fuel ev depth ((sd.fields.lookup f).map (heldInside f)) w)))
-      | none => pure v
-    | .list es c => match t with
-      | some (.array u _) => do pure (.list (.ofList (← es.toList.mapM (moveValue prog fuel ev depth (some u)))) c)
-      | _ => pure v
     | v => pure v
 
 /-- Whether the program declares a copy initializer, or a move

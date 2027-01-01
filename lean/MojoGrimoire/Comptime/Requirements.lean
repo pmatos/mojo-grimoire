@@ -142,8 +142,11 @@ def meetsOpen (r : Reader) (sd tr : StructDecl) (req : FunDecl) (k : Nat) (sig :
   let some params := pairedParams (← get).source sig o | return false
   caught (do
     let want ← stub r (params ++ [("Self", .type (.struct sd.name))]) (FunDecl.renameStruct tr.name "Self" req)
-    pure (fitsRequirement (← get).source tr.name sd.name { want with name := nthName tr req.name k }
-      { fd with name := (o.markerKey.drop (sd.name.length + 1)).toString })) fun _ => pure true
+    -- `comptime Value = StaticString` gives the name, and a signature the type.
+    let source := (← get).source
+    let named (fd : FunDecl) := { FunDecl.bindNames source fd with body := [] }
+    pure (fitsRequirement source tr.name sd.name (named { want with name := nthName tr req.name k })
+      (named { fd with name := (o.markerKey.drop (sd.name.length + 1)).toString }))) fun _ => pure true
 
 /-- Notes which of several methods of the struct `sd` of one name, `ms`, which are `made` in the program, meets each
 requirement with compile-time code of the traits `traits`: a call through the trait runs it. -/

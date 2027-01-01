@@ -1,0 +1,7 @@
+{"template": "whole.template", "cases": [
+{"name": "ln_parameter_vector", "statements": ["struct B[dt: DType, n: SIMDLength]:\n    comptime V = SIMD[Self.dt, Self.n]\n    var v: Self.V\n    def __init__(out self, v: Self.V):\n        self.v = v\ndef main():\n    print(B(SIMD[DType.int8, 2](1, 2)).v)"], "outcome": "finished", "stdout": ["[1, 2]"]},
+{"name": "ln_parameter_number", "statements": ["struct B[dt: DType]:\n    comptime V = Scalar[Self.dt]\n    var v: Self.V\n    def __init__(out self, v: Self.V):\n        self.v = v\ndef main():\n    print(B(Int8(2)).v)"], "outcome": "finished", "stdout": ["2"]},
+{"name": "ln_parameter_static", "statements": ["struct B[T: Copyable & Deinitable & Writable]:\n    comptime V = List[Self.T]\n    @staticmethod\n    def f(v: Self.V):\n        print(v)\ndef main():\n    B.f([1, 2])"], "outcome": "finished", "stdout": ["[1, 2]"]},
+{"name": "ln_parameter_static_type", "statements": ["struct B[T: Copyable & Deinitable & Writable]:\n    comptime V = Self.T\n    @staticmethod\n    def f(v: Self.V):\n        print(v)\ndef main():\n    B.f(3)"], "outcome": "finished", "stdout": ["3"]},
+{"name": "ln_parameter_list", "statements": ["struct B[T: Copyable & Deinitable & Writable]:\n    comptime V = List[Self.T]\n    var v: Self.V\n    def __init__(out self, v: Self.V):\n        self.v = v.copy()\ndef main():\n    print(B([1, 2]).v)"], "outcome": "finished", "stdout": ["[1, 2]"]}
+]}

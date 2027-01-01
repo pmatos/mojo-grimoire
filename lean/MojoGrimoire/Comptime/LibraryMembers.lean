@@ -3,6 +3,7 @@ import MojoGrimoire.Check.LibraryNames
 import MojoGrimoire.Check.MemberKinds
 import MojoGrimoire.Check.TypeMembers
 import MojoGrimoire.Comptime.Lookups
+import MojoGrimoire.Comptime.PackUses
 
 /-!
 The members that extensions give the types of the library (#2503).
@@ -51,6 +52,15 @@ def withLibraryWitnesses (p : Program) : Program :=
       funs := q.funs ++ [{ fd with name }], generics := q.generics ++ copy p.generics
       signatures := q.signatures ++ ((p.signatures.lookup (signatureKey none fd.name k)).map fun x => (name, x)).toList
       markers := q.markers ++ copy p.markers, defaults := q.defaults ++ copy p.defaults, decorators := q.decorators ++ copy p.decorators }
+
+/-- Whether an extension in the program `p` gives a struct that the library declares an initializer that sets the fields one by
+one. It is a function here, which cannot. -/
+def setsLibraryFields (p : Program) : Bool :=
+  !p.extendedLibrary.isEmpty && p.funs.any fun fd =>
+    p.structs.any (fun sd => fd.name == libraryMemberName p.mark sd.name "__init__") &&
+    (Stmt.blockWithin fd.body).any fun
+      | .assign (.field (.var x) _) _ => fd.params.any fun q => q.conv == .out && q.name == x
+      | _ => false
 
 /-- The parameters in brackets of the function with the key `key`, one of several of its name perhaps. -/
 def State.bracketsOf (st : State) (key : Name) : List CtParam :=
@@ -118,12 +128,14 @@ def extendedAt (r : Reader) (sc : Scope) (p : Place) : M (Option (List Name × T
     | _ => none
   if let some x := bareType? then if !isStatic then return some ([x], .struct x, true)
   let some t ← type?.elim (receiverTy r sc p) (some <$> sequence ·) | return none
+  -- Finding the type may have made the copy of a struct.
+  let st ← get
   let names := match p with
     | .deref _ (.int _) => ["IntLiteral"]
     | .deref _ (.num _) => ["FloatLiteral"]
     | .deref _ (.str _) => ["StringLiteral"]
     | .var "None" => []
-    | _ => (libraryName? t).toList
+    | _ => (st.libraryTarget? t).toList
   let names := names.filter st.extended.contains
   return if names.isEmpty then none else some (names, t, isStatic)
 where
@@ -135,10 +147,23 @@ where
     let .ok (t, _) := (annotation (10 * toks.length + 100)).run (textState x toks) | return t
     r.ty sc t
 
-/-- Whether the type `t` of the library has its own member `m`, and that takes the arguments `args`, whose types are
-`types`. The other operand of an operator has the type of the first, or is a text as that is. -/
-def ownTakes (st : State) (t : Ty) (m : Name) (args : List Expr) (types : List (Option Ty)) : Bool :=
-  match libraryMethod t m with
+/-- The methods `m` of the type `t` of the library where a text declares it, as that of a lock. -/
+def State.textMethods (st : State) (t : Ty) (m : Name) : List FunDecl :=
+  let declared : Option StructDecl := match t with
+    | .struct s => (st.structs.lookup (heldStruct s)).bind fun (g, _) => st.source.structs.find? (·.name == g)
+    | _ => none
+  (declared.map fun sd => sd.methods.filter (·.name == m)).getD []
+
+/-- The overloads of the method `m` of the type `t`, which an extension names `target`, each by its parameters. A struct that
+the library declares in Mojo says them itself. -/
+def ownForms (st : State) (target : Name) (t : Ty) (m : Name) : List (List Formal) :=
+  libraryMethod t m ++ (methodCallees st.source target m).map fun c =>
+    (c.params.map (·.2)).drop (if c.receiver then 1 else 0)
+
+/-- Whether the type `t` of the library, which an extension names `target`, has its own member `m`, and that takes the
+arguments `args`, whose types are `types`. The other operand of an operator has the type of the first, or is a text as that is. -/
+def ownTakes (st : State) (target : Name) (t : Ty) (m : Name) (args : List Expr) (types : List (Option Ty)) : Bool :=
+  match ownForms st target t m with
   | [] => (libraryKind? t m <|> memberKind? st.out t m).isSome && (args.isEmpty || (operatorArity m).isSome && operand)
   | forms => operand && forms.any fun fs => (bindArgs fs (args.map takesArguments.keywordOf?)).isOk
 where
@@ -173,9 +198,12 @@ def extendedCall? (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets arg
     && !fd.params.isEmpty
   let types ← argumentTypes sc args
   let fitting := decls.filter fun (key, fd) => takesArguments st key fd (if isMethod key fd then 1 else 0) args types
-  let own := (libraryKind? t m <|> memberKind? st.out t m).isSome || !(libraryMethod t m).isEmpty
+  let declared := st.textMethods t m
+  let own := (libraryKind? t m <|> memberKind? st.out t m).isSome || !(ownForms st target t m).isEmpty || !declared.isEmpty
   if own && fitting.isEmpty then return none
-  if own && ownTakes st t m args types then return some (← erroneous sc (.ambiguousCall m))
+  -- A struct that the library declares in Mojo says by the types of its parameters whether it takes them.
+  let takes := if declared.isEmpty then ownTakes st target t m args types else declared.any (takesArguments st m · 1 args types)
+  if own && takes then return some (← erroneous sc (.ambiguousCall m))
   let some (key, fd) := fitting.head? <|> decls.head? | return none
   let receiver := if isMethod key fd then [placeArgument p] else []
   let given := if t matches .struct "List" | .struct "Array" | .struct "SIMD" then [] else typeArguments st target t
@@ -232,7 +260,7 @@ type's own that takes any values gives way, but not that of a number for a liter
 (`tests/sweep/extensions/README.md`). -/
 def extendedInit? (sc : Scope) (t : Ty) (args : List Expr) : M (Option Expr) := do
   let st ← get
-  let some target := (libraryName? t).filter st.extended.contains | return none
+  let some target := (st.libraryTarget? t).filter st.extended.contains | return none
   if target == "SIMD" && args matches [.int _] | [.num _] then return none
   let types ← argumentTypes sc args
   let positional := args.all fun a => (takesArguments.keywordOf? a).isNone
@@ -257,7 +285,7 @@ def libraryMembers (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
     let .type t ← r.meaning sc .unknown tv | return e
     if let some made ← extendedInit? sc t args then return made
     -- With two initializers no single one is to blame for an element of another type.
-    if let (some "Set", some ((_, .type u) :: _)) := (libraryName? t, valuesOf st "Set" t) then
+    if let (some "Set", some ((_, .type u) :: _)) := (st.libraryTarget? t, valuesOf st "Set" t) then
       if (← args.mapM (typeOf sc ·)).any (isOtherType · u) then reject sc (.noMatchingInit t)
     return e
   | .listInit t args => return (← extendedInit? sc (.list t) args).getD e

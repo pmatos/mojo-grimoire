@@ -14,7 +14,8 @@ def openModeOfFlags (flags : Nat) : Option OpenMode :=
   let has (flag : Nat) : Bool := flags &&& flag != 0
   let directory := has 0x10000
   let noFollow := has 0x20000
-  if has 0x200000 then some { nameOnly := true, directory, noFollow }
+  let closesOnExec := has 0x80000
+  if has 0x200000 then some { nameOnly := true, directory, noFollow, closesOnExec }
   -- A file with no name, and one that is read past the memory of the system.
   else if has 0x400000 || has 0x4000 then none
   else
@@ -26,6 +27,6 @@ def openModeOfFlags (flags : Nat) : Option OpenMode :=
       exclusive := has 0x80
       truncates := has 0x200
       appends := has 0x400
-      directory, noFollow }
+      directory, noFollow, closesOnExec }
 
 end MojoGrimoire.Core

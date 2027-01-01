@@ -24,7 +24,7 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 /-- The method `fd` of the struct `s` with its receiver of the type `Self`. -/
 def ofSelf (s : Name) (fd : FunDecl) : FunDecl :=
   { fd with params := fd.params.map fun p =>
-      if p.name == "self" && p.ty == .struct s then { p with ty := .struct "Self" } else p }
+      if p.name == "self" then { p with ty := withSelfTy s "Self" p.ty } else p }
 
 /-- Runs `x`, and gives the declarations that it puts next in the order. -/
 def ordered (x : M Unit) : M (List Decl) := do
@@ -170,7 +170,7 @@ def declared (r : Reader) : M Program := do
       let names := [("Self", Meaning.type (.struct sd.name))]
       let sc : Scope := { names, within := declScope sd.name, static := true, facts := ← structFacts sd i }
       let fields ← sd.fields.mapM fun (f, t) => do
-        pure (f, ← noting (.fields sd.name) f <| seeing sd.name do storedField sd.name sd f (← readFieldTy (r.ty sc) f t))
+        pure (f, ← noting (.fields sd.name) f <| seeing sd.name do storedField sd.name sd f (← fieldFunction t (← readFieldTy (r.ty sc) f t)))
       let outer := (((← get).structs.lookup sd.name).map (·.2)).getD []
       let twice ← repeatedFields ((source.structs[i]?).getD sd) (outer.map (·.1))
       -- The conditions of its head have their errors at the turn of the struct.
@@ -196,6 +196,7 @@ def declared (r : Reader) : M Program := do
       setStruct i { done with
         init := inits.init, replacedInits := inits.replacedInits, implicitInits := inits.implicitInits, methods, statics }
       tellOpenInits sd.name sd
+      tellStarredInits sd.name
   setFun false
   -- The constants, the default values, the claims and the bodies.
   repeatedConstants

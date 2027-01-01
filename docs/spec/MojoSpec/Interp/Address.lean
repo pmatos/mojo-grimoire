@@ -49,10 +49,15 @@ A number of zero bytes is 0, a Bool is `False`, and a pointer is one to the
 address 0. A list, a String or an `Optional` has no value of zero bytes.
 :::
 
-:::readable MojoGrimoire.Interp.heldIn MojoGrimoire.Interp.checkAround MojoGrimoire.Interp.makePlace
+:::readable MojoGrimoire.Interp.unnoted
+*Rule: first uses and threads.* The first use of new memory touches only the bytes that it reads or writes, so two
+threads may use different parts of it at the same time. To ask for the address of an element does not change the list.
+:::
+
+:::readable MojoGrimoire.Interp.heldIn MojoGrimoire.Interp.checkAround MojoGrimoire.Interp.noteBytes MojoGrimoire.Interp.makePlace
 *Rule: a place in raw memory.* `unsafe_write` of a value that no numbers can show, such as a list or a
 struct with a String, makes a place for it in the memory that the pointer leads into. That memory holds nothing at
-these addresses from then on. When the value of a variable or a list around the place is gone, so is the place.
+these addresses from then on, and all of it that lies elsewhere stays, also for other threads. When the value of a variable or a list around the place is gone, so is the place.
 Memory from the system is there until the program gives it back.
 :::
 
@@ -81,7 +86,7 @@ MojoGrimoire.Interp.ownMemory 9565698581574526094
 
 MojoGrimoire.Interp.zeroOf 15982544447559815676
 
-MojoGrimoire.Interp.settleReserved 5524701627414565136
+MojoGrimoire.Interp.settleReserved 3895083549562182321
 
 MojoGrimoire.Interp.partDepth 774444776378032844
 
@@ -93,7 +98,7 @@ MojoGrimoire.Interp.newEntry 15614115877024186822
 
 MojoGrimoire.Interp.locationStart 10671869767878923900
 
-MojoGrimoire.Interp.bufferStart 4074205501151952965
+MojoGrimoire.Interp.bufferStart 3852711546752763578
 
 MojoGrimoire.Interp.textStart 9143152421232999222
 
@@ -107,11 +112,15 @@ MojoGrimoire.Interp.bufferHome 14564538666360951010
 
 MojoGrimoire.Interp.noValue 5635338432059573114
 
-MojoGrimoire.Interp.placeAt 2585269453839149409
+MojoGrimoire.Interp.placeAt 14530481235419306008
 
 MojoGrimoire.Interp.heldIn 10382374609733437218
 
 MojoGrimoire.Interp.checkAround 241884568354275305
 
-MojoGrimoire.Interp.makePlace 863010470734620003
+MojoGrimoire.Interp.makePlace 15956228253536848647
+MojoGrimoire.Interp.unnoted 12332994826572766545
+
+MojoGrimoire.Interp.noteBytes 17026447264860726211
+
 ```

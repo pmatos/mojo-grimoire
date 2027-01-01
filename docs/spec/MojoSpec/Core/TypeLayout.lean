@@ -29,6 +29,12 @@ A quoted literal has no layout as an element, and neither has a
 struct that holds such a type, or itself, by value.
 :::
 
+:::readable MojoGrimoire.Core.holdsDescriptor MojoGrimoire.Core.isDescriptorTy MojoGrimoire.Core.lendsDescriptor
+*Definition: numbers of files.* The types `RawFileDescriptor`, `FileDescriptor` and `BorrowedFileDescriptor` take
+four bytes, and so does a `FileHandle`. No file has the number -1, so an `Optional` of one of the types takes four bytes too. All
+but the first of them can be viewed as an open file. A struct of the program is none of them, whatever its fields are called.
+:::
+
 :::readable MojoGrimoire.Core.structLayout MojoGrimoire.Core.structLayouts
 *Definition: the layout of a struct.* The fields of a struct lie in the order
 of their declaration, also when a struct is declared after one that holds it.
@@ -61,12 +67,17 @@ MojoGrimoire.Core.numberLayout 17354332555766535228
 
 MojoGrimoire.Core.typeLayout 8994581705569280833
 
-MojoGrimoire.Core.structLayout 15060364387966302194
-
+MojoGrimoire.Core.structLayout 4283182973004015043
 
 MojoGrimoire.Core.structLayouts 9337408943932942137
 
 MojoGrimoire.Core.fieldStart 1867793901071122357
 
 MojoGrimoire.Core.libraryLayout? 17954367042966752618
+
+MojoGrimoire.Core.holdsDescriptor 905783761252983657
+
+MojoGrimoire.Core.lendsDescriptor 16844641464250929704
+
+MojoGrimoire.Core.isDescriptorTy 4473415393325819721
 ```

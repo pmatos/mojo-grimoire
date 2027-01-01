@@ -59,14 +59,17 @@ def renameUses (bs : List Block) (ts : List Token) : Walk (List Token) := do
       else if next == some (.sym "=") && inPrelude x && callees.head?.any isFunction then
         out := out.push ⟨.ident (redeclaredName mark x), t.line⟩
       else if prev == some (.sym ".") && extended.contains x then
-        out := out.push ⟨.ident (← seenMember bs x), t.line⟩
+        out := out.push ⟨.ident (← seenMember bs x after), t.line⟩
       else if prev == some (.sym ".") && owned.any (·.1 == x) then
         for (_, s) in owned.filter (·.1 == x) do lookAtStruct bs s
         out := out.push t
-      else if prev == some (.sym ".") || word || (next == some (.sym "=") && !inner.isEmpty) ||
+      else if prev == some (.sym ".") then
+        out := out.push ⟨.ident (← shownMethod bs x after), t.line⟩
+      else if word || (next == some (.sym "=") && !inner.isEmpty) ||
           (conventionWords.contains x && nextName) || inner.any (·.contains x) then
         out := out.push t
       else
+        noteShown bs x
         match ← resolveName bs x with
         | .error e => out := out.push ⟨.ident (← reportName e), t.line⟩
         | .ok (some e) =>

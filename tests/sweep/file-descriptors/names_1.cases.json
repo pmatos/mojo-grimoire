@@ -1,0 +1,13 @@
+{"template": "whole.template", "cases": [
+{"name": "co_names_file_descriptor_module", "statements": ["from std.io.file_descriptor import FileDescriptor, RawFileDescriptor, BorrowedFileDescriptor\n\ndef main():\n    var r = RawFileDescriptor(1)\n    r.write(\"a\\n\")"], "outcome": "finished", "stdout": ["a"]},
+{"name": "co_names_raw_module", "statements": ["from std.io import RawFileDescriptor, BorrowedFileDescriptor, FileDescriptor, FileHandle\n\ndef main():\n    var r = RawFileDescriptor(1)\n    r.write(\"a\\n\")"], "outcome": "finished", "stdout": ["a"]},
+{"name": "co_names_file_module", "statements": ["from std.io.file import FileDescriptor, RawFileDescriptor\n\ndef main():\n    var r = RawFileDescriptor(1)\n    r.write(\"a\\n\")"], "outcome": "finished", "stdout": ["a"]},
+{"name": "co_names_dotted", "statements": ["import std.io\n\ndef main():\n    var f = std.io.FileDescriptor(unsafe_raw_fd=std.io.RawFileDescriptor(1))\n    print(\"a\", file=f)\n    _ = f^.unsafe_into_raw()"], "outcome": "finished", "stdout": ["a"]},
+{"name": "co_names_alias", "statements": ["from std.io import FileDescriptor as Fd, RawFileDescriptor as Raw\n\ndef main():\n    var f = Fd(unsafe_raw_fd=Raw(1))\n    print(\"a\", file=f)\n    _ = f^.unsafe_into_raw()"], "outcome": "finished", "stdout": ["a"]},
+{"name": "co_names_own_raw", "statements": ["struct RawFileDescriptor:\n    var n: Int\n\n    def __init__(out self, n: Int):\n        self.n = n\n\ndef main():\n    print(RawFileDescriptor(5).n)"], "outcome": "finished", "stdout": ["5"]},
+{"name": "co_names_own_fd", "statements": ["@fieldwise_init\nstruct FileDescriptor:\n    var n: Int\n\ndef main():\n    print(FileDescriptor(5).n)"], "outcome": "finished", "stdout": ["5"]},
+{"name": "co_names_import_unused", "statements": ["from std.io import FileDescriptor\nfrom std.os import Pipe\nfrom std.io.file import O_RDONLY\nfrom std.stat import S_IFREG\n\ndef main():\n    print(\"a\")"], "outcome": "finished", "stdout": ["a"]},
+{"name": "co_names_wrong_module", "statements": ["from std.os import FileDescriptor\n\ndef main():\n    print(\"a\")"], "outcome": "rejected", "diagnostic": "package 'os' does not contain 'FileDescriptor'"},
+{"name": "co_names_sys", "statements": ["from std.sys import FileDescriptor\n\ndef main():\n    print(\"a\")"], "outcome": "rejected", "diagnostic": "package 'sys' does not contain 'FileDescriptor'"},
+{"name": "co_names_not_prelude_type", "statements": ["def f(x: FileDescriptor):\n    pass\n\ndef main():\n    pass"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'FileDescriptor'; did you mean to import it from 'std.io'? Add 'from std.io import FileDescriptor'"}
+]}

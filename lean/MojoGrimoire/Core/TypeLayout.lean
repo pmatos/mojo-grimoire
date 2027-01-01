@@ -64,6 +64,20 @@ def typeLayout (table : List (Name × TypeLayout)) : Ty → Option TypeLayout
       | _ => none
   | .str _ | .unknown | .listIter .. => none
 
+/-- Whether `sd` is one of the library's types that hold the number of an open file and nothing else
+(#2509). -1 is the number of no file, so an optional value of the type needs no flag. Only the names that no program
+can write tell these types from its own. -/
+def holdsDescriptor (sd : StructDecl) : Bool :=
+  sd.methods.any (·.name == "$number") || sd.fields.any (·.1 == "$file") && sd.fields.all (["$file", "_fd"].contains ·.1)
+
+/-- Whether `sd` is one of those types that a view of an open file is made of, or the view. The number alone is none. -/
+def lendsDescriptor (sd : StructDecl) : Bool := holdsDescriptor sd && !(sd.fields matches [("_value", .num _)])
+
+/-- Whether `t` is one of those types whose number is all that it holds, as an `int` of C. -/
+def isDescriptorTy (prog : Program) : Ty → Bool
+  | .struct s => (prog.structs.find? (·.name == heldStruct s)).any fun sd => holdsDescriptor sd && sd.fields.map (·.1) == ["_value"]
+  | _ => false
+
 /-- The layout of the struct `sd`. Its fields lie in the order of their
 declaration. A tuple is laid out as a struct, and leaves a pattern unused
 where one of its elements does, and so do the owners of memory of the library, which
@@ -74,6 +88,7 @@ laid out as the value that it has room for, and leaves no pattern unused. The de
 alignment of a struct. -/
 def structLayout (table : List (Name × TypeLayout)) (sd : StructDecl) (ds : List Decorator := []) :
     Option TypeLayout := do
+  if holdsDescriptor sd then return ⟨.number 2, true⟩
   if isOptionalName sd.name then
     let (f, t) ← sd.fields.head?
     let held ← typeLayout table (heldBy f t)

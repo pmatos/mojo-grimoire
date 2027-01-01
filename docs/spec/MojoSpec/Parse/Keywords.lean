@@ -61,8 +61,8 @@ any other, by position or as `self=x`. A static method called on a value is
 called on the value's struct, once the value is found. A struct that a call names with its origins keeps them. Static and other methods
 of one name compete in the same call. A construction of a vector takes no
 argument by name but `fill`. `Pointer(to=p)` makes a pointer to `p`, unless the
-program gives the name `Pointer` another meaning. A call that writes to a file
-writes one text (`fileMethod?`, `printToFile`). A call of a library's function on
+program gives the name `Pointer` another meaning. A method that writes to a file
+writes one text (`fileMethod?`), and a `print` that names a file has what it writes to as one of its arguments (`printToFile`). A call of a library's function on
 paths takes what `PathLike` allows (`pathCall`). The stack trace of an
 error (`stackTraceSource`) is a function of the error.
 `Allocation(unsafe_owned_ptr=p, layout=l)` takes memory back, and the other owners of memory
@@ -90,7 +90,7 @@ MojoGrimoire.Parse.outOfTurn 8579287735111861619
 
 MojoGrimoire.Parse.boundTo 8413639262114859384
 
-MojoGrimoire.Parse.bindCall 4500822627871434190
+MojoGrimoire.Parse.bindCall 1566718117931135921
 
 MojoGrimoire.Parse.TyEnv.library? 3976439413761649294
 

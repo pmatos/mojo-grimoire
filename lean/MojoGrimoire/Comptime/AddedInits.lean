@@ -103,6 +103,14 @@ def tellOpenInits (x : Name) (sd : StructDecl) : M Unit := do
       structs := st.out.structs.map fun of =>
         if of.name == x then { of with implicitInits := of.implicitInits ++ [openInitPlace] } else of } }
 
+/-- Gives the markers of the initializers of the struct `s` with a `*`: an earlier declaration that calls one needs
+what tells it from the others. -/
+def tellStarredInits (s : Name) : M Unit := do
+  let source := (← get).source
+  let told := source.markers.filter fun (x, m) => baseName x == s ++ ".__init__" && m.star.isSome && m.refs.isEmpty &&
+    (defaultParams source x).1.all fun p => (packTyName? p.ty).isNone
+  unless told.isEmpty do modify fun st => { st with out := { st.out with markers := st.out.markers ++ told } }
+
 /-- The name in `Program.defaults` of the initializer of the struct `x` of the
 program `p` that has the parameter `tag`. -/
 def taggedKey (x tag : Name) (p : Program) : Name :=

@@ -26,12 +26,15 @@ inductive Phase where
 /-- What the instantiation phase records in a body, in order, for the
 order of its callees (`MojoGrimoire.Check.checkInst`): a call of the
 body `callee`, an error that fails as a call does, a negative constant
-index of a list (#96 part 7), or a call of the C function `name`, which passes
-and takes values of the kinds given (#1907). -/
+index of a list (#96 part 7), a call of the C function `name`, which passes
+and takes values of the kinds given (#1907), a write of a text to a writer that
+is no descriptor, or a write to a descriptor by the body `writer` (#2509). -/
 inductive InstEvent where
   | call (callee : Name)
   | fail (err : CheckError)
   | foreign (name : Name) (args result : List ForeignKind)
+  | text
+  | sends (writer : Name)
   deriving BEq
 
 /-- The stages of the flow phase in a function, in the order in which the

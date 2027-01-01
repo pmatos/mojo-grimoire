@@ -1,0 +1,18 @@
+{"template": "../inline-mlir/index.template", "cases": [
+{"name": "na_shadow_op", "statements": ["def main():\n    var __mlir_op = 3\n    print(I(__mlir_op.`index.add`(__mlir_attr.`1:index`, __mlir_attr.`1:index`)))"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'Int' value has no attribute 'index.add'"},
+{"name": "na_shadow_attr", "statements": ["def main():\n    var __mlir_attr = 3\n    print(I(__mlir_attr.`1:index`))"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'Int' value has no attribute '1:index'"},
+{"name": "na_shadow_type", "statements": ["def main():\n    var __mlir_type = 3\n    var x: __mlir_type.index = __mlir_attr.`1:index`\n    print(I(x))"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'Int' value has no attribute 'index'"},
+{"name": "na_defop", "statements": ["def __mlir_op(x: Int) -> Int: return x\ndef main():\n    print(__mlir_op(3))"], "outcome": "finished", "stdout": ["3"]},
+{"name": "na_param", "statements": ["def f(__mlir_attr: Int) -> Int: return __mlir_attr\ndef main():\n    print(f(3))"], "outcome": "finished", "stdout": ["3"]},
+{"name": "na_print_type", "statements": ["def main():\n    print(__mlir_type.index)"], "outcome": "rejected", "class": "notPrintable", "diagnostic": "invalid call to 'print': an element of 'values' with type '__mlir_type.`!kgen.non_struct_type`' does not conform to trait 'Writable'; either prove the conformance with 'conforms_to', or add conformance"},
+{"name": "na_type_member", "statements": ["def main():\n    print(I(__mlir_type.index.foo))"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'__mlir_type.index' has no attributes"},
+{"name": "ob_foo", "statements": ["def main():\n    var x = __mlir_op.`index.foo`"], "outcome": "finished"},
+{"name": "ob_stmt", "statements": ["def main():\n    __mlir_op.`index.add`\n    print(1)"], "outcome": "finished", "stdout": ["1"]},
+{"name": "ob_attrs", "statements": ["def main():\n    var x = __mlir_op.`index.add`[foo=__mlir_attr.`3:index`]"], "outcome": "finished"},
+{"name": "ob_attrunk", "statements": ["def main():\n    var x = __mlir_op.`index.add`[foo=zz]"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'zz'"},
+{"name": "ob_dot", "statements": ["def main():\n    var x = __mlir_op.`index.add`.foo"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'__mlir_type.none' has no attributes"},
+{"name": "ob_print", "statements": ["def main():\n    print(__mlir_op.`index.add`)"], "outcome": "rejected", "class": "notPrintable", "diagnostic": "invalid call to 'print': an element of 'values' with type '__mlir_type.none' does not conform to trait 'Writable'; either prove the conformance with 'conforms_to', or add conformance"},
+{"name": "ob_pass", "statements": ["def f(x: Int): pass\ndef main():\n    f(__mlir_op.`index.add`)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'f': value passed to 'x' cannot be converted from '__mlir_type.none' to 'Int'"},
+{"name": "ob_none", "statements": ["def f(x: None): print(\"n\")\ndef main():\n    f(__mlir_op.`index.add`)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'f': value passed to 'x' cannot be converted from '__mlir_type.none' to 'None'"},
+{"name": "ob_operand", "statements": ["def main():\n    _ = __mlir_op.`index.add`(__mlir_op.`index.add`, __mlir_attr.`1:index`)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "MLIR verification error: 'index.add' op operand #0 must be index, but got 'none'"}
+]}

@@ -77,8 +77,7 @@ def removeParents (path : String) : Nat → EvalM Unit
 /-- Writes `bytes` to the open file `d` at once, where `stops` says what a file that is
 not open for writing does. -/
 def writeBytes (d : Nat) (bytes : ByteArray) (stops : FileError → Signal) : EvalM Unit := do
-  if d == 1 || d == 2 then putOutputBytes d bytes
-  else if let .error e ← onSystem (changing (·.write d bytes)) then throw (stops e)
+  if let .error e ← sendBytes d bytes then throw (stops e)
 
 /-- How a program ends that writes to a file that is not open for writing, where no
 error is raised. -/
@@ -94,7 +93,7 @@ def Value.byteArray (v : Value) : ByteArray :=
 `size` is negative. -/
 def readBytes (d : Nat) (size : Int) (what : String) : EvalM ByteArray :=
   onFile what fun s =>
-    if size < 0 then s.readWith d fun bytes i => bytes.size - i else s.read d size.toNat
+    if size < 0 then s.readWith d fun _ _ => none else s.read d size.toNat
 
 /-- Moves the position of the file `d` to `offset`, counted from what the
 number `whence` says. Some systems give a meaning to 3 and 4. -/
@@ -106,9 +105,12 @@ def seekFrom (d : Nat) (offset whence : Int) (s : System) : Answer (Nat × Syste
   | 3 | 4 => .outside "a move to data or to a hole of a file"
   | _ => .failed .invalidArgument
 
-/-- Reads a line of standard input, without its line feed. -/
+/-- Reads a line of what has the number 0, standard input at first, without its line feed. -/
 def inputLine : EvalM String := do
-  let bytes ← onFile "read" (·.readLine 0)
+  let bytes ← match ← onSystem (·.readLine 0) with
+    | .ok bytes => pure bytes
+    | .error .isADirectory => pure .empty
+    | .error _ => throw (raiseText "stream is not open")
   if bytes.isEmpty then throw (raiseText "EOF")
   let bytes := if bytes.data.back? == some 10 then bytes.extract 0 (bytes.size - 1) else bytes
   match textOf bytes with
@@ -133,30 +135,48 @@ def inputResult (f : Name) (args : List Value) : EvalM Value := do
   match f, args, wholes with
   | "$fileOpen", [.string path, .string mode], _ => do pure (.int (← openFile path mode))
   | "$fileRead", [_, _, .string what], [d, size] => do
-    match textOf (← readBytes d.toNat size what) with
+    match textOf (← readBytes (numberOf d) size what) with
     | .ok text => pure (.string text)
     | .error i => throw (raiseText s!"{what}: invalid UTF-8 at byte index {i}")
   | "$fileReadBytes", [_, _, .string what], [d, size] => do
-    let bytes := (← readBytes d.toNat size what).toList.map fun b => Value.num (.ofInt (.int .uint8) b.toNat)
+    let bytes := (← readBytes (numberOf d) size what).toList.map fun b => Value.num (.ofInt (.int .uint8) b.toNat)
     pure (.list (.ofList bytes) bytes.length)
   | "$fileSeek", _, [d, offset, whence] => do
-    let n ← onFile "lseek" (seekFrom d.toNat offset whence)
+    let n ← onFile "lseek" (seekFrom (numberOf d) offset whence)
     pure (.num (.ofInt (.int .uint64) n))
-  | "$fileWrite", [_, .string text], [d] => do
-    writeText d.toNat text
+  | "$fileWrite", [_, .string text], [d] | "$descriptorText", [_, .string text], [d] => do
+    writeText (numberOf d) text
     pure .none
   | "$fileWriteString", [_, .string text], [d] => do
-    writeBytes d.toNat text.toUTF8 failedWrite
+    writeBytes (numberOf d) text.toUTF8 failedWrite
     pure .none
   | "$fileWriteBytes", [_, bytes], [d] => do
-    writeBytes d.toNat bytes.byteArray failedWrite
+    writeBytes (numberOf d) bytes.byteArray failedWrite
     pure .none
   | "$fileWriteAll", [_, bytes], [d] => do
-    writeBytes d.toNat bytes.byteArray fun e => raiseText (e.text "write")
+    writeBytes (numberOf d) bytes.byteArray fun e => raiseText (e.text "write")
     pure .none
   | "$fileClose", _, [d] => do
-    let _ ← onSystem (changing (·.closeFile d.toNat))
+    let _ ← onSystem (changing (·.closeFile (numberOf d)))
     pure .none
+  | "$fileSend", [_, bytes], [d] => do
+    if (← get).system.isSome || d == 1 || d == 2 then discard (sendBytes (numberOf d) bytes.byteArray)
+    pure .none
+  | "$descriptorClose", _, [d] => do
+    onFile "close" (changing (·.closeFile (numberOf d)))
+    pure .none
+  | "$descriptorEnter", _, [d] => do
+    onFile "fchdir" (changing (·.enterDirectory (numberOf d)))
+    pure .none
+  | "$descriptorCopy", _, [d] => do pure (.int (← onFile "fcntl" (·.duplicate (numberOf d) 3 true)))
+  | "$descriptorRefused", _, _ => do
+    -- At compile time there are no surroundings, and this fails.
+    onFile "" (looking fun _ => .done ())
+    throw (.outside s!"{crashReport}a file with a number below 0")
+  | "$fileIsTerminal", _, _ | "$numberIsTerminal", _, _ => .bool <$> onFile "" (looking fun _ => .done false)
+  | "$pipeMake", [.bool first, .bool second], _ => do
+    let (one, other) ← onFile "pipe" fun s => .done (s.makePipe first second)
+    pure (.list (.ofList [.int one, .int other]) 2)
   | "$fileRemove", [.string path], _ => do
     onFile s!"unlink {path}" (changing (·.removeFile path))
     pure .none

@@ -1,5 +1,6 @@
 import MojoGrimoire.Parse.ExtensionMethods
 import MojoGrimoire.Parse.LibraryClashes
+import MojoGrimoire.Parse.StructNames
 
 /-!
 The extensions of the files of a program, before they are parsed (#2503).
@@ -39,43 +40,6 @@ def extensionParts (ts : List Token) : ExtensionParts := Id.run do
     let members := joinDecorators (fileScopePieces 0 [] (body.drop 2).dropLast)
     return { parts with members }
   return { parts with inline := true, members := fileScopePieces 0 [] body }
-
-/-- What the struct of the item `i` declares: its parameters, its traits, and its members, each with
-whether it is a method. For a trait, `defaults` are the members that a struct takes from it. -/
-structure StructNames where
-  params : List Name := []
-  traits : List Name := []
-  members : List (Name × Bool) := []
-  defaults : List (Name × Bool) := []
-
-@[inherit_doc StructNames]
-def structNamesOf (i : Item) : StructNames := Id.run do
-  let ts := afterDecorators i.tokens.length i.tokens
-  let mut rest := ts.drop 2
-  let mut params : List Name := []
-  if rest.head?.any (·.tok == .sym "[") then
-    let (group, after) := splitGroup (rest.drop 1)
-    params := bracketNames group
-    rest := after.drop 1
-  let mut traits : List Name := []
-  if rest.head?.any (·.tok == .sym "(") then
-    let (group, after) := splitGroup (rest.drop 1)
-    traits := ((splitParts (.sym ",") group.length group).filter fun e =>
-      !e.any fun t => t.tok == .ident "where" || t.tok == .ident "not").flatMap listedNames
-    rest := after.drop 1
-  let body := (splitOutside (· == .sym ":") 0 [] rest).2.drop 1
-  let body := if body.head?.any (·.tok == .newline) then (body.drop 2).dropLast else body
-  let lines := (joinDecorators (fileScopePieces 0 [] body)).flatMap fun line =>
-    if (memberKind line).any (·.2) then [line] else splitParts (.sym ";") line.length line
-  let members := lines.flatMap fun line => match memberKind line with
-    | some m => [m]
-    | none => match (afterDecorators line.length line).map (·.tok) with
-      | Tok.ident "var" :: rest => (patternNames ((rest.takeWhile (· != .sym ":")).map (⟨·, 0⟩))).map (·, false)
-      | _ => []
-  let given (line : List Token) : Bool := match (line.filter fun t => t.tok != .newline && !(t.tok matches .dedent)).getLast? with
-    | some t => t.tok != .sym "..." && line.any fun t => t.tok == .sym "=" || (memberKind line).any (·.2)
-    | none => false
-  return { params, traits, members, defaults := (lines.filter given).filterMap memberKind }
 
 /-- The members that the struct with the names `s`, of the file `file`, takes from its traits: their defaults, and `copy`
 from those of the prelude. -/
@@ -118,7 +82,7 @@ def findExtension (i : Item) (k : Nat) : Walk (Option FoundExtension) := do
   let parts := extensionParts (afterDecorators i.tokens.length i.tokens)
   match target with
   | .ok (some (.prelude x)) | .ok (some (.library x)) =>
-    struct := { members := libraryClashes x (parts.members.filterMap memberKind) }
+    struct := { members := ((lockNames? x).map (·.members)).getD (libraryClashes x (parts.members.filterMap memberKind)) }
   | _ => pure ()
   return some { number, file := r, item := i, written, parts, target, struct }
 

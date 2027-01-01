@@ -47,11 +47,13 @@ structure WindowPiece where
 
 /-- A step that makes a value of the bytes of a window: a number of the type
 `ty` of those from `at_`, a struct of the values made last, one for each of its
-fields, or an array of the last `count` values. -/
+fields, an array of the last `count` values, or what an optional value holds, the last value, which is
+missing where the number of 4 bytes from `niche` is -1 (#2509). -/
 inductive WindowPart where
   | number (at_ : Nat) (ty : Ty)
   | struct (name : Name) (fields : List Name)
   | array (count : Nat)
+  | held (niche : Nat)
   deriving DecidableEq, Repr
 
 /-- The bytes from `offset` in a value, read as a value of the type `ty`: the
@@ -69,6 +71,42 @@ structure Window where
 def numberType : Ty → NumTy
   | .num t => t
   | _ => .bool
+
+/-- The first `n` values that the steps `parts` make, the last step first, and the steps that are left. -/
+def cutParts : Nat → List WindowPart → List WindowPart × List WindowPart
+  | n + 1, part :: parts =>
+    let held := match part with
+      | .number .. => 0
+      | .struct _ fields => fields.length
+      | .array count => count
+      | .held _ => 1
+    let (made, left) := cutParts (n + held) parts
+    (part :: made, left)
+  | _, parts => ([], parts)
+
+/-- The steps that make the part to which `path` leads, by fields and elements, of the value that the
+steps `parts` make. Both lists have the last step first. -/
+def partsAt (parts : List WindowPart) : List (Name ⊕ Nat) → List WindowPart
+  | [] => parts
+  | s :: path =>
+    -- The last field or element is the first that is found.
+    let after := match parts.head?, s with
+      | some (.struct _ fields), .inl f => fields.reverse.idxOf? f
+      | some (.array count), .inr i => if i < count then some (count - 1 - i) else none
+      | _, _ => none
+    match after with
+    | some k => partsAt (cutParts 1 (cutParts k parts.tail).2).1 path
+    | none => parts
+
+/-- The bytes that the part has to which `path` leads in the value of the window `w`. -/
+def Window.piecesAt (w : Window) (path : List (Name ⊕ Nat)) : List WindowPiece :=
+  if path.isEmpty then w.pieces else
+  let shown := (partsAt w.parts.reverse path).filterMap fun
+    | .number k t => some (k, k + (numberLayout (numberType t)).size)
+    | _ => none
+  let low := shown.foldl (fun n (k, _) => min n k) (shown.headD (0, 0)).1
+  let high := shown.foldl (fun n (_, k) => max n k) 0
+  w.pieces.filter fun p => low ≤ p.at_ && p.at_ < high
 
 /-- The `count` bytes of `bits` from the byte `skip`. -/
 def bytesAt (bits skip count : Nat) : Nat := (bits >>> (8 * skip)) % 2 ^ (8 * count)

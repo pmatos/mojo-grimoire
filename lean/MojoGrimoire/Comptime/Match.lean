@@ -21,19 +21,27 @@ namespace MojoGrimoire.Comptime
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 
 /-- What inference knows: the parameters that are open, and the values found
-for them. An argument tells the number of lanes of its type only to the parameters
-`lengths`, and it is a `misfit` when its number of lanes stays open after it. `hidden` are the bounds
+for them, with the declarations `params` of these. An argument tells the number of lanes of its type only to a
+parameter that `SIMDLength` bounds, and it is a `misfit` when its number of lanes stays open after it. `hidden` are the bounds
 of the type of a parameter's argument that the argument has not (`hiddenBounds`). `held` are the parameters whose argument is a
 place that holds a function (`holdsThinFunction`). `filled` are the types of the parameters that the arguments
-fill. -/
+fill. `bound` are the values of the parameters that the call has given already. -/
 structure Found where
   names : List Name
-  lengths : List Name := []
+  bound : List (Name × Meaning) := []
+  params : List CtParam := []
   misfit : Bool := false
   hidden : List (Name × List Name) := []
   held : List Name := []
   filled : List Ty := []
   got : List (Name × Meaning) := []
+
+/-- Nothing found yet for the parameters `params`, where the call has given `bound` already. -/
+def Found.of (params : List CtParam) (bound : List (Name × Meaning) := []) : Found :=
+  { names := params.map (·.name), bound, params }
+
+/-- Whether the open parameter `x` is a number of lanes. -/
+def Found.isLength (f : Found) (x : Name) : Bool := f.params.any fun p => p.name == x && p.bounds == ["SIMDLength"]
 
 /-- What `Found.hidden` holds for an argument that is a function in a variable, or a
 second function for one parameter: such a value has a function type, and no
@@ -61,10 +69,6 @@ def Found.addFunctionPack (f : Found) (ps us : List Ty) : Found :=
   | some i => match ps[i]?.bind packTyName? with
     | some x => if f.filled.contains (packTy x) then f else (us.drop i).foldl (fun f t => f.addToPack x t) f
     | none => f
-
-/-- The parameter that the name `x` in the type of an argument is: `n`, or
-`Self.n` in a struct. -/
-def paramName (x : Name) : Name := ((x.dropPrefix? "Self.").map (·.toString)).getD x
 
 /-- Whether the text `s` of a type names the parameter `x`. -/
 def mentions (x s : Name) : Bool :=
@@ -228,14 +232,15 @@ def matchTy (r : Reader) (sc : Scope) : Nat → Ty → Ty → Found → M Found
         | [k'] => matchArg r sc n k (.value (st.sizeValue ((typeNumber? k').getD 0)) .int) f
         | _ => pure f
       | some ("SIMD", [.brackets [(_, t), (_, k)]]), u => do
-        let x := match k with
-          | .place (.var x) => paramName x
-          | _ => ""
-        let lane (v : VectorTy) := ((dtypeName? t).bind NumTy.ofDType?).all (· == v.lane)
+        let x := (ownParam? k).getD ""
+        let same (e e' : Expr) := (norm st.table false e).key == (norm st.table false e').key
+        let lane (v : VectorTy) := match (ownParam? t).bind (f.bound.lookup ·) with
+          | some (.value e _) => same e (st.dtypeOf v.lane)
+          | _ => ((dtypeName? t).bind NumTy.ofDType?).all (· == v.lane)
         let f ← match u.vector? with
           | some v => do
             let f ← matchArg r sc n t (.value (st.dtypeOf v.lane) dtypeTy) f
-            pure (if f.lengths.contains x && lane v then f.add x (.value (st.sizeValue v.length) lengthTy) else f)
+            pure (if f.isLength x && lane v then f.add x (.value (st.sizeValue v.length) lengthTy) else f)
           | none => pure f
         let text := Print.exprText 0 k
         pure (if f.names.any fun x => mentions x text && (f.got.lookup x).isNone then { f with misfit := true } else f)
@@ -246,13 +251,16 @@ def matchTy (r : Reader) (sc : Scope) : Nat → Ty → Ty → Found → M Found
           return ← matchAll r sc n ps ((us.filter (·.1 == g)).map (·.2) |>.getD []) f
         let some (g, sig, given, pairs) ← appliedOf r sc (heldStruct s) | return f
         let through (values : List (Name × Meaning)) := pairs.foldlM (init := f) fun f (q, e) =>
+          -- A length tells only a parameter that is one, as it does for a vector.
+          let other := sig.params.any (fun p => p.name == q && p.bounds == ["SIMDLength"]) &&
+            (ownParam? e).any fun x => f.names.contains x && !f.isLength x && (f.got.lookup x).isNone
           match values.lookup q with
-          | some m => matchArg r sc n e m f
+          | some m => if other then pure { f with misfit := true } else matchArg r sc n e m f
           | none => pure f
         if let some values := valuesOf st g u then return ← through values
         -- A constant with parameters: its value tells what they are.
         let some t := (constantAt? st.source g).bind (·.value) |>.bind writtenType? | return f
-        through (← matchTy r { sc with names := given } n t u { names := sig.params.map (·.name) }).got
+        through (← matchTy r { sc with names := given } n t u (.of sig.params)).got
     | .fn ps g _, .struct i =>
       if (appliedGeneric? g).isNone then pure f else
       if let some x := packedTypes? p then

@@ -130,7 +130,7 @@ name at entry and after each statement preserves the slots and types in
 scope.
 :::
 
-:::readable MojoGrimoire.Elab.readsOnce MojoGrimoire.Elab.callParams MojoGrimoire.Elab.callModes MojoGrimoire.Elab.methodSigOn MojoGrimoire.Elab.methodModes MojoGrimoire.Elab.valueModes MojoGrimoire.Elab.valueParams
+:::readable MojoGrimoire.Elab.readsOnce MojoGrimoire.Elab.callParams MojoGrimoire.Elab.callModes MojoGrimoire.Elab.methodSigOn MojoGrimoire.Elab.methodModes MojoGrimoire.Elab.argModes MojoGrimoire.Elab.valueModes MojoGrimoire.Elab.valueParams
 *Definition: operands passed by value.* A place passed to a `var`
 parameter, or a value used by value (`byValueIn`), such as an
 $`\mathsf{Int}`, passed to a `read` one, is passed by value: the call reads it once its arguments are
@@ -148,7 +148,11 @@ A method's receiver is passed by value to a
 `var self`, and to a `read self` when it is used by value; the receiver's type, from the variables declared so far,
 gives the method. The callee of a call of a value is passed by value, as
 a function value always is, and its arguments as the parameters of its
-function type say.
+function type say. A C function that `external_call` calls has no such type: each place passed to it is passed by
+reference, a number too. So `external_call["write", Int](p.fd, …)` keeps `p` until `write` returns, and a new value such as
+`p.fd + 0` does not.
+A search of a list, such as `count`, compares the struct that it is given where it is, so it uses
+that place until it returns, also for a struct that is used by value.
 :::
 
 :::readable MojoGrimoire.Elab.callSlots MojoGrimoire.Elab.nestedSlots
@@ -200,9 +204,9 @@ MojoGrimoire.Elab.callModes 11746188034750515495
 
 MojoGrimoire.Elab.readsOnce 8581066645727324733
 
-MojoGrimoire.Elab.methodModes 7031386486872644267
+MojoGrimoire.Elab.methodModes 3913778141552847468
 
-MojoGrimoire.Elab.valueModes 3556855020215191689
+MojoGrimoire.Elab.valueModes 17039085773029523499
 
 MojoGrimoire.Elab.valueParams 8856899343527992562
 
@@ -247,4 +251,6 @@ MojoGrimoire.Elab.slotsOf_eq_indexed 10626881440429894505
 MojoGrimoire.Elab.boundSlots 10153642589126228114
 
 MojoGrimoire.Elab.refSlots_eq_bound 7364144741059195745
+
+MojoGrimoire.Elab.argModes 15367399024715904939
 ```

@@ -38,7 +38,7 @@ that does not hold is. There is no GPU, so each question about one gives
 declarations are checked, as of the result of any function. So it proves no
 claim after `where`, and a variable that only a branch for Linux gives a value
 may have none after it. A type of the library with cases, such as `Endian`, is declared
-in the same way. So is `SourceLocation` where an assert may be given a place (`givesPlaces`).
+in the same way. So is `SourceLocation` where an assert may be given a place (`givesPlaces`), and so are the types of locks.
 :::
 
 :::readable MojoGrimoire.Parse.targetSource MojoGrimoire.Parse.processorFeatures
@@ -97,7 +97,7 @@ convention, is that convention.
 :::
 
 ```pins
-MojoGrimoire.Parse.withBuildSources 7756754653777760450
+MojoGrimoire.Parse.withBuildSources 11678952854298129356
 
 MojoGrimoire.Parse.withConventionTexts 9305546377608721434
 
@@ -117,7 +117,7 @@ MojoGrimoire.Parse.callCounts 10753585658833228658
 
 MojoGrimoire.Parse.argumentCount 9258381618653035863
 
-MojoGrimoire.Parse.buildLibrary 3142883466862668538
+MojoGrimoire.Parse.buildLibrary 9775899007528250669
 
 MojoGrimoire.Parse.layoutQuestionSource 4677401879587936401
 

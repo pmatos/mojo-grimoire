@@ -217,9 +217,11 @@ where
     pure (construction u bounds, u)
 
 /-- What the expression `r` is that a statement evaluates and drops: `s.__reversed__()` of a
-view makes its iterator there too, as anywhere outside the head of a loop. -/
+view makes its iterator there too, as anywhere outside the head of a loop. The index of a constant vector,
+which is an error, is one only where it is used. -/
 def TyEnv.unkeptValue (prog : Program) (env : TyEnv) (r : Expr × Option Ty) : Expr × Option Ty :=
   match r.1 with
+  | .call f [.call g [x]] => if f == machineIndexName && constantVectorIndex g x then (indexConstant 0, r.2) else r
   | .call f _ => if f == reversedArgument then env.iteratorValue prog r else r
   | _ => r
 

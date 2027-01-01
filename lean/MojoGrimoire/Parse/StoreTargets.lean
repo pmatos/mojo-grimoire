@@ -58,6 +58,17 @@ def misread? (prog : Program) (env : TyEnv) (s : Name) (gets : List Callee) (q :
     | .noneFit => some read
     | _ => none
 
+/-- The indices of the subscript `q[i]` that is assigned to, when they choose among declarations or are bound to
+the parameters of one: several (`indices?`), or the one index where the getters of the struct of `q` give values, it has
+no setter, and there are several getters or one that may take more. -/
+def storedIndices? (prog : Program) (env : TyEnv) (q : Place) (i : Expr) : Option (List Expr) :=
+  indices? i <|> match (inferBase prog env q).ty with
+    | some (.struct s) =>
+      let gets := indexCallees prog s "__getitem__"
+      if (gets.length > 1 || gets.any (·.params.length > 1)) && gets.all (·.cand.fd.origin.isNone) && (indexCallees prog s "__setitem__").isEmpty
+      then some [i] else none
+    | _ => none
+
 /-- Whether the index `i` is a literal of a list that holds a struct of the program, where the one getter
 takes plain values. Its error is first (#1753). -/
 def listMisfits (prog : Program) (env : TyEnv) (gets : List Callee) (i : List Expr) : Bool :=

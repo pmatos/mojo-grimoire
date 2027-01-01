@@ -1,0 +1,3 @@
+{"template": "whole.template", "cases": [
+{"name": "tw_untyped_lambda", "statements": ["from std.testing.prop import PropTest, PropTestConfig, Strategy\ndef each[T: Copyable & Deinitable, F: def(T) raises -> None](xs: List[T], f: F) raises:\n    for x in xs:\n        f(x)\ndef main() raises:\n    def p(xs: List[Int8]) raises:\n        each(xs, lambda (x): print(x))\n    PropTest(config=PropTestConfig(runs=2, seed=1)).test(List[Int8].strategy(Int8.strategy(), min_len=1, max_len=3), p)"], "outcome": "finished", "stdout": ["60", "62", "29", "-10"]}
+]}

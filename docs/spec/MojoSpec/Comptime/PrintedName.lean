@@ -19,7 +19,7 @@ are those of a literal. What stands behind an address has no text in Mojo, so a 
 says only its length, twice, and an array or an optional value is
 `<unprintable>` in braces. A value of a struct is its fields in braces, in the order of their
 declarations, `{1 : SIMD[DType.int, 1], True}`, and a tuple is its elements in two
-pairs of braces. A `DType` is `DType.int8`. No other value has a text here.
+pairs of braces. A `DType` is `DType.int8`, and a `SIMDLength` is its number alone. No other value has a text here.
 :::
 
 :::readable MojoGrimoire.Comptime.printedName MojoGrimoire.Comptime.writesNoName
@@ -46,9 +46,9 @@ as the structs of the program are the same. No answer depends on this.
 :::
 
 ```pins
-MojoGrimoire.Comptime.valueText 14268093969626206039
+MojoGrimoire.Comptime.valueText 14048140340784886592
 
-MojoGrimoire.Comptime.printedName 14787477923883827010
+MojoGrimoire.Comptime.printedName 13125462710927445532
 
 MojoGrimoire.Comptime.writesNoName 469397283117725036
 

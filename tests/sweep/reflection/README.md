@@ -148,7 +148,7 @@ generic function printed as predicted in all; 15 are `random_*`.
   `-O0` and `-O3`, so no program may rely on it. One that never reads the answer may
   ask (`cu_*`, `op_not_inlined`). In a default value the call has the place 0, 0 (`cu_default_named`).
 - The names of types that hold an origin, a hasher or an allocator are
-  recorded where they came up (`nm_ptr`, `nm_span`, `nm_coll`), and not
+  recorded where they came up (`nm_ptr`, `nm_span`, `nm_coll`, `on_*`), and not
   explained. They show how the library is built.
 - `annotations()` without annotations is `()` (`ann`, `np_annotations`); no probe
   declares any.
@@ -169,5 +169,6 @@ These are recorded without a class, until the model step gives them one.
 `nm_*`, `qb_*`: names; `ct_*`, `fn_*`, `ft_*`, `fd_*`, `of_*`: fields;
 `fr_*`: `field_ref`; `ff_*`: functions; `sl_*`, `cl_*`, `cp_*`, `cq_*`: places in the text;
 `np_*`, `lm_*`: names of more types and functions; `op_*`: places of operators;
+`on_*`: structs with an origin parameter;
 `mx_*`: several together, as real programs use them; `a_*`: a first look.
 The file's name in a recorded answer is the probe's.

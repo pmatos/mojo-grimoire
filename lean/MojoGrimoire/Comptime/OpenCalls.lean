@@ -63,7 +63,7 @@ def inferThrough (r : Reader) (sc : Scope) (c : CtConst) (start : Start) (args :
   let some sd ← sourceStruct? g | return f
   for init in initParams sd do
     if let .ok given := filledBy (← get).source init.1 init.2 args then
-      let found ← inferFrom r sc (structScope g) given { names := sig.params.map (·.name) }
+      let found ← inferFrom r sc (structScope g) given (.of sig.params)
       if !found.got.isEmpty then
         return ← pairs.foldlM (init := f) fun f (q, e) => match found.got.lookup q with
           | some m => matchArg r own 100 e m f

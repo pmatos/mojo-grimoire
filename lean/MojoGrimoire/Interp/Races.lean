@@ -186,12 +186,15 @@ def markedPath : List Step → List Step × Bool
   | s :: path => let (p, header) := markedPath path; (s :: p, header)
 
 /-- The paths of the numbers that an access through the path `path` reaches:
-those that hold the bytes, when it leads to a value made of bytes. -/
+those that hold the bytes, when it leads to a value made of bytes or to a part of one. -/
 def reachedPaths : List Step → List (List Step)
   | [] => [[]]
-  | .bytes w :: _ => w.pieces.map fun p => p.path.map fun
-    | .inl f => .field f
-    | .inr i => .elem i
+  | .bytes w :: path =>
+    let inside := path.filterMap fun
+      | .field f => some (.inl f)
+      | .elem i => some (.inr i)
+      | _ => none
+    (w.piecesAt inside).map (·.steps)
   | s :: path => (reachedPaths path).map (s :: ·)
 
 /-- Marks the access of the kind `k` to the place that `path` leads to at the
@@ -220,10 +223,10 @@ def isAtomic (s : Races) (r : Ref) : Bool :=
 
 /-- Notes an access of the thread that runs (`mark`), and gives the race that
 it makes. The accesses that an operation of an atomic value makes to it are
-that operation, which is noted once. -/
+that operation, which is noted once. A value made of bytes has no length of its own. -/
 def access (s : Races) (r : Ref) (k : AccessKind) (header : Bool) : Option Race × Races :=
   if s.begins then (none, { s with atomic := some r }) else
-  if !s.tracks r.loc || s.isAtomic r then (none, s) else
+  if !s.tracks r.loc || s.isAtomic r || (header && r.throughBytes) then (none, s) else
   let header := header || (markedPath r.path).2
   let paths := if r.throughBytes then reachedPaths r.path else [(markedPath r.path).1]
   paths.foldl (init := (none, s)) fun (found, s) path =>

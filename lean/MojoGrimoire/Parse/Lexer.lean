@@ -64,6 +64,20 @@ have a meaning for, such as `.`, are kept as others that no program needs (`Core
 def quotedName (w : String) : Core.Name :=
   if Core.Name.isIdentifier w && !reservedNames.contains w then w else "`" ++ w.map Core.Name.hidden ++ "`"
 
+/-- The words of inline MLIR. -/
+def mlirWords : List String := ["__mlir_type", "__mlir_attr", "__mlir_op"]
+
+/-- Whether the tokens `toks` of a file, the last one first, end inside the brackets of `__mlir_type`,
+`__mlir_attr` or `__mlir_op`, `depth` brackets deep, where a name between backticks is a text. -/
+def insideMlir (depth : Nat) : List Token → Bool
+  | t :: u :: ts =>
+    match t.tok with
+    | .sym "[" => if depth == 0 then mlirWords.any (u.tok == .ident ·) else insideMlir (depth - 1) (u :: ts)
+    | .sym "(" | .sym "{" => depth != 0 && insideMlir (depth - 1) (u :: ts)
+    | .sym "]" | .sym ")" | .sym "}" => insideMlir (depth + 1) (u :: ts)
+    | _ => insideMlir depth (u :: ts)
+  | _ => false
+
 /-- An error in the text of a program, found by the lexer or the parser: its
 line and what went wrong. -/
 structure SyntaxError where
@@ -336,7 +350,8 @@ def lexChars : Nat → List Char → Spot → Lexed
         let name := cs.takeWhile fun d => d != '`' && d != '\n' && d != '\r'
         match cs.drop name.length with
         | '`' :: rest =>
-          if name.isEmpty then stop ⟨p.line, "backtick identifier must not be empty"⟩
+          if insideMlir 0 p.tokens then lexChars fuel rest (p.push (.ident ("`" ++ (String.ofList name).map Core.Name.hidden ++ "`")))
+          else if name.isEmpty then stop ⟨p.line, "backtick identifier must not be empty"⟩
           else lexChars fuel rest (p.push (.ident (quotedName (String.ofList name))))
         | _ => stop ⟨p.line, "unterminated backtick identifier"⟩
       else if c == '"' || c == '\'' then openString { opened := p.line, quote := c, triple := false } cs

@@ -116,6 +116,20 @@ def main():
 "
   ["5", "a"]
 
+-- It does so by its type, also before what it names has a value, but not by a type that names one.
+#guard prints "def f[X: Writable & Copyable & Deinitable, n: Int = 3](a: X = n + 1):
+    print(a)
+def main():
+    f()
+    f(\"z\")
+" ["4", "z"]
+#guard rejected "def f[X: Writable & Copyable & Deinitable, T: Defaultable & Writable & Copyable & Deinitable = Int](a: X = T()):
+    print(a)
+def main():
+    f()
+"
+  "typeMismatch"
+
 -- Errors of a default value are the declaration's, called or not.
 #guard rejected "def f(a: Int, b: Int = a):
     pass

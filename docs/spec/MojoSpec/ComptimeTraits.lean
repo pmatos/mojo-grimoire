@@ -17,6 +17,7 @@ import MojoSpec.Comptime.IteratorTrait
 import MojoSpec.Comptime.TraitDefaults
 import MojoSpec.Comptime.TraitParts
 import MojoSpec.Comptime.Conditions
+import MojoSpec.Comptime.BoundedType
 import MojoSpec.Comptime.Grant
 
 open Verso.Genre Manual
@@ -70,5 +71,7 @@ must meet for a method or a trait to be there.
 {includeReadable "." MojoGrimoire.Comptime.TraitParts "Traits of types that hold values" MojoSpec.Comptime.TraitParts (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Conditions "Traits and methods with a condition" MojoSpec.Comptime.Conditions (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.BoundedType "Type parameters as types" MojoSpec.Comptime.BoundedType (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Grant "What a claim gives a type" MojoSpec.Comptime.Grant (level := 1)}

@@ -1,0 +1,30 @@
+def three() -> Int: return 3
+@always_inline("builtin")
+def half(n: Int) -> Int: return Int(mlir_value=__mlir_op.`index.divu`(n.__mlir_index__(), __mlir_attr.`2:index`))
+@always_inline("builtin")
+def viahalf(n: Int) -> Int: return half(n) + 1
+@always_inline("builtin")
+def dflt(n: Int = -7) -> Int: return Int(mlir_value=__mlir_op.`index.divu`(n.__mlir_index__(), __mlir_attr.`2:index`))
+@always_inline("builtin")
+def br[n: Int]() -> Int: return Int(mlir_value=__mlir_op.`index.divu`(n.__mlir_index__(), __mlir_attr.`2:index`))
+@always_inline("builtin")
+def brd[n: Int = -7]() -> Int: return Int(mlir_value=__mlir_op.`index.divu`(n.__mlir_index__(), __mlir_attr.`2:index`))
+@always_inline("builtin")
+def mix[d: Int](n: Int) -> Int: return Int(mlir_value=__mlir_op.`index.divu`(n.__mlir_index__(), d.__mlir_index__()))
+@always_inline("builtin")
+def cst() -> Int: return Int(mlir_value=__mlir_op.`index.divu`(__mlir_attr.`-7:index`, __mlir_attr.`2:index`))
+@always_inline("builtin")
+def viabr(n: Int) -> Int: return br[-7]() + n
+struct S:
+    comptime m = Int(-7)
+    comptime t = three() - 10
+struct G[n: Int](TrivialRegisterPassable):
+    def __init__(out self): pass
+    @always_inline("builtin")
+    def h(self) -> Int: return Int(mlir_value=__mlir_op.`index.divu`(Self.n.__mlir_index__(), __mlir_attr.`2:index`))
+    @staticmethod
+    @always_inline("builtin")
+    def s(k: Int) -> Int: return Int(mlir_value=__mlir_op.`index.divu`(k.__mlir_index__(), __mlir_attr.`2:index`))
+#each
+$body
+#end

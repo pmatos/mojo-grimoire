@@ -135,6 +135,11 @@ def literalResult (written expected : Ty) (elements : Ty → List (Expr × Optio
   let es := elements (if numExpected then expected else elemExpected t)
   if written == .unknown && expected == .bool && floatsForBool (es.map (·.1)) then
     (.call (noMatchName "Bool") (es.map (·.1)), none)
+  -- A number is a vector of one lane, which more values do not fill, nor a fraction one of an integer.
+  else if let (some v, true) := (expected.vector?, numExpected && !intExpected && es.length > 1 && es.all (·.2 == some expected)) then
+    vectorOfLanes v es
+  else if let (some v, .num (.int _), some x) := (expected.vector?, expected, fraction? es) then
+    vectorOfLanes v [x]
   else if intExpected then
     match es with
     | [(e, te)] =>

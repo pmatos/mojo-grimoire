@@ -89,7 +89,7 @@ theorem elabExpr_congr (ctx : Ctx) (top : Bool) (e : Expr) {A A' : List Place} (
     rw [hd.1, hd.2.1, elabOps_congr ctx args (SameMembers.union hd.2.2 (SameMembers.refl _))
       (SameMembers.refl []) h]
   | .callValue t c args =>
-    have hd := opDrops_congr ctx.owned (directArgs ctx (c :: args) (valueModes ctx.prog t))
+    have hd := opDrops_congr ctx.owned (directArgs ctx (c :: args) (valueModes ctx.prog t c))
       (SameMembers.union h (SameMembers.refl (backUses (backReads ctx args (valueParams t)))))
     have hu := SameMembers.union hd.2.2 (SameMembers.refl (transferredArgs ctx.sl false (valueParams t) args))
     simp only [elabExpr]

@@ -3,6 +3,7 @@ import MojoSpecSite.ReadableElab
 import MojoSpec.Reference
 import MojoSpec.Structure
 import MojoSpec.Numbers
+import MojoSpec.InlineMlir
 import MojoSpec.LibraryTypes
 import MojoSpec.Calls
 import MojoSpec.SeveralFiles
@@ -92,6 +93,8 @@ describes.
 {include 1 MojoSpec.Structure}
 
 {include 1 MojoSpec.Numbers}
+
+{include 1 MojoSpec.InlineMlir}
 
 {include 1 MojoSpec.Calls}
 

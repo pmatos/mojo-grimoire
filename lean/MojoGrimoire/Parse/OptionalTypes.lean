@@ -3,6 +3,7 @@ import MojoGrimoire.Core.Dict
 import MojoGrimoire.Check.Printable
 import MojoGrimoire.Check.StructResolution
 import MojoGrimoire.Check.HeldTypes
+import MojoGrimoire.Parse.Niches
 import MojoGrimoire.Parse.PlainLines
 import MojoGrimoire.Parse.Numbers
 
@@ -14,7 +15,8 @@ element (`MojoGrimoire.Core.heldField`), and its members are functions on
 that list. `value()` is a reference to its element, `take()` and
 `or_else(d)` move the element out, and a test asks whether there is one.
 An `Optional` can be copied, written and compared when a `T` can, and has
-`or_else` when a `T` can be destroyed.
+`or_else` when a `T` can be destroyed. Where a `T` has a value that stands for none
+(`nicheOf?`), the element may be that one, and the optional value is then empty too.
 -/
 
 namespace MojoGrimoire.Parse
@@ -77,8 +79,11 @@ def emptyFrom (t u : Ty) (e : Expr) (s : Ty) : Expr :=
     | _ => false
   if runs && emptiesAfter (typeName t) then .call (typeName t ++ "." ++ emptyAfter s) [e] else holding t u []
 
-/-- Whether the optional value named `x` holds a value. -/
-def holds (x : Name) : Expr := .binary .ne (.call "len" [.place (heldIn x)]) (.int 0)
+/-- Whether the optional value named `x` holds a value, and not one whose number, to which the fields `niche` lead,
+stands for none. -/
+def holds (x : Name) (niche : Option (List Name)) : Expr :=
+  let any : Expr := .binary .ne (.call "len" [.place (heldIn x)]) (.int 0)
+  niche.elim any fun fs => .binary .and any (isNumbered (heldValue x) fs)
 
 /-- Whether `e` is an inferred dictionary literal with entries (`literalMethod`). -/
 def isDictLiteral (e : Expr) : Bool := match e with
@@ -125,16 +130,28 @@ def wrapped (exp u : Ty) (r : Expr × Option Ty) : Option (Expr × Option Ty) :=
   else none
 
 /-- The members that every `Optional[T]` has, whose type is named `s`. The error
-of `o[]` on an empty `o` is an `EmptyOptionalError[t]`. -/
-def optionalMembers (s : Name) (t : Ty) : List FunDecl :=
+of `o[]` on an empty `o` is an `EmptyOptionalError[t]`. With a `niche` (`holds`) the hidden list may have an element
+where `o` is empty, so `value` and `take` look first, and then ask for a second element, which it never has. -/
+def optionalMembers (s : Name) (t : Ty) (niche : Option (List Name)) : List FunDecl :=
   let self (c : Conv) : Param := ⟨c, "self", holderTy s⟩
+  let holds (x : Name) := holds x niche
+  let looks (second : Expr) (body : List Stmt) : List Stmt :=
+    if niche.isNone then body else [.ifElse (holds "self") body [], .ret (some second)]
   let reads (m : Name) := (⟨m, [self .ref], t, [.ret (some (.place (heldValue "self")))], some ["self"], false⟩ : FunDecl)
   let takes (m : Name) := (⟨m, [self .mutable], t, [.ret (some (.method (heldIn "self") "pop" []))], none, false⟩ : FunDecl)
+  -- The memory of an empty one holds the number, which a use of its address finds there (`Interp.fillEmpty`).
+  let bare (fd : FunDecl) : FunDecl := if niche.isNone then fd else
+    let first := Place.deref "$refPointer" (.method (heldIn "self") "unsafe_ptr" [])
+    { fd with body := .expr (.place (.deref "$refOffset" (.method first offsetPlace [.int 0]))) :: fd.body }
+  let value := { reads "value" with body := looks (.place (.index (heldIn "self") (.int 1))) (reads "value").body }
+  let take := { takes "take" with body := looks (.method (heldIn "self") "pop" [.int 1]) (takes "take").body }
   let ends : Stmt := .ifElse (holds "self") [.expr (.call "deinit_func" [.method (heldIn "self") "$take" [.int 0]])] []
   let error := appliedName "EmptyOptionalError" [Print.tyText t]
   let empty (given : Ty) : FunDecl :=
     ⟨emptyAfter given, [⟨.read, "value", given⟩], holderTy s, [.ret (some (holding (holderTy s) t []))], none, false⟩
-  (if emptiesAfter s then [empty .noneType, empty noneTy] else []) ++ [reads "value", reads "unsafe_value", takes "take", takes "unsafe_take",
+  let listed : FunDecl := ⟨heldList, [self .read], .list t,
+    looks (.list (.list t) []) [.ret (some (.list (.list t) [.place (heldValue "self")]))], none, false⟩
+  (if emptiesAfter s then [empty .noneType, empty noneTy] else []) ++ (if niche.isSome then [listed] else []) ++ [value, bare (reads "unsafe_value"), take, bare (takes "unsafe_take"),
     { reads "__getitem__" with
       raises := .error (.struct error)
       body := [.ifElse (holds "self") [] [.expr (.call "$raise" [.call error []])],
@@ -150,7 +167,8 @@ def optionalMembers (s : Name) (t : Ty) : List FunDecl :=
 /-- The comparisons of the optional values whose type is named `s`: two
 empty ones are equal, an empty one and a full one are not, and two full ones
 are when what they hold is. -/
-def optionalEquality (s : Name) : List FunDecl :=
+def optionalEquality (s : Name) (niche : Option (List Name)) : List FunDecl :=
+  let holds (x : Name) := holds x niche
   let compare (m : Name) (op : BinOp) (same : Bool) : FunDecl :=
     ⟨m, [⟨.read, "self", holderTy s⟩, ⟨.read, "other", holderTy s⟩], .bool,
       [.ifElse (holds "self")
@@ -162,21 +180,22 @@ def optionalEquality (s : Name) : List FunDecl :=
 
 /-- The method that writes an optional value whose type is named `s`: what
 it holds, or `None`. -/
-def optionalWriter (s : Name) : FunDecl :=
+def optionalWriter (s : Name) (niche : Option (List Name)) : FunDecl :=
   ⟨"write_to", [⟨.read, "self", holderTy s⟩, ⟨.mutable, "writer", .struct writerName⟩], .noneType,
-    [.ifElse (holds "self") (writeParts [.place (heldValue "self")]) (writeParts [.str "None"])], none, false⟩
+    [.ifElse (holds "self" niche) (writeParts [.place (heldValue "self")]) (writeParts [.str "None"])], none, false⟩
 
 /-- The struct of the optional values of the type `t`, named `s`. -/
 def optionalDecl (prog : Program) (s : Name) (t : Ty) : StructDecl :=
   let writes := t != .noneType && heldPrintable prog t
   let equal := t != .noneType && heldEquatable prog t
+  let niche := nicheOf? prog.structs (.mk fun _ => structLayouts prog.structs prog.decorators) 64 t
   { name := s, fields := [(heldField, .list t)], copying := copyingOf prog t, fieldwiseInit := true
     statics := if emptiesAfter s then [emptyAfter .noneType, emptyAfter noneTy] else []
     init := none, deinit := none
     -- No function can take a function with a `ref` parameter, so `deinit_with` has no argument then (#934).
-    methods := (optionalMembers s t).filter (fun fd => (fd.name != "or_else" || !lacksBound prog t "Deinitable") &&
-      (fd.name != "deinit_with" || !(t matches .fn ..) || Check.validTy prog t)) ++ (if equal then optionalEquality s else []) ++
-      (if writes then [optionalWriter s] else [])
+    methods := (optionalMembers s t niche).filter (fun fd => (fd.name != heldList || copyingOf prog t == .implicit) && (fd.name != "or_else" || !lacksBound prog t "Deinitable") &&
+      (fd.name != "deinit_with" || !(t matches .fn ..) || Check.validTy prog t)) ++ (if equal then optionalEquality s niche else []) ++
+      (if writes then [optionalWriter s niche] else [])
     conformances := ownTraits prog [t] ++ ["Boolable", "Defaultable", "Iterable", "IterableOwned"] ++
       (if equal then ["Equatable"] else []) ++ ["Writable", "RegisterPassable"].filter (fun k => (k != "Writable" || t != .noneType) && conformsTo prog t k && !prog.holdsGiven t k) }
 

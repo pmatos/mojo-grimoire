@@ -35,6 +35,9 @@ def rebindCall? (r : Reader) (sc : Scope) (g : Name) (brackets : List BracketArg
   let .type t ← r.meaning sc .unknown t | notType sc t
   let e ← r.expr sc e
   if let some u ← typeOf sc e then
+    if u == indexTy || u == heldIndexTy then
+      if t == indexTy then return some (.call mlirRebound [e])
+      if !(← get).isOpenType t then return some (← erroneous sc (.typeMismatch t u))
     if [t, u].all (fun t => t == .bool || t.vector?.isSome) then return ← reboundNumber sc t u e
   some <$> rebound sc t e
 

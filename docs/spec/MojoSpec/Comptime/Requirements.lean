@@ -77,7 +77,7 @@ MojoGrimoire.Comptime.declaredBounds 15079036382972346391
 
 MojoGrimoire.Comptime.declaredNames 7610124846766452301
 
-MojoGrimoire.Comptime.meetsOpen 14447073325920495186
+MojoGrimoire.Comptime.meetsOpen 335376708719995598
 
 MojoGrimoire.Comptime.noteMet 1927594831026745182
 

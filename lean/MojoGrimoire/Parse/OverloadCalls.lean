@@ -28,6 +28,12 @@ def overloadedName? : Expr → Option Name
   | .funRef f => if isAmbiguousName f then some (markedBaseName f) else none
   | _ => none
 
+/-- Whether the elements `es` of a list literal are lanes of a vector or a number of the type `u`: how many
+there are, and whether a fraction is one of them, only a call that runs tells (#2507). -/
+def TyEnv.fillsLanes (prog : Program) (env : TyEnv) (es : List Expr) (u : Ty) : Bool :=
+  u.vector?.any fun v => es.all fun e => literalNumber e && v.lane != .bool || env.leafTy prog e == some (.num v.lane) ||
+    (v.lane == .bool && env.leafTy prog e == some .bool)
+
 /-- Whether `e` is what braces with keys and values, or with several elements, stand for (`Parse.dictLiteral`,
 `Parse.setValue`): among overloads such a literal counts as a list literal does (#1917). -/
 def isElementBraces : Expr → Bool
@@ -83,7 +89,7 @@ def TyEnv.inPlace (prog : Program) (env : TyEnv) (e : Expr) (t : Ty) : Bool :=
 declares a setter too: a subscript that a `mut` parameter takes as a place,
 which the setter stores back (#1582). -/
 def TyEnv.setterSubscript (prog : Program) (env : TyEnv) : Expr → Option Place
-  | .call f [.place p, _] => match env.placeTy prog p with
+  | .call f (.place p :: _) => match env.placeTy prog p with
     | some (.struct s) =>
       if (calleeMethod f).any (·.1 == s) && lateGetter prog f then some p else none
     | _ => none
@@ -105,7 +111,7 @@ that may (`TyEnv.freePlace`), or an `Int` element of an `Int` of any
 variable (`TyEnv.intElemPlace`), and a
 call that returns a reference being a place, which may change when what
 it points into may (`TyEnv.mutableAt`), and a subscript that a setter
-stores back being a place, which may change when its receiver may
+stores back being a place that may change, though the setter may not be able to
 (`TyEnv.setterSubscript`); when it is a list literal with
 no type of its own, the types it fits (`TyEnv.literalFit`; one it is not
 known to fit, it does not); whether it is a constant (`constantArg`); and
@@ -118,7 +124,7 @@ def TyEnv.typedArg (prog : Program) (env : TyEnv) (e : Expr) (t : Option Ty) : R
     | .call f _ => if let some (fixed, _) := pickArg? f then .place (!fixed) else
       if env.refResult prog e then .place (env.mutableAt prog e) else
       match env.setterSubscript prog e with
-      | some p => .place (env.freePlace prog p)
+      | some _ => .place true
       | none => .value
     | e => if env.refResult prog e then .place (env.mutableAt prog e) else .value
   let form : ArgForm := match e with
@@ -128,7 +134,7 @@ def TyEnv.typedArg (prog : Program) (env : TyEnv) (e : Expr) (t : Option Ty) : R
     | .place p => .place (env.freePlace prog p || env.intElemPlace prog p)
     | e => given e
   let listFit := (untypedList e).map fun es u =>
-    env.literalFit prog u (.list .unknown es) == some true
+    env.literalFit prog u (.list .unknown es) == some true || env.fillsLanes prog es u
   let listFit := if isElementBraces e then t.map fun t u => u == t else listFit
   -- A literal that is not empty also counts as the type it is where one converts from that.
   let converts (u : Ty) := e != .list .unknown [] && listFit.any (· u)
@@ -169,7 +175,9 @@ def TyEnv.resArg (prog : Program) (env : TyEnv) (e : Expr) (t : Option Ty) : Res
 /-- Whether each value in the braces with names `e` has a type, or is such braces too. -/
 def TyEnv.knownBraces (prog : Program) (env : TyEnv) : Expr → Bool
   | e@(.call _ es) => if isUntypedBraces e then es.attach.all fun ⟨e, _⟩ => env.knownBraces prog e else e == openMember || (env.leafTy prog e).isSome
-  | e => (env.leafTy prog e).isSome
+  | e => match untypedList e with
+    | some es => env.knownLeavesAll prog es
+    | none => (env.leafTy prog e).isSome
 
 /-- Each inferred argument and how to reuse it for a parameter. Retype
 a literal for the selected type. Reuse an inferred index, unless a

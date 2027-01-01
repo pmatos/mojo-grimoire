@@ -1,0 +1,12 @@
+{
+  "note": "Probes of tests/sweep/functions/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
+  "behind": {
+    "functions/sp_getter_fields": 2501,
+    "functions/sp_getter_own_two": 2501,
+    "functions/sp_getter_tuple": 2501,
+    "functions/sp_method_fields": 2501,
+    "functions/sp_other_origins": 2501,
+    "functions/sp_pointer_fields": 2501,
+    "functions/sp_same_origin": 2501
+  }
+}

@@ -1,0 +1,14 @@
+{"template": "index.template", "cases": [
+{"name": "du_uint", "statements": ["def main():\n    print(I(UInt(7).__mlir_index__()))"], "outcome": "finished", "stdout": ["7"]},
+{"name": "du_uintmax", "statements": ["def main():\n    print(I(UInt.MAX.__mlir_index__()))"], "outcome": "finished", "stdout": ["-1"]},
+{"name": "du_i8", "statements": ["def main():\n    print(I(Int8(-7).__mlir_index__()))"], "outcome": "finished", "stdout": ["-7"]},
+{"name": "du_u8", "statements": ["def main():\n    print(I(UInt8(250).__mlir_index__()))"], "outcome": "finished", "stdout": ["250"]},
+{"name": "du_f", "statements": ["def main():\n    print(I(Float64(2.5).__mlir_index__()))"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "function instantiation failed: constraint failed: cannot index using a floating point type"},
+{"name": "du_bool", "statements": ["def main():\n    print(I(True.__mlir_index__()))"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'Bool' value has no attribute '__mlir_index__'"},
+{"name": "du_lit", "statements": ["def main():\n    print(I((3).__mlir_index__()))"], "outcome": "finished", "stdout": ["3"]},
+{"name": "du_arg", "statements": ["def main():\n    print(I(Int(3).__mlir_index__(1)))"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "invalid call to '__mlir_index__': unexpected argument"},
+{"name": "du_simd", "statements": ["def main():\n    print(I(SIMD[DType.int, 2](3).__mlir_index__()))"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "function instantiation failed: rebind input type '!kgen.simd<2, index>' does not match result type '!kgen.scalar<index>'"},
+{"name": "du_string", "statements": ["def main():\n    print(I(\"a\".__mlir_index__()))"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'StringLiteral[\"a\"]' value has no attribute '__mlir_index__'"},
+{"name": "du_func", "statements": ["def main():\n    print(I(Int.__mlir_index__(Int(3))))"], "outcome": "finished", "stdout": ["3"]},
+{"name": "du_idx", "statements": ["def main():\n    print(I(Int(3).__mlir_index__().__mlir_index__()))"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'__mlir_type.index' has no attributes"}
+]}

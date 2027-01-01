@@ -1,11 +1,30 @@
 {
   "note": "Probes of tests/sweep/comptime/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
+    "comptime/dw_empty_empty": 2501,
+    "comptime/dw_none_call": 2501,
+    "comptime/kv_default_constant": 2501,
+    "comptime/kv_pack_swapped": 2501,
     "comptime/lp_none": 2501,
+    "comptime/lz_chain": 2501,
+    "comptime/lz_fn": 2501,
+    "comptime/lz_later": 2501,
+    "comptime/lz_recursive_alias": 2501,
+    "comptime/lz_var": 2501,
+    "comptime/mc_ix_kw": 2501,
+    "comptime/mc_ix_open": 2501,
+    "comptime/mc_ix_ref": 2501,
+    "comptime/mc_ix_setter": 2501,
+    "comptime/mc_ix_two": 2501,
+    "comptime/mo_index_two": 2501,
+    "comptime/mo_index_two_one": 2501,
+    "comptime/mo_variadic": 2501,
     "comptime/order1_a7": 2501,
     "comptime/order1_a8": 2501,
     "comptime/order1_b2": 2501,
     "comptime/order1_b5": 2501,
-    "comptime/pl_later_keywords": 2501
+    "comptime/pl_later_keywords": 2501,
+    "comptime/tn_nested": 2501,
+    "comptime/zd_least": 2501
   }
 }

@@ -1,0 +1,32 @@
+{
+  "issue": 2505,
+  "title": "An array cannot be read at an `index` operation on constants",
+  "ruled": "2026-12-30",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "def main():\n    var xs: Array[Int, 3] = [10, 20, 30]\n    print(xs[Int(mlir_value=__mlir_op.`index.add`(__mlir_attr.`0:index`, __mlir_attr.`1:index`))])\n",
+  "compiler": "rejects with `cannot use a dynamic value in type parameter`. The same subscript of a `List` or a `Span`, or with a variable as one operand, works. `index.mul(x, 0)` with a variable `x` is rejected too",
+  "fixed": "accepts the subscript and prints 20; the human ruled it a bug on 2026-12-30",
+  "model": "does the same as the compiler until the decision-log entry is on `main`, and the model departs in a pull request of its own (`fa_*` and `fw_s_*` in tests/sweep/mlir-edges)",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] `Array` subscript with an MLIR operation on constants is rejected: `cannot use a dynamic value in type parameter`\n\n### Bug description\n\nAn `Array` cannot be read or written at an index that is computed with an `index` operation whose operands are all constants. The compiler seems to fold the operation, to take the subscript for a value known while building because of that, and then to refuse the operation where such a value must stand. A `List` accepts the same subscript.\n\n### Steps to reproduce\n\n```mojo\ndef main():\n    var xs: Array[Int, 3] = [10, 20, 30]\n    print(xs[Int(mlir_value=__mlir_op.`index.add`(__mlir_attr.`0:index`, __mlir_attr.`1:index`))])\n```\n\nRun `mojo build repro.mojo`.\n\n### Expected behavior\n\nIt builds and prints `20`, as it does when `xs` is a `List[Int]`, or when the subscript is first stored in a `var`.\n\n### Actual behavior\n\n```\nerror: cannot use a dynamic value in type parameter\n```\n\n`index.mul(x, 0)` is rejected in the same way when `x` is a variable, while `index.add(x, 0)` is accepted.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [],
+    "notes": "2026-12-30: the draft is proposed, not yet reviewed by the human, who files it or decides not to. Searches of modular/modular that day for the message and for subscripts of `Array` find nothing on this."
+  },
+  "notes": [
+    "2026-12-30: found by using an operation in the subscript of every collection (#2505). The same folding makes `^` after such an operation an error (`fold_*`), as it is after `Int(3) + Int(4)`, which may be meant.",
+    "2026-12-30: the human ruled it a compiler bug, as recommended (the comment `Rulings of 2026-12-30` on #2505)."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "provisional ruling, until the human has discussed it with Modular"
+  }
+}

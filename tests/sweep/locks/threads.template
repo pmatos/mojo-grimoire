@@ -1,0 +1,37 @@
+from std.atomic import Atomic
+from std.experimental.sync import Mutex
+from std.experimental.sync.mutex import LockGuard
+from std.ffi import c_int, external_call
+from std.memory import ArcPointer
+from std.sys import exit
+from std.time import sleep
+from std.utils.lock import BlockingScopedLock, BlockingSpinLock, SpinWaiter
+
+comptime Fn = def(Int) abi("C") thin -> Int
+
+
+def start(f: Fn, x: Int) -> UInt64:
+    var tid = UInt64(0)
+    _ = external_call["pthread_create", c_int](Pointer(to=tid), Int(0), f, x)
+    return tid
+
+
+def join(t: UInt64) -> Int:
+    var r = Int(0)
+    _ = external_call["pthread_join", c_int](t, Pointer(to=r))
+    return r
+
+
+def at[T: AnyType](a: Int) -> Pointer[T, MutUntrackedOrigin]:
+    return Pointer[T, MutUntrackedOrigin](unsafe_from_address=a)
+
+
+def run(f: Fn, x: Int, threads: Int):
+    var ts = [start(f, x) for _ in range(threads)]
+    for t in ts:
+        _ = join(t)
+
+
+#each
+$body
+#end

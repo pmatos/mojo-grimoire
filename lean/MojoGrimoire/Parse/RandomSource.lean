@@ -22,19 +22,22 @@ def seed(a: Int):
     _randomSeed(a)
 "
 
-/-- `random_ui64`, `random_si64` and `random_float64`. A number from 0 up to
-`n`, which is not included, is what a draw leaves when it is divided by `n`; the
-least draws are thrown away, so that each result is as likely as another. With
-all of the numbers to choose from, the draw is the result. For `random_float64`
-the difference of the bounds can be too great, and the product is then made of
-two. -/
-def drawSource : String := "
+/-- A number from 0 up to `n`, which is not included: what a draw leaves when it is
+divided by `n`. The least draws are thrown away, so that each result is as likely
+as another. -/
+def belowSource : String := "
 def _randomBelow(n: UInt64) -> UInt64:
     while True:
         var v = _randomWord()
         if v >= (0 - n) % n:
             return v % n
+"
 
+/-- `random_ui64`, `random_si64` and `random_float64`. With
+all of the numbers to choose from, the draw is the result. For `random_float64`
+the difference of the bounds can be too great, and the product is then made of
+two. -/
+def drawSource : String := "
 def random_ui64(min: UInt64, max: UInt64) -> UInt64:
     if min >= max:
         return min
@@ -233,7 +236,7 @@ def randomSource (asked : List Name) : List String :=
   let normal := has ["randn", "randn_float64"]
   let numbers := ["random_ui64", "random_si64", "random_float64", "randint", "rand", "shuffle"]
   (if has ["seed"] then [seedSource] else []) ++
-  (if normal || has numbers then [drawSource] else []) ++
+  (if normal || has numbers then [belowSource, drawSource] else []) ++
   (if has ["shuffle"] then [shuffleSource] else []) ++
   (if has ["randint"] then [randintSource] else []) ++
   (if has ["rand"] then [scaledSource, boundSource, randSource] else []) ++

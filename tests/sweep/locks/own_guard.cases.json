@@ -1,0 +1,17 @@
+{"template": "own_guard.template", "cases": [
+{"name": "ow_guard", "statements": ["def main():\n    var b = Box(3)\n    var g = b.lock()\n    g[] += 1\n    print(g[])\n    print(b.lock()[])"], "outcome": "finished", "stdout": ["lock", "4", "let go", "lock", "4", "let go"]},
+{"name": "ow_guard_direct", "statements": ["def main():\n    var b = Box(3)\n    var g = Guard(b)\n    g[] += 1\n    print(g[])\n    print(\"end\")"], "outcome": "finished", "stdout": ["lock", "4", "let go", "end"]},
+{"name": "ow_guard_temporary", "statements": ["def main():\n    var b = Box(3)\n    b.lock()[] += 1"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable for in-place operator destination"},
+{"name": "ow_guard_text", "statements": ["def main():\n    var b = Box(String(\"a\"))\n    var g = b.lock()\n    g[] += \"b\"\n    print(g[], b.data)"], "outcome": "finished", "stdout": ["lock", "ab ab", "let go"]},
+{"name": "ow_guard_keeps", "statements": ["def main():\n    var b = Box(3)\n    var g = b.lock()\n    ref x = g[]\n    print(\"before\")\n    print(x)\n    print(\"after\")"], "outcome": "finished", "stdout": ["lock", "before", "3", "let go", "after"]},
+{"name": "ow_guard_two_reads", "statements": ["def main():\n    var b = Box(3)\n    print(b.lock()[], b.lock()[])"], "outcome": "finished", "stdout": ["lock", "lock", "3 3", "let go", "let go"]},
+{"name": "ow_guard_copied_out", "statements": ["def main():\n    var b = Box(3)\n    var x = b.lock()[]\n    print(\"x\", x)"], "outcome": "finished", "stdout": ["lock", "let go", "x 3"]},
+{"name": "ow_guard_operand", "statements": ["def main():\n    var b = Box(3)\n    print(b.lock()[] + b.lock()[])"], "outcome": "finished", "stdout": ["lock", "lock", "let go", "let go", "6"]},
+{"name": "ow_guard_int", "statements": ["def main():\n    var b = Box(3)\n    print(Int(b.lock()[]), Int(b.lock()[]))"], "outcome": "finished", "stdout": ["lock", "let go", "lock", "let go", "3 3"]},
+{"name": "ow_guard_chain", "statements": ["def main():\n    var b = Box(3)\n    print(0 < b.lock()[] < b.lock()[] + 1)"], "outcome": "finished", "stdout": ["lock", "let go", "lock", "let go", "True"]},
+{"name": "ow_guard_loop", "statements": ["def main():\n    var b = Box[List[Int]]([1, 2])\n    for x in b.lock()[]:\n        print(x)\n    print(\"end\")"], "outcome": "finished", "stdout": ["lock", "1", "2", "let go", "end"]},
+{"name": "ow_guard_text_literal", "statements": ["def main():\n    var b = Box(3)\n    print(t\"v {b.lock()[]}\")"], "outcome": "finished", "stdout": ["lock", "v 3", "let go"]},
+{"name": "ow_guard_list_literal", "statements": ["def main():\n    var b = Box(3)\n    var xs = [b.lock()[], b.lock()[]]\n    print(xs)"], "outcome": "finished", "stdout": ["lock", "lock", "let go", "let go", "[3, 3]"]},
+{"name": "ow_guard_condition", "statements": ["def main():\n    var b = Box(3)\n    if b.lock()[] == 3:\n        print(\"three\")"], "outcome": "finished", "stdout": ["lock", "let go", "three"]},
+{"name": "ow_guard_reassign", "statements": ["def main():\n    var b = Box(3)\n    var g = b.lock()\n    g[] += 1\n    print(\"one\")\n    g = b.lock()\n    print(g[])"], "outcome": "finished", "stdout": ["lock", "let go", "one", "lock", "4", "let go"]}
+]}

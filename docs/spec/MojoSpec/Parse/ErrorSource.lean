@@ -31,8 +31,8 @@ The kind is an `IOErrorKind`, an enum whose cases compare, hash and are written 
 :::readable MojoGrimoire.Parse.ioOperations MojoGrimoire.Parse.ioOperation MojoGrimoire.Parse.ioOperationsIn
 *Definition: the operations on files.* These are the operations whose error is an
 `IOError`: opening, reading and moving in a file, removing one, making, listing and
-removing directories, `stat`, links, the change of the working directory, and the write of
-`write_all`. The library
+removing directories, `stat`, links, the change of the working directory, the write of
+`write_all`, and copying, closing and entering a descriptor. The library
 uses some of them too where it raises a plain `Error` with the same text, as for a
 temporary file.
 :::
@@ -45,20 +45,20 @@ error has no parts. A program makes one with `()`. It copies implicitly, does no
 written, and shown by `repr`, as its type and `()`, such as `DictKeyError[String]()`.
 :::
 
-:::readable MojoGrimoire.Parse.typeModules MojoGrimoire.Parse.moduleType? MojoGrimoire.Parse.hasModule MojoGrimoire.Parse.moduleText
+:::readable MojoGrimoire.Parse.typeModules MojoGrimoire.Parse.moduleType? MojoGrimoire.Parse.hasModule MojoGrimoire.Parse.moduleText MojoGrimoire.Parse.homeOf
 *Definition: the names of these types.* This holds for these types, for those of files, paths and outputs, and for the small types of the
-library without parameters, such as `Level` and `SourceLocation`. Two types deep in the name of another, or as the
+library, such as `Level`, `SourceLocation` and `Mutex[Int]`. Two types deep in the name of another, or as the
 full name that reflection gives, the type stands with the module that declares it:
 `std.collections.dict.DictKeyError[String]`. That of an output has two parameters, which
 stand as `{}`. A type that a program declares under one of
 these names is another type.
+A complex number is `std.complex.complex.ComplexSIMD` with its two parameters.
 :::
 
 ```pins
-
 MojoGrimoire.Parse.ioErrorSource 7904038895349578770
 
-MojoGrimoire.Parse.ioOperations 3974372557339377827
+MojoGrimoire.Parse.ioOperations 69698969135667168
 
 MojoGrimoire.Parse.ioOperation 3041446784020627927
 
@@ -70,11 +70,13 @@ MojoGrimoire.Parse.emptyErrors 16653773205210112802
 
 MojoGrimoire.Parse.emptyDictName 16186825977553367249
 
-MojoGrimoire.Parse.typeModules 6774553523640022248
+MojoGrimoire.Parse.typeModules 307734217768460766
 
-MojoGrimoire.Parse.moduleType? 16831351090282875595
+MojoGrimoire.Parse.moduleType? 6968318382688950903
 
 MojoGrimoire.Parse.hasModule 15327656952048942551
 
-MojoGrimoire.Parse.moduleText 15395502946987179725
+MojoGrimoire.Parse.moduleText 18158067862746718394
+
+MojoGrimoire.Parse.homeOf 9802324453464999161
 ```

@@ -34,9 +34,9 @@ repeats only those of the same extension.
 ```pins
 MojoGrimoire.Comptime.ordered 9259780124573370634
 
-MojoGrimoire.Comptime.ofSelf 15603950377487511782
+MojoGrimoire.Comptime.ofSelf 8520759711188392349
 
-MojoGrimoire.Comptime.declared 4310375028441468623
+MojoGrimoire.Comptime.declared 7230661470888349717
 
 MojoGrimoire.Comptime.declareOwn 3819998979845559866
 

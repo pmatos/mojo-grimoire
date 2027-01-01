@@ -1,6 +1,7 @@
 import MojoGrimoire.Core.FloatOps
 import MojoGrimoire.Core.ForeignState
 import MojoGrimoire.Core.Philox
+import MojoGrimoire.Core.Pipes
 import MojoGrimoire.Core.SystemPlaces
 import MojoGrimoire.Core.ThreadOrder
 
@@ -39,6 +40,7 @@ inductive FileError where
   | tooManyLinks
   | cannotSeek
   | noAccess
+  | brokenPipe
   deriving DecidableEq, Repr
 
 /-- The number that the system gives the error, which C calls `errno`. -/
@@ -54,6 +56,7 @@ def FileError.number : FileError → Nat
   | .tooManyLinks => 40
   | .cannotSeek => 29
   | .noAccess => 13
+  | .brokenPipe => 32
 
 /-- What an operation gives: a result, an error, or nothing where the answer
 depends on what the model does not know. -/
@@ -91,14 +94,25 @@ structure OpenMode where
   noFollow : Bool := false
   /-- The descriptor stands for the name alone: nothing is read, written or moved. -/
   nameOnly : Bool := false
+  /-- Another program that takes the place of this one does not get the descriptor. -/
+  closesOnExec : Bool := false
   deriving DecidableEq, Repr
 
-/-- An open file, with the position of the next byte to read or write. -/
+/-- An open file, as one of its descriptors has it, with the position of the next byte to
+read or write. The descriptors with the same `share` are copies of one another: they
+have the position and what the program may do in common. -/
 structure OpenFile where
   target : OpenTarget
   access : OpenMode
   position : Nat := 0
+  share : Nat
   deriving DecidableEq, Repr
+
+/-- The open files with which every run starts: standard input and the two outputs. -/
+def standardStreams : List (Nat × OpenFile) :=
+  [(1, { target := .output 1, access := { writes := true }, share := 1 }),
+   (0, { target := .input, access := { reads := true }, share := 0 }),
+   (2, { target := .output 2, access := { writes := true }, share := 2 })]
 
 /-- What surrounds a run. A directory is listed only if it is neither the one
 where the program starts nor that for temporary files. A file with no names is
@@ -121,18 +135,16 @@ structure System where
   input : ByteArray := .empty
   /-- The texts written to the standard error output. -/
   errorOutput : Array String := #[]
-  /-- The open files, each by its descriptor. The two descriptors for output
-  are never here. -/
-  opened : List (Nat × OpenFile) := [(0, { target := .input, access := { reads := true } })]
+  /-- The open files, each by its descriptor. -/
+  opened : List (Nat × OpenFile) := standardStreams
   /-- The first bytes of a character that a program has written to an output,
-  by its descriptor, until the others come. -/
+  by its number, until the others come. -/
   unfinished : List (Nat × ByteArray) := []
   /-- The nanoseconds that the clock shows. -/
   clock : Nat := 1000000000
   /-- The generator of random numbers that the program shares. -/
   random : SharedRandom := {}
-  /-- What each pipe holds that nobody has read yet. -/
-  pipes : Array ByteArray := #[]
+  pipes : Array Pipe := #[]
   /-- The files that a program has in its memory too, where a change would show. -/
   mapped : List Nat := []
   /-- What the C library keeps (#2086). -/
@@ -189,10 +201,18 @@ inductive Entry where
   | missing
   deriving DecidableEq, Repr
 
+/-- What opening `/dev/stdin` gives: what has the descriptor 0 now, if anything has. -/
+def System.standardInput (s : System) : Entry :=
+  match ((s.opened.lookup 0).map (·.target) : Option OpenTarget) with
+  | none => .missing
+  | some (.file i) => .file i
+  | some (.directory _) => .directory
+  | some t => .device t
+
 /-- What the names `p` lead to. -/
 def System.entry (s : System) (p : FilePlace) : Entry :=
   if outermost p || p == devicePlace || s.directories.contains p then .directory
-  else if let some t := device? p then .device t
+  else if let some t := device? p then if t == .input then s.standardInput else .device t
   else match s.links.lookup p, s.files.findIdx? (·.1 == p), s.names.lookup p with
     | some target, _, _ => .link target
     | _, some i, _ | _, _, some i => .file i
@@ -279,165 +299,5 @@ where
         | .missing =>
           if inRoot p then .outside "a new name in the root of the file system"
           else if p == at_ ++ [x] then go { s with directories := p :: s.directories } p rest else .done s
-
-/-! # Open files -/
-
-/-- The lowest number from `n` on that no open file has. -/
-def System.freeDescriptor (s : System) : Nat :=
-  let used := [1, 2] ++ s.opened.map (·.1)
-  ((List.range (used.length + 1)).find? (!used.contains ·)).getD used.length
-
-/-- If the path `path`, seen from the directory `at_`, or the link that it leads
-to ends in `/`, where that path or that of the link starts and its names without
-the last. It asks for a directory. It goes through no more links than `fuel`. -/
-def System.asksDirectory (s : System) (at_ : FilePlace) (path : String) :
-    Nat → Option (Answer (FilePlace × List String))
-  | 0 => none
-  | fuel + 1 =>
-    if path.endsWith "/" then some do
-      let (base, names) ← s.start at_ path
-      return (base, names.dropLast.dropLast)
-    else do
-      let .done (base, names) := s.start at_ path | none
-      let .done p := s.follow false maxLinks base names | none
-      let .link target := s.entry p | none
-      s.asksDirectory p.dropLast target fuel
-
-/-- Opens what `path` names, and gives its descriptor: the lowest number that
-is free. A file cannot be made by a path that asks for a directory, once what
-leads to it is followed, nor by an opening that takes only a directory. -/
-def System.openFile (s : System) (path : String) (access : OpenMode) : Answer (Nat × System) := do
-  if access.creates && access.directory then .failed .invalidArgument
-  if access.creates then
-    if let some around := s.asksDirectory s.current path maxLinks then
-      let (base, names) ← around
-      let _ ← s.follow true maxLinks base (names ++ ["."])
-      .failed .isADirectory
-  let p ← s.resolve path (!(access.creates && access.exclusive) && !access.noFollow)
-  let n := s.freeDescriptor
-  let add (s : System) (t : OpenTarget) : Answer (Nat × System) :=
-    let position := if t == .input then ((s.opened.find? (·.2.target == .input)).map (·.2.position)).getD 0 else 0
-    .done (n, { s with opened := (n, { target := t, access, position }) :: s.opened })
-  let found := s.entry p
-  if access.creates && access.exclusive && found != .missing then .failed .alreadyThere
-  if access.directory && !(found matches .directory | .missing) then .failed .notADirectory
-  match found with
-  | .directory =>
-    if access.writes || access.creates || access.truncates then .failed .isADirectory else add s (.directory p)
-  | .link _ => if access.nameOnly then .outside "a descriptor of a link" else .failed .tooManyLinks
-  | .device t => add s t
-  | .file i =>
-    if access.truncates && s.mapped.contains i then .outside "a change of a file that is in memory too"
-    else if access.truncates then add { s with files := s.files.modify i fun (p, _) => (p, .empty) } (.file i)
-    else add s (.file i)
-  | .missing =>
-    if !access.creates then .failed .noSuchFile
-    else if inRoot p then .outside "a new name in the root of the file system"
-    else add { s with files := s.files.push (p, .empty) } (.file s.files.size)
-
-/-- Closes the descriptor `d`. -/
-def System.closeFile (s : System) (d : Nat) : Answer System :=
-  if (s.opened.lookup d).isNone then .failed .badDescriptor
-  else .done { s with opened := s.opened.filter (·.1 != d) }
-
-/-- The bytes that the target `t` of an open file holds. -/
-def System.contents (s : System) : OpenTarget → ByteArray
-  | .input => s.input
-  | .file i => (s.files[i]?.map (·.2)).getD .empty
-  | .directory _ | .null => .empty
-  | .pipe k _ => (s.pipes[k]?).getD .empty
-
-/-- The surroundings with the position of the open file `d` at `n`. All that
-reads standard input has one position. -/
-def System.moveTo (s : System) (d n : Nat) : System :=
-  let input := (s.opened.lookup d).any (·.target == .input)
-  { s with opened := s.opened.map fun (k, f) =>
-      if k == d || input && f.target == .input then (k, { f with position := n }) else (k, f) }
-
-/-- Reads from the descriptor `d` until `size` of the bytes from its position on
-says to stop, and moves the position on. -/
-def System.readWith (s : System) (d : Nat) (size : ByteArray → Nat → Nat) : Answer (ByteArray × System) :=
-  match s.opened.lookup d with
-  | none => .failed .badDescriptor
-  | some f =>
-    if !f.access.reads then .failed .badDescriptor
-    else match f.target with
-    | .directory _ => .failed .isADirectory
-    | .pipe k _ =>
-      let bytes := s.contents f.target
-      if bytes.isEmpty && s.opened.any (·.2.target == .pipe k false) then .outside "a wait for what nobody writes to a pipe"
-      else
-        let stop := min bytes.size (size bytes 0)
-        .done (bytes.extract 0 stop, { s with pipes := s.pipes.modify k fun _ => bytes.extract stop bytes.size })
-    | _ =>
-      let bytes := s.contents f.target
-      let stop := min bytes.size (f.position + size bytes f.position)
-      .done (bytes.extract f.position stop, s.moveTo d (max f.position stop))
-
-/-- Reads at most `n` bytes from the descriptor `d`: none at the end. -/
-def System.read (s : System) (d n : Nat) : Answer (ByteArray × System) := s.readWith d fun _ _ => n
-
-/-- Reads one line from the descriptor `d`, with its line feed if it has one:
-nothing at the end. -/
-def System.readLine (s : System) (d : Nat) : Answer (ByteArray × System) :=
-  s.readWith d fun bytes i =>
-    match bytes.findIdx? (· == 10) i with
-    | some j => j + 1 - i
-    | none => bytes.size - i
-
-/-- Where a position is counted from. -/
-inductive Whence where
-  | start
-  | here
-  | fromEnd
-  deriving DecidableEq, Repr
-
-/-- Moves the position of the descriptor `d`, which may go past the end but not
-before the start, and gives it. Standard input and a pipe have no position, and that in
-`/dev/null` is always 0. -/
-def System.seek (s : System) (d : Nat) (offset : Int) (whence : Whence) : Answer (Nat × System) :=
-  match s.opened.lookup d with
-  | none => .failed .badDescriptor
-  | some f =>
-    if f.access.nameOnly then .failed .badDescriptor else
-    match f.target with
-    | .input | .pipe .. => .failed .cannotSeek
-    | .null => .done (0, s)
-    | .file _ | .directory _ =>
-      if f.target matches .directory _ && whence == .fromEnd then .outside "the end of a directory" else
-      let base : Nat := match whence with
-        | .start => 0
-        | .here => f.position
-        | .fromEnd => (s.contents f.target).size
-      let n := base + offset
-      if n < 0 then .failed .invalidArgument else .done (n.toNat, s.moveTo d n.toNat)
-
-/-- Puts `new` into `old` at the position `n`, after zeros if `old` is
-shorter. -/
-def overwrite (old new : ByteArray) (n : Nat) : ByteArray :=
-  let old := if old.size < n then old ++ ⟨Array.replicate (n - old.size) 0⟩ else old
-  new.copySlice 0 old n new.size
-
-/-- The bytes that a pipe can hold. -/
-def pipeRoom : Nat := 65536
-
-/-- Writes `bytes` to the descriptor `d` of a file or a pipe. What goes to `/dev/null` is lost. -/
-def System.write (s : System) (d : Nat) (bytes : ByteArray) : Answer System :=
-  match s.opened.lookup d with
-  | none => .failed .badDescriptor
-  | some f =>
-    match f.access.writes, f.target with
-    | true, .null => .done s
-    | true, .pipe k _ =>
-      if !s.opened.any (·.2.target == .pipe k true) then .outside "a write to a pipe that nobody reads"
-      else if (s.contents f.target).size + bytes.size > pipeRoom then .outside "a wait for room in a pipe"
-      else .done { s with pipes := s.pipes.modify k (· ++ bytes) }
-    | true, .file i =>
-      if s.mapped.contains i && bytes.size != 0 then .outside "a change of a file that is in memory too" else
-      let n := if f.access.appends then (s.contents f.target).size else f.position
-      let s := { s with files := s.files.modify i fun (p, old) => (p, overwrite old bytes n) }
-      .done (s.moveTo d (n + bytes.size))
-    | true, .input => .outside "a write to standard input"
-    | _, _ => .failed .badDescriptor
 
 end MojoGrimoire.Core

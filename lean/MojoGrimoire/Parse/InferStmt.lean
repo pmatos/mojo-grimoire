@@ -247,7 +247,7 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
     let (a, rhs) := boundLiteral (t.getD .unknown) e (env.iteratorValue prog (inferExpr prog env (t.getD .unknown) e))
     let value := if t.any borrowedIterator && rhs == t then iteratorOrigin false a
       else standing prog (t.getD .unknown) e a
-    (.assign p' (if t.any isView then convertedView e value else value), env)
+    (.assign p' (env.storedHeld p (if t.any isView then convertedView e value else value) rhs), env)
   | .expr (.call f [.place p, e]) =>
     match augOps.find? (·.1 == f) with
     | some (_, op) =>
