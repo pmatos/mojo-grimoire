@@ -13,7 +13,8 @@ open MojoSpecSite
 :::readable MojoGrimoire.Parse.FoundExtension.libraryTarget? MojoGrimoire.Parse.typeParamName MojoGrimoire.Parse.boundTokens MojoGrimoire.Parse.libraryHead
 *Definition: the parameters of a type of the library.* A method that an extension adds to
 `List` is a function with the parameter `T` of the list before its own parameters in brackets. The type of
-the value always tells what it is.
+the value always tells what it is. A static method of a type with an origin, and a method that gives `self` a type
+of its own, as in `self: LockGuard[Int, _]`, have only the parameters of the type that they name.
 :::
 
 :::readable MojoGrimoire.Parse.asksOfKeys MojoGrimoire.Parse.forLibrary MojoGrimoire.Parse.receiverParam MojoGrimoire.Parse.libraryMember MojoGrimoire.Parse.libraryItems

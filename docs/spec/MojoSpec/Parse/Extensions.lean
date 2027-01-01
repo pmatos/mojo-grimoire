@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.ExtensionParts MojoGrimoire.Parse.extensionParts MojoGrimoire.Parse.StructNames MojoGrimoire.Parse.structNamesOf MojoGrimoire.Parse.takenDefaults MojoGrimoire.Parse.FoundExtension MojoGrimoire.Parse.headName MojoGrimoire.Parse.findExtension MojoGrimoire.Parse.findExtensions MojoGrimoire.Parse.FoundExtension.structAt
+:::readable MojoGrimoire.Parse.ExtensionParts MojoGrimoire.Parse.extensionParts MojoGrimoire.Parse.takenDefaults MojoGrimoire.Parse.FoundExtension MojoGrimoire.Parse.headName MojoGrimoire.Parse.findExtension MojoGrimoire.Parse.findExtensions MojoGrimoire.Parse.FoundExtension.structAt
 *Definition: the target of an extension.* `__extension N:` extends the struct, the enum or the union
 that `N` means in the file of the extension. A name that means anything else, such as a trait, a function,
 a constant or another name of a struct, is unknown as the name of a struct.
@@ -60,10 +60,6 @@ rest, each in the order of the text.
 MojoGrimoire.Parse.ExtensionParts 7722691247064027090
 
 MojoGrimoire.Parse.extensionParts 5135531103665051568
-
-MojoGrimoire.Parse.StructNames 12027370758655317929
-
-MojoGrimoire.Parse.structNamesOf 3786902415403313429
 
 MojoGrimoire.Parse.takenDefaults 9992491874662792250
 

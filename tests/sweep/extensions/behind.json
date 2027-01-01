@@ -1,6 +1,7 @@
 {
   "note": "Probes of tests/sweep/extensions/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
+    "extensions/la_atomic_method": 2501,
     "extensions/li3_set_literal": 2501,
     "extensions/li3_set_union": 2501,
     "extensions/pname2_const_complexsimd_dtype": 2501,

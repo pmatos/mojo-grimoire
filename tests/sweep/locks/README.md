@@ -13,10 +13,9 @@ operation and what two references into one mutex may do.
 
 ## Rule
 
-This rule explains the recorded result of every probe in this folder. The
-hypothesis was that each of the five types is an ordinary struct, and that a
-guard lets go when the usual rules end its life. The probes confirmed it. The
-surprises were point 7, a guard with no name gives its value for reading only,
+This rule explains the recorded result of every probe in this folder. Each of
+the five types is an ordinary struct, and a guard lets go when the usual rules
+end its life. The surprises were point 7, a guard with no name gives its value for reading only,
 and point 14, `g[]` counts as a change of the whole mutex.
 
 **The spin lock.**
@@ -154,6 +153,7 @@ and point 14, `g[]` counts as a change of the whole mutex.
    have no `print`, `==`, `hash`, `Bool` or other operator. Only
    `BlockingScopedLock` works with `with` (`gu_with`, `mu_with_mutex`,
    `sp_with_direct`). `ms_conforms` and `mm_conforms` list their traits.
+   An [extension](../extensions/README.md) adds to one what it adds to any struct (`ext_*`).
 10. `std.utils` has the three names of `std.utils.lock` too. `Mutex` is in
     `std.experimental.sync` and in its module `mutex`, `LockGuard` only in the
     module (`na_*`). No name is there without an import.

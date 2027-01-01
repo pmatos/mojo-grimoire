@@ -118,12 +118,14 @@ def extendedAt (r : Reader) (sc : Scope) (p : Place) : M (Option (List Name × T
     | _ => none
   if let some x := bareType? then if !isStatic then return some ([x], .struct x, true)
   let some t ← type?.elim (receiverTy r sc p) (some <$> sequence ·) | return none
+  -- Reading the receiver may declare its type.
+  let read ← get
   let names := match p with
     | .deref _ (.int _) => ["IntLiteral"]
     | .deref _ (.num _) => ["FloatLiteral"]
     | .deref _ (.str _) => ["StringLiteral"]
     | .var "None" => []
-    | _ => (libraryName? t).toList
+    | _ => (read.libraryName? t).toList
   let names := names.filter st.extended.contains
   return if names.isEmpty then none else some (names, t, isStatic)
 where
@@ -134,6 +136,13 @@ where
     let toks := (lex x).toOption.getD []
     let .ok (t, _) := (annotation (10 * toks.length + 100)).run (textState x toks) | return t
     r.ty sc t
+
+/-- The methods `m` of the type `t` of the library where a text declares it, as that of a lock. -/
+def State.textMethods (st : State) (t : Ty) (m : Name) : List FunDecl :=
+  let declared : Option StructDecl := match t with
+    | .struct s => (st.structs.lookup (heldStruct s)).bind fun (g, _) => st.source.structs.find? (·.name == g)
+    | _ => none
+  (declared.map fun sd => sd.methods.filter (·.name == m)).getD []
 
 /-- Whether the type `t` of the library has its own member `m`, and that takes the arguments `args`, whose types are
 `types`. The other operand of an operator has the type of the first, or is a text as that is. -/
@@ -173,9 +182,10 @@ def extendedCall? (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets arg
     && !fd.params.isEmpty
   let types ← argumentTypes sc args
   let fitting := decls.filter fun (key, fd) => takesArguments st key fd (if isMethod key fd then 1 else 0) args types
-  let own := (libraryKind? t m <|> memberKind? st.out t m).isSome || !(libraryMethod t m).isEmpty
+  let declared := st.textMethods t m
+  let own := (libraryKind? t m <|> memberKind? st.out t m).isSome || !(libraryMethod t m).isEmpty || !declared.isEmpty
   if own && fitting.isEmpty then return none
-  if own && ownTakes st t m args types then return some (← erroneous sc (.ambiguousCall m))
+  if own && (ownTakes st t m args types || declared.any (takesArguments st m · 1 args types)) then return some (← erroneous sc (.ambiguousCall m))
   let some (key, fd) := fitting.head? <|> decls.head? | return none
   let receiver := if isMethod key fd then [placeArgument p] else []
   let given := if t matches .struct "List" | .struct "Array" | .struct "SIMD" then [] else typeArguments st target t
@@ -232,7 +242,7 @@ type's own that takes any values gives way, but not that of a number for a liter
 (`tests/sweep/extensions/README.md`). -/
 def extendedInit? (sc : Scope) (t : Ty) (args : List Expr) : M (Option Expr) := do
   let st ← get
-  let some target := (libraryName? t).filter st.extended.contains | return none
+  let some target := (st.libraryName? t).filter st.extended.contains | return none
   if target == "SIMD" && args matches [.int _] | [.num _] then return none
   let types ← argumentTypes sc args
   let positional := args.all fun a => (takesArguments.keywordOf? a).isNone

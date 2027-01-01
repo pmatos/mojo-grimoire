@@ -10,13 +10,14 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Core.libraryParams MojoGrimoire.Core.libraryParamNames MojoGrimoire.Core.isLiteralTarget MojoGrimoire.Core.libraryName? MojoGrimoire.Core.Program.extendedLibrary
+:::readable MojoGrimoire.Core.libraryParams MojoGrimoire.Core.onlyInferred MojoGrimoire.Core.libraryParamNames MojoGrimoire.Core.isLiteralTarget MojoGrimoire.Core.libraryName? MojoGrimoire.Core.Program.extendedLibrary
 *Definition: the types of the library that can be extended.* An extension may name a
-struct of the library, such as `List`, `Dict`, `Optional`, `Tuple` or `String`. `Int`,
+struct of the library, such as `List`, `Dict`, `Optional`, `Tuple`, `String` or `Mutex`. `Int`,
 `UInt8` and `Float64` are no structs but other names of `SIMD`, so they cannot be
 extended, while an extension of `SIMD` adds its members to all of them. In the
 extension, `Self.T` is the parameter `T` of the type, with the names that the
-table gives. A member cannot have the name of such a parameter: it is `duplicate`. The type of a literal can be extended too, and a literal has these
+table gives. The parameter `origin` of `BlockingScopedLock` is only inferred, and its type is written
+`BlockingScopedLock[origin=o]`. A member cannot have the name of such a parameter: it is `duplicate`. The type of a literal can be extended too, and a literal has these
 members beside those of the type that it becomes.
 :::
 

@@ -23,8 +23,8 @@ def headErrors (source : Program) (e : Extension) : List Stmt :=
 /-- The name by which an extension names the type `t`. -/
 def State.extendedName? (st : State) (t : Ty) : Option Name :=
   match t with
-  | .struct s => if (findStruct st.out s).isSome || st.extended.isEmpty then some s else libraryName? t
-  | t => if st.extended.isEmpty then none else libraryName? t
+  | .struct s => if (findStruct st.out s).isSome || st.extended.isEmpty then some s else st.libraryName? t
+  | t => if st.extended.isEmpty then none else st.libraryName? t
 
 /-- Whether the extension `e` gives its struct the trait `k` in the body being read. -/
 def State.gives (st : State) (e : Extension) (k : Name) : Bool :=

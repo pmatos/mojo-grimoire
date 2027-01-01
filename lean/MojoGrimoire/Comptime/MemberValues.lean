@@ -1,4 +1,5 @@
 import MojoGrimoire.Comptime.Names
+import MojoGrimoire.Core.LibraryExtension
 
 /-!
 What the members of a struct are where code that a type parameter stands for, or
@@ -24,6 +25,13 @@ def heldMembers (p : Program) (sd : StructDecl) : Nat → Ty → Ty
         | _ => none
       return (s, heldMembers p sd n u)
     if names.isEmpty then t else Ty.substStructs names t
+
+/-- The name by which an extension names the type `t` of the library, also one that a text declares, such as a lock. -/
+def State.libraryName? (st : State) (t : Ty) : Option Name :=
+  let declared := match t with
+    | .struct s => ((st.structs.lookup (heldStruct s)).map (·.1)).filter fun g => (libraryParams.lookup g).isSome
+    | _ => none
+  declared <|> Core.libraryName? t
 
 /-- The extensions that may give the type named `s` of the program so far a trait. -/
 def State.givenTo (st : State) (s : Name) : List Extension :=

@@ -150,14 +150,16 @@ second and the third are new here: no other probe has them
 
 ## Status
 
-All 2561 probes of the six folders are recorded, and the model agrees on all but 40.
+All 2562 probes of the six folders are recorded, and the model agrees on all but 41.
 Those are listed in the folders' `behind.json`, and the other five folders say
-why they are there. In this one eight wait for other features (#2501):
+why they are there. In this one nine wait for other features (#2501):
 
 - `u_generic_self_in_struct` has no extension: two methods of a struct, the
   second with `self: Box[Int]`. The model finds the repeated name first.
 - `y_list_new_init2` makes a `List[T](capacity=...)` where `T` is only `AnyType`.
 - `y_stringspan` imports `StringSlice`, and `pname2_const_complexsimd_*` import
   `ComplexSIMD`, which the model does not cover.
+- `la_atomic_method` adds a method to `Atomic`. The model has no such extension, and says
+  that there is no such method.
 - `li3_set_literal` and `li3_set_union` make or join a set whose type of elements
   is open. The model rejects them with another class.
