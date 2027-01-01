@@ -135,10 +135,10 @@ def startingDecorators (source : Program) (funs : List Own) : List (Name × List
       some (k, ds)
     else (ds.find? (·.name == extensionDecorator)).map fun d => (made k, [d])
 
-/-- Whether the method `o` at the place `j` of the struct `sd`, `fd` in the program, meets the requirement `req` of the
+/-- Whether the method `o` of the struct `sd`, `fd` in the program, meets the requirement `req` of the
 trait `tr` with the signature `sig` in brackets, which holds compile-time code. -/
-def meetsOpen (r : Reader) (sd tr : StructDecl) (req : FunDecl) (static : Bool) (sig : CtSig) (o : Own) (fd : FunDecl) (j : Nat) : M Bool := do
-  if o.source.name != req.name || static != sd.staticAt j then return false
+def meetsOpen (r : Reader) (sd tr : StructDecl) (req : FunDecl) (sig : CtSig) (o : Own) (fd : FunDecl) : M Bool := do
+  if o.source.name != req.name then return false
   let some params := pairedParams (← get).source sig o | return false
   caught (do
     let want ← stub r (params ++ [("Self", .type (.struct sd.name))]) (FunDecl.renameStruct tr.name "Self" req)
@@ -152,7 +152,7 @@ def noteMet (r : Reader) (sd made : StructDecl) (ms : List Own) (traits : List S
     for (req, k, sig) in openMethods source tr do
       if sd.methods.countP (·.name == req.name) < 2 then continue
       let around ← takeExtra
-      let fitting ← (ms.zip made.methods).zipIdx.filterM fun ((o, fd), j) => meetsOpen r sd tr req (tr.staticAt k) sig o fd j
+      let fitting ← (ms.zip made.methods).zipIdx.filterM fun ((o, fd), _) => meetsOpen r sd tr req sig o fd
       let _ ← takeExtra
       around.forM addExtra
       if let some (_, j) := (fitting.find? (source.isWitness ·.1.1.markerKey)) <|> fitting.head? then
@@ -166,8 +166,7 @@ def declaredRequirements (r : Reader) (sd : StructDecl) (ms : List Own) (traits 
   for tr in traits do
     for (req, _, sig) in openMethods source tr do
       unless tr.requires req do continue
-      let fits ← (ms.zip made.methods).zipIdx.anyM fun ((o, fd), j) =>
-        meetsOpen r sd tr req (tr.statics.contains req.name) sig o fd j
+      let fits ← (ms.zip made.methods).anyM fun (o, fd) => meetsOpen r sd tr req sig o fd
       unless fits do addLate sd (.traitConformance sd.name tr.name)
   noteMet r sd made ms (traits ++ (source.extensionsOf sd.name).flatMap (givenDecls source sd))
 

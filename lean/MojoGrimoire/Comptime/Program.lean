@@ -35,7 +35,7 @@ def reader : Nat → Reader
         keepExpected (reader n) sc e
         readValue sc (← madeLast (reader n) sc e (← withHeld sc (← exprStep (reader n) sc e)))) fun e => return .call (← marked e) []
       place := fun sc p => do placeStep (reader n) sc (← seenPlace (reader n) sc p)
-      ty := fun sc t => caught (do refuseKeys sc (← tyStep (reader n) sc t)) fun e => return .struct (← marked e)
+      ty := fun sc t => caught (do noteTypes (reader n) sc t; refuseKeys sc (← tyStep (reader n) sc t)) fun e => return .struct (← marked e)
       wrong := errorOf
       meaning := fun sc t e => do
         let e ← libraryMembers (reader n) sc (← seenMembers (reader n) sc e)
@@ -53,9 +53,9 @@ holds it: its methods whose signatures hold such code are left out
 (`openMethods`). -/
 def plainTrait (p : Program) (tr : StructDecl) : StructDecl :=
   let open_ := (openMethods p tr).map (·.2.1)
-  let methods := ((tr.methods.zipIdx.filter fun (_, k) => !open_.contains k).map (·.1)).map fun fd =>
-    { fd with body := if tr.requires fd then fd.body else stubBody }
-  { tr with methods, required := tr.required.filter fun m => methods.any (·.name == m) }
+  let kept := (tr.withStatics.zipIdx.filter fun (_, k) => !open_.contains k).map (·.1)
+  let methods := kept.map fun (fd, _) => { fd with body := if tr.requires fd then fd.body else stubBody }
+  { tr with methods, statics := staticNames kept, required := tr.required.filter fun m => methods.any (·.name == m) }
 
 /-- Reads the exported function or method at the place `w`, whether or not
 `main` reaches it (#1819). One of a struct with parameters is none. -/

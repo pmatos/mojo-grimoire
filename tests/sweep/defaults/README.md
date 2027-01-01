@@ -231,9 +231,7 @@ probes on which the model disagrees, by cause:
 - a default value of an initializer that is made with an initializer of the same
   struct, which is `recursiveStruct` (`pp_init_default_*`, #2501);
 - a method with a default in brackets beside one of its name with arguments
-  (`pl_brackets_beside_default`, #2501);
-- a call through a trait that asks for two methods of one name (`tn_two_reqs*`,
-  #2501), which has no extension.
+  (`pl_brackets_beside_default`, #2501).
 
 `random_*` and two more generators gave 1,490 calls and programs that the model
 runs as the compiler does.

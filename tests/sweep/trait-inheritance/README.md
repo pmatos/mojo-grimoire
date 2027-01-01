@@ -146,4 +146,23 @@ trait. `ld_*`: a trait of the program beside or above one of the library.
 `tx_*`, `ty_*`: where two defaults of one method are an error.
 `bt_*`: a call through a type parameter whose traits ask for several methods of one
 name. It is of the requirement that takes its arguments, by number, name and type, with
-that trait's names and default values, and a type takes a static one before one of a value.
+that trait's names and default values. `o_*`, `q_*`, `p_*` and `random_reqs_*` are more of them, with `Self` among
+the types, packs, `**k` and default values, and `e_*`, `f_ct_*` and `g_*` are such calls in
+compile-time values. `ga_*`: a static `f(a: Self)` and an `f(self)` are the same requirement, and either meets
+the other. So two traits may ask for both, and one trait for only one
+(`o_static_like_value*`).
+
+## Status
+
+The model agrees with all but 18 of these probes. `behind.json` lists those
+(#2501):
+
+- a requirement with a default value or brackets beside another of its name (`o_default_value`,
+  `o_brackets_beside_self`), one that takes a closure (`o_struct_with_closure*`), one with `/`
+  after `self` (`o_self_slash`), and two of one signature with other names
+  (`o_same_names_other_trait`);
+- a trait that asks for a method both static and not (`o_static_like_value_one_trait`), and a call
+  of an `f(self)` that a static method meets (`ga_method_by_static*`);
+- a constant that prints a struct (`p_prints_struct`);
+- eight of `random_reqs_*`, in which a default value, a parameter after `*` or a member type
+  `Self.E` of two traits stands beside other requirements of the name.

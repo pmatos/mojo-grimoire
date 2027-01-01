@@ -42,10 +42,12 @@ end
 /-- Whether the method `fd` of the trait or type parameter `sd` is one that a
 struct must have. A trait may have requirements and defaults of one name, which
 `required` then holds once for each requirement; the body of a requirement is
-that of `...`, a lone `pass`. -/
+that of `...`, a lone `pass`. The methods may have the internal names of overloads, which `required`
+does not (`overloadName`). -/
 def StructDecl.requires (sd : StructDecl) (fd : FunDecl) : Bool :=
-  sd.required.contains fd.name &&
-    (sd.archetype || sd.methods.countP (·.name == fd.name) ≤ sd.required.count fd.name || fd.body == [.pass])
+  let m := if sd.required.contains fd.name then fd.name else baseName fd.name
+  sd.required.contains m &&
+    (sd.archetype || sd.methods.countP (fun gd => gd.name == m || baseName gd.name == m) ≤ sd.required.count m || fd.body == [.pass])
 
 end MojoGrimoire.Core
 
@@ -102,7 +104,7 @@ def fitsRequirement (prog : Program) (k s : Name) (req fd : FunDecl) : Bool :=
   let ty (t : Ty) := Ty.renameStruct k s t
   -- `Self` in a struct with origin parameters names them (#1822).
   let own (t : Ty) := if isOwn s t then .struct s else t
-  baseName fd.name == req.name && fd.params.length == req.params.length &&
+  copiedName fd.name == copiedName req.name && fd.params.length == req.params.length &&
     (req.params.zip fd.params).all (fun (r, p) => ty r.ty == own p.ty && convFits r.conv p.conv) &&
     ty req.result == own fd.result && (!fd.raises || req.raises && ty req.error == fd.error) &&
     (fd.effect == .abiC) == (req.effect == .abiC) &&
@@ -114,8 +116,8 @@ def nthName (sd : StructDecl) (m : Name) (j : Nat) : Name := overloadName m ((sd
 
 /-- The places among the methods of the struct `sd` of those that fit the requirement number `k` of the trait `tr`. -/
 def fittingAt (prog : Program) (tr sd : StructDecl) (k : Nat) : List Nat :=
-  (tr.methods[k]?).elim [] fun req => (sd.methods.zipIdx.filter fun (fd, j) => fd.name == req.name && tr.staticAt k == sd.staticAt j &&
-    fitsRequirement prog tr.name sd.name req { fd with name := nthName sd req.name j }).map (·.2)
+  (tr.methods[k]?).elim [] fun req => (sd.methods.zipIdx.filter fun (fd, j) => fd.name == req.name &&
+    fitsRequirement prog tr.name sd.name { req with name := nthName tr req.name k } { fd with name := nthName sd req.name j }).map (·.2)
 
 /-- The place among the methods of the struct `sd` of the one that meets the requirement number `k` of the trait `tr`: one of the
 struct, or of an extension that gives a trait. -/
@@ -157,8 +159,8 @@ def ownInits (sd : StructDecl) : List FunDecl :=
 
 /-- The first requirement of a trait that the struct `sd` conforms to and
 that none of its methods fits, as the trait's name; none when it meets
-them all. A static requirement is met by a static method only, and any
-other by a method that is not static. A type of the library meets its own. The traits come in the order `conformedTraits` gives, and their
+them all. Whether either of the two is static does not matter: the receiver counts as the
+first parameter. A type of the library meets its own. The traits come in the order `conformedTraits` gives, and their
 requirements in the order of their declarations. -/
 def unmetOwn (prog : Program) (sd : StructDecl) : Option Name :=
   let prelude := (boundNames prog (prog.structs.length + 1) sd.conformances).find? fun k =>
@@ -166,8 +168,7 @@ def unmetOwn (prog : Program) (sd : StructDecl) : Option Name :=
       fitsRequirement prog k sd.name req fd && !sd.statics.contains fd.name
   prelude <|> (conformedTraits prog sd).findSome? fun t =>
     let reqs := t.methods.filter t.requires
-    if reqs.all (fun req => (sd.methods ++ ownInits sd).any fun fd => fitsRequirement prog t.name sd.name req fd &&
-        t.statics.contains req.name == sd.statics.contains fd.name) then none
+    if reqs.all (fun req => (sd.methods ++ ownInits sd).any (fitsRequirement prog t.name sd.name req)) then none
     else some t.name
 
 /-- The requirements of a prelude trait that an extension must meet beside that of
@@ -201,7 +202,7 @@ def unmetGiven (prog : Program) (sd : StructDecl) : Option Name :=
       (preludeRequirement sd.name k).any (fun req => !met k fun fd static => fitsRequirement prog k sd.name req fd && !static) ||
         (givenRequirements k).any fun m => !met k fun fd _ => baseName fd.name == m
     let unmet := decls.filter fun t => !(t.methods.all fun req =>
-      met t.name (fun fd static => fitsRequirement prog t.name sd.name req fd && t.statics.contains req.name == static) ||
+      met t.name (fun fd _ => fitsRequirement prog t.name sd.name req fd) ||
         req.name == "__init__" && (ownInits sd).any (fitsRequirement prog t.name sd.name req))
     ((unmetPrelude.toList ++ unmet.map (·.name)).mergeSort (· ≤ ·)).head?
   extensions.findSome? fun e =>

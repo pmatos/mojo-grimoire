@@ -94,6 +94,28 @@ private def getterFile (n : Nat) (m : String) : String × List String := (m, ["f
 #guard run (["    comptime E = Int", "trait C:", "    comptime E: Copyable", "__extension P(C): pass",
   "def g[X: C](x: X):", "    var e: X.E = 5"] ++ printing "g(P(1))") == .rejected "typeMismatch"
 
+-- A type that names a member looks it up: in a field at the turn of the struct, in a method after all functions (`gt_*`).
+private def generic (field method : String) : List String := ["trait T:", "    def t(self) -> Int: ...",
+  "def g[X: T](x: X) -> Int: return x.t()", "@fieldwise_init", "struct Q[U: Copyable & Deinitable](Copyable):",
+  "    comptime E = Int", "    var y: " ++ field, "    def m(self, z: " ++ method ++ "): pass", "def h(q: Q[Int]) -> Int: return g(q)",
+  "__extension Q(T):", "    def t(self) -> Int: return 20", "def main(): print(h(Q[Int](1)))"]
+#guard runFiles [("main", generic "Self.U" "Int")] == .prints ["20"]
+#guard runFiles [("main", generic "Int" "Self.E")] == .rejected "typeMismatch"
+
+-- An unknown bound of a method comes after the errors of functions, unless one calls it (`gw_*`, `gb_called_*`).
+private def unbound (body : String) : List String := ["    def w(self): pass", "def h(p: P) -> Int: " ++ body,
+  "__extension P:", "    def z[H: Nope](self, h: H): pass", "def main(): print(1)"]
+#guard run (unbound "return \"a\"") == .rejected "typeMismatch"
+#guard run (unbound "return p.z(3)") == .rejected "unknownVariable"
+
+-- A requirement that holds `Self` in another type is asked of an extension too, once (`ge_open_*`).
+private def asked (ours theirs : List String) : List String := ours ++ ["trait T:", "    def f(self, o: List[Self]) -> Int: ...",
+  "__extension P(T):"] ++ theirs ++ ["def main(): print(1)"]
+private def fitting : List String := ["    def f(self, o: List[Self]) -> Int: return 1"]
+#guard run (asked [] fitting) == .prints ["1"]
+#guard run (asked [] ["    pass"]) == .rejected "traitConformance"
+#guard run (asked fitting fitting) == .rejected "traitConformance"
+
 -- An initializer of a library type, and a constant with the name of a parameter of it (`li_*`, `pname_*`).
 #guard runFiles [("main", ["__extension List:", "    def __init__(out self, a: Int, b: Bool): self = Self()",
   "def main(): print(len(List[Int](3, True)))"])] == .prints ["0"]

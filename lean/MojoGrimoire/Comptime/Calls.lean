@@ -144,7 +144,7 @@ def methodCall (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List
     | .error e => return ← erroneous sc e
   let generic ← isOpenMethod m
   let args ← if generic then args.mapM onlyPlain else pure args
-  let finish (x : Name) (q : Place) (args : List Expr) (isType : Bool := false) : M Expr := do
+  let finish (x : Name) (q : Place) (args : List Expr) (isType : Bool := false) (via : Option Name := none) : M Expr := do
     -- Two traits of a type parameter ask for this method.
     if let some (_, _, e) := (← get).missing.find? fun (y, n, e) => y == x && n == m && e == .ambiguousCall m then
       return ← erroneous sc e
@@ -155,7 +155,7 @@ def methodCall (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List
     callMethod r (if x.isEmpty then none else some x) m
     let more ← methodPasses sc x m' args
     if more.isEmpty then keep sc q
-    pure (.method q m' (args ++ more))
+    pure (.method q (via.getD m') (args ++ more))
   if let some e ← memberMade? r sc p m call args then return e
   let known ← receiverMeaning r sc p
   match known with
@@ -176,8 +176,7 @@ def methodCall (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List
     | none, .struct x => do
       if m == "__init__" && generic then return ← initOpen r sc x call brackets args
       let args ← withTraitValues r sc p m (pure (some t)) args true
-      if let some m ← if generic then pure none else viaTraitName r p m (pure (some t)) then return .method (.var (namedReceiver x)) m args
-      finish x (.var (namedReceiver x)) args true
+      finish x (.var (namedReceiver x)) args true (← if generic then pure none else viaTraitName p m (some t))
     | none, t => do
       if m == danglingName && args.isEmpty && isPointer t then return danglingPointer t
       pure (.method (.var (Print.tyText t)) (← if isVariantMethod m && !brackets.isEmpty then typedCallee r sc m brackets else pure m) args)
@@ -200,7 +199,9 @@ def methodCall (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List
       if (((findStruct (← get).out x).bind (·.fields.lookup m)).any fun t => t matches .struct _) then
         return ← callValueAt r sc (.field q m) brackets args
     let args ← withTraitValues r sc p m (typeOf sc (.place q)) args
-    if let some m ← if generic then pure none else viaTraitName r p m (typeOf sc (.place q)) then keep sc q; return .method q m args
+    if !generic && severalMeet (← get).source m then
+      let t ← typeOf sc (.place q)
+      if let (some via, some (.struct x)) := (← viaTraitName p m t, t) then return ← finish x q args (via := some via)
     if !generic then if let some e ← libraryBrackets? r sc q m brackets args then return e
     -- The type of `q` matters where several methods have the name.
     let structs := ((← get).uncalled.filter (·.2.1 == m)).map (·.1)

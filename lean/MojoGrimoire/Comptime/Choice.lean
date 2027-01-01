@@ -57,7 +57,7 @@ where
   several, their conditions tell which one stands. -/
   meets (tr : StructDecl) (s key : Name) : Bool :=
     (st.source.structs.find? (·.name == s)).any fun sd => (List.range tr.methods.length).any fun i =>
-      (fittingAt st.source tr sd i).any fun j => s ++ "." ++ overloadName m ((sd.methods.take j).countP (·.name == m)) == key
+      ((st.met.lookup (s, tr.name, i)).toList ++ fittingAt st.source tr sd i).any fun j => s ++ "." ++ overloadName m ((sd.methods.take j).countP (·.name == m)) == key
 
 /-- The name under which the rivals of a call stand in the program where it
 chooses among them. -/
@@ -202,6 +202,20 @@ structure Own where
   name : Name
   sig : CtSig := {}
   params : List (Name × Meaning) := []
+
+/-- Runs `x`, which reads the brackets of the method `fd`, number `k` of the struct `s`: they have their turn with its
+signature, and where they have an error with each call of it too (`wrongBrackets`). -/
+def notingBrackets (s : Name) (fd : FunDecl) (k : Nat) (x : M Own) : M Own := do
+  let before ← get
+  let o ← noting (.method s k) (((fd.params.head?).map (·.name)).getD "") x
+  let st ← get
+  let unknown : Name × Meaning → Bool
+    | (_, .value _ t) => (unknownIn st t).isSome
+    | _ => false
+  if st.marks.length != before.marks.length || o.params.any unknown then
+    let found := (st.checks.needed.drop before.checks.needed.length).map fun ((site, _), fs) => ((site, wrongBrackets), fs)
+    set { st with checks := { st.checks with needed := st.checks.needed ++ found } }
+  pure o
 
 /-- The functions `fds` of the struct `owner`, or of the file, with their
 signatures in brackets. One of several of a name that has such a signature

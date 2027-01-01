@@ -29,11 +29,14 @@ that of [names-order](../names-order/README.md), with its turns and rounds.
    that the body sees, and of no other struct. So their errors come at the
    first such use, when it is before the first extension
    (`cl_member_use_finds_ext_error` in `extensions`, `i_lookup_then_*`,
-   `l_lookup_*`, `j_err_other_lookup*`, `j_err_other_target`).
+   `j_err_other_lookup*`, `j_err_other_target`).
 4. **The members of extensions**, their signatures, values and bodies, are
    checked in the round of the members of structs. So is that a special
    function must be a method (`o_ext_before_struct_error`, `ow_special_*`,
-   `l_member_*`, `l_const_later`). The round goes through structs and
+   `l_member_*`, `l_const_later`). What a method says in brackets is part of
+   its signature, so an unknown bound in `f[A: Nope]` comes after the errors of
+   all functions, also in a struct without an extension (`gw_*`, `gx_*`, `gb_called_ext`),
+   and so do the brackets of an initializer that an extension adds (`gy_init_*`). The round goes through structs and
    extensions *in the order of their turns*. All extensions had theirs at the
    first one, in the order of point 2, so they stand there, before a struct
    that is below the first extension (`o4_ext_above_fn_struct_below`,
@@ -57,7 +60,8 @@ fails on 36 of those, among them the ones named in point 4.
 
 ## Status
 
-All probes are recorded and explained. Six are in `behind.json` (#2501): of `eo_*`,
+All probes are recorded and explained. Eight are in `behind.json` (#2501): two of `gy_init_*`,
+where the model reports the brackets of an added initializer at the turn of the struct, and six of `eo_*`,
 programs with a wrong head in an imported extension that no lookup checks. By
 point 6 its error comes before those of the bodies of its file and of the files
 after it. The model reports the body's error first. It agrees on all others; see

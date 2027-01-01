@@ -5,6 +5,9 @@
     "struct-subscripts/wd_r_m2": 177,
     "struct-subscripts/wd_r_sw": 177,
     "struct-subscripts/we_y": 2501,
+    "struct-subscripts/wg_attribute": 2501,
+    "struct-subscripts/wg_in_generic": 2501,
+    "struct-subscripts/wg_in_generic_unproven": 2501,
     "struct-subscripts/wg_u27": 2501,
     "struct-subscripts/wl_ctor": 2501,
     "struct-subscripts/wl_opt": 2501

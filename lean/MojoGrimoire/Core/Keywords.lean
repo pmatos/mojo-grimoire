@@ -193,6 +193,17 @@ def viaParts (m : Name) : List (Name × Name) × Name :=
       | [s, a] => some (s, a)
       | _ => none, parts.getLastD "")
 
+/-- What stands in `viaMethod` in the place of a declaration that the program does not hold: the method
+`g` that meets one of its methods, whose key is `key` and whose parameters have the names `names`. -/
+def metView (g key : Name) (names : List Name) : Name := "$met " ++ ",".intercalate (g :: key :: names)
+
+/-- The parts of a view that names a method itself (`metView`). -/
+def metParts? (a : Name) : Option (Name × Name × List Name) :=
+  if !a.startsWith "$met " then none else
+    match (a.drop 5).toString.splitOn "," with
+    | g :: key :: names => some (g, key, names)
+    | _ => none
+
 /-- The callee `f` of a call whose arguments are bound, so that `f` names
 one declaration: its internal name, even of the first of a set of
 overloads, which bears the name that the set shares. -/

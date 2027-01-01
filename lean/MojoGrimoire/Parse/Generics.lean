@@ -178,22 +178,22 @@ method of a trait that a bound is or inherits, by the order of the
 traits, under its first name, with the trait replaced by `a`; the
 comparisons of `Equatable` and `Comparable`, each taking another value of
 `a` and giving a `Bool`; and what a prelude trait of one method requires
-(`preludeRequirement`). -/
-def boundMethods (prog : Program) (a : Name) (bs : List Name) : List FunDecl :=
+(`preludeRequirement`). With each stands whether it is static. -/
+def boundMethods (prog : Program) (a : Name) (bs : List Name) : List (FunDecl × Bool) :=
   let probe : StructDecl :=
     { name := a, fields := [], copying := .none, fieldwiseInit := false, init := none,
       deinit := none, methods := [], conformances := bs, archetype := true }
-  let fromTraits := (conformedTraits prog probe).foldl (fun (acc : List FunDecl) t =>
-    acc ++ (t.methods.filter fun fd => !acc.any (·.name == fd.name)).map
-      (FunDecl.renameStruct t.name a)) []
+  let fromTraits := (conformedTraits prog probe).foldl (fun (acc : List (FunDecl × Bool)) t =>
+    acc ++ (t.withStatics.filter fun (fd, _) => !acc.any (·.1.name == fd.name)).map fun (fd, static) =>
+      (FunDecl.renameStruct t.name a fd, static)) []
   let names := boundNames prog (prog.structs.length + 1) bs
   let compare (m : Name) : FunDecl :=
     ⟨m, [⟨.read, "self", .struct a⟩, ⟨.read, "other", .struct a⟩], .bool, [], none, false⟩
   let ops := (if names.contains "Equatable" || names.contains "Comparable" then ["__eq__", "__ne__"] else []) ++
     (if names.contains "Comparable" then ["__lt__", "__le__", "__gt__", "__ge__"] else []) ++
     (if names.contains "Identifiable" then ["__isnot__"] else [])
-  fromTraits ++ (ops.map compare ++ names.filterMap (preludeRequirement a)).filter fun fd =>
-    !fromTraits.any (·.name == fd.name)
+  fromTraits ++ ((ops.map compare ++ names.filterMap (preludeRequirement a)).filter fun fd =>
+    !fromTraits.any (·.1.name == fd.name)).map (·, false)
 
 /-- The archetype of the type parameter `t` of the generic function `g`,
 with the bounds `bs`, whose static methods are its traits'. `Defaultable`
@@ -209,9 +209,9 @@ def archetype (prog : Program) (g t : Name) (bs : List Name) : StructDecl :=
     copying := if names.contains "ImplicitlyCopyable" || names.contains "TrivialRegisterPassable" then .implicit
       else if names.contains "Copyable" then .explicit else .none,
     -- What it inherits shows only in the initializer that moves a value.
-    methods := ms, conformances := if names.contains "Movable" then (bs ++ ["Movable"]).eraseDups else bs,
-    archetype := true, required := ms.map (·.name), registerPassable := names.contains "TrivialRegisterPassable",
-    statics := (prog.structs.filter fun sd => sd.trait && names.contains sd.name).flatMap (·.statics) }
+    methods := ms.map (·.1), conformances := if names.contains "Movable" then (bs ++ ["Movable"]).eraseDups else bs,
+    archetype := true, required := ms.map (·.1.name), registerPassable := names.contains "TrivialRegisterPassable",
+    statics := staticNames ms }
 
 /-- The markers of the methods of the archetype `a`, each those of the
 trait's method that it stands for (`boundMethods`). -/

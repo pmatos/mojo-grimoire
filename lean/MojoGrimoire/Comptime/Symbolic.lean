@@ -114,7 +114,7 @@ def declared (r : Reader) : M Program := do
     let mut decls := first
     if !sd.trait then
       for (o, k) in (ownSignatures source (some sd.name) sd.methods).zipIdx do
-        let o ← declareOwn r sd outer ms o s!"{k}" o.name
+        let o ← notingBrackets sd.name o.source k (declareOwn r sd outer ms o s!"{k}" o.name)
         let more ← ordered declareChecks
         decls := decls ++ more
         ms := ms ++ [o]
@@ -189,7 +189,7 @@ def declared (r : Reader) : M Program := do
       let ms := (structs[i]?).getD []
       let facts ← structFacts sd i
       let inits ← withInits r sd ((← get).out.structs.getD i sd) (((owns[i]?).map (·.2.2)).getD []) facts
-      let methods ← methodStubs sd i true facts
+      let methods ← atMembers (methodStubs sd i true facts)
       let statics := (ms.zipIdx.filter (sd.staticAt ·.2)).map fun (o, k) =>
         overloadName o.name ((ms.take k).countP (·.name == o.name))
       let some done := (← get).out.structs[i]? | pure ()
@@ -244,8 +244,7 @@ def declared (r : Reader) : M Program := do
           if sd.requires o.source || o.source.params.any (·.conv == .out) then continue
           let fd := FunDecl.renameStruct sd.name (selfOf sd.name) o.source
           let names := (← calledIn sd.name) ++ self
-          -- Only a method can end its receiver, so that this one is a method
-          -- of the type that stands for `Self`.
+          -- Only a method can end its receiver, so this is one of the type that stands for `Self`.
           if fd.params.any (·.conv == .deinit) && plainSignature o.source && o.sig == {} then
             let s := (← get).out.structs.findIdx (·.name == selfOf sd.name)
             let some of := (← get).out.structs[s]? | continue
@@ -274,7 +273,7 @@ def declared (r : Reader) : M Program := do
           declaredIteration sd traits
           declaredRequirements r sd ms conformed
           declaredConformances r sd
-          declaredGiven r sd
+          declaredGiven r sd ms
           declareChecks sd.name (.promised sd.name)
           declaredFields r sd
           declareChecks sd.name

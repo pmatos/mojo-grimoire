@@ -14,10 +14,11 @@ has keep their places. -/
 def withBound (out : Program) (sd : StructDecl) (k : Name) : StructDecl :=
   let wide := boundedType out "" "" (sd.conformances ++ [k])
   let own (fd : FunDecl) : FunDecl := Parse.FunDecl.renameStruct wide.name sd.name fd
-  let more := (wide.methods.map own).filter fun fd =>
-    !sd.methods.any fun gd => gd.name == fd.name && gd.params.map (·.ty) == fd.params.map (·.ty)
+  let shape (m : FunDecl × Bool) := (m.1.name, m.2, m.1.params.map (·.ty))
+  let more := (wide.withStatics.map fun (fd, static) => (own fd, static)).filter fun m =>
+    !sd.withStatics.any (shape · == shape m)
   { wide with
-    name := sd.name, methods := sd.methods ++ more, statics := (sd.statics ++ wide.statics).eraseDups
+    name := sd.name, methods := sd.methods ++ more.map (·.1), statics := staticNames (sd.withStatics ++ more)
     replacedInits := wide.replacedInits.map own, init := wide.init.map own }
 
 /-- Lets the struct or the archetype `a` be used as one with the trait

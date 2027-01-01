@@ -131,7 +131,7 @@ def takingMethods (p : Program) (sd : StructDecl) (ms : List (StructDecl × FunD
     Program × StructDecl :=
   ms.foldl (init := (p, sd)) fun (p, sd) (tr, fd, sig) =>
     let key := signatureKey (some sd.name) fd.name (sd.methods.countP (·.name == fd.name))
-    let statics := if tr.statics.contains fd.name then [sd.nextName fd.name] else []
+    let statics := if givesStatic tr sd.name fd then [sd.nextName fd.name] else []
     ({ p with signatures := if sig == {} then p.signatures else p.signatures ++ [(key, sig)] },
      { sd with methods := sd.methods ++ [FunDecl.renameStruct tr.name sd.name fd], statics := sd.statics ++ statics })
 

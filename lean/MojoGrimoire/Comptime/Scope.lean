@@ -222,8 +222,7 @@ structure State where
   conforms : List (Name × Name × Claim × Expr) := []
   /-- The methods of structs of `out` that a claim gives, each with it. -/
   waiting : List (Name × Name × Claim) := []
-  /-- The methods whose `where` is not true: the struct of `out`, the name and
-  the error of a use. -/
+  /-- The methods whose `where` is not true: the struct of `out`, the name, a use's error. -/
   missing : List (Name × Name × CheckError) := []
   /-- The names in `out` of the methods with a `where` that is not false, by
   their structs there and their indices as written. -/
@@ -231,11 +230,9 @@ structure State where
   /-- The structs of `out` that have methods which a condition gives them, as
   the declarations written out. -/
   decls : List (Name × StructDecl) := []
-  /-- How many methods each struct of the file declares: those after them come
-  from its traits (`withDefaults`). -/
+  /-- How many methods each struct declares: its traits give others (`withDefaults`). -/
   declaredMethods : List (Name × Nat) := []
-  /-- The fields of literal types, by their structs in `out`: each holds the
-  one value of its type. -/
+  /-- The fields of literal types, by their structs in `out`: each holds one value. -/
   literals : List ((Name × Name) × Ty) := []
   /-- The errors of conformances, which come after those of all types. -/
   late : List Rejection := []
@@ -263,25 +260,26 @@ structure State where
   checks : Checks := {}
   /-- What tells the body being read from others in both passes. -/
   current : String := ""
-  /-- The method calls on a value of a type parameter, by the bodies that they
-  stand in and their texts, each with the trait whose default values it
-  takes. -/
+  /-- The method calls on a value of a type parameter, by their bodies and
+  texts, each with the trait whose default values it takes. -/
   viaTrait : List (String × Name) := []
   /-- The calls of a name with several declarations, some with parameters in
-  brackets, by the bodies that they stand in and their texts, each with the
-  place of the declaration that it runs (`chosenRival`). -/
+  brackets, by their bodies and texts, each with the place of the declaration
+  that it runs (`chosenRival`). -/
   chosen : List (String × Nat) := []
   /-- The methods that meet requirements with compile-time code, of several (`noteMet`). -/
   met : List ((Name × Name × Nat) × Nat) := []
   /-- The extensions that give traits (`State.gives`), the numbers of those whose heads were
   checked, the lookups that checked one, each with the turn of its declaration (`bodyTurn`), that turn, and
-  the declaration of `source` whose body is being read, with the numbers of the extensions that this does not see. -/
+  the declaration of `source` whose body is being read, with the numbers of the extensions that this does not see,
+  and whether a struct is being given its arguments, which looks up nothing. -/
   givers : List Extension := []
   headed : List Nat := []
   early : List (Nat × Nat) := []
   turn : Nat := 0
   place : Name := ""
   unseen : List Nat := []
+  applied : Bool := false
   /-- The types of the library that extensions extend. -/
   extended : List Name := []
   /-- The struct whose own condition the method being read, which is one of an extension, does not know. -/
@@ -397,18 +395,18 @@ def boundedType (prog : Program) (g t : Name) (bs : List Name) : StructDecl :=
   let sd := Parse.archetype prog g t bs
   let names := boundNames prog (prog.structs.length + 1) bs
   let endless (fd : FunDecl) : FunDecl := { fd with body := [.whileLoop (.bool true) []] }
-  -- Each method that a trait asks for, those that differ from one of another
-  -- trait in the types of their parameters included.
-  let shape (fd : FunDecl) := (fd.name, fd.params.map (·.ty))
-  let asked := (conformedTraits prog sd).flatMap fun tr => tr.methods.map (Parse.FunDecl.renameStruct tr.name sd.name)
-  let more := asked.foldl (init := sd.methods) fun ms fd => if ms.any (shape · == shape fd) then ms else ms ++ [fd]
-  let (inits, methods) := more.partition (·.name == "__init__")
-  let inits := inits.map endless ++ if !names.contains "Defaultable" then [] else
+  -- Of methods that traits ask for alike, one is enough.
+  let shape (m : FunDecl × Bool) := (m.1.name, m.2, m.1.params.map (·.ty))
+  let asked := (conformedTraits prog sd).flatMap fun tr => tr.withStatics.map fun m =>
+    (Parse.FunDecl.renameStruct tr.name sd.name m.1, m.2)
+  let more := asked.foldl (init := sd.withStatics) fun ms m => if ms.any (shape · == shape m) then ms else ms ++ [m]
+  let (inits, methods) := more.partition (·.1.name == "__init__")
+  let inits := inits.map (endless ·.1) ++ if !names.contains "Defaultable" then [] else
     [endless ⟨"__init__", [⟨.out, "self", .struct sd.name⟩], .noneType, [], none, false⟩]
   { sd with
     copying := if names.contains "TrivialRegisterPassable" then .implicit else sd.copying
     registerPassable := names.contains "TrivialRegisterPassable"
-    methods := methods.map endless, required := []
+    methods := methods.map (endless ·.1), statics := staticNames methods, required := []
     replacedInits := inits.dropLast, init := inits.getLast? }
 
 /-- Adds a statement that checks what stands before the current one. -/

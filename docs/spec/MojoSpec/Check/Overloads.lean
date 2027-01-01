@@ -135,7 +135,7 @@ of its own ($`\mathsf{ownMismatch}`), so of two that fit equally
 well the call runs the one that cannot raise. A static method that a value
 calls (`x.f(1)`) has no parameter for the value, which counts all the same as one
 more bound parameter, but as no mismatch. When it then ties with an
-ordinary method, the ordinary one runs. So with a static `f()` and an
+ordinary method, the ordinary one runs, and so it does in a call through the struct, `S.f(x, 1)`. So with a static `f()` and an
 ordinary `f(self)`, a variable calls the ordinary one, and a temporary,
 which mismatches the `read` receiver by one, the static one.
 Where a candidate has a `*xs` or a `**k` and none of them takes an argument, each counts

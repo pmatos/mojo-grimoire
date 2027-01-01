@@ -148,7 +148,7 @@ def conditioned (r : Reader) (x : Name) (sd : StructDecl) (params : List (Name �
   for (k, c) in withWhere do
     let some fd := sd.methods[k]? | pure ()
     let sc : Scope := { names := [("Self", .type (.struct x))], within := declScope x }
-    let (b, claim, _) ← told r sc c
+    let (b, claim, _) ← atMembers (told r sc c)
     let error : CheckError := if b == some false then .violatedConstraint (.struct fd.name) "where" else .unprovenConstraint fd.name
     if b != some true && !stands fd then modify fun st => { st with missing := (x, fd.name, error) :: st.missing }
     if b == some false then dropped := dropped ++ [k] else
@@ -165,8 +165,8 @@ def conditioned (r : Reader) (x : Name) (sd : StructDecl) (params : List (Name �
   let named (fd : FunDecl) : Bool := present.any (·.name == fd.name) || without.any fun (gd, _) => gd.name == fd.name && stands gd
   let taken := (givenDefaults source done present ts).filter fun fd => !checking || named fd
   if checking && taken.isEmpty then return done
-  let statics := (taken.filter fun fd => ts.any (·.statics.contains fd.name)).map (sd.nextName ·.name)
-  let done := { done with methods := sd.methods ++ taken, statics := sd.statics ++ statics }
+  let statics := staticNames (sd.withStatics ++ taken.map fun fd => (fd, ts.any (givesStatic · "Self" fd)))
+  let done := { done with methods := sd.methods ++ taken, statics := (sd.statics ++ statics).eraseDups }
   modify fun st => { st with decls := (x, done) :: st.decls }
   pure done
 

@@ -49,7 +49,7 @@ inherit or default, each a requirement, with the trait standing for the
 archetype, the comparisons that `Equatable` and `Comparable` promise, the
 method that a trait of the prelude such as `Sized`, `Boolable` or `Writer` requires, and the `__isnot__` of
 `Identifiable`.
-Its static methods are its bounds' static methods.
+Its static methods are its bounds' static methods, also beside one of that name with a receiver.
 Its bounds' parents in the prelude count too.
 Its values are copied implicitly under `ImplicitlyCopyable` or `TrivialRegisterPassable`, by `.copy()`
 under `Copyable`, and not at all otherwise.

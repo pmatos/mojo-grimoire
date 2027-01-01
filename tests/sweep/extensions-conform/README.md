@@ -93,7 +93,17 @@ The third part of the feature of [extensions](../extensions/README.md)
        and a `match` of it (`h_*`), `in` and an in-place operator
        (`kh_contains`, `kh_iadd`), in the order in which
        the expressions are checked, also in code that never runs
-       (`k5_same_expression*`, `k5_in_dead_branch`). They are not: naming the
+       (`k5_same_expression*`, `k5_in_dead_branch`). `P(...)` and `P.f()` count
+       also where the struct leaves parameters open (`gt_make_generic_*`,
+       `gt_static_*`).
+     - A type that names a member is a lookup: `P.E` or `P[Int].U` in the
+       signature of a function, and `Self.E` or `Self.U` in a field or in the
+       signature of an initializer, at the turn of the struct. So a generic
+       struct with a field `Self.U` has what its extensions give in all bodies
+       below it (`gs_*`, `gt_*`, `gp_*`). In a method the signature, the `where`
+       and the body come too late, as do constants (`gt_method_*`,
+       `gt_where_self`, `gt_const_self*`).
+     - They are not: naming the
        type, a parameter or a list of it, `len`, a member of another struct
        (`h_len`, `h_list_of`, `j_other_*`), `ref`, an implicit copy, passing
        `p^`, `print`, `_ =` and `conforms_to` (`k2_P_named`,
@@ -117,12 +127,16 @@ The third part of the feature of [extensions](../extensions/README.md)
      `x_equatable_in`, `lt_copyable_list`).
    - *A call through a trait* runs the method that meets the requirement, with
      the names and the defaults of the trait's method, whatever other overloads
-     the struct has. So a parameter of the type `Self` may be given by its name,
+     the struct has, also in a compile-time value (`constant_calls.cases.json`). So a parameter of the type `Self` may be given by its name,
      also when its type makes the signature one that is known only for the struct
      (`ts_*`, `t_self_*`, `u_kw_self_two`). A direct call uses the struct's (`kw_*`, and `tn_*` in
      [defaults](../defaults/README.md)). When the traits ask for several methods
-     of the name, the arguments tell which one is meant, by number, name and
-     type, and `X.f()` takes a static one before one of a value (`bt_*`).
+     of the name, the arguments tell which one is meant, as for the overloads of
+     a struct: the best fit by number, name and type runs, and two that fit equally
+     well are ambiguous (`bt_*`, `o_*`, `q_*`, `random_reqs_*`).
+   - *A requirement is met* when exactly one method of the struct and of the extensions that
+     give the trait fits it, whatever its types say of `Self` (`ge_*`), and a static
+     `f(a: Self)` counts as an `f(self)` (`gd_*`).
    - A conditional conformance in the head of the struct is met by its own
      methods alone, also where their conditions rule them out (`bt_cond_*`).
    - *A member type of a type parameter* stays what the trait says when only an
@@ -144,7 +158,7 @@ default, and in one the struct needs the moved method for another trait.
 ## Status
 
 All probes are recorded and explained; see
-[extensions](../extensions/README.md#status). The model disagrees on nine (#2501):
+[extensions](../extensions/README.md#status). The model disagrees on eleven (#2501):
 
 - `lt_movable_full`: the model finds the call ambiguous before it finds that
   the struct cannot be moved. Three attempts at the order of the two failed.
@@ -154,6 +168,6 @@ All probes are recorded and explained; see
 - `q2_variadic_pack` and `l_pack_trait`: an element of a pack of several types as
   a value.
 - `q2_where_assert_in_generic`: `downcast` of `std.builtin.rebind`.
-- `bt_static_and_value_rev_*` and `bt_two_defaults_left_out_*`: which of two
-  requirements of one name a call means, also without an extension (`bt_*` in
-  `trait-inheritance`).
+- `bt_two_defaults_left_out_*` and four of `random_reqs_*`: two requirements of one name,
+  some with a member type `Self.E` that two traits ask for. See
+  [trait-inheritance](../trait-inheritance/README.md#status).

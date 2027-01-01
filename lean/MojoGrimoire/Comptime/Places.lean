@@ -72,6 +72,7 @@ def partCall (r : Reader) (sc : Scope) (p : OpenPart) (call : Name) (value : Opt
   let args ← (p.args ++ value.toList).mapM (r.expr sc)
   let m' ← methodOpen r sc p.struct m call (some (.place p.owner)) [] args
   if m'.startsWith "$error" then return .call m' []
+  if isNoMatchName m' || isAmbiguousName m' then return .method p.owner m' args
   callMethod r (some p.struct) m
   keep sc p.owner
   pure (.call (methodCallee p.struct m') (.place p.owner :: args))

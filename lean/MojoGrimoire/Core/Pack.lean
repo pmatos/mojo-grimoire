@@ -82,6 +82,12 @@ def keywordSlot (k key : Name) : Name := k ++ "=" ++ key
 `*xs`, or, where `f` is `xs`, of the parameter that takes the one at `n`. -/
 def packCopy (f : Name) (n : Nat) : Name := f ++ "*" ++ toString n
 
+/-- The name `n` of a method, or of a copy of one (`packCopy`, `keywordsCopy`), without the index of an
+overloaded declaration (`baseName`). -/
+def copiedName (n : Name) : Name :=
+  let f := (n.takeWhile (· != '*')).toString
+  baseName f ++ (n.drop f.length).toString
+
 /-- Whether the parameter `x` of a copy stands for one of the arguments of `*xs`
 (`packCopy`). Such a one is destroyed whatever its type. -/
 def standsForPack (x : Name) : Bool := x.contains '*' && (keywordsOf? x).isNone

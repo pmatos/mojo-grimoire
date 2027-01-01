@@ -22,11 +22,12 @@ function that is given `P`, the trait holds.
 an extension gives `T`. For a type parameter `A` that stands for `P`, `conforms_to(A, T)` is true.
 :::
 
-:::readable MojoGrimoire.Comptime.noteTurn MojoGrimoire.Comptime.noteLookup MojoGrimoire.Comptime.headErrors MojoGrimoire.Comptime.madeFrom MojoGrimoire.Comptime.headsAbove MojoGrimoire.Comptime.bodyTurn
+:::readable MojoGrimoire.Comptime.noteTurn MojoGrimoire.Comptime.noteNamed MojoGrimoire.Comptime.noteLookup MojoGrimoire.Comptime.headErrors MojoGrimoire.Comptime.madeFrom MojoGrimoire.Comptime.headsAbove MojoGrimoire.Comptime.bodyTurn
 *Rule: when the head of an extension is checked.* The heads of the main file are checked at the place of its
 first extension. The heads of the extensions of one struct that a body sees are checked earlier when that body
 looks up a member of the struct. A struct of the main file whose initializer or copy is made by the
-language looks up the types of its fields at its own place. The heads of other files come after the main file. What is wrong in a
+language looks up the types of its fields at its own place. What the types of its fields and the signatures of its
+initializers look up counts there too, and what its methods look up counts after all functions. The heads of other files come after the main file. What is wrong in a
 head is reported at that time. So a function above every extension that passes a `P` for `A: T` without
 having used a member of `P` is an error.
 :::

@@ -1,9 +1,25 @@
 {
   "note": "Probes of tests/sweep/trait-inheritance/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "trait-inheritance/bt_static_and_value_rev": 2501,
-    "trait-inheritance/bt_static_and_value_rev_later": 2501,
     "trait-inheritance/bt_two_defaults_left_out": 2501,
-    "trait-inheritance/bt_two_defaults_left_out_later": 2501
+    "trait-inheritance/bt_two_defaults_left_out_later": 2501,
+    "trait-inheritance/ga_method_by_static": 2501,
+    "trait-inheritance/ga_method_by_static_self_name": 2501,
+    "trait-inheritance/o_brackets_beside_self": 2501,
+    "trait-inheritance/o_default_value": 2501,
+    "trait-inheritance/o_same_names_other_trait": 2501,
+    "trait-inheritance/o_self_slash": 2501,
+    "trait-inheritance/o_static_like_value_one_trait": 2501,
+    "trait-inheritance/o_struct_with_closure": 2501,
+    "trait-inheritance/o_struct_with_closure_plain": 2501,
+    "trait-inheritance/p_prints_struct": 2501,
+    "trait-inheritance/random_reqs_1140": 2501,
+    "trait-inheritance/random_reqs_1249": 2501,
+    "trait-inheritance/random_reqs_1258": 2501,
+    "trait-inheritance/random_reqs_2072": 2501,
+    "trait-inheritance/random_reqs_2245": 2501,
+    "trait-inheritance/random_reqs_2350": 2501,
+    "trait-inheritance/random_reqs_2358": 2501,
+    "trait-inheritance/random_reqs_2379": 2501
   }
 }

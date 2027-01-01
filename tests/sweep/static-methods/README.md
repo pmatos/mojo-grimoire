@@ -52,9 +52,11 @@ among all of them, by the usual measures in the usual order:
 
 So with a static `f()` and an ordinary `f(self)`, `x.f()` runs the ordinary one
 (`q_w_sm_var`) and `S(1).f()` the static one (`q_w_sm_temp`). Through the struct,
-`S.f(x)` chooses among them with `x` as an argument (`r_type_*`). A trait can require a
-static and an ordinary method of one name, and each is met by one of its kind
-(`r_trait_mixed`). Where `X` has a trait of each kind, `x.f()` runs the ordinary one and
+`S.f(x)` chooses among them with `x` as an argument (`r_type_*`), and a tie is the ordinary one's
+too (`gc_tie_*`). A trait can require a
+static and an ordinary method of one name, and a method meets the one
+that takes the same arguments (`r_trait_mixed`), the receiver counted as the first
+(`ga_*` in [trait-inheritance](../trait-inheritance/README.md)). Where `X` has a trait of each kind, `x.f()` runs the ordinary one and
 `X.f()` the static one (`r_trait_both`).
 
 ### Overloads that may raise

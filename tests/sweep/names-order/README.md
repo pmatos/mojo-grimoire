@@ -56,6 +56,10 @@ needed it.
      What a pointer points to counts on its own: `Pointer[List[S], o]` needs
      level (b) of `S`, `List[Pointer[S, o]]` does not (`su_p_ptrlist_ftype`,
      `su_p_listptr_ftype`).
+   - *What a method has in brackets* belongs to its signature: an unknown bound or a name given
+     twice is an error at the turn of the method, after all functions, or where
+     something calls a method of that name, whatever the arguments (`gx_*`, `gy_*`, `gb_called_*`). In the
+     brackets of an initializer it is one at the turn of the struct (`gy_init_*`).
 2. **The turns.** What no use brings forward is checked in rounds, each in
    the order of the text.
    - *Round 0*: names used twice at the top level, unless both are
@@ -167,10 +171,9 @@ It reads as an unknown name, `unknownVariable`. The others are in
 
 ## Status
 
-Steps 1 to 5 of the loop are done. Of the 1,689 probes here the model agrees with
-1,682. The others wait for another feature, whose issue is beside each in this folder's
+Steps 1 to 5 of the loop are done. Of the 1,714 probes here the model agrees with
+1,708. The others wait for another feature, whose issue is beside each in this folder's
 `behind.json`: methods that exist only for some types (`cond_*`), and a constant of `DType`
-that is called (`dtype_constant_called`). An unknown bound of a method's parameter comes
-after the errors of functions, and the model reports it first (`ub_method_vs_main`). In `operator_ever_more` an operator
+that is called (`dtype_constant_called`). In `operator_ever_more` an operator
 of `S[k]` gives an `S[k + 1]`, which the model leaves out: it takes an operator
 to be reached with its struct, so there would be no last one.

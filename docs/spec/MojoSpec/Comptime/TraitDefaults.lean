@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.traitGives MojoGrimoire.Comptime.isOpenMethod MojoGrimoire.Comptime.severalMeet MojoGrimoire.Comptime.BoundRequirement MojoGrimoire.Comptime.BoundRequirement.static MojoGrimoire.Comptime.isOtherType MojoGrimoire.Comptime.argumentTypes MojoGrimoire.Comptime.requirementsFor MojoGrimoire.Comptime.boundTraits MojoGrimoire.Comptime.namesForTrait MojoGrimoire.Comptime.filledFrom MojoGrimoire.Comptime.withTraitValues MojoGrimoire.Comptime.noteBoundError MojoGrimoire.Comptime.boundRaises MojoGrimoire.Comptime.plainError? MojoGrimoire.Comptime.declaredError?
+:::readable MojoGrimoire.Comptime.traitGives MojoGrimoire.Comptime.isOpenMethod MojoGrimoire.Comptime.severalMeet MojoGrimoire.Comptime.BoundRequirement MojoGrimoire.Comptime.BoundRequirement.static MojoGrimoire.Comptime.isOtherType MojoGrimoire.Comptime.argumentTypes MojoGrimoire.Comptime.requirementsFor MojoGrimoire.Comptime.boundTraits MojoGrimoire.Comptime.viewsOf? MojoGrimoire.Comptime.namesForTrait MojoGrimoire.Comptime.filledFrom MojoGrimoire.Comptime.withTraitValues MojoGrimoire.Comptime.noteBoundError MojoGrimoire.Comptime.boundRaises MojoGrimoire.Comptime.plainError? MojoGrimoire.Comptime.declaredError?
 *Rule: calls through a type parameter.* A body that takes a type parameter
 `X: Tr` is checked once, against `Tr`. So a call `x.f()` or `X.f()` in it may
 leave out what `Tr` gives a default value, and takes the value of `Tr`, also
@@ -20,7 +20,8 @@ is `arityMismatch`. A call on a value of the struct itself takes the struct's
 own default values. An argument given by keyword has the name that the parameter has in `Tr`,
 whatever the struct calls it. When the traits ask for several methods of the name, the call is of the
 requirement that takes its arguments, by their number, their names and their types: a static one for `X.f()`, and one of a value for `x.f()`, where there
-are both. When the struct has several methods of the name, the one that meets that requirement runs. The errors of the call are those that `Tr` declares.
+are both. When the struct has several methods of the name, the one that meets that requirement runs, also when the
+requirement has a parameter of the type `Self` or `Self.E`. The value of a constant comes from the same method as at run time. The errors of the call are those that `Tr` declares.
 :::
 
 :::readable MojoGrimoire.Comptime.receiverTy MojoGrimoire.Comptime.withTraitBrackets

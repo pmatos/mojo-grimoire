@@ -26,7 +26,7 @@ The trait's type is replaced by the other's in the method's parameters,
 its result, its error and every type its body writes.
 :::
 
-:::readable MojoGrimoire.Parse.takenMethods
+:::readable MojoGrimoire.Parse.givesStatic MojoGrimoire.Parse.takenMethods
 *Rule: the methods a declaration takes.* A struct takes each default of the
 traits it conforms to, nearest trait first, unless it declares a method of
 that name or an earlier trait gave one. A trait takes the requirements of

@@ -16,9 +16,10 @@ come from the struct alone. So does every constant that a trait asks for, even o
 method whose type names such a constant never meets what the trait asks.
 :::
 
-:::readable MojoGrimoire.Comptime.declaredGiven
+:::readable MojoGrimoire.Comptime.unmetOpen MojoGrimoire.Comptime.declaredGiven
 *Rule: what is missing.* When a trait that an extension lists is not met, the struct is reported, after the errors of all
-members. A struct with a `where` cannot get a trait that asks for a method.
+members. Each requirement needs exactly one method that fits, of the struct or of the extensions that give the trait.
+A struct with a `where` cannot get a trait that asks for a method.
 :::
 
 ```pins

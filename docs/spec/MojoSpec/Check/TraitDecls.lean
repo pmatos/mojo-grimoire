@@ -31,7 +31,7 @@ sees: in its elements, its parameters and its result.
 :::readable MojoGrimoire.Core.StructDecl.requires
 *Definition: requirements.* A method of a trait whose body is `...` is a
 requirement, and any other is a default. A trait may have both under one name,
-with other parameters.
+with other parameters, and several requirements of one name.
 :::
 
 :::readable MojoGrimoire.Check.findTrait MojoGrimoire.Check.traitClosure MojoGrimoire.Check.conformedTraits
@@ -88,8 +88,8 @@ Under `SizedRaising`, `IntableRaising` and `FloatableRaising` the same method
 may raise.
 A default is not a requirement. An initializer
 may be one: the struct meets it with one that it declares, or with the one that
-`@fieldwise_init` gives. A static requirement is met
-only by a static method, and any other only by a method that is not. This comes once every body has
+`@fieldwise_init` gives. A static method with a first parameter of the type `Self` and a method
+with that receiver count as the same, in the struct and in the trait. This comes once every body has
 been through the type phase, and before the flow phase.
 :::
 

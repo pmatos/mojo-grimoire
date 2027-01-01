@@ -146,6 +146,7 @@ def requestStruct (r : Reader) (s : Name) (params : List (Name × Meaning)) : M 
   if ((← get).structs.countP (·.2.1 == s)) ≥ mostInstances then outside "a struct with ever larger arguments"
   let x ← instanceIdent s params
   let i := (← get).out.structs.length
+  let applied := (← get).applied
   let source := (← get).source
   unless params.isEmpty do
     let name := (printedName (← get).out s ((signature? source s).getD {}) params).getD ""
@@ -153,7 +154,7 @@ def requestStruct (r : Reader) (s : Name) (params : List (Name × Meaning)) : M 
   let written := sd
   let (sd, inits) := withPlainInits source sd
   modify fun st => { st with
-    instances := (key, x) :: st.instances, structs := (x, s, params) :: st.structs
+    applied := true, instances := (key, x) :: st.instances, structs := (x, s, params) :: st.structs
     out := { st.out with structs := st.out.structs ++
       [{ sd with name := x, fields := [], methods := [], init := none, deinit := none, replacedInits := [], statics := [] }] } }
   if x != s then
@@ -221,6 +222,7 @@ def requestStruct (r : Reader) (s : Name) (params : List (Name × Meaning)) : M 
     copyDecorators r key names false (countedKey · own)
     copyMarkers r key (defaultParams source key).1 names (countedKey · own)
   for (key, own) in keys do copyDefaults r key own (defaultParams source key).1 names (decorated := false)
+  modify ({ · with applied })
   pure (heldName x origins)
 
 /-- The method of index `k` of the struct that the struct `x` of the program

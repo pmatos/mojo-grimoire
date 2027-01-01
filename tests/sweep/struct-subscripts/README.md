@@ -99,10 +99,13 @@ a setter.
    a getter that gives an `Int` and `__setitem__[T: Writable](mut self, i: Int, v: T)`, `s[0] = "x"` is
    `typeMismatch`, and with one that gives a `Float64`, `s[0] = 1` stores `1.0`. Without a getter any
    store is `missingMethod`, and an index that the getter does not take is the getter's error.
+7. **A getter whose `where` is false** is none that fits, `noMatchingMethod`, whether or not the struct has others (`a_*`,
+   `d_where*`, `wg_*`).
 
 ## Status
 
-The model agrees with all but 7 of the 1,742 probes, which `behind.json` lists. It reads and changes a part of a late subscript as rules 4 and 5
+The model agrees with all but 10 of the 1,794 probes, which `behind.json` lists. Three of them are a getter with
+a `where` in a generic function or behind an attribute (`wg_in_generic*`, `wg_attribute`, #2501). It reads and changes a part of a late subscript as rules 4 and 5
 of members-places say, with one index or several, and stores as the rules above
 say. Some wait for `-> ref [self.f]`.
 Three are a form of the compiler bug

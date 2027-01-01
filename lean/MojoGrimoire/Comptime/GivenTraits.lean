@@ -62,17 +62,20 @@ def noteTurn (f : Name) : M Unit := modify fun st =>
   if st.givers.isEmpty then st else
   { st with headed := st.headed ++ ((st.givers.filter (·.head == f)).map Extension.number) }
 
-/-- Notes that a member of the type `t` is looked up, which checks the heads of the extensions of it
+/-- Notes that a member of the type with the name `s` is looked up, which checks the heads of the extensions of it
 that the body sees. What is wrong in one is then reported there. -/
-def noteLookup (r : Reader) (sc : Scope) (t : Option Ty) : M Unit := do
+def noteNamed (r : Reader) (sc : Scope) (s : Name) : M Unit := do
   let st ← get
-  let some s := t.bind st.extendedName? | return
   let new : List Extension := (st.givenTo s).filter fun e => st.source.sees st.place e && !st.headed.contains e.number
   unless new.isEmpty do
     let numbers := new.map Extension.number
     set { st with headed := st.headed ++ numbers, early := st.early ++ numbers.map (st.turn, ·) }
     for e in new do
       for s in ← r.block sc (headErrors st.source e) do addExtra s
+
+@[inherit_doc noteNamed]
+def noteLookup (r : Reader) (sc : Scope) (t : Option Ty) : M Unit := do
+  if let some s := t.bind (← get).extendedName? then noteNamed r sc s
 
 /-- The types of the fields of the struct `sd`, a declaration of the main file, when it has members that the language
 makes: an initializer of all fields, or one that copies or moves. These look the types up. -/
@@ -104,7 +107,7 @@ def headsAbove (d : Decl) : M Unit := modify fun st =>
 struct of the main file come after all functions. -/
 def bodyTurn (d : Decl) (at_ : Nat) : M Unit := modify fun st =>
   if st.givers.isEmpty then st else
-  let turn := 2 * (if d matches .struct .. then 1000000 + at_ else at_)
+  let turn := 2 * (if d matches .struct .. then membersTurn at_ else at_)
   { st with turn := turn + 1, headed := (st.headed ++ (st.early.filter (·.1 ≤ turn)).map (·.2)).eraseDups }
 
 /-- The declarations `ds` in the order in which their bodies are checked, each with its number: the
