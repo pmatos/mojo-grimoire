@@ -21,7 +21,7 @@ def unhandledText (text : String) : String :=
   "stack trace was not collected. Enable stack trace collection with environment variable `MODULAR_DEBUG=stack-trace-on-error`\n" ++
     s!"Unhandled exception caught during execution: {text}\n"
 
-/-- The end of `main` with the report of what stopped it, where something else than the error output of the
+/-- The end of `main`, or of a function that the C library calls after it, with the report of what stopped it, where something else than the error output of the
 program has the number 2. The error output itself gets none, since the outcome of the run says it. The report of a
 failed check names a file and addresses of the machine, so what it writes is not known. -/
 def reported (ended : Except Signal Result × Machine) : Except Signal Result × Machine :=
@@ -54,7 +54,7 @@ def finishRun (prog : Program) (fuel : Nat) :
       match left.head?.bind (findFun prog) with
       | none => (.error (.error (.stuck "no function to call at the end")), m)
       | some fd =>
-        let (ended, m) := runThreads prog fuel (callFun prog fuel fd []) m
+        let (ended, m) := reported (runThreads prog fuel (callFun prog fuel fd []) m)
         finishRun prog fuel n (if ended matches .ok _ then result else ended, m)
 
 /-- With no function to call, a run ends as it did. -/

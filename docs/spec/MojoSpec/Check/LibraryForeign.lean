@@ -15,7 +15,7 @@ open MojoSpecSite
 files, directories, the variables of the surroundings or time calls functions of
 C. Most of them can end in an error, so they also call what `print` calls
 (`writingCalls`), and those on files and directories call `strerror`
-(`refusalCalls`). To read a file, for example, the library calls `read` with a
+(`refusalCalls`). To make a pipe, it calls `pipe`, and `fcntl` with two fixed arguments. To read a file, for example, the library calls `read` with a
 number of 32 bits, an address and a number of 64 bits, and takes a number of 64
 bits. The rules for the calls that a program makes itself hold for these too, so a
 program that reads a file and calls `read` with other kinds is not valid.
@@ -26,5 +26,5 @@ MojoGrimoire.Check.writingCalls 7644256018120728378
 
 MojoGrimoire.Check.refusalCalls 3320017768031102187
 
-MojoGrimoire.Check.libraryCalls 7770890210917198903
+MojoGrimoire.Check.libraryCalls 12472067125858507479
 ```

@@ -61,12 +61,12 @@ the outermost part of that type that starts at the address. The origin in the ty
 pointer makes no difference to what is in memory.
 :::
 
-:::readable MojoGrimoire.Interp.AddressBook.isNumber MojoGrimoire.Interp.AddressBook.numbersIn MojoGrimoire.Interp.AddressBook.partsOf MojoGrimoire.Interp.AddressBook.window
+:::readable MojoGrimoire.Interp.AddressBook.nicheStart MojoGrimoire.Interp.AddressBook.numbersIn MojoGrimoire.Interp.AddressBook.partsOf MojoGrimoire.Interp.AddressBook.window
 *Definition: the bytes at an address.* When no part of the wanted type starts at the
 address, the target is made of the bytes that follow it (`Window`).
 Both types must consist of numbers and `Bool` values, alone or in structs and
-arrays. Bytes of a list, a text, a pointer or an `Optional` are outside the subset. An `Optional` of a descriptor of
-a file is a number, and has its bytes.
+arrays. Bytes of a list, a text, a pointer or an `Optional` are outside the subset. But an `Optional` of a descriptor of
+a file, or of a tuple with one, has the bytes of what it holds, and the number in it is -1 when it is empty.
 :::
 
 :::readable MojoGrimoire.Interp.Value.apart
@@ -85,9 +85,9 @@ MojoGrimoire.Interp.AddressEntry 8140162420856018738
 
 MojoGrimoire.Interp.Value.apart 15165828571731078140
 
-MojoGrimoire.Interp.AddressBook 7223120051763825271
+MojoGrimoire.Interp.AddressBook 4477365380028808818
 
-MojoGrimoire.Interp.AddressBook.ofStructs 13161847544790658510
+MojoGrimoire.Interp.AddressBook.ofStructs 1105617520306797964
 
 MojoGrimoire.Interp.AddressBook.add 17732004938539522985
 
@@ -105,11 +105,11 @@ MojoGrimoire.Interp.AddressBook.plainTy 4981708834602417186
 
 MojoGrimoire.Interp.AddressBook.pathTo 7836785904161527113
 
-MojoGrimoire.Interp.AddressBook.isNumber 8691183355932739341
+MojoGrimoire.Interp.AddressBook.nicheStart 10921477982487150814
 
-MojoGrimoire.Interp.AddressBook.numbersIn 7164392281878465611
+MojoGrimoire.Interp.AddressBook.numbersIn 3692739099256560093
 
-MojoGrimoire.Interp.AddressBook.partsOf 962812021317153803
+MojoGrimoire.Interp.AddressBook.partsOf 17547368767741375554
 
 MojoGrimoire.Interp.AddressBook.window 345750267940093249
 

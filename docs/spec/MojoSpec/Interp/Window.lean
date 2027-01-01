@@ -31,7 +31,7 @@ In memory, the `Int` 258 is the bytes 2, 1 and six zeros.
 *Definition: a window.* A window shows some bytes of a value as a value of
 another type. It lists the numbers that the bytes belong to, each with the
 part of its bytes that the window shows. It also lists the numbers of the new
-type, and the structs and arrays that they make. The bytes between two fields of a
+type, and the structs, arrays and optional values that they make. The bytes between two fields of a
 struct belong to no number.
 :::
 
@@ -48,7 +48,7 @@ MojoGrimoire.Interp.numberType 5345688343045278631
 
 MojoGrimoire.Interp.WindowPiece 4398948736827540711
 
-MojoGrimoire.Interp.WindowPart 15198814992199756812
+MojoGrimoire.Interp.WindowPart 11003770089229897718
 
 MojoGrimoire.Interp.Window 16901915153636801705
 ```

@@ -21,6 +21,10 @@
     "pointers/pe_imm_uncalled": 2501,
     "pointers/pe_var_t": 2501,
     "pointers/r_73": 2501,
+    "pointers/sp_bytes_of_numbers": 2501,
+    "pointers/sp_bytes_of_optionals": 2501,
+    "pointers/sp_numbers_of_optionals": 2501,
+    "pointers/sp_numbers_of_structs": 2501,
     "pointers/tx_format": 2501,
     "pointers/tx_reprs": 2501
   }

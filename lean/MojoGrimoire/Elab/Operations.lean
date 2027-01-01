@@ -185,7 +185,7 @@ def elabExpr (ctx : Ctx) (top : Bool) (e : Expr) (after : List Place) : Elaborat
       union (union (transferSlots ctx.sl p false) (transferSlots ctx.sl p true)) q.transferred⟩
   | .callValue t c args =>
     let backs := backReads ctx args (valueParams t)
-    let d := opDrops ctx.owned (directArgs ctx (c :: args) (valueModes ctx.prog t))
+    let d := opDrops ctx.owned (directArgs ctx (c :: args) (valueModes ctx.prog t c))
       (union after (backUses backs))
     let gone := transferredArgs ctx.sl false (valueParams t) args
     let pre := copiesFirst ctx e args (diff d.1 gone)

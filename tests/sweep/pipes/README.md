@@ -56,6 +56,14 @@ This rule explains the recorded result of every probe in this folder.
    (`pi_write_through_fd`), and through a borrowed one made of it it prints
    (`pi_print_through_fd`, `xp_flush_into`). None of these keeps the pipe alive
    (`pi_broken_print`).
+   - C takes the number of a pipe at its last use while the pipe is still open:
+     `external_call["dup2", c_int](p.fd_out.value()._value, c_int(1))` sends the output
+     into the pipe (`cf_dup_stdout`, `cf_one_end`, `cf_unsafe_value`). That is the rule for any
+     argument of a C function that is a place ([c-calls](../c-calls/README.md), point 2). With
+     `c_int(…)` around it, in a variable, or for a function of the program, the pipe is closed
+     before the call (`cf_value_outside`, `cf_variable`, `cf_copied_raw`, `cf_function`).
+   - `Pipe` itself calls C's `pipe` and `fcntl`, so a program that calls these in another
+     way is a `conflictingSignature` (`c-calls/lc_pipe_*`, `cf_used_later`).
 5. **A pipe closes the numbers in its fields when it dies**, after its last use,
    or when it is assigned again (`pi_dies_after_last_use`, `pi_try`,
    `file-descriptors/mr_pipe_reassign`). If another file has a number by then, that

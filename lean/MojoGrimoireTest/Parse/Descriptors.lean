@@ -70,9 +70,37 @@ private def io : List String := ["from std.io import FileDescriptor", "from std.
 #guard (failedOutput ["_ = external_call[\"dup2\", c_int](c_int(1), c_int(2))", "raise Error(\"no\")"]
   ["from std.ffi import external_call, c_int"]).getLast? == some "Unhandled exception caught during execution: no"
 
+-- The report of a failed check has addresses of the machine, also in a function for the end.
+#guard match parseSubset ("\n".intercalate ["from std.ffi import external_call, c_int", "def last() abi(\"C\"):", "    var xs = [1, 2]",
+    "    print(xs[len(xs)])", "def main():", "    _ = external_call[\"atexit\", c_int](last)",
+    "    _ = external_call[\"dup2\", c_int](c_int(1), c_int(2))"] ++ "\n") with
+  | .ok prog => match (runIn prog {} 100000).1 with
+    | .outside .. => true
+    | _ => false
+  | .error _ => false
+
 -- The memory of an empty optional number holds -1.
 #guard prints ["-1", "True 6"] ["var o = Optional[RawFileDescriptor]()", "var p = Pointer(to=o).unsafe_bitcast[Int32]()", "print(p[])",
   "p[] = 6", "print(o.__bool__(), o.value()._value)"]
+
+-- Memory of numbers can be seen as optional pairs, and an empty pair writes only its number.
+#guard prints ["True", "[3, 4]", "[-1, 4] False"] ["var raw = List[Int32](length=2, fill=9)",
+  "var o = raw.unsafe_ptr().unsafe_bitcast[Optional[Tuple[RawFileDescriptor, Int32]]]()", "print(o[].__bool__())",
+  "o[] = (RawFileDescriptor(3), Int32(4))", "print(raw)", "o[] = None", "print(raw, o[].__bool__())"]
+
+-- C has the number of a pipe at its last use while the pipe is open, and a new value ends the pipe first.
+#guard prints ["21", "-1"] ["var p = Pipe()", "print(external_call[\"dup2\", c_int](p.fd_out.value()._value, c_int(21)))",
+  "var q = Pipe()", "print(external_call[\"dup2\", c_int](c_int(q.fd_out.value()._value), c_int(22)))"]
+  (io ++ ["from std.ffi import external_call, c_int"])
+
+-- The library calls `fcntl` with two fixed arguments to make a pipe.
+#guard rejected "conflictingSignature" ["var p = Pipe()", "print(external_call[\"fcntl\", c_int](c_int(1), c_int(1)))"]
+  (io ++ ["from std.ffi import external_call, c_int"])
+
+-- An empty pair never ends what its other element holds.
+#guard prints ["False", "after"] ["var o = Optional((RawFileDescriptor(unsafe_unchecked_value=-1), Tag()))", "print(o.__bool__())",
+  "_ = o^", "print(\"after\")"] ["struct Tag(Movable):", "    def __init__(out self):", "        pass", "    def __deinit__(deinit self):",
+  "        print(\"end\")"]
 
 -- The number -1 is that of no file.
 #guard prints ["False True"] ["var o = Optional(RawFileDescriptor(unsafe_unchecked_value=-1))",

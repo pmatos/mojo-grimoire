@@ -105,11 +105,11 @@ requires a path that reaches it. In a String, the element $`i` is a byte of its
 UTF-8, and a zero byte follows the last one.
 :::
 
-:::readable MojoGrimoire.Interp.Value.follow MojoGrimoire.Interp.Value.replace MojoGrimoire.Interp.Ref.throughBytes MojoGrimoire.Interp.WindowPiece.steps MojoGrimoire.Interp.Value.bits? MojoGrimoire.Interp.Value.ofBits MojoGrimoire.Interp.numberSize MojoGrimoire.Interp.someBytes MojoGrimoire.Interp.Value.heldBytes? MojoGrimoire.Interp.Value.ofBytes MojoGrimoire.Interp.Value.throughWindow MojoGrimoire.Interp.Value.writeWindow
+:::readable MojoGrimoire.Interp.Value.follow MojoGrimoire.Interp.Value.replace MojoGrimoire.Interp.Ref.throughBytes MojoGrimoire.Interp.WindowPiece.steps MojoGrimoire.Interp.Value.bits? MojoGrimoire.Interp.Value.ofBits MojoGrimoire.Interp.numberSize MojoGrimoire.Interp.someBytes MojoGrimoire.Interp.Value.heldBytes? MojoGrimoire.Interp.Value.ofBytes MojoGrimoire.Interp.Value.throughWindow MojoGrimoire.Interp.Window.written MojoGrimoire.Interp.Value.writeWindow
 *Definition: parts read as another type.* The last step of a path may read bytes
 at another type (`MojoGrimoire.Interp.Window`). The value is made of the bits of
 the numbers that the bytes belong to. A write changes only the bytes that it
-covers, in one number or in several. Taking such a value away changes no byte. A byte that is neither 0 nor 1 is no
+covers, in one number or in several. An empty `Optional` of a tuple writes only the number that says that it is empty. Taking such a value away changes no byte. A byte that is neither 0 nor 1 is no
 `Bool`. Bytes that belong to no number can be written, with no effect, but not
 read. In new memory a number may be written byte by byte, and it can be read once
 each of its bytes is there.
@@ -232,9 +232,11 @@ MojoGrimoire.Interp.Value.heldBytes? 5151865221427771115
 
 MojoGrimoire.Interp.Value.ofBytes 4216811123032251673
 
-MojoGrimoire.Interp.Value.throughWindow 10864456928828312555
+MojoGrimoire.Interp.Value.throughWindow 6349184241413337401
 
-MojoGrimoire.Interp.Value.writeWindow 12852193038393418013
+MojoGrimoire.Interp.Window.written 12539488055070171302
+
+MojoGrimoire.Interp.Value.writeWindow 7503973995713333877
 
 MojoGrimoire.Interp.textByte 6377134388614874206
 

@@ -47,6 +47,15 @@ of `read` arguments, as `print` has, copies, deaths
      argument of `print` is: no copy, a `Movable` value stays where it is
      (`moveonly`), a temporary dies after the call (`keep_temp`), a variable
      at its last use too (`keep_order`). There are no keywords (`kw`).
+     - This holds for a number too, unlike for a function of the program, which is done with an
+       `Int` once it has it (`fa_value`, `fa_abi_function`). So the owner of a place lives until the C function
+       returns: of a field, an element, what an `Optional` holds, what a pointer or a `ref` names, or
+       what a call gives as a reference (`fa_field`, `fa_item`, `fa_optional`, `fa_pointer`, `fa_reference`,
+       `fa_method_place`, `fa_temporary`). Two owners die in the reverse order of their
+       declarations (`fa_two_owners`).
+     - A new value keeps nothing alive: `p.fd + 0`, `Int32(p.fd)`, `p.fd.copy()`, `p.number()`, a
+       conditional of two fields (`fa_sum`, `fa_made`, `fa_copied`, `fa_method_value`, `fa_choice`). Its
+       owner dies before the call, and one of another argument after it (`fa_mixed*`).
    - An `Int` literal is an `Int`, and a float literal a `Float64`
      (`kinds_arg_same_*`).
    - The program need not say `raises`, and the result may be ignored
@@ -142,10 +151,13 @@ of `read` arguments, as `print` has, copies, deaths
      | `remove`, `mkdir`, `rmdir` | `unlink(address) -> c_int`, `mkdir`, `rmdir(address) -> c_int` |
      | `listdir` | `opendir(address) -> Int`, `readdir(address) -> Int`, `closedir(address) -> c_int` |
      | `exists`, `isdir`, `getsize` | `__xstat` |
+     | `Pipe` | `pipe(address) -> c_int`, `fcntl(c_int, c_int) -> c_int` with `num_fixed_args=2`, `close` |
+     | a copy of a descriptor | `fcntl` as above, `strerror` and those of `print` |
+     | other methods of a descriptor | `write`; `read` and `close` with `strerror`; `isatty(c_int) -> c_int`, `fchdir(c_int) -> c_int` |
 
      A program that raises, or that uses a list or an index, calls those of
      `print` too, for the message that ends a run. The model does not have
-     that yet.
+     that yet (`lc_pipe_dup_silent`, `lc_raw_close_silent`, #2501).
    - This is the last error to be found: any error of names, types, flow or
      of a constraint comes first (`ord_*`).
 5. **What crosses over.** The C function gets the bits of each argument. When

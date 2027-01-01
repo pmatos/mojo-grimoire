@@ -148,7 +148,9 @@ A method's receiver is passed by value to a
 `var self`, and to a `read self` when it is used by value; the receiver's type, from the variables declared so far,
 gives the method. The callee of a call of a value is passed by value, as
 a function value always is, and its arguments as the parameters of its
-function type say.
+function type say. A C function that `external_call` calls has no such type: each place passed to it is passed by
+reference, a number too. So `external_call["write", Int](p.fd, …)` keeps `p` until `write` returns, and a new value such as
+`p.fd + 0` does not.
 :::
 
 :::readable MojoGrimoire.Elab.callSlots MojoGrimoire.Elab.nestedSlots
@@ -202,7 +204,7 @@ MojoGrimoire.Elab.readsOnce 8581066645727324733
 
 MojoGrimoire.Elab.methodModes 7031386486872644267
 
-MojoGrimoire.Elab.valueModes 3556855020215191689
+MojoGrimoire.Elab.valueModes 17039085773029523499
 
 MojoGrimoire.Elab.valueParams 8856899343527992562
 

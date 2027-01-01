@@ -274,6 +274,8 @@ move.
   of its own (`pe_imm_el_list`).
   `pc_names*`: functions, a struct and a closure whose own parameters have names like those that a model could give to captured ones.
 - `kn_`: arguments by name.
+- `sp_bytes_*`, `sp_numbers_*`: a `Span` over memory at another type than that of its values. The model has no
+  such view yet (#2501).
 - `tx_`: the text of a pointer. `ut_`: pointers with no tracked origin.
 
 ## Status

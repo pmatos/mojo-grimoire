@@ -1,6 +1,7 @@
 import Std.Data.HashMap
 import MojoGrimoire.Core.TypeLayout
 import MojoGrimoire.Check.PointerConvert
+import MojoGrimoire.Parse.Niches
 import MojoGrimoire.Interp.Value
 
 /-!
@@ -65,8 +66,8 @@ def firstAddress : Nat := 2 ^ 45
 /-- The entries, where they are in the order of the addresses, the first free
 address, the entry of each location that has one, the types of the locations that hold an
 array, whose value looks like that of a list, the entries of the texts in each
-location, the locations that hold memory which a program may only read, and
-the layouts of the structs of the program. -/
+location, the locations that hold memory which a program may only read,
+the layouts of the structs of the program, and whether it has a type for the number of a file. -/
 structure AddressBook where
   entries : Array AddressEntry := #[]
   order : Array (Nat × Nat) := #[]
@@ -77,13 +78,15 @@ structure AddressBook where
   readOnly : List Nat := []
   structs : List StructDecl := []
   layouts : Thunk (List (Name × TypeLayout)) := Thunk.pure []
+  descriptors : Thunk Bool := Thunk.pure false
 
 namespace AddressBook
 
 /-- The book of a program with the structs `structs` and their decorators,
 before it runs. -/
 def ofStructs (structs : List StructDecl) (decorators : List (Name × List Decorator) := []) : AddressBook :=
-  { structs, layouts := Thunk.mk fun _ => structLayouts structs decorators }
+  { structs, layouts := Thunk.mk fun _ => structLayouts structs decorators
+    descriptors := Thunk.mk fun _ => structs.any holdsDescriptor }
 
 /-- The bytes between one value of the type `t` and the next in an array. -/
 def stride (book : AddressBook) (t : Ty) : Option Nat :=
@@ -182,9 +185,16 @@ def pathTo (book : AddressBook) (wanted : Ty) : Nat → Ty → Nat → Option (L
         return .field f :: (← book.pathTo wanted fuel t (offset - start))
     | _ => none
 
-/-- Whether the optional value that `sd` declares is the number of a file and nothing more, -1 where it is empty. -/
-def isNumber (book : AddressBook) (sd : StructDecl) : Bool :=
-  sd.fields.any fun (f, t) => isDescriptorTy { structs := book.structs, funs := [] } (heldBy f t)
+/-- Where the number of 4 bytes starts that is -1 when the optional value that `sd` declares is empty, if it has one. -/
+def nicheStart (book : AddressBook) (sd : StructDecl) : Option Nat := do
+  let (f, t) ← sd.fields.head?
+  let ty := heldBy f t
+  let fields ← Parse.nicheOf? book.structs book.layouts 64 ty
+  let (start, _) ← fields.foldlM (init := (0, ty)) fun (start, ty) f => do
+    let .struct s := ty | none
+    let (offset, t) ← book.field s f
+    return (start + offset, t)
+  return start
 
 /-- The bytes of the numbers of a value of the type `ty`, which starts at
 `start`, that lie from `low` and before `high`. The window starts at `base`,
@@ -212,7 +222,7 @@ def numbersIn (book : AddressBook) (base low high : Nat) :
       return parts.flatten
     | .struct s => do
       let sd ← book.structs.find? (·.name == heldStruct s)
-      if isOptionalName s && !book.isNumber sd then none
+      if isOptionalName s && (book.nicheStart sd).isNone then none
       let parts ← sd.fields.mapM fun (f, _) => do
         let (offset, t) ← book.field s f
         book.numbersIn base low high fuel (.inl f :: path) t (start + offset)
@@ -231,7 +241,10 @@ def partsOf (book : AddressBook) : Nat → Ty → Nat → Option (List WindowPar
       return parts.flatten ++ [.array n]
     | .struct s => do
       let sd ← book.structs.find? (·.name == heldStruct s)
-      if isOptionalName s && !book.isNumber sd then none
+      if isOptionalName s then
+        let niche ← book.nicheStart sd
+        let (f, t) ← sd.fields.head?
+        return (← book.partsOf fuel (heldBy f t) at_) ++ [.held (at_ + niche), .struct s [f]]
       let parts ← sd.fields.mapM fun (f, _) => do
         let (offset, t) ← book.field s f
         book.partsOf fuel t (at_ + offset)

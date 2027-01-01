@@ -16,7 +16,7 @@ which has the text of the error. When a program gives the number 2 to a file or 
 all that the end of the program still writes. When the number is closed, they are lost.
 
 What a failed check writes, such as that of an index, names a place in memory. When it does not go to the standard
-error output, the program is outside the subset.
+error output, the program is outside the subset. This holds for a check in a function for the end too.
 :::
 
 :::readable MojoGrimoire.Interp.endsInOrder MojoGrimoire.Interp.finishRun
@@ -40,7 +40,7 @@ MojoGrimoire.Interp.reported_none 17558738626882434436
 
 MojoGrimoire.Interp.endsInOrder 8596965071820244840
 
-MojoGrimoire.Interp.finishRun 11466590660345999450
+MojoGrimoire.Interp.finishRun 3320942999948551817
 
 MojoGrimoire.Interp.finishRun_none 11419340117398365115
 ```

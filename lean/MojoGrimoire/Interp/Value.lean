@@ -278,6 +278,7 @@ def Value.throughWindow (v : Value) (w : Window) : Option Value := do
       pure ((← Value.ofBits t (bytesAt bytes k (numberLayout (numberType t)).size)) :: done)
     | .struct s fs => some (.struct s (fs.zip (done.take fs.length).reverse) :: done.drop fs.length)
     | .array n => some (.packed (done.take n).reverse :: done.drop n)
+    | .held _ => some (.packed (done.take 1) :: done.drop 1)
   made.head?
 
 /-- The part of `v` that `path` leads to. -/
@@ -349,20 +350,34 @@ def Value.replace (through : Value → Window → List Step → Value → Option
     | _ => Option.none
   | .bytes window :: rest => through v window rest w
 
+/-- The bytes that the value `new` writes to the window `w`, and where the numbers start that it does not write. An
+optional value that holds nothing writes only the number -1 that says so. -/
+def Window.written (w : Window) (new : Value) : Option (Nat × List Nat) := do
+  let (bytes, _, missing, _) ← w.parts.foldrM (init := (0, [], [], [new])) fun part (sum, empty, missing, left) =>
+    match part, left with
+    | .number k _, x :: left => match x.bits? with
+      | some n => some (sum + n <<< (8 * k), empty, missing, left)
+      | Option.none => if x.initialized then Option.none else some (sum, empty, if empty.contains k then missing else k :: missing, left)
+    | .struct _ fs, .uninit :: left => some (sum, empty, missing, fs.map (fun _ => .uninit) ++ left)
+    | .struct .., .struct _ fs :: left => some (sum, empty, missing, (fs.map (·.2)).reverse ++ left)
+    | .array n, .uninit :: left => some (sum, empty, missing, List.replicate n .uninit ++ left)
+    | .array _, .list es _ :: left => some (sum, empty, missing, es.toList.reverse ++ left)
+    | .held k, .list es _ :: left =>
+      if es.isEmpty then some (sum + (2 ^ 32 - 1) <<< (8 * k), k :: empty, missing, .uninit :: left)
+      else some (sum, empty, missing, es.elem 0 :: left)
+    | _, _ => Option.none
+  return (bytes, missing)
+
 /-- The value `v` once the value `new` is written to the bytes that the window
 `w` shows. Those of no number are not kept, and taking a number away changes no
 byte. -/
 def Value.writeWindow (v : Value) (w : Window) (new : Value) : Option Value := do
   if new.empty then return v
-  let (bytes, _) ← w.parts.foldrM (init := (0, [new])) fun part (sum, left) => match part, left with
-    | .number k _, x :: left => do pure (sum + (← x.bits?) <<< (8 * k), left)
-    | .struct .., .struct _ fs :: left => some (sum, (fs.map (·.2)).reverse ++ left)
-    -- An empty optional number is the number -1 in its bytes, which stands for the structs around that.
-    | .array n, .list es _ :: left =>
-      some (sum, if es.isEmpty && n != 0 then .ofNumber (.ofInt (.int .int32) (-1)) :: left else es.toList.reverse ++ left)
-    | .struct .., .num x :: left => some (sum, .num x :: left)
-    | _, _ => Option.none
+  let (bytes, missing) ← w.written new
   w.pieces.foldlM (init := v) fun v p => do
+    -- The number of the window that the piece is a part of is the last one that starts before it.
+    let number := (w.parts.filterMap fun | .number k _ => if k ≤ p.at_ then some k else Option.none | _ => Option.none).foldl max 0
+    if missing.contains number then return v
     let part := bytesAt bytes p.at_ p.count
     let made ← if p.count == numberSize p.ty then Value.ofBits p.ty part else do
       let old ← (← v.follow (fun _ _ => Option.none) p.steps).heldBytes? p.ty

@@ -152,7 +152,7 @@ second `open` has its own (`xr_flush_other_number`, `or_two_files`).
    - An error that leaves `main` is two lines on the number 2, a fixed one and
      `Unhandled exception caught during execution: TEXT`. They come before the functions of
      `atexit` and before what C holds, and go to the file, the pipe or the output that has
-     the number, or are lost (`en_raise_*`). `exit` writes nothing (`en_exit_shown`).
+     the number, or are lost (`en_*raise_*`). `exit` writes nothing (`en_exit_shown`).
    - `write(a, b)` writes each part as its value gives it, so that a `print`
      inside a `write_to` stands between them (`or_write_parts`,
      `xs_write_steps`). `print`, and `write` of a `FileHandle`, gather their text
@@ -225,7 +225,7 @@ The first one had the three types, who closes and that `print` takes only a borr
 one. The probes added that a failed write is silent, a copy shares the position,
 `write` sends each part by itself, a pipe closes after its last use, a write that
 nobody can read ends the program, and `print` follows the number 1. A second agent
-challenged this with 275 programs. They broke one sentence, that `flush` is as usual
+challenged this with 275 programs. They broke one sentence, on `flush`
 (point 6), and added the gap of zero bytes, how the 4,096 bytes fill, what a view of
 two files is, and what a view shows after its owner is assigned again.
 
@@ -237,7 +237,7 @@ two files is, and what a view shows after its owner is assigned again.
 | `write_string` or `write_bytes` of a `FileHandle` whose number is closed | the same, with `write() syscall failed` |
 | a write that fails, built with `-D ASSERT=all` | an assertion fails and the program stops; it is silent by default |
 | C's `fcntl` or `dup2` that asks for a number from 1024 on | a copy or an error, as the machine's limit of open files says; outside the subset |
-| a failed check, such as an index, where a copy of 1 or a file has the number 2 | the report, with addresses of the machine, goes there; outside the subset |
+| a failed check, also in a function for `atexit`, where a copy of 1 or a file has the number 2 | the report, with addresses of the machine, goes there; outside the subset |
 | `isatty()` of a terminal, run by hand | `True`. The recorder gives the program three pipes and no terminal |
 
 ## Status
