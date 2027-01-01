@@ -31,8 +31,8 @@ def sequenceDecl (prog : Program) (t : Ty) (σ : List (Name × Ty)) (every copie
     (ends : List Name) : Option StructDecl := do
   let read := fromSource (("K", t) :: σ) []
   let copies := copyingOf prog t != .none
-  let compares := t != .noneType && equatable prog t
-  let writes := printable prog t
+  let compares := t != .noneType && heldEquatable prog t
+  let writes := heldPrintable prog t
   let sd ← joined ((read every).toList ++ (if copies then (read copied).toList else []) ++
     (if compares then (read equal).toList else []) ++ (if writes then (read written).toList else []))
   let gone := if lacksBound prog t "Deinitable" then ends else []
@@ -42,7 +42,7 @@ def sequenceDecl (prog : Program) (t : Ty) (σ : List (Name × Ty)) (every copie
     copying := if copies then .explicit else .none
     conformances := ["Movable", heldEnd prog t, "Sized", "Boolable", "Defaultable"] ++
       (if compares then ["Equatable"] else []) ++ (if writes then ["Writable"] else []) ++
-      if hashable prog t then ["Hashable"] else [] }
+      if heldHashable prog t then ["Hashable"] else [] }
 
 /-- The struct of the deques of elements of the type `t`, named `s`. -/
 def dequeDecl (prog : Program) (s : Name) (t : Ty) : Option StructDecl :=

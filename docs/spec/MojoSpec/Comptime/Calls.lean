@@ -28,7 +28,7 @@ expression is replaced by what it stands for, and each call by one of the
 declaration, or of the C function, that it runs. `external_call` with no
 arguments after it is outside the subset. The rest of the expression stays as it is.
 A call of a function with `@always_inline("builtin")` and operations on indices is replaced by its value when its
-arguments are known (`inlinedCall?`), and so is `Int(mlir_value=i)` by any name of `Int` (`namedIndexValue?`).
+arguments are known, and so is `Int(mlir_value=i)` by any name of `Int` (`indexCall?`).
 A call of a value whose `__call__` has parameters in brackets is read as the
 call of that method. A function of the library that stands behind a name, such as the one that gives
 `stderr`, is reached like any other.
@@ -41,11 +41,11 @@ others choose the instance. The origins stay in the type of the value.
 :::
 
 ```pins
-MojoGrimoire.Comptime.methodCall 3410541519201321471
+MojoGrimoire.Comptime.methodCall 7735327013525669503
 
 MojoGrimoire.Comptime.methodStep 17018598399914357956
 
-MojoGrimoire.Comptime.callStep 6485064199838522032
+MojoGrimoire.Comptime.callStep 14568961102866340468
 
-MojoGrimoire.Comptime.exprStep 10224308413673096152
+MojoGrimoire.Comptime.exprStep 14744146086036490747
 ```

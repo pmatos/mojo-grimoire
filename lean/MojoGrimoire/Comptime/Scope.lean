@@ -103,13 +103,14 @@ inductive Slot where
   deriving DecidableEq
 
 /-- A body that is still to be read: its place, the function as written, the
-names in scope there, and the claims that hold there. -/
+names in scope there, the claims that hold there, and its key in the source. -/
 structure Task where
   slot : Slot
   source : FunDecl
   names : List (Name × Meaning)
   facts : List Claim := []
   refs : List (Name × List Place) := []
+  key : Name := ""
 
 /-- What surrounds a function inside another: the names in scope where it
 stands, and the variables that the closures it may hold refer to. -/
@@ -270,6 +271,22 @@ structure State where
   brackets, by the bodies that they stand in and their texts, each with the
   place of the declaration that it runs (`chosenRival`). -/
   chosen : List (String × Nat) := []
+  /-- The extensions that give traits (`State.gives`), the numbers of those whose heads were
+  checked, the lookups that checked one, each with the turn of its declaration (`bodyTurn`), that turn, and
+  the declaration of `source` whose body is being read, with the numbers of the extensions that this does not see. -/
+  givers : List Extension := []
+  headed : List Nat := []
+  early : List (Nat × Nat) := []
+  turn : Nat := 0
+  place : Name := ""
+  unseen : List Nat := []
+  /-- The types of the library that extensions extend. -/
+  extended : List Name := []
+  /-- The struct whose own condition the method being read, which is one of an extension, does not know. -/
+  unproven : Name := ""
+
+/-- Whether the body being read does not see the declaration at `key`. -/
+def State.hides (st : State) (key : Name) : Bool := !st.unseen.isEmpty && (st.source.extensionOf key).any st.unseen.contains
 
 /-- The monad of the pass. -/
 abbrev M := StateT State (Except Stop)
@@ -374,27 +391,6 @@ def unknownNorm (t : Ty) (x : String) : Norm :=
   match t with
   | .num (.int k) => .atom k x
   | t => if t == indexTy then .atom .int x else .other x
-
-/-- The type parameter `t` of the declaration `g` with the bounds `bs` as a
-type of which only the bounds are known: it is made as `Defaultable` and the
-initializers that its traits ask for say. -/
-def boundedType (prog : Program) (g t : Name) (bs : List Name) : StructDecl :=
-  let sd := Parse.archetype prog g t bs
-  let names := boundNames prog (prog.structs.length + 1) bs
-  let endless (fd : FunDecl) : FunDecl := { fd with body := [.whileLoop (.bool true) []] }
-  -- Each method that a trait asks for, those that differ from one of another
-  -- trait in the types of their parameters included.
-  let shape (fd : FunDecl) := (fd.name, fd.params.map (·.ty))
-  let asked := (conformedTraits prog sd).flatMap fun tr => tr.methods.map (Parse.FunDecl.renameStruct tr.name sd.name)
-  let more := asked.foldl (init := sd.methods) fun ms fd => if ms.any (shape · == shape fd) then ms else ms ++ [fd]
-  let (inits, methods) := more.partition (·.name == "__init__")
-  let inits := inits.map endless ++ if !names.contains "Defaultable" then [] else
-    [endless ⟨"__init__", [⟨.out, "self", .struct sd.name⟩], .noneType, [], none, false⟩]
-  { sd with
-    copying := if names.contains "TrivialRegisterPassable" then .implicit else sd.copying
-    registerPassable := names.contains "TrivialRegisterPassable"
-    methods := methods.map endless, required := []
-    replacedInits := inits.dropLast, init := inits.getLast? }
 
 /-- Adds a statement that checks what stands before the current one. -/
 def addExtra (s : Stmt) : M Unit := modify fun st => { st with extra := st.extra ++ [s] }

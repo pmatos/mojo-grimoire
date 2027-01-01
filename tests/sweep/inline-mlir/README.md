@@ -29,7 +29,8 @@ They added rules 11 and 12 and corrected most others. A review then corrected 4,
    space stands before it (`tx_typetrail`, `ty_lower`, `ty_headspace`). `__mlir_type`,
    `__mlir_op` and `__mlir_attr` are names that a program may give to something else, which
    then hides them in the block of its declaration, and in the lines under a `for`, a `with` or an `except`
-   (`na_*`, `sc_*`). A field, a method and the name of an argument hide nothing (`nm_*`).
+   (`na_*`, `sc_*`). A field, a method and the name of an argument hide nothing (`nm_*`),
+   but a member of an extension does inside that extension (`sc_ext_method`).
 2. **Its values** are copied and moved as a number is: `x^` leaves `x` usable
    (`vl_transfer_use`), and a use before the first store is an error (`vl_uninit2`). It has
    no members, no operators and no initializer: `x.foo` and `x.copy()` are

@@ -1,0 +1,8 @@
+{
+  "note": "Probes of tests/sweep/extensions-names/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
+  "behind": {
+    "extensions-names/im_eq_via_conform_struct": 2501,
+    "extensions-names/im_list_literal": 2501,
+    "extensions-names/ma_int_own_result": 2501
+  }
+}

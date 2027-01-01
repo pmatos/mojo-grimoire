@@ -16,7 +16,8 @@ open MojoSpecSite
 words. A program may give each to something else, which hides the word in the block that declares the name and in
 the blocks inside it. A name that a file declares does so in the whole file. A parameter hides the word in its function or
 its struct, and the variable of a `for`, a `with` or an `except` in the lines under it: after these, the word has its own
-meaning again. Each of several targets, as in `var a, __mlir_op = 3, 4`, is such a name. A field or a method hides nothing.
+meaning again. Each of several targets, as in `var a, __mlir_op = 3, 4`, is such a name. A field or a method hides nothing,
+but a member of an extension does in the body of that extension.
 :::
 
 :::readable MojoGrimoire.Parse.declaresWord MojoGrimoire.Parse.onlyNames

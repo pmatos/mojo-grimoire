@@ -106,7 +106,7 @@ of types when it is no such element, and else that of the constraint (`constrain
 `Optional` takes a value of another type. -/
 def searchMisfit (prog : Program) (t : Ty) (m : Name) (args : List Expr) : CheckM (Option CheckError) := do
   let (some u, [a]) := (searchedElem? prog t m, args) | return none
-  if equatable prog u || !(t matches .struct _) && !unprovenMethod prog t m then return none
+  if heldEquatable prog u || !(t matches .struct _) && !unprovenMethod prog t m then return none
   let v := (← operandTy prog a).getD u
   pure (some (if v == u || isOptionalTy u then constraintError prog t m else .typeMismatch u v))
 

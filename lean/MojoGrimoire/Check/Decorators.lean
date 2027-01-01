@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.Extension
 import MojoGrimoire.Check.Errors
 import MojoGrimoire.Check.PreludeNames
 import MojoGrimoire.Check.Binding
@@ -167,7 +168,8 @@ def unknownDecorator (declares : Name → Bool) (misfits : Decorator → Option 
 what `on` says (`unknownDecorator`). -/
 def checkUnknownDecorators (on : Decorated) (declares : Name → Bool) (misfits : Decorator → Option CheckError)
     (ds : List Decorator) : Except CheckError Unit :=
-  match ds.reverse.find? fun d => !(knownDecorators on).contains d.name && d != unfitBody with
+  match ds.reverse.find? fun d =>
+    !(knownDecorators on).contains d.name && d != unfitBody && ![extensionDecorator, extendsDecorator, seesDecorator].contains d.name with
   | none => pure ()
   | some d => throw (unknownDecorator declares misfits d)
 

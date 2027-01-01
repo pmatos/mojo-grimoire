@@ -1,3 +1,4 @@
+import MojoGrimoire.Comptime.BoundedType
 import MojoGrimoire.Comptime.Request
 
 /-!

@@ -46,11 +46,11 @@ is an argument too many. `Variant(copy=v)` and `Variant(move=v^)` have the type 
 static tuple may be named, `fill=x`. Any other name is `noMatchingInit`.
 :::
 
-:::readable MojoGrimoire.Parse.collectionNames MojoGrimoire.Parse.memberTypes MojoGrimoire.Parse.collectionValue
+:::readable MojoGrimoire.Parse.collectionNames MojoGrimoire.Parse.memberTypes MojoGrimoire.Parse.extendedMember MojoGrimoire.Parse.collectionValue
 *Rule: arguments of a collection.* A deque or a linked list is made of its elements, or a deque
 and a dictionary by keywords alone (`makerNames`). `elements=` takes a value that is a list, but no list literal.
 A dictionary, a heap, a `BitSet[n]` and a `DefaultHashBuilder[H]` take no positional argument. Any other argument is
-`noMatchingInit`. After the name of such a type, of `Optional` or of `Set`, a `.` begins the name of a member, as in `Counter[Int].fromkeys(xs, 1)`.
+`noMatchingInit`. After the name of such a type, of `Optional`, of `Set` or of a type that an extension adds members to, a `.` begins the name of a member, as in `Counter[Int].fromkeys(xs, 1)`.
 :::
 
 :::readable MojoGrimoire.Parse.appliedCallee
@@ -66,7 +66,7 @@ the struct that it is written in, so a local variable cannot hide the type.
 
 :::readable MojoGrimoire.Parse.noArguments MojoGrimoire.Parse.pointerFrom MojoGrimoire.Parse.memoryArguments MojoGrimoire.Parse.stackedType MojoGrimoire.Parse.typedQuestion
 *Definition: calls of a type of pointers, and of a size.* After `Pointer[T, o]`
-stand the arguments that make a pointer, or `.unsafe_dangling()`, which has none.
+stand the arguments that make a pointer, or `.unsafe_dangling()`, which has none. A member that an extension gives `Pointer` may stand there too.
 `size_of[T]()` and `align_of[T]()` have no arguments either, and $`T` may be a member of
 `DType`. `unsafe_alloc[T](n)` has the
 number of places, and may have an `alignment` by keyword.
@@ -113,7 +113,7 @@ tuples that takes such arguments, as in `v.isa[Int]()`, or the initializer of a 
 :::
 
 :::readable MojoGrimoire.Parse.ownCall? MojoGrimoire.Parse.originCall?
-*Definition: calls with an origin in the type.* `Span[T](x)` makes a view of $`x`, while `Span[T]` alone in brackets is the type, and
+*Definition: calls with an origin in the type.* `Span[T](x)` makes a view of $`x`, while `Span[T]` alone in brackets, or before a member that an extension gives `Span`, is the type, and
 `V[o](x)` a value of a struct with an origin parameter. In such a struct `Self(x)` has the
 origins of `Self`. `V[o].m(x)` calls a static method of the struct with that origin, and `Self.m(x)` one with the
 origins of `Self`, while `V[_].m(x)` is the same call as `V.m(x)`.
@@ -126,7 +126,7 @@ MojoGrimoire.Parse.memberOfExpected 8572549951265438737
 
 MojoGrimoire.Parse.noArguments 13750557666787077219
 
-MojoGrimoire.Parse.pointerFrom 3698324048007944868
+MojoGrimoire.Parse.pointerFrom 1546454632060514597
 
 MojoGrimoire.Parse.appliedCall 6631518338472565110
 
@@ -152,19 +152,19 @@ MojoGrimoire.Parse.staticValues 6523938117059805805
 
 MojoGrimoire.Parse.collectionNames 11578091738157831253
 
-MojoGrimoire.Parse.memberTypes 2598904604055411599
+MojoGrimoire.Parse.memberTypes 5725137024243077448
 
 MojoGrimoire.Parse.collectionValue 13286511710954979711
 
 MojoGrimoire.Parse.openCollection? 9451016870854459132
 
-MojoGrimoire.Parse.appliedTerm 2488640043360687114
+MojoGrimoire.Parse.appliedTerm 9474310571648112392
 
 MojoGrimoire.Parse.misfitCall 17293650282564878296
 
 MojoGrimoire.Parse.takesBrackets 2007178866187194015
 
-MojoGrimoire.Parse.originCall? 392281175588583867
+MojoGrimoire.Parse.originCall? 16641570668566505913
 
 MojoGrimoire.Parse.typeAlone? 9652607452095454945
 
@@ -175,4 +175,6 @@ MojoGrimoire.Parse.bareVariant 9556812705961628548
 MojoGrimoire.Parse.namesVariant 16854536523498417511
 
 MojoGrimoire.Parse.indexList 10254356149330790882
+
+MojoGrimoire.Parse.extendedMember 4890688139375517332
 ```

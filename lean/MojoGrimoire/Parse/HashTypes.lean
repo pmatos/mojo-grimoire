@@ -137,10 +137,13 @@ def anyHasher : StructDecl :=
 array, a view or another type of the library when what they hold has one. -/
 def hashable (prog : Program) : Ty → Bool
   | .num _ | .bool | .string => true
-  | .list t | .array t _ => hashable prog t
+  | .list t | .array t _ => !prog.holdsGiven t "Hashable" && hashable prog t
   | .listIter t (.view _) | .listIter t (.held ..) => t == .struct "$text" || hashable prog t
   | .struct s => conformsTo prog (.struct s) "Hashable"
   | _ => false
+
+/-- Whether the values of the type `t` have a hash where a list or another value holds them. -/
+def heldHashable (prog : Program) (t : Ty) : Bool := !prog.holdsGiven t "Hashable" && hashable prog t
 
 /-- The statements that take the parts of the `value` of the type `t` into
 the `hasher`: the elements of a list, an array, a tuple, a deque, a linked list or a list of indices in order, those of a

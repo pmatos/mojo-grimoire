@@ -1,0 +1,3 @@
+{"cases": [
+{"name": "i_ufcs_wrong", "files": {"main.mojo": "@fieldwise_init\nstruct Box[T: Copyable & Movable & Deinitable](Copyable, Movable):\n    var v: Self.T\n    def get(self) -> Self.T: return self.v.copy()\n@fieldwise_init\nstruct O(Copyable, Movable):\n    var v: Int\ndef main():\n    print(Box.get(O(3)))\n"}, "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'get': value passed to 'self' cannot be converted from 'O' to 'Box[T]', it depends on an unresolved parameter 'T'", "at": "main.mojo:9"}
+]}

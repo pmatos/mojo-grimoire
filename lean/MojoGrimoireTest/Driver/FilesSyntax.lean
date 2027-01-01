@@ -13,7 +13,7 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse MojoGrimoire.Interp
 
 /-- The file and the line of the syntax error of the program of the files
 `fs`, each its path without `.mojo` and its lines, the main file first. -/
-private def syntaxError (fs : List (String × List String)) : Option (String × Nat) :=
+def syntaxError (fs : List (String × List String)) : Option (String × Nat) :=
   let path (p : String) : List Name := p.splitOn "/"
   let dirs := fs.flatMap fun (p, _) => (List.range ((path p).length - 1)).map fun k => (path p).take (k + 1)
   let nodes := fs.map (fun (p, ls) => (path p, FileNode.file ("\n".intercalate ls))) ++ dirs.eraseDups.map (·, .directory)

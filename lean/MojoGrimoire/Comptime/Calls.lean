@@ -1,3 +1,4 @@
+import MojoGrimoire.Comptime.StructBrackets
 import MojoGrimoire.Comptime.ByteOrder
 import MojoGrimoire.Comptime.ValueBrackets
 import MojoGrimoire.Comptime.OrderingValues
@@ -42,8 +43,7 @@ def callStep (r : Reader) (sc : Scope) (f : Name) (args : List Expr) : M Expr :=
     if f == "len" then
       if let some m@(.types ..) ← r.known sc q then return (← packSize? m).getD (.int 0)
   if let some e ← lackedByValues r sc f args then return ← erroneous sc e
-  if let some e ← namedIndexValue? r sc (.var f) args then return e
-  if let some e ← inlinedCall? r sc (.call f args) then return e
+  if let some e ← indexCall? r sc (.call f args) then return e
   let args ← packArgs r sc f (← spreadArgs r sc f args)
   if f == ctValueCall then
     let [e] := args | outside "`comptime` with no value"
@@ -53,7 +53,7 @@ def callStep (r : Reader) (sc : Scope) (f : Name) (args : List Expr) : M Expr :=
       -- The type itself has no trait, but a parameter that stands for it does (#2505).
       if a == .place (.var machineIndexName) then return .bool false
       match ← r.meaning sc .unknown a, ← r.meaning sc .unknown b with
-      | .type t, .traits ks => return ← conforms t ks
+      | .type t, .traits ks => return ← conforms t ks sc.within.name
       | .type _, .type (.struct k) | .type _, .family k .. => return ← erroneous sc (.traitConformance k k)
       | _, _ => pure ()
   if f == "len" then
@@ -147,6 +147,9 @@ def methodCall (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List
   let args ← (← withLambdas (methodsOf m) args).mapM (r.expr sc)
   if let some e ← indexMember? r sc p m args then return e
   let brackets ← withTraitBrackets r sc p m brackets
+  let brackets ← match ← withStructBrackets r sc p m brackets with
+    | .ok all => pure all
+    | .error e => return ← erroneous sc e
   let generic ← isOpenMethod m
   let args ← if generic then args.mapM onlyPlain else pure args
   let finish (x : Name) (q : Place) (args : List Expr) (isType : Bool := false) : M Expr := do
@@ -180,7 +183,9 @@ def methodCall (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List
       | k => callMember r sc t m call k args
     | none, .struct x => do
       if m == "__init__" && generic then return ← initOpen r sc x call brackets args
-      finish x (.var (namedReceiver x)) (← withTraitValues r p m (pure (some t)) args) true
+      let args ← withTraitValues r sc p m (pure (some t)) args true
+      if let some m ← if generic then pure none else viaTraitName r p m (pure (some t)) then return .method (.var (namedReceiver x)) m args
+      finish x (.var (namedReceiver x)) args true
     | none, t => do
       if m == danglingName && args.isEmpty && isPointer t then return danglingPointer t
       pure (.method (.var (Print.tyText t)) (← if isVariantMethod m && !brackets.isEmpty then typedCallee r sc m brackets else pure m) args)
@@ -202,7 +207,7 @@ def methodCall (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List
       let some (.struct x) ← typeOf sc (.place q) | pure ()
       if (((findStruct (← get).out x).bind (·.fields.lookup m)).any fun t => t matches .struct _) then
         return ← callValueAt r sc (.field q m) brackets args
-    let args ← withTraitValues r p m (typeOf sc (.place q)) args
+    let args ← withTraitValues r sc p m (typeOf sc (.place q)) args
     if let some m ← if generic then pure none else viaTraitName r p m (typeOf sc (.place q)) then keep sc q; return .method q m args
     if !generic then if let some e ← libraryBrackets? r sc q m brackets args then return e
     -- The type of `q` matters where several methods have the name.
@@ -319,8 +324,7 @@ def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
     if let some e ← lackedByValues r sc "List" es then return ← erroneous sc e
     pure (.listInit (← r.ty sc t) (← es.mapM (r.expr sc)))
   | .callValue t c args =>
-    if let .place p := c then if let some e ← namedIndexValue? r sc p args then return e
-    if let some e ← inlinedCall? r sc e then return e
+    if let some e ← indexCall? r sc e then return e
     if let .place (.index (.field q m) i) := c then
       if ← onVector r sc q m then return ← methodStep r sc q (Print.placeText (.index (.var m) i)) args
       if (← isOpenMethod m) || (← r.known sc q) matches some (.handle _) | some (.fieldTypes _) then

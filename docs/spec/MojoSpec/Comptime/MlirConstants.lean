@@ -37,7 +37,7 @@ were made of, of such calls and of the operators that are no calls. So `half(m)`
 `half(Int(-14) // 2)` is not. The value counts as a constant for the rest of the text only if an argument is an operation that is one.
 :::
 
-:::readable MojoGrimoire.Comptime.namedIndexValue?
+:::readable MojoGrimoire.Comptime.namedIndexValue? MojoGrimoire.Comptime.indexCall?
 *Rule: `mlir_value`.* `Int(mlir_value=i)` gives the number of an index. `Int` takes it by any of its names, such as
 `Scalar[DType.int]`, a constant that stands for the type, or one with parameters that gives it, `Same[Int]`.
 Any other number type, `Bool`, an `Optional` and a `Tuple` have no such initializer: `noMatchingInit`. What the name means
@@ -54,6 +54,8 @@ The index of a vector that a name stands for is that of a constant.
 :::
 
 ```pins
+MojoGrimoire.Comptime.indexCall? 10741592642315889327
+
 MojoGrimoire.Comptime.pastedText 14818305053175427831
 
 MojoGrimoire.Comptime.joinedConstant 272507362232139941

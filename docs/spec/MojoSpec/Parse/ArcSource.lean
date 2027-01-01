@@ -64,7 +64,7 @@ MojoGrimoire.Parse.writtenOwnerSource 8412924273299984988
 
 MojoGrimoire.Parse.sharedCellDecl 3989262866417944021
 
-MojoGrimoire.Parse.sharedOwnerDecl 16609407070704475403
+MojoGrimoire.Parse.sharedOwnerDecl 8691713175750913205
 
 MojoGrimoire.Parse.sharedConversion 14496374483025582537
 

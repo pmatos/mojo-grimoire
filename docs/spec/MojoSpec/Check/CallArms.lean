@@ -83,7 +83,7 @@ MojoGrimoire.Check.endsBroken 316704749769568211
 
 MojoGrimoire.Check.searchedElem? 14437669522023951565
 
-MojoGrimoire.Check.searchMisfit 17799985092946810346
+MojoGrimoire.Check.searchMisfit 6227107148602357603
 
 MojoGrimoire.Check.lacksBrackets 17296292341820936647
 ```

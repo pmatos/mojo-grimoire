@@ -286,4 +286,12 @@ def namedIndexValue? (r : Reader) (sc : Scope) (p : Place) (args : List Expr) : 
   if other || t matches .num _ then return some (.call mlirNoValue [← r.expr sc e])
   return none
 
+/-- What the call `e` is when it makes a number of an index (`namedIndexValue?`) or is known (`inlinedCall?`). -/
+def indexCall? (r : Reader) (sc : Scope) (e : Expr) : M (Option Expr) := do
+  let value ← match e with
+    | .call f args => namedIndexValue? r sc (.var f) args
+    | .callValue _ (.place p) args => namedIndexValue? r sc p args
+    | _ => return none
+  if value.isSome then return value else inlinedCall? r sc e
+
 end MojoGrimoire.Comptime

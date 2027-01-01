@@ -81,11 +81,11 @@ MojoGrimoire.Comptime.addHead 702274902002530120
 
 MojoGrimoire.Comptime.lambdaBody 2541295190414095150
 
-MojoGrimoire.Comptime.declarePlain 13066947931315509708
+MojoGrimoire.Comptime.declarePlain 16662692400974835658
 
 MojoGrimoire.Comptime.closureInit 18195121895709906784
 
-MojoGrimoire.Comptime.declareClosure 13267265268303587561
+MojoGrimoire.Comptime.declareClosure 4905742208030752561
 
 MojoGrimoire.Comptime.usesFor 12580651421088989288
 
