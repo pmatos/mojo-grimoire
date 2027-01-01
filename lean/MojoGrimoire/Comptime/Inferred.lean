@@ -31,10 +31,20 @@ def matchConverted (r : Reader) (own : Scope) (p u : Ty) (e : Expr) (f : Found) 
       | _ => pure f
     | some ("SIMD", [.brackets [(_, t), (_, k)]]), .list .. => do
       let some v := u.vector? | return f
-      if k matches .place (.var _) then return f
+      if (ownParam? k).any f.names.contains then return f
       matchArg r own 100 t (.value (st.dtypeOf v.lane) dtypeTy) f
     | _, _ => pure f
-  | .struct s, u => do
+  | .struct s, .bool => match nameParts s with
+    -- A `Bool` is one lane, and tells the type also of several, which it does not fill.
+    | some ("SIMD", [.brackets [(_, t), (_, k)]]) =>
+      if (ownParam? k).any f.names.contains then pure f else matchArg r own 100 t (.value (st.dtypeOf .bool) dtypeTy) f
+    | some ("Scalar", [.brackets [(_, t)]]) => matchArg r own 100 t (.value (st.dtypeOf .bool) dtypeTy) f
+    | _ => implicitlyMade s u
+  | .struct s, u => implicitlyMade s u
+  | _, _ => pure f
+where
+  /-- What an `@implicit` initializer of the struct `s` that takes a value of the type `u` tells. -/
+  implicitlyMade (s : Name) (u : Ty) : M Found := do
     let some (g, sig, given, pairs) ← appliedOf r own s | return f
     let some sd ← sourceStruct? g | return f
     for (fd, i) in (sd.earlierInits ++ sd.init.toList).zipIdx do
@@ -50,7 +60,6 @@ def matchConverted (r : Reader) (own : Scope) (p u : Ty) (e : Expr) (f : Found) 
               let self := { self with names := found.got ++ self.names }
               matchArg r own 100 e (← argumentFor r self self q d) f
     pure f
-  | _, _ => pure f
 
 /-- The type of `e`, where the type `p` is expected: braces around one value are an
 optional value that holds it where that is what `p` is, and else a set. -/
@@ -63,7 +72,11 @@ def givenTy (sc : Scope) (p : Ty) (e : Expr) : M (Option Ty) := do
 parameters that the type `p` names, by itself or by a conversion. -/
 def matchOrConvert (r : Reader) (own : Scope) (p u : Ty) (e : Expr) (f : Found) : M Found := do
   if (literalParam? p).isSome then return (literalGiven? p e).elim f fun (x, m) => f.add x m
-  let left (f : Found) := f.names.filter fun x => isOpened x && (f.got.lookup x).isNone && (Print.tyText p |> mentions x)
+  -- The lanes of a vector tell its parameters also when these have names.
+  let vector := match p with
+    | .struct s => (nameParts s).any fun (g, _) => g == "SIMD" || g == "Scalar"
+    | _ => false
+  let left (f : Found) := f.names.filter fun x => (vector || isOpened x) && (f.got.lookup x).isNone && (Print.tyText p |> mentions x)
   let g ← matchTy r own 100 p u f
   if (left g).isEmpty then return g
   let g' ← matchConverted r own p u e { f with names := left f }
@@ -91,12 +104,19 @@ they are no argument for a type parameter that no argument before them gives. -/
 def matchBraces (r : Reader) (sc own : Scope) (p : Ty) (es : List Expr) (f : Found) : M Found := do
   if let .struct s := p then
     if let some (g, sig, _, pairs) ← appliedOf r own s then
+      -- A number of lanes that the type names decides what the first value tells.
+      let mut known : List (Name × Meaning) := []
+      for (x, e) in pairs do
+        if let some q := sig.params.find? (·.name == x) then
+          if !f.names.any (mentions · (Print.exprText 0 e)) then known := known ++ [(x, ← argumentFor r own own q e)]
+      let open_ := (sig.params.map (·.name)).filter fun x => (known.lookup x).isNone
+      let lengths := (sig.params.filter (·.bounds == ["SIMDLength"])).map (·.name)
       if let some sd := (← sourceStruct? g).filter fun sd => !isLibraryName sd.name && !libraryGenerics.any (·.1 == g) then
         let inner : Scope := { names := [("Self", .family g [] [])], within := declScope g }
         let source := (← get).source
         for (key, ps) in initParams sd do
           if let .ok given := filledBy source key ps es then
-            let mut found : Found := { names := sig.params.map (·.name) }
+            let mut found : Found := { names := open_, lengths, known }
             for (q, e) in given do
               if let some u ← typeOf sc e then
                 let q := heldMembers source sd 100 q
@@ -204,7 +224,9 @@ def inferDefaults (r : Reader) (key : Name) (ps : List Param) (outer : List (Nam
   let params := spreadKeywords names (spreadFormals names (formalParams source key ps))
   let .ok taken := bindArgs (params.map (·.2)) names | return f
   let mut f := f
-  let named (q : Param) : List Name := ((Ty.structNames q.ty).map paramName).filter f.names.contains
+  let named (q : Param) : List Name :=
+    let types := (Ty.structNames q.ty).map paramName
+    f.names.filter fun x => types.contains x || mentions x (Print.tyText q.ty)
   let mut given : List Name := []
   for ((q, _), i) in params.zip taken do
     if f.got.length == f.names.length then break

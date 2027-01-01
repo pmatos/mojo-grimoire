@@ -1,4 +1,5 @@
 import MojoGrimoire.Core.Library
+import MojoGrimoire.Core.Names
 
 /-!
 The names of the library that a text of the library declares: those that help to test and
@@ -40,6 +41,18 @@ def randomNames : List Name :=
   ["seed", "random_ui64", "random_si64", "random_float64", "randint", "rand", "randn", "randn_float64",
    "shuffle", "Random", "NormalRandom"]
 
+/-- The name of the function `abs` of `std.complex` (#2507), which is not that of the prelude. -/
+def complexAbs : Name := Name.unwritten "abs"
+
+/-- The names of `std.complex`, which a text of the library declares
+(`MojoGrimoire.Parse.complexSource`, #2507). -/
+def complexNames : List Name := ["ComplexSIMD", "ComplexScalar", "ComplexFloat32", "ComplexFloat64", complexAbs]
+
+/-- The name of the struct of complex numbers in a program that imports the names `imported`: one that
+no program needs where it does not import that of the type, which it may declare itself. -/
+def complexStruct (imported : List Name) : Name :=
+  if imported.contains "ComplexSIMD" then "ComplexSIMD" else Name.unwritten "ComplexSIMD"
+
 /-- The small functions and constants of the library that a text of the library
 declares (`MojoGrimoire.Parse.smallSource`, #2079), each with a module that has
 it. Every file has `debug_assert`, `breakpoint`, `InlineLevel` and `CallingConvention` without an import. -/
@@ -59,6 +72,7 @@ def smallNames : List (Name × String) :=
    ("default_level", "std.logger.logger"), ("DEFAULT_LEVEL", "std.logger.logger")] ++
     ["max_finite", "min_finite", "max_or_inf", "min_or_neg_inf", "inf", "neg_inf", "nan", "get_accum_type", "FPUtils"].map
       (·, "std.utils.numerics") ++
-    [("Endian", "std.sys"), ("abort", "std.os"), ("getuid", "std.os"), ("PathLike", "std.os"), ("sep", "std.os"), ("dir_separator", "std.pathlib.path")] ++ randomNames.map (·, "std.random")
+    [("Endian", "std.sys"), ("abort", "std.os"), ("getuid", "std.os"), ("PathLike", "std.os"), ("sep", "std.os"), ("dir_separator", "std.pathlib.path")] ++ randomNames.map (·, "std.random") ++
+    complexNames.map (·, "std.complex")
 
 end MojoGrimoire.Core

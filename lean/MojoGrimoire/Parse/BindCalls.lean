@@ -23,8 +23,10 @@ open MojoGrimoire.Core MojoGrimoire.Check
 operand by position, so a method of the left one that takes it by its name
 alone lacks it. `and` and `or` call no method with their right operand. -/
 def bindBinary (prog : Program) (env : TyEnv) (op : BinOp) (a b : Expr) : Expr :=
-  if prog.markers.isEmpty || op == .and || op == .or then .binary op a b else
-  match (inferExpr prog env .unknown a).2 with
+  if prog.markers.isEmpty && !inBraces b || op == .and || op == .or then .binary op a b else
+  let ty := (inferExpr prog env .unknown a).2
+  let b := openOperand prog ty (binaryMethod op) b
+  match ty with
   | some (.struct s) => match methodCallees prog s (binaryMethod op) with
     | [c] => match bindArgs (c.params.map (·.2)) [none, none] with
       | .error why => .call (misboundCallee why) [a, b]
@@ -201,7 +203,9 @@ def bindMade (prog : Program) (env : TyEnv) : Expr → Expr
     if env.elements.contains f then .callValue .int (.int 0) [] else
     let declared := (findFun prog f).isSome && (prog.generics.lookup f).isNone && !isMadeInstance f
     let args := if declared || (env.lookup f).isSome then args.map (env.asFunction prog) else args
-    let args := if (env.lookup f).isNone && overloadedFun prog f then openBracesIn args else args
+    let args := match augOps.lookup f, args with
+      | some op, [.place p, e] => [.place p, openOperand prog (inferBase prog env p).ty (inPlaceMethod op) e]
+      | _, _ => if (env.lookup f).isNone && overloadedFun prog f then openBracesIn args else args
     if let some e := askedMethod? prog env f args <|> reversedBraces? prog env f args <|>
         askedMath? prog env iteratedPlace f args then e else
     -- `range(.MAX)`: several forms of `range` take one argument, and `.MAX` fits each of them.
@@ -328,7 +332,7 @@ def bindCalls (prog : Program) (env : TyEnv) (st : Stmt) : Stmt := match sliceTa
   | .decl x t init => .decl x t (init.map fun e => bindGiven prog env (if t matches .fn .. || calledTy t then env.asFunction prog e else e))
   | .refDecl x e => .refDecl x (bindExpr prog env e)
   | .assign p e => match p with
-    | .index q i => match indices? i, bindsIndex prog with
+    | .index q i => match storedIndices? prog env q i, bindsIndex prog with
       | some args, _ =>
         let args := storedSlices prog env q args e
         storeIndices prog env (memberBase prog env (bindPlace prog env q)) (bindList prog env args) (bindExpr prog env e)
@@ -341,7 +345,7 @@ def bindCalls (prog : Program) (env : TyEnv) (st : Stmt) : Stmt := match sliceTa
         storeIndices prog env base (bindList prog env args) (bindExpr prog env e)
     | p => .assign (bindPlace prog env p) (bindGiven prog env e)
   | .expr (.call f [.place (.index q i), e]) =>
-    if let (some op, some args) := (augOps.lookup f, indices? i) then
+    if let (some op, some args) := (augOps.lookup f, storedIndices? prog env q i) then
       augmentIndices prog env f op (memberBase prog env (bindPlace prog env q)) (bindList prog env args) (bindExpr prog env e)
     else
     let bound := memberBase prog env (bindPlace prog env (.index q i))

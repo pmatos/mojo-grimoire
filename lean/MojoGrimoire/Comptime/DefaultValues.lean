@@ -112,6 +112,13 @@ def stub (r : Reader) (names : List (Name × Meaning)) (fd : FunDecl) (site : Si
     | raises => pure raises
   pure { fd with params, result, raises, body := stubBody, origin := fd.origin.map (markedOrigin (← get) names params) }
 
+/-- The signature of the function `fd`, called `key` (`stub`), with a parameter
+for each variable that the closures among its arguments refer to. It is an
+instance of the declaration `written`. -/
+def signature (r : Reader) (names : List (Name × Meaning)) (key : Name) (fd : FunDecl) (written : Name := key) :
+    M FunDecl := do
+  withHidden key written (← stub r names fd)
+
 /-- Copies the decorators of `key` in the scope of `names` to the name in the program that `place` gives. -/
 def copyDecorators (r : Reader) (key : Name) (names : List (Name × Meaning)) (own : Bool) (place : Program → Name) : M Unit := do
   let source := (← get).source

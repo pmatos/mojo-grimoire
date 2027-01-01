@@ -136,6 +136,8 @@ def constructOpen (r : Reader) (sc : Scope) (s : Name) (start : Start) (call : N
   let some sd ← sourceStruct? s | outside "a struct that is not there"
   let sig := (signature? (← get).source s).getD {}
   let source := (← get).source
+  -- An error of the brackets comes before those of the arguments, whichever initializer they are for.
+  if !brackets.isEmpty then let _ ← givenValues r sc s sig [] brackets start
   let one (init : Name × List Param) : M Expr := do
     let .ok given := filledBy source init.1 init.2 args | reject sc (.noMatchingInit (.struct s))
     let given := given.map fun (t, a) => (heldMembers source sd 100 t, a)

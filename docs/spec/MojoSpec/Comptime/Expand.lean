@@ -23,7 +23,7 @@ A program with compile-time code stands for one without it.
 destroyed by a call and that no call destroys is an error of the declaration that holds it.
 :::
 
-:::readable MojoGrimoire.Comptime.mapTypes MojoGrimoire.Comptime.withStrings MojoGrimoire.Comptime.checkedState MojoGrimoire.Comptime.checkMade MojoGrimoire.Comptime.viewedProgram MojoGrimoire.Comptime.inferredWith MojoGrimoire.Comptime.settledStructs MojoGrimoire.Comptime.inferBeside MojoGrimoire.Comptime.viewedTypes MojoGrimoire.Comptime.checkDeclared MojoGrimoire.Comptime.declaredTypeError MojoGrimoire.Comptime.computedEffect MojoGrimoire.Comptime.expand
+:::readable MojoGrimoire.Comptime.mapTypes MojoGrimoire.Comptime.withStrings MojoGrimoire.Comptime.checkedState MojoGrimoire.Comptime.withSettledText MojoGrimoire.Comptime.checkMade MojoGrimoire.Comptime.viewedProgram MojoGrimoire.Comptime.inferredWith MojoGrimoire.Comptime.settledStructs MojoGrimoire.Comptime.inferBeside MojoGrimoire.Comptime.viewedTypes MojoGrimoire.Comptime.checkDeclared MojoGrimoire.Comptime.declaredTypeError MojoGrimoire.Comptime.computedEffect MojoGrimoire.Comptime.expand
 *Rule: programs with compile-time code.* A program is valid when every
 declaration is valid for all values of its parameters, each part of it with the claims that
 hold there (`claimedViews`; a type of the library that no claim is about is the
@@ -107,7 +107,7 @@ MojoGrimoire.Comptime.writtenByFields 16398501932247684334
 
 MojoGrimoire.Comptime.lackingWhere 13032108856828738627
 
-MojoGrimoire.Comptime.checkedState 1858728908931381595
+MojoGrimoire.Comptime.checkedState 18251098916139107063
 
 MojoGrimoire.Comptime.signatureFirst 10841746882827466532
 
@@ -128,4 +128,6 @@ MojoGrimoire.Comptime.inferredWith 2323061222690088521
 MojoGrimoire.Comptime.settledStructs 1909052288507237777
 
 MojoGrimoire.Comptime.inferBeside 9086245994704994644
+
+MojoGrimoire.Comptime.withSettledText 6728697373019680295
 ```

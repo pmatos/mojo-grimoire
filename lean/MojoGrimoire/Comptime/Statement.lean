@@ -296,6 +296,8 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
       pure (if ss.isEmpty then [Stmt.pass] else ss)
     let out := roundsLoop k rounds (← usesOf r sc body)
     pure { out, scope := out.foldl Scope.after sc }
+  -- A body that is not read (`stubBody`).
+  | .whileLoop (.bool true) [] => pure { out := [s], scope := sc, goesOn := false }
   | .whileLoop c body => do
     match c, body with
     | .call f [source], .decl x t none :: rest =>

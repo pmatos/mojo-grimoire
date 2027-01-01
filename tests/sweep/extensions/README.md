@@ -150,14 +150,13 @@ second and the third are new here: no other probe has them
 
 ## Status
 
-All 3298 probes of the six folders are recorded, and the model agrees on all but 73.
+All 3315 probes of the six folders are recorded, and the model agrees on all but 70.
 Those are listed in the folders' `behind.json`, and the other five folders say
-why they are there. In this one eight wait for other features (#2501):
+why they are there. In this one five wait for other features (#2501):
 
 - `u_generic_self_in_struct` has no extension: two methods of a struct, the
   second with `self: Box[Int]`. The model finds the repeated name first.
 - `y_list_new_init2` makes a `List[T](capacity=...)` where `T` is only `AnyType`.
-- `y_stringspan` imports `StringSlice`, and `pname2_const_complexsimd_*` import
-  `ComplexSIMD`, which the model does not cover.
+- `y_stringspan` imports `StringSlice`, which the model does not cover.
 - `li3_set_literal` and `li3_set_union` make or join a set whose type of elements
   is open. The model rejects them with another class.

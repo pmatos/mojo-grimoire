@@ -40,6 +40,7 @@ def modelled : List (String × List Name) :=
    ("std.collections.dict", ["Dict", "DictEntry", "DictKeyError", "EmptyDictError", "StringDict"]),
    ("std.builtin.builtin_slice", ["Slice", "slice", "ContiguousSlice", "StridedSlice"]),
    ("std.collections.optional", ["EmptyOptionalError", "Optional"]),
+   ("std.complex", [complexAbs]),
    ("std.ffi", externalCall :: foreignTypes.map (·.1) ++ foreignTextName :: errorNames),
    ("std.io", ["IOError", "IOErrorKind"]),
    ("std.format.tstring", [templateTrait]),
@@ -97,7 +98,8 @@ def importable : List (String × List Name) :=
   let apart : Std.HashSet Name := .ofList memoryOwn
   let memory := (modelled.lookup "std.memory").getD []
   let known (x : Name) := if apart.contains x then memory.contains x else x != "std" && own.contains x
-  let passed := libraryTable.map fun (m, ns) => (m, (ns.splitOn " ").filter known)
+  let complex (m : String) (x : Name) := m.startsWith "std.complex" && ((packageRow packageOwn (m.splitOn ".")).getD []).contains x
+  let passed := libraryTable.map fun (m, ns) => (m, (ns.splitOn " ").filter fun x => known x && !complex m x)
   (modelled.map fun (m, ns) => (m, (ns ++ (passed.lookup m).getD []).eraseDups)) ++
     passed.filter fun (m, _) => (modelled.lookup m).isNone
 
@@ -116,10 +118,6 @@ def importedNames (m : String) (parens : Bool) : Nat → P Unit
     let x ← name
     unless ((importable.lookup m).getD []).contains x do fail s!"outside the subset: an import of `{x}` from `{m}`"
     if ← atKw "as" then fail "outside the subset: an import under another name"
-    if m.startsWith "std.complex" then
-      let toks := (← get).toks
-      if (toks.zip (toks.drop 1)).any fun (a, b) => a.tok == .ident x && b.tok == .sym "(" then
-        fail s!"outside the subset: the function `{x}` of `{m}`"
     if let some c := foreignImport? x then
       modify fun st => { st with constants := st.constants.filter (· != c) ++ [c] }
     if ← acceptSym "," then

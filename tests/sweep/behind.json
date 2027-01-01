@@ -1,6 +1,9 @@
 {
   "note": "Probes of tests/sweep/, other than those of a folder with its own behind.json, on which the model is behind the compiler, each with the number of its feature's issue (docs/decisions/process-rule-loop.md#the-probe-guard). The change that makes one agree takes it off; a probe joins only in the change that records its result, or in a move of the pin.",
   "behind": {
+    "destruction/lt_init": 2501,
+    "destruction/lt_rest": 2501,
+    "destruction/lt_rest_plain": 2501,
     "destruction/wd_x_other_reads": 2501,
     "destruction/wd_x_pointer_read": 2501,
     "destruction/wd_x_pointer_unread": 2501,

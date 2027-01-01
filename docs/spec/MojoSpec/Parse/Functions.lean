@@ -81,13 +81,15 @@ takes an `Int` or a `Float64`. A parameter that owns its value takes a variable 
 a transfer, or a copy of it.
 :::
 
-:::readable MojoGrimoire.Parse.TyEnv.functionCall MojoGrimoire.Parse.libraryNames MojoGrimoire.Parse.unmet
+:::readable MojoGrimoire.Parse.TyEnv.functionCall MojoGrimoire.Parse.complexRoot MojoGrimoire.Parse.libraryNames MojoGrimoire.Parse.unmet
 *Rule: a call that no declaration takes.* It is `noMatchingInit`, except for
 a function with one declaration, whose error names the argument
 that does not fit, or is a `violatedConstraint` for numbers of the wrong
 kind. A call that makes an iterator is taken as the loop over it takes it, and is a value anywhere else (`TyEnv.iteratorValue`).
 A function that the program declares hides the prelude's
 function of its name.
+The square root in the norm of a complex number is `sqrt`, but a `violatedConstraint` for
+integers.
 :::
 
 :::readable MojoGrimoire.Parse.typedFunctions MojoGrimoire.Parse.bracketType MojoGrimoire.Parse.explicitFunction
@@ -115,9 +117,9 @@ MojoGrimoire.Parse.ordersValues 5415034510323915957
 
 MojoGrimoire.Parse.TyEnv.sortCall 7766441371435689567
 
-MojoGrimoire.Parse.TyEnv.fittingCall 13432312506691070031
+MojoGrimoire.Parse.TyEnv.fittingCall 16273451330264498716
 
-MojoGrimoire.Parse.TyEnv.functionCall 1592393357557204323
+MojoGrimoire.Parse.TyEnv.functionCall 8530192606349660629
 
 MojoGrimoire.Parse.libraryNames 4122638538261889776
 
@@ -138,4 +140,6 @@ MojoGrimoire.Parse.TyEnv.blockCall 13573580144111676039
 MojoGrimoire.Parse.TyEnv.numbersCall 15168715735542127976
 
 MojoGrimoire.Parse.TyEnv.shownTy 15216230314164801078
+
+MojoGrimoire.Parse.complexRoot 620356068198006083
 ```

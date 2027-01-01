@@ -182,7 +182,7 @@ MojoGrimoire.Parse.FunDecl.lookupCollections 10291752472136219492
 
 MojoGrimoire.Parse.TyEnv.collectionParam 12988524074036071701
 
-MojoGrimoire.Check.indexErrorType 11017402335989670639
+MojoGrimoire.Check.indexErrorType 8325937883391466418
 
 MojoGrimoire.Parse.TyEnv.indexMethod 16904374757871437012
 

@@ -48,17 +48,6 @@ def oneIndex (cs : List Callee) (sets : Bool) : Bool :=
     | _, _ => false
   | _ => false
 
-/-- Whether the index `e` is a written slice. -/
-def isSliceIndex : Expr → Bool
-  | .call f _ => f == sliceMaker || (sliceOf f).isSome
-  | _ => false
-
-/-- What the indices `values` that do not bind evaluate: a slice its written parts. -/
-def evaluatedIndices (values : List Expr) : List Expr :=
-  values.flatMap fun
-    | .call f vs => if isSliceIndex (.call f vs) then vs.filter (! · matches .place (.var "None")) else [.call f vs]
-    | e => [e]
-
 /-- The subscript of a value of the type `t` of the standard library, with the
 indices `args`: the one index, or the callee that stands for the reason why
 they do not bind; none when the model does not cover it or `t` is another
@@ -262,6 +251,11 @@ def misfit? (gets sets : List Callee) (names : List (Option Name)) (values : Lis
   | none, some why => some (.call (misboundCallee why) (values ++ [e]))
   | none, none => none
 
+/-- What rejects a change of the subscript of `q` with the indices `args`, whose getter gives a value that no
+setter stores: an error in the getter's call comes first. -/
+def unstored (prog : Program) (env : TyEnv) (q : Place) (args : List Expr) : Stmt :=
+  .expr (.list (indexErrorType (.immutablePlace q)) [readIndices prog env (bindIndices prog env q args)])
+
 /-- The assignment of `e` to the subscript of `q` with the indices `args`,
 all of whose own calls are bound. -/
 def storeIndices (prog : Program) (env : TyEnv) (q : Place) (args : List Expr) (e : Expr) : Stmt :=
@@ -298,7 +292,7 @@ def storeIndices (prog : Program) (env : TyEnv) (q : Place) (args : List Expr) (
         .expr (bindMethod prog env q "__setitem__" (args ++ [keywordArg value e]))
       | none, [], i :: _ =>
         -- With no setter, only a reference that the getter returns is assigned to.
-        if gets.all (·.cand.fd.origin.isNone) then .assign (.index q i) e
+        if gets.all (·.cand.fd.origin.isNone) then if (storedIndices? prog env q i).isSome || values.length > 1 then unstored prog env q args else .assign (.index q i) e
         else .assign (memberBase prog env (bindIndices prog env q args)) e
       | none, _, _ => (storedFirst? prog env q args sets e).getD <|
         match names.any (·.isSome) || sets.any (·.params.getLast?.any (·.2.kind == .keyword)), (sets.map fun c => (c.params.getLast?.map (·.2.name)).getD "").eraseDups with
@@ -347,15 +341,17 @@ def augmentIndices (prog : Program) (env : TyEnv) (f : Name) (op : BinOp) (q : P
       match misfit? gets sets names values e with
       | some call => .expr call
       | none =>
+        if !gets.isEmpty && sets.isEmpty && gets.all (·.cand.fd.origin.isNone) then unstored prog env q args else
         -- One of several is chosen once the operands are evaluated.
         if (gets.length > 1 || sets.length > 1) && !sets.isEmpty && gets.all (·.cand.fd.origin.isNone) then augmented place else
         let old := readIndices prog env place
-        let number := (inferExpr prog env .unknown old).2.any (·.isNum)
+        let t := (inferExpr prog env .unknown old).2
+        let number := t.any (·.isNum)
         let bound := memberBase prog env place
         if number && bound != place then augmented bound
         else if old matches .call .. && number && values.all (env.early prog · != .effect) then
           storeIndices prog env q args (.binary op old e)
-        else augmented bound
+        else .expr (.call f [.place bound, openOperand prog t (inPlaceMethod op) e])
     | _ => augmented place
   | none => augmented place
 

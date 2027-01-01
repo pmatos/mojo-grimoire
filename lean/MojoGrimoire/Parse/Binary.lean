@@ -75,6 +75,13 @@ def placedOperator (prog : Program) (s m : Name) (reflected : Bool) (args : List
     else operatorCall prog s m args reflected
   | none => operatorCall prog s m args reflected
 
+/-- Whether an operator between values of the types `a` and `b` is one of vectors, if it is one of a vector: a
+struct on the left calls its own method, and one on the right its reflected one, if that takes the vector (#2507). -/
+def meetsVector (prog : Program) (op : BinOp) (a b : Option Ty) : Bool :=
+  let ofProgram (t : Option Ty) := t.any fun t => t.lanes?.isNone && t matches .struct _
+  let takes := fun fd : FunDecl => (otherParam fd).any fun p => a.any (fitsParam prog · p)
+  !ofProgram a && !(ofProgram b && b.any fun t => (declaredMethods prog t (reflectedMethod op)).any takes)
+
 /-- Short circuiting and ordinary operator resolution. A source
 method takes priority over built-in arithmetic and comparisons when
 it accepts the other operand. A String operation borrows both sides. -/
@@ -93,7 +100,8 @@ def TyEnv.binary (prog : Program) (env : TyEnv) (op : BinOp) (a b : Expr)
       env.pointerOperation prog op left right then r else
   let (a₀, ta) := left
   let (b₀, tb) := right
-  if let some r := vectorOperator op left right <|> eitherOptional prog op left right then r else
+  if let some r := (if meetsVector prog op left.2 right.2 then vectorOperator op left right else none) <|>
+      eitherOptional prog op left right then r else
   if op == .and || op == .or then
     if let some t := decidingTy ta tb then (.binary op a₀ b₀, some t)
     else (.binary op (toBool prog (borrowedTransfer a₀) ta) (toBool prog b₀ tb), some .bool)
@@ -173,6 +181,12 @@ def TyEnv.binary (prog : Program) (env : TyEnv) (op : BinOp) (a b : Expr)
   if let some r := env.sequenceComparison prog op (a', ta) (b', tb₀) then r else
   (.binary op (borrowedOperand op (seqTy ta) a') (borrowedOperand op (seqTy tb₀) b'),
     some (binaryResult op ta))
+
+/-- The operation `a op b` with the left operand inferred as `left`; `infer` gives the right one where a type is
+expected. -/
+def TyEnv.operation (prog : Program) (env : TyEnv) (op : BinOp) (a b : Expr) (left : Expr × Option Ty)
+    (infer : Ty → Expr × Option Ty) : Expr × Option Ty :=
+  (env.openOperation? prog op left b infer).getD (env.binary prog op a b left (env.rightOperand prog op left.2 b infer))
 
 /-- The unary operator `op` on the inferred operand `a'` of type `ta`: a
 call of the method of a struct that declares it, `not` on what its

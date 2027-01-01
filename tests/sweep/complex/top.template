@@ -1,0 +1,6 @@
+from std.complex import ComplexFloat32, ComplexFloat64, ComplexScalar, ComplexSIMD, abs
+
+
+#each
+$body
+#end

@@ -261,7 +261,7 @@ once its indices are checked, before the method is looked up or its
 arguments checked: the compiler requires a destination that may change
 then, whatever the convention of the method's `self` (#191). -/
 def requireInPlace (f : Name) (args : List Expr) : CheckM Unit := do
-  if let (true, .place p :: _) := (inPlaceCall f, args) then
+  if let (true, .place p :: _) := (inPlaceCall f || (failedOperator f).any inPlaceOperator, args) then
     requireMutable p
 
 /-- Rejects a call of `f` when a variable in scope of that name hides the

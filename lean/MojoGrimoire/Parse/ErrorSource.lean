@@ -82,11 +82,17 @@ def typeModules : List (Name × String) :=
    ("Level", "std.logger.logger"), ("TestSuite", "std.testing.suite"), ("Bench", "std.benchmark.bencher"),
    ("BenchConfig", "std.benchmark.bencher"), ("BenchId", "std.benchmark.bencher"), ("BenchMetric", "std.benchmark.bencher"),
    ("FileHandle", "std.io.file"), ("BorrowedFileDescriptor", "std.io.file_descriptor"), ("Path", "std.pathlib.path"),
-   ("NamedTemporaryFile", "std.tempfile.tempfile"), ("TemporaryDirectory", "std.tempfile.tempfile")]
+   ("NamedTemporaryFile", "std.tempfile.tempfile"), ("TemporaryDirectory", "std.tempfile.tempfile"),
+   ("ComplexSIMD", "std.complex.complex")]
 
-/-- The library's name of the type `s` in the program `prog`, if it is one of `typeModules`. -/
+/-- The library's name of the type `s` in the program `prog`, if it is one of `typeModules`. A struct with
+parameters has a copy for their values, whose name starts with its own (`MojoGrimoire.Comptime.instanceIdent`). -/
 def moduleType? (prog : Program) (s : Name) : Option Name :=
-  (prog.shown.lookup s <|> genericOf? s).filter fun x => (typeModules.lookup x).isSome
+  let declared := if (prog.shown.lookup s).any (·.endsWith "]") then
+    let x := (s.splitOn "__v").headD s
+    if s.startsWith "`" && x != s then x ++ "`" else x
+  else s
+  (prog.shown.lookup declared <|> genericOf? s).filter fun x => (typeModules.lookup x).isSome
 
 /-- Whether `s` is such a type. -/
 def hasModule (prog : Program) (s : Name) : Bool := (moduleType? prog s).isSome
@@ -97,7 +103,8 @@ def moduleText (prog : Program) (depth : Nat) (s : Name) (types : Option (List T
     Option String := do
   let x ← moduleType? prog s
   let args ← if x == "BorrowedFileDescriptor" then some ["{}", "{}"] else (types.getD []).mapM text
-  pure (namedInModule depth (← typeModules.lookup x) x ++ if args.isEmpty then "" else s!"[{", ".intercalate args}]")
+  let name := ((prog.shown.lookup s).filter (·.endsWith "]")).getD x
+  pure (namedInModule depth (← typeModules.lookup x) name ++ if args.isEmpty then "" else s!"[{", ".intercalate args}]")
 
 /-- The type of the error of `popitem` of an empty dictionary, for a program that
 does not import its name. -/

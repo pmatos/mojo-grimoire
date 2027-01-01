@@ -125,7 +125,7 @@ is a value behind a subscript, not a place of its own.
    the number (`r_nan`, `r_nan2`, `u_rednan_rt`).
 
 9. **Conversion and choice.** `v.cast[DType.u]()` and `SIMD[DType.u, n](v)`
-   convert each lane as the scalar conversion does (`k_cast*`,
+   convert each lane as the scalar conversion does; no other type has `cast`, nor has a literal or a `Bool` (`co_*`, `k_cast*`,
    `k_ctorconv`). A scalar type called on a vector is a constraint error
    (`k_int_vec`, `k_float_vec`, `cv_*`), except `Bool(v)` and `String(v)`.
    `m.select(a, b)` takes lane `i` of `a` where `m[i]` is true, else of
@@ -239,7 +239,7 @@ kind ([the classes](../../../docs/decisions/conformance-classes-comptime.md)).
 A vector of several lanes is a struct named by its type, with one hidden field
 for its lanes, and every operation on it is a hidden call that says the types
 it takes and gives (`MojoGrimoire.Core.VectorCall`). The model agrees with
-713 of the 719 probes, and with 1,000 more random programs that the rule
+723 of the 730 probes, and with 1,000 more random programs that the rule
 predicts. This folder's own `behind.json` lists the others:
 
 - A lane passed to a `ref` parameter (`e_refparam`): the result of any getter
@@ -252,6 +252,8 @@ predicts. This folder's own `behind.json` lists the others:
   vector is made (`x_len_list_only`).
 - A float out of range cast to an integer in one lane, where only another lane
   is read (`k_nan_int`).
+- `cast` of an integer literal, as in `(3).cast[DType.float32]()`, which has no such
+  method (`co_ca8`): the model converts it.
 
 A lane past the end, read or written, is outside the subset, and so is a
 constructor with too few or too many values.

@@ -20,7 +20,8 @@ when the Lean changes under it.
 :::readable MojoGrimoire.Parse.bindBinary
 *Rule: operators.* An operator gives its operands by position, so a keyword-only
 parameter of the method that it calls is not filled. `and` and `or` ask each operand for
-its own truth and give none of them to a method.
+its own truth and give none of them to a method. Braces on the right have no type before one of several
+declarations of the method is chosen (`openOperand`).
 :::
 
 :::readable MojoGrimoire.Parse.bindPlace MojoGrimoire.Parse.bindExpr MojoGrimoire.Parse.bindList MojoGrimoire.Parse.bindCalls MojoGrimoire.Parse.bindsIndex MojoGrimoire.Parse.staticGetter
@@ -93,7 +94,7 @@ reference to an element. It can be called, but it converts to no other function 
 ```pins
 MojoGrimoire.Parse.staticGetter 17627782405605117534
 
-MojoGrimoire.Parse.bindBinary 9604208281668610169
+MojoGrimoire.Parse.bindBinary 11372162086403697548
 
 MojoGrimoire.Parse.bindExpr 9766259689475826819
 
@@ -103,7 +104,7 @@ MojoGrimoire.Parse.bindCalled 9014557242897860319
 
 MojoGrimoire.Parse.bindList 106387392243689538
 
-MojoGrimoire.Parse.bindCalls 9026293240284378170
+MojoGrimoire.Parse.bindCalls 5218395607164529405
 
 MojoGrimoire.Parse.bindsIndex 7989490347005198210
 
@@ -119,7 +120,7 @@ MojoGrimoire.Parse.bindTurn 17708959770519871421
 
 MojoGrimoire.Parse.bindGiven 2813329681602054348
 
-MojoGrimoire.Parse.bindMade 8238516535854160779
+MojoGrimoire.Parse.bindMade 7657711419627981346
 
 MojoGrimoire.Parse.ownIterable? 1565399966359110655
 

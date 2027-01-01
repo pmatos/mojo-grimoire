@@ -274,3 +274,5 @@ under `pointers/`.
   are `typeMismatch`. The contexts are `par` (the first set), `var`, `ret` and
   `asg`. In the names, `r` is a `read` parameter, `m` and `m2` are `mut`, `p`
   is `ref`, `um` and `ui` untracked, `am` and `ai` any, and `st` static.
+- `wm_`: a `where` on whether an origin may change, `where xs.origin.mut`. It decides which calls
+  fit, and never lets the body change a place through the view: that is `immutablePlace`.

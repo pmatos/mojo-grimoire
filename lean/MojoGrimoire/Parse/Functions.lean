@@ -200,7 +200,7 @@ def TyEnv.fittingCall (prog : Program) (env : TyEnv) (f : Name) (t : Ty) (rs : L
     pure (if ends then .call (functionName f [Print.tyText t]) (rs.map (·.1)) else .call chainMisfit (unmoved prog rs), some .noneType)
   | "chr", 1 => if t == .int then callFor prog env f [t] rs .string else none
   | "any", 1 | "all", 1 =>
-    if number then callFor prog env f [t] rs .bool else do
+    if number || t == .num .bool then callFor prog env f [t] rs .bool else do
       guard (walksTruths prog t)
       match t, rs with
       | .listIter u (.view _), [r] => some (viewCall f u r .bool)
@@ -256,6 +256,10 @@ def TyEnv.systemCall (prog : Program) (env : TyEnv) (f : Name) (rs : List TypedA
     | _, e => some e
   pure (.call (systemCallee f) es, some sig.result)
 
+/-- The callee of the square root in the text of complex numbers (#2507), which a program that has them
+need not import. -/
+def complexRoot : Name := "$complexRoot"
+
 /-- Whether `f` names a function of the library that `TyEnv.functionCall`
 reads: one of the prelude, or one of `importedFunctions` that the program
 imports. -/
@@ -284,10 +288,13 @@ declaration (`MojoGrimoire.Check.unfitSig`). An argument without a type has an
 error of its own. An iterator that a loop is `walking` is no value. -/
 def TyEnv.functionCall (prog : Program) (env : TyEnv) (callee : Name) (args : Thunk (List TypedArg))
     (walking : Bool := false) : Option (Expr × Option Ty) := do
-  let (given, f) := givenNames callee
-  guard (f == Core.assertCall || libraryNames prog f)
+  let (given, f) := if callee == complexRoot then ([], "sqrt") else givenNames callee
+  guard (callee == complexRoot || f == Core.assertCall || libraryNames prog f)
   let some rs := settled f given args.get
     | return (.call (noMatchName f) (args.get.map (borrowedTransfer ·.1)), none)
+  let whole := fun r : TypedArg => (r.2.bind Ty.vector?).any fun v => !(v.lane matches .float _)
+  if callee == complexRoot && rs.any whole then
+    return (.call (unmetMark ++ complexRoot) (rs.map (borrowedTransfer ·.1)), rs.head?.bind (·.2))
   if rs.isEmpty then if let some k := divisorOfNone f then return (.int k, some .int)
   if f == "pow" then if let [a, b] := rs then
     -- Of a whole number that is written out `pow` takes an `Int`.

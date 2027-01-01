@@ -275,7 +275,7 @@ MojoGrimoire.Check.throughGetter 5991640023594255969
 
 MojoGrimoire.Check.rejectCalledVar 8276844544946536678
 
-MojoGrimoire.Check.requireInPlace 6075528109034991136
+MojoGrimoire.Check.requireInPlace 6689240586428938596
 
 MojoGrimoire.Check.settleOperands 6514795425526002059
 

@@ -83,7 +83,14 @@ lifetimes.
      for two closures needs the same `def` (`ge_same_bound`).
    - `def(A) -> R` without `thin` is a **trait**: it stands as a bound,
      `[F: def(A) -> R]`, with others, `& Copyable`, and not as the type of
-     a variable or a parameter (`ann_trait*`, `de_a15`, `pa_*`, `vt_*_bound`).
+     a variable or a parameter (`ann_trait*`, `de_a15`, `pa_*`, `vt_*_bound`): no value
+     converts to it and a call of it is `typeMismatch`, whatever `A` and `R` are, after what is
+     wrong with `A` and `R` themselves (`fp_*`). A function with such a parameter that nothing
+     calls, also in its own body, is accepted (`fp_alone`), which the model rejects (#2501).
+   - In such a type a parameter may be a generic type without its brackets, at any depth: it is not what
+     is wrong with `def(List) -> Int`. A result may not, `invalidType`, and neither may a parameter without a
+     name follow one with a name, which is found before all else (`ft_*`). As the type of a field it is
+     `invalidType` too, after what is wrong with a type in it (`gf_*`), and before the error of a field that cannot be destroyed (`ft_field_no_deinit`, #2501).
      A closure, a plain function and a struct that declares it conform, and
      a struct that only has the right `__call__` does not (`ge_struct_*`,
      `pa_p6`, `pa_p8`). Neither does a variable that holds a function, nor two
@@ -184,5 +191,5 @@ A syntax error has no class, so these are not recorded here.
 
 ## Status
 
-See [closures](../closures/README.md#status). Of the 913 probes here, the
-model agrees with 911. The others are in this folder's `behind.json`.
+See [closures](../closures/README.md#status). The model agrees with all
+probes here but those in this folder's `behind.json`.

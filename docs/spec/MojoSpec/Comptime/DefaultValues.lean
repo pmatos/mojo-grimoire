@@ -38,11 +38,12 @@ program that runs has no such names, so the origin keeps them with a mark.
 struct, the name that calls use for it, and the extensions that the method itself sees.
 :::
 
-:::readable MojoGrimoire.Comptime.stub
+:::readable MojoGrimoire.Comptime.stub MojoGrimoire.Comptime.signature
 *Definition: a signature.* The types of a signature are read one after the
 other: that of a parameter may ask for the type of one before it, `type_of(a)`.
 The claims of the declaration are known to hold there (`signatureFacts`). A parameter of the type `StringLiteral`
-receives the text of its literal, a `StaticString`.
+receives the text of its literal, a `StaticString`. The signature of a function that is given closures has a parameter
+for each variable that they refer to.
 :::
 
 ```pins
@@ -54,9 +55,13 @@ MojoGrimoire.Comptime.namedByDefaults 902360849212135256
 
 MojoGrimoire.Comptime.stub 12957362170358584090
 
+MojoGrimoire.Comptime.signature 4654701159532102078
+
 MojoGrimoire.Comptime.memberSite 16428253076119984982
 
 MojoGrimoire.Comptime.markedOrigin 195387559773020874
+
+MojoGrimoire.Comptime.copyMarkers 14305778863628699540
 
 MojoGrimoire.Comptime.withSelf 7472261009514382392
 
@@ -67,7 +72,5 @@ MojoGrimoire.Comptime.calledIn 15691668759741839749
 MojoGrimoire.Comptime.copyDecorators 3342423236388144127
 
 MojoGrimoire.Comptime.State.siteKey 13930975208833930366
-
-MojoGrimoire.Comptime.copyMarkers 14305778863628699540
 
 ```

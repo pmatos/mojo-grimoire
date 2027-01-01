@@ -43,5 +43,5 @@ MojoGrimoire.Check.indexCall 4792847060540609736
 
 MojoGrimoire.Check.indexCallError 15984946981910918739
 
-MojoGrimoire.Check.indexErrorType 11017402335989670639
+MojoGrimoire.Check.indexErrorType 8325937883391466418
 ```

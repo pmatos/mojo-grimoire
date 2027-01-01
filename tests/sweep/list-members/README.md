@@ -69,7 +69,10 @@ and an element with no move initializer of its own moves its fields
      ran: `k` copies of `v`, which is borrowed, and capacity `k`
      (`ct_fill*`, `ci_*`). Both keywords are required. `T` must be
      copyable. `v` is converted to `T` as an argument is (`ci_f64`, `ci_im`,
-     `ci_opt`, `ci_empty`).
+     `ci_opt`, `ci_empty`). Braces are the arguments of an initializer of `T`, also in
+     `Array[T, n](fill={…})`: `{3}` fills with `Int(3)`, and is a set only for
+     `List[Set[Int]]` or with no `T` written (`fb_*`). Braces for `length`, `capacity` or
+     `unsafe_uninit_length` are a call of `Int` (`bn_*`).
    - `List[T](unsafe_uninit_length=k)` has `k` elements without a value
      (`ct_un*`). An assignment gives one its value, also through a raw address
      (`un_*`, `ur_*`).
@@ -207,6 +210,12 @@ records one.
 and lists of `d.values()`, `d.items()`, `enumerate(d.keys())` and
 `List[T]` are fine (`it_generic`, `lk_g*`, `lk_h*`).
 
+**Braces in a list.** In a literal that is the whole value of a variable or an
+assignment, an element `{…}` is made in its turn, and one that fits no initializer is
+`noMatchingInit`, also in a tuple and an `Optional` (`bl_s*`, `bl_t1`, `bl_t5`). In an argument the
+values in all braces are computed first, and a misfit is the `typeMismatch` of the whole
+argument (`bl_t2`, `bl_t3`, `bl_t6`). `bl_r*` search a list for a struct passed in registers.
+
 ## Status
 
 The programs on which the model is behind are in `behind.json`. By cause:
@@ -217,5 +226,8 @@ The programs on which the model is behind are in `behind.json`. By cause:
   the loop has taken too: a likely compiler bug,
   `docs/conformance/compiler-bugs/issue-2060-array-owned-loop.json` (`lx_for_*`, #177).
 - A list of keys of the type `T: KeyElement` that nothing destroys (`lk_i1`, #2501).
+- Braces with braces in them, where the inner ones fit no initializer, are `typeMismatch`
+  (`bl_s6`), and the values in braces in an argument are not computed before the
+  initializers of the braces to their left (`bl_t2`), both #2501.
 
 A keyword given twice is a syntax error (`ci_dup` in `tests/parse`).

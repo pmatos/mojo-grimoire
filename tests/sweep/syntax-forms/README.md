@@ -16,7 +16,9 @@ unknown ones in [decorator-arguments](../decorator-arguments/README.md).
    cannot be `_` or `None` either (`discard_bracket_*`, `none_bracket`). In an assignment without `var` it
    is looked up, and is `unknownVariable` outside a struct (`self_read`, `self_typed`).
 2. **Any text on one line in backticks is a name**, with spaces, dots, brackets and quotes
-   in it (`bt_*`).
+   in it (`bt_*`). A private character of Unicode is one of them, and another than the character
+   that the model writes with it: `` `a b` `` is not the name with U+E020 for the space. The model takes
+   them for one, and so its own names of `std.complex` too (`pu_*`, #2501).
 3. **A parameter without a type** is `invalidType` with the signature, in its turn among
    the types (`notype_*`). A receiver and `out` need none.
 4. **`/` in brackets**, `def f[n: Int, /, m: Int]`: the parameters before it take their

@@ -76,6 +76,7 @@ def builtinCall (prog : Program) (f : Name) (args : List Expr) (err : CheckError
   | _, _, .noMatchingInit .. | _, _, .ambiguousCall .. | _, _, .badUnpack | _, _, .invalidType .. | "$chainmisfit", _ :: _, _ =>
     rejectAfter typing err
   | "$elements", _, .typeMismatch .. => rejectAfter typing err
+  | _, _, .noMatchingMethod _ => if (failedOperator f).isSome then rejectAfter typing err else rejectStringMethod prog f args typing err
   | _, _, _ => rejectStringMethod prog f args typing err
 
 /-- The type of the elements that the method `m` of the type `t` searches, if it is a search. -/

@@ -143,6 +143,13 @@ about the cost of a literal given to a `var` parameter that converts it: it
 costs one, as a literal of the parameter's type does. That belongs to the
 rule of overloads. 45 of the programs are `random_*`.
 
+**A struct beside a vector or a number.** The struct decides, as beside any other type
+(`wv_y*`): `v * x` is its `__mul__`, and `x + v`, for a vector `x`, its `__radd__`. Without such a
+method the error is `missingMethod` for the struct on the left and `typeMismatch` for the
+vector on the left. An error inside an operand comes first, the left one's before the
+right one's, also when the operator has several declarations, and then `noMatchingMethod`
+(`wv_u*`, `wv_y15`).
+
 ## Not recorded
 
 - An error that has no class yet: a chain whose comparisons give a struct
@@ -152,7 +159,7 @@ rule of overloads. 45 of the programs are `random_*`.
 
 ## In the model
 
-The model agrees with 397 of the 398 probes and with 2,800 random programs
+The model agrees with 419 of the 420 probes and with 2,800 random programs
 that combine overloads, parameters in brackets, conventions and conversions.
 The `ct_*` probes are programs with compile-time code, which resolves such
 operators in another pass. A method whose `where` does not hold fits no

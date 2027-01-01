@@ -1,6 +1,7 @@
 {
   "note": "Probes of tests/sweep/simd/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
+    "simd/co_ca8": 2501,
     "simd/f_reduce": 2501,
     "simd/k_nan_int": 2501,
     "simd/pb_infer_2": 2501,

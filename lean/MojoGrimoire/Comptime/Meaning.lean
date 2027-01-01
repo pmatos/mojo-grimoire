@@ -21,9 +21,8 @@ namespace MojoGrimoire.Comptime
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 
-/-- The value of the expression `e`, which names nothing of compile-time code
-any more, where the type `t` is expected. The bodies that it may run are read
-first. -/
+/-- The value of the expression `e`, with no compile-time names, where the
+type `t` is expected. The bodies it may run are read first. -/
 def valueOf (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
   -- No literal converts to a type of another kind.
   let mismatch : Option Ty := match plainNorm e, e, (if isStaticString t then .string else t) with
@@ -32,7 +31,8 @@ def valueOf (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
     | _, .str _, .num _ | _, .str _, .bool => some .string
     | _, _, _ => none
   if let some u := mismatch then reject sc (.typeMismatch t u)
-  let chosen := e matches .call "$if" _
+  let out := (← get).out
+  let chosen := runsMethod (findStruct out · |>.isSome) e
   let quick : Option (Expr × Ty) := if chosen then none else match plainNorm e, e with
     | .int none p, _ => p.const?.bind fun n => match t with
       | .unknown => some (.int n, .int)
@@ -56,7 +56,7 @@ def valueOf (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
       | _ => pure ()
   -- A call that gives one runs, as that of any function does.
   let t := if isStaticString t then staticText else t
-  if (← get).checking then return ← unknownValue sc t e
+  if (← get).checking then return ← unknownValue r sc t e
   drainFor r e 1000000
   settleConversionsOf r t e (drainFor r e 1000000)
   let (e, u) ← evaluate (← get).out makeStruct sc t e
@@ -131,7 +131,7 @@ def memberMeaning (r : Reader) (sc : Scope) (m : Meaning) (k : Name) : M (Option
     let isField : Bool := match t with
       | .struct x => (findStruct out x).any fun sd => sd.fields.any (·.1 == k)
       | _ => false
-    if isField then some <$> valueOf r sc .unknown (.place (.field (.deref "$ref0" e) k)) else pure none
+    if isField then some <$> valueOf r sc .unknown (.place (.field (.deref "$refMember" e) k)) else pure none
   | .family .. => openMember r sc m k
   | _ => pure none
 
@@ -241,11 +241,10 @@ def knownStep (r : Reader) (sc : Scope) (p : Place) : M (Option Meaning) := do
 def meaningStep (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
   let sc := { sc with static := true }
   let st ← get
-  let library := st.source
   let e := match e with
-    -- The type of an expression stays one until inference finds it, as does a parameter's.
+    -- The type of an expression or a parameter stays one until inference finds it.
     | .call "$type" [.list (.struct s) []] => if s.startsWith "type_of(" || isArchetype st.out s then e else .place (.var s)
-    | e => evaluatedCalls library e
+    | e => evaluatedCalls st.source e
   if t == lengthTy then
     let .value e _ ← r.meaning sc .int e | reject sc (.typeMismatch t .unknown)
     return .value e t
@@ -298,7 +297,7 @@ def meaningStep (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
           if let .error e := listedOperator source (binaryMethod op) t u then reject sc e
   | .place p => match ← r.known sc p with
     | some m@(.value v u) =>
-      if u == .unknown then rejectFunction library sc t v
+      if u == .unknown then rejectFunction st.source sc t v
       if ← isCheck v then
         let st ← get
         -- An unknown value has nothing to check, and its type may not say how to destroy it.
@@ -308,13 +307,13 @@ def meaningStep (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
       if (markIn? [v]).isSome then return m
       if isLiteralType u then reject sc (dynamicError (placeRoot p))
       if t == .unknown || t == u then return m
-    | some m@(.family ..) => rejectFunction library sc t e; return m
+    | some m@(.family ..) => rejectFunction st.source sc t e; return m
     | some m@(.handle _) | some m@(.question ..) | some m@(.fieldTypes _) => return m
     | some .dynamic | some (.held _) | some (.pack ..) => reject sc (dynamicError (placeRoot p))
     | _ => match p with
       | .var x =>
         if preludeTraits.contains x then return .traits [x]
-        if (← headOf r sc x).isNone && (libraryParams? library x).isSome then return .family x [] []
+        if (← headOf r sc x).isNone && (libraryParams? st.source x).isSome then return .family x [] []
       | p => rejectOpenMethod r sc p
   | _ => pure ()
   let (sc, e) ← constantMembers r sc t e

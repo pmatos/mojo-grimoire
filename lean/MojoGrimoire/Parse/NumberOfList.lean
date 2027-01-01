@@ -55,4 +55,9 @@ def floatsForBool (es : List Expr) : Bool :=
   let values := es.flatMap literalLeaves
   values.all literalNumber && values.any (· matches .num (.literal _))
 
+/-- The only element as written, when it is a literal with a fraction that was read as an integer. -/
+def fraction? : List (Expr × Option Ty) → Option (Expr × Option Ty)
+  | [(.unary (.cast _) e@(.num (.literal _)), t)] => some (e, t)
+  | _ => none
+
 end MojoGrimoire.Parse

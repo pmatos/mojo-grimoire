@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.addTask MojoGrimoire.Comptime.signature MojoGrimoire.Comptime.requestFun MojoGrimoire.Comptime.requestPlain
+:::readable MojoGrimoire.Comptime.addTask MojoGrimoire.Comptime.requestFun MojoGrimoire.Comptime.requestPlain
 *Rule: functions that are reached.* `main` is reached, and so is each function
 that the code of a reached one calls, once for each set of values of its
 parameters, whether or not the call runs. Errors that only values tell, such as
@@ -35,7 +35,7 @@ in brackets of its own, is reached when something calls
 it. The struct writes itself under the name that says its parameters. So a method of `P[n]` that gives a `P[n + 1]` does no harm until it is
 called. In a struct with parameters, its own name as the type of a parameter, such
 as the receiver, is `Self`. A closure in a method keeps `Self` as the type of the method's receiver, so its own receiver
-has the closure's name.
+has the closure's name. `__abs__` comes with the struct only if it is `Absable`.
 A loop, `in` or a `with` calls a method that the program does not name, and so does what writes or hashes a value. When
 several have that name and one has parameters in brackets, this specification does
 not cover the struct (`calledByFit`). An `__exit__` with a parameter for an error is no obstacle
@@ -65,8 +65,6 @@ MojoGrimoire.Comptime.requestStruct 11706287874141479680
 MojoGrimoire.Comptime.requestMethod 7828479578590765927
 
 MojoGrimoire.Comptime.callMethod 4180040303622043728
-
-MojoGrimoire.Comptime.signature 4654701159532102078
 
 MojoGrimoire.Comptime.requestInit 16068280657258398922
 

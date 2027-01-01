@@ -39,7 +39,7 @@ a tuple by keyword is `unexpectedKeyword`.
 a value $`i` of a type that conforms to `Indexer` as the `Int` that it stands for.
 :::
 
-:::readable MojoGrimoire.Parse.libraryIndex MojoGrimoire.Parse.misfitIndices MojoGrimoire.Parse.isSliceIndex MojoGrimoire.Parse.evaluatedIndices
+:::readable MojoGrimoire.Parse.libraryIndex MojoGrimoire.Parse.misfitIndices
 *Rule: the types of the library.* A list, an array, a String, a number and a
 `range` take one index. For the first three, other indices match no method; for a
 number or a `range` they are an error of the arguments. None of them takes a slice among
@@ -85,6 +85,13 @@ then to the setter. It evaluates the indices and then `v`, and follows the rules
 `s[i] += v`.
 :::
 
+:::readable MojoGrimoire.Parse.unstored
+*Rule: no setter.* When the getter gives a value and no reference, and the struct has no setter, nothing stores
+what is assigned to `s[i, j]`: `s[i, j] = v` and `s[i, j] += v` are `immutablePlace`, and so is an assignment to
+`s[i]`. This holds for any `s`: a variable, a field, an element or the result of a call. An error in the call of
+the getter comes first, and one in `v` does not count.
+:::
+
 :::readable MojoGrimoire.Parse.manyParts?
 *Definition: a choice of getters.* An augmented assignment to `q[…]` has a choice when the
 struct of `q` has several getters or several setters, or when neither takes an index. A
@@ -99,8 +106,6 @@ value has the type that the getter gives.
 ```pins
 MojoGrimoire.Parse.manyParts? 17311293509241706200
 
-MojoGrimoire.Parse.isSliceIndex 6521140111082153897
-
 MojoGrimoire.Parse.misboundIndices 11444672455829320467
 
 MojoGrimoire.Parse.oneIndex 4188561613009822065
@@ -111,7 +116,7 @@ MojoGrimoire.Parse.readIndices 16921447366289043802
 
 MojoGrimoire.Parse.storeIndices 11729123173148638750
 
-MojoGrimoire.Parse.augmentIndices 10179737250927956175
+MojoGrimoire.Parse.augmentIndices 4587422137654519684
 
 MojoGrimoire.Parse.readAttribute 15849955059389264716
 
@@ -127,7 +132,7 @@ MojoGrimoire.Parse.memberBase 10467297184971109828
 
 MojoGrimoire.Parse.elementIndex 6282274894065153831
 
-MojoGrimoire.Parse.evaluatedIndices 2747365216188009243
-
 MojoGrimoire.Parse.severalSetters 15453191077768326745
+
+MojoGrimoire.Parse.unstored 1020602649206628933
 ```

@@ -187,6 +187,7 @@ def buildLibrary (toks : List Token) (asked : List Name) (helpers : List String)
       !small.any ["SourceLocation", "source_location"].contains then [locationSource] else []) ++
     (if small.contains "Logger" then [levelSource, loggerSource]
       else if small.any ["Level", "default_level", "DEFAULT_LEVEL"].contains then [levelSource] else []) ++
+    (if small.any complexNames.contains then [complexSource] else []) ++
     randomSource small
   pure (← parseTokens (smallTokens asked (← lex ("\n".intercalate texts)))).1
 
@@ -237,6 +238,7 @@ def withBuildSources (toks : List Token) (prog : Program) : Program :=
       constants := prog.constants ++ own.constants.map fun c =>
         if c.owner.isNone then { c with before := c.before + prog.order.length } else c
       signatures := prog.signatures ++ own.signatures
-      shown := prog.shown ++ (own.structs.filter fun sd => (typeModules.lookup sd.name).isSome).map fun sd => (sd.name, sd.name) }
+      shown := prog.shown ++ (own.structs.map (·.name)).filterMap fun s =>
+        if s == complexStruct asked then some (s, "ComplexSIMD") else if (typeModules.lookup s).isSome then some (s, s) else none }
 
 end MojoGrimoire.Parse

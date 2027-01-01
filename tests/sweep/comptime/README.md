@@ -105,7 +105,8 @@ behaved alike. The `random_*` probes of `comptime-if/` and
    recursion, lists, strings and dictionaries work (`eval_fn_*`,
    `eval_list_*`, `eval_string_*`, `eval_dict`). A left shift by a count
    that is negative, or not less than the width of the type, gives 0, and
-   a right shift by one cannot be computed; a literal shifted either way by a
+   a right shift by one cannot be computed (an integer `/` by zero neither, but `//` and
+   `%` give 0: `zd_*`; nor a square root of a float that is negative, infinite or NaN: `rt_*`); a literal shifted either way by a
    negative count is 0 (`sh_*`). Two differences: what it
    prints is not output of the program (`eval_print*`, `eval_loud*`), and
    where the run-time code would stop the program, such as at an index out of
@@ -154,6 +155,16 @@ behaved alike. The `random_*` probes of `comptime-if/` and
      works when `N` cannot be copied, and no destructor of `N` runs
      (`eval_struct_movable`, `use_field_*`, `made_int*`, `made_prt`).
      A method call on `N` makes the whole of `N`.
+     After that use, a write through a pointer works as in any program (`cu_w*`).
+   - An operator on a value of a struct runs its method, also for `0 * V(3)` (`cu_z*`).
+     A literal without a type has no methods, `cast` among them (`cu_c1`).
+   - A value in brackets is the call of the initializer chosen, with every argument in its
+     place, converted, and the defaults. So `V(1)`, `V(1, 0)` and `V(1, b=0)` are one value
+     where `b` is `0` by default, and `V(b=2, a=1)` is `V(1, 2)`; the calls of two
+     initializers never are (`cu_d*`, `fw_*`, `kw_*`). An integer literal that becomes a
+     float is another value than a float literal: `V(2)` is not `V(2.0)` (`cv_*`). So in a
+     signature too, also before `V` is declared; a default that is a call is no number there (`sg_*`).
+     `None` and `Int.MAX` are one value as a default and written; `Optional()` is not `None` (`dw_*`).
    - A subscript of a constant is one of its value, with several indices or
      a keyword too: `N[at=i]`, `N[i, 2]` (`ks_*`). Its getter is looked for
      before `N` is made, so a value that has none is `notAList` even where it
@@ -165,11 +176,12 @@ behaved alike. The `random_*` probes of `comptime-if/` and
    the constants first, the last one first, then the results of calls, the
    last one first: `f(N, g(5))` runs `g`, then `f`, then destroys `N`, then
    the result of `g` (`made_At`, `made_tA`, `made_AtBt`, `made_ABtt`). The
-   same holds for operators, methods, subscripts, keyword arguments and
-   nested calls (`made_add*`, `made_eq*`, `made_method_*`, `made_sub*`,
+   same holds for operators, methods, calls of values (`mc_*`, `kv_*`), through
+   traits (`vt_*`) and with names, subscripts and nested calls (`made_add*`, `made_eq*`, `made_method_*`, `made_sub*`,
    `made_kw*`, `made_nest*`). `materialize[N]()` and `N.copy()` are calls,
    and a conditional expression is evaluated at its own place (`made_mat`,
-   `made_mat_second`, `made_cp`, `made_tern*`).
+   `made_mat_second`, `made_cp`, `made_tern*`). The types first choose
+   among several declarations of a name (`mo_*`).
 
 ### Which code is reached
 
@@ -242,6 +254,7 @@ Their probes have no recorded result:
   `if x > 0`, needs a copy for every value: the compiler stops with "the
   Mojo compiler ran out of memory". By points 6 and 10 of the rule neither
   has a result, so the model may stop on them in any way.
+- `Int32.MIN / -1` at compile time ends outside the subset (`zd_least`, #2501).
 - Compile-time `match` (#1810), closures as parameters (#937), what vectors do
   (#1813), pointers in constants and reflection.
 
@@ -259,6 +272,8 @@ Their probes have no recorded result:
 - `up_`, `uq_`: patterns of constants. `lp_`: constants with parameters in a block.
   `sh_`: shifts by any count. `il_`: `comptime` statements within a line.
 - `ks_`: a subscript of a constant, and of a variable of the same type.
+- `cu_`: constants of structs in use, found by generated programs with complex numbers (#2507).
+  `cf_`: constants whose computation fails.
 - `reach_`: which code is reached, and the first error; `reach_late_`: after a
   `return` in a chosen branch; `reach_unread_`: parameters that nothing reads.
 - `al_n_`: computed lengths of arrays.
@@ -282,19 +297,19 @@ language does not have. The others have theirs in
 They are errors of syntax, so the programs are in `tests/parse/comptime.cases.json`
 and, the `constants_*`, in `tests/parse/constants.cases.json`, with the line of the error.
 
-Four programs with a claim on a constant are left out, as their message has no
+Four programs with a claim on constants are out, as the message has no
 class: a claim in brackets with a second value that is no string, a claim that
 generic code does not prove, and a function as a claim.
 
 ## Status
 
-The rule explains the result of each probe of the four folders. All are
-recorded at both of the suite's optimization levels, but for the six above.
-The model agrees on all but those in the folders' `behind.json`, nearly all of
-which use a feature that it lacks
-([decisions](../../../docs/decisions/semantics-compile-time.md)). A constant
+The rule explains each probe. All but the six above are
+recorded at both levels.
+The model agrees on all but those in the folders' `behind.json`, most
+for a feature that it lacks
+([decisions](../../../docs/decisions/semantics-compile-time.md)). A function
+value with a computed default, and an initializer with `*xs` and brackets, keep
+the text's order (`kv_default_constant`, `kv_pack_swapped`). A constant
 declared with a type has that type as a key or an element of a comprehension in
-braces, where a literal is rejected (`comp_*`, found by generated programs,
-#2046). On 750 fresh
-random programs it differs from the compiler in nothing about compile-time
-code.
+braces, where a literal is rejected (`comp_*`, #2046). On 750
+random programs it differs in no compile-time code.

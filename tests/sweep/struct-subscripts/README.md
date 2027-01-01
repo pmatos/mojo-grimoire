@@ -55,6 +55,13 @@ a setter.
 - `wr_*`: `ref h = q[i]`, for getters that give a value or a reference
   (`references.template`), and `wq_*`: getters with two indices that return a
   reference (`by_reference.template`).
+- `op_two*`: `g[i, j] op= v` where the element has several overloads of the operator, for any
+  number of indices; `mut_two*` and `method_two`: such an element as a `mut` argument, and as
+  the receiver of a method, of overloads (`several_overloads`, `in_place.template`).
+- `tmp_*`: `make()[i, j] op= v`, an element with several indices of a value that is no place.
+  The value, the indices and the operand are evaluated and the getter called; a setter that takes
+  `self` as `mut` is then `immutablePlace`, and one that only reads it is called. The model
+  rejects the element of a struct for `unknownVariable` and accepts that of a number (#2501).
 - `wn_*`: `w[i] op= v` (`in_place.template`). The name gives the type of the
   element, `v`, `r` or `i` for a getter that gives a value, a reference, or one
   that may not change, `1` or `0` for a setter or none, and the number of
@@ -90,7 +97,10 @@ a setter.
    converted value the setter. The two need not be declared alike: one may take
    `*i` where the other takes `i, j`.
 4. **Augmented.** `s[i] op= v` converts the result of the operator, as an
-   assignment converts its value.
+   assignment converts its value. With a getter that gives a value and no setter, `s[i, j] = v` and
+   `s[i, j] op= v` are `immutablePlace`, after any error in the call of the getter and before one in `v` (`na_*`),
+   and so are those of `s[i]`. This holds for any `s`: a variable, a field, an element or the result of a call (`nr_*`).
+   Of several getters, the one that the index chooses decides: where it gives a reference, `s[i] = v` is stored (`ng_*`).
 
 5. **A setter called by its name**, `s.__setitem__(i, v)`, is a call like any other: it
    has no getter, and `v` converts once, to the setter's type (`wc_*`).
@@ -106,7 +116,7 @@ a setter.
 
 ## Status
 
-The model agrees with all but 16 of the 1,871 probes, which `behind.json` lists. Nine of them are getters (#2501):
+The model agrees with all but 34 of the 2,027 probes, which `behind.json` lists. Nine of them are getters (#2501):
 
 - a `where` in a generic function or behind an attribute (`wg_in_generic*`, `wg_attribute`), and one that only what stands
   around the subscript proves, or that nothing proves (`gc_proven_*`, `gc_fails_named_2`, `gc_getter_where_*`);

@@ -247,7 +247,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
   | .unary op a => unaryCall prog op (inferExpr prog env .unknown a)
   | .binary op a b =>
     let x := operandBeside prog op true (inferExpr prog env .unknown b).2 a (inferExpr prog env · a)
-    env.binary prog op a b x (env.rightOperand prog op x.2 b (inferExpr prog env · b))
+    env.operation prog op a b x (inferExpr prog env · b)
   | .list t es =>
     env.literalForm prog t exp es (inferList prog env · es) (inferArgs prog env · es)
   | .listInit u args =>

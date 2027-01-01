@@ -3,6 +3,7 @@ import MojoGrimoire.Core.Library
 import MojoGrimoire.Core.HelperNames
 import MojoGrimoire.Parse.Lexer
 import MojoGrimoire.Parse.NumericSource
+import MojoGrimoire.Parse.ComplexSource
 
 /-!
 The small functions and constants of the library (#2079), as declarations in
@@ -90,7 +91,8 @@ def source_location(line: Int, column: Int) -> SourceLocation:
 
 /-- The text of the name `x` of `smallNames`. -/
 def smallSource (x : Name) : String :=
-  if let some text := numericSources.lookup x then text else match x with
+  if let some text := numericSources.lookup x <|> complexShortNames.lookup x then text else
+  if x == complexAbs then complexAbsSource else match x with
   | "debug_assert" => debugAssertSource
   | "breakpoint" => s!"
 def breakpoint():
@@ -306,8 +308,9 @@ def smallTokens (asked : List Name) (toks : List Token) : List Token :=
     | .ident x =>
       let hidden := x == "BorrowedFileDescriptor" || besideTypes.contains x && !asked.contains x
       if hidden then { t with tok := .ident (appliedName x []) }
+      else if x == "ComplexSIMD" then { t with tok := .ident (complexStruct asked) }
       else if x == "source_location" && after.tok == .sym "(" && !asked.contains x then { t with tok := .ident ("$" ++ x) }
-      else if ["_outside", "_globalConstant", "_move_at", "_swap_at"].contains x || ["_log", "_random", "_philox"].any (x.startsWith ·) then
+      else if ["_outside", "_globalConstant", "_move_at", "_swap_at"].contains x || ["_log", "_random", "_philox", "_complex"].any (x.startsWith ·) then
         { t with tok := .ident ("$" ++ (x.drop 1).toString) }
       -- A trait is declared as a struct is, which no `$` starts (`StructDecl.sourceSyntax`).
       else if x.startsWith "_trivially" then { t with tok := .ident ("`" ++ (x.drop 1).toString) }

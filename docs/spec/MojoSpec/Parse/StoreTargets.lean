@@ -19,6 +19,12 @@ setter when its keys or values cannot be destroyed, and the assignment is then a
 `unprovenConstraint` for a type parameter.
 :::
 
+:::readable MojoGrimoire.Parse.storedIndices?
+*Definition: indices that choose.* In `s[i] = v` and `s[i] += v` the index is bound as several indices are when
+the struct has no setter, its getters give values, and there are several of them or one that may take more
+indices. The getter that the index chooses is called, and nothing stores the value.
+:::
+
 :::readable MojoGrimoire.Parse.listMisfits MojoGrimoire.Parse.listMisfit
 *Rule: a list of structs as an index.* A getter whose index is a list of numbers, truth values or
 texts does not take a list literal with a struct of the program in it. That error comes before
@@ -32,6 +38,8 @@ two fit equally well it is an `ambiguousCall`. These errors come before those of
 :::
 
 ```pins
+MojoGrimoire.Parse.storedIndices? 9100982674722735582
+
 MojoGrimoire.Parse.lacksStore 6486501799260981201
 
 MojoGrimoire.Parse.onlyStores 17242909298399915641
