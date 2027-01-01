@@ -1,0 +1,8 @@
+{
+  "note": "The messages about extensions of a struct (#2503), before those of diagnostics.json. See ./diagnostics-names.md.",
+  "patterns": [
+    {"pattern": "^can't find a struct named '.*'$", "class": "unknownVariable"},
+    {"pattern": "^conformance messages are only supported on structs$", "class": "traitConformance"},
+    {"pattern": "^a struct must be register passable in order to inherit from a register passable trait$", "class": "traitConformance"}
+  ]
+}

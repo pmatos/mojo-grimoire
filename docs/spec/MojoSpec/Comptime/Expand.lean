@@ -80,11 +80,11 @@ MojoGrimoire.Comptime.lateOrder 8986609175839799292
 
 MojoGrimoire.Comptime.withStrings 14684461092689775492
 
-MojoGrimoire.Comptime.checkDeclared 16732317152269345094
+MojoGrimoire.Comptime.checkDeclared 9783876918144286942
 
-MojoGrimoire.Comptime.declaredTypeError 1249938316838707072
+MojoGrimoire.Comptime.declaredTypeError 13390593775756889619
 
-MojoGrimoire.Comptime.expand 16885470912809464290
+MojoGrimoire.Comptime.expand 13219417688600836510
 
 MojoGrimoire.Comptime.mapTypes 10970208769829465614
 

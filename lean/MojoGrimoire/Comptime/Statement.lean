@@ -124,13 +124,13 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
     let texts := if isText then x :: sc.texts else sc.texts.filter (· != x)
     pure { read with
       out := if sc.nestedHere x then .decl x .int none :: read.out else read.out
-      scope := (← withSeen r { read.scope.dynamics [x] with texts } x written init_ init).withNone x isNone }
+      scope := (← withSeen r { read.scope.declares x written init_ with texts } x written init_ init).withNone x isNone }
   | .refDecl x e =>
     if let .place p := e then
       match ← r.known sc p with
       | some (.value v _) =>
         unless v matches .place _ do
-          return { simple (.expr (.call (← markedUse sc v (.escapingReference x)) [])) with scope := sc.dynamics [x] }
+          return { simple (.expr (.call (← markedUse sc v (.escapingReference x)) [])) with scope := sc.declares x .unknown e }
       | some m@(.pack ..) => return { out := [], scope := { sc with names := (x, m) :: sc.names } }
       | _ => pure ()
     refuseMade sc e
@@ -145,7 +145,7 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
       | e@(.call c _) | .place (.deref _ e@(.call c _)) => if closures.any (·.1 == c) then some e else none
       | _ => none
     let read := simple (if made.isSome then .decl x .unknown made else .refDecl x e')
-    pure { read with scope := read.scope.dynamics [x] }
+    pure { read with scope := read.scope.declares x .unknown e }
   | .assign p e => do
     let e ← if leavesTypes e then lambdaFor r sc ((← typeOf sc (.place p)).getD .unknown) e else pure e
     refuseAssigned r sc p e
@@ -298,14 +298,14 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
     pure { out, scope := out.foldl Scope.after sc }
   | .whileLoop c body => do
     match c, body with
-    | .call f [source], .decl x t none :: rest =>
+    | .call f [source₀], .decl x t none :: rest =>
       if (loopBinding? f).isSome then
-        if let some (q, m) ← heldBy? r sc source then
+        if let some (q, m) ← heldBy? r sc source₀ then
           if m matches .pack .. | .types .. then reject sc (.missingMethod (.struct (placeRoot q)) "__iter__")
-        let source ← r.expr sc source
+        let source ← r.expr sc source₀
         if let some s := loopError? source then return { out := [s], scope := sc }
         let head : Stmt := .decl x t none
-        let inner := (sc.inside fun rest => .whileLoop (.call f [source]) (head :: rest)).dynamics [x]
+        let inner := (sc.inside fun rest => .whileLoop (.call f [source]) (head :: rest)).declares x t source₀
         let inner := { inner with next := s :: sc.next }
         refuseElement inner f x rest
         let body ← r.block inner rest

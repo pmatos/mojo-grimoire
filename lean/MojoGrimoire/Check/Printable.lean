@@ -54,10 +54,13 @@ def printable (prog : Program) : Ty → Bool
   | .num t => t != .special .e2m1fn
   | .bool | .string | .str _ => true
   | .listIter (.struct "$text") _ => true
-  | .list t | .array t _ | .listIter t (.view _) => printable prog t
+  | .list t | .array t _ | .listIter t (.view _) => !prog.holdsGiven t "Writable" && printable prog t
   | .struct s => Ty.struct s == errorTy prog || conformsTo prog (.struct s) "Writable"
   | .listIter _ (.pointer ..) => true
   | _ => false
+
+/-- Whether `print` takes the values of the type `t` where a list or another value holds them. -/
+def heldPrintable (prog : Program) (t : Ty) : Bool := !prog.holdsGiven t "Writable" && printable prog t
 
 /-- Whether the writer of a value of type `t` cannot be instantiated: a list
 is written by a loop over it, which needs elements that can be copied. An

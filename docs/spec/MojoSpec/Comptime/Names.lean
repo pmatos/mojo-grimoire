@@ -59,6 +59,12 @@ of the type of the value `p`. A constant that a trait gives a value belongs to
 every struct with the trait that gives none of its own.
 :::
 
+:::readable MojoGrimoire.Comptime.State.hiddenFrom MojoGrimoire.Comptime.State.nestedSight MojoGrimoire.Comptime.seeing MojoGrimoire.Comptime.State.constantPlace
+*Rule: what an expression outside a body sees.* The value of a constant, a default value and a type at file scope find the
+members of the extensions that their file sees. In a function that is declared in another one, they find those that
+the outer one sees.
+:::
+
 :::readable MojoGrimoire.Comptime.unknownIn MojoGrimoire.Comptime.notType
 *Rule: no type where a type is expected.* What stands in the place of a type and
 is none is `typeMismatch`, but a name that nothing declares is
@@ -123,9 +129,9 @@ MojoGrimoire.Comptime.memberKey 13573109357443811778
 
 MojoGrimoire.Comptime.forceOf 8211945508216084212
 
-MojoGrimoire.Comptime.compute 14981228321074564138
+MojoGrimoire.Comptime.compute 1872923467671664553
 
-MojoGrimoire.Comptime.checkerOf 17547172386587859415
+MojoGrimoire.Comptime.checkerOf 6256195657616967215
 
 MojoGrimoire.Comptime.markedUse 11389480625134654546
 
@@ -134,4 +140,12 @@ MojoGrimoire.Comptime.nestedLimit 6020195918978852370
 MojoGrimoire.Comptime.declaredMeaning 13008362897799805142
 
 MojoGrimoire.Comptime.isGiven 15779551801077839283
+
+MojoGrimoire.Comptime.State.hiddenFrom 9657941552299622411
+
+MojoGrimoire.Comptime.State.nestedSight 3830979797541197215
+
+MojoGrimoire.Comptime.seeing 8470793841358516674
+
+MojoGrimoire.Comptime.State.constantPlace 13891336326144690342
 ```

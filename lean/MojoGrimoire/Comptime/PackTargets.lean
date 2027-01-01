@@ -49,7 +49,7 @@ def valueTarget? (sc : Scope) (f : Name) (k : Nat) : M (Option PackTarget) := do
   unless (sc.names.lookup f) matches some .dynamic do return none
   let some t ← typeOf sc (.place (.var f)) | return none
   let t ← match t with
-    | .struct s => pure ((← calledAt? sc (.var f) s).getD t)
+    | .struct s => pure ((← calledAt? sc (.place (.var f)) s).getD t)
     | _ => pure t
   let .fn ps .. := t | return none
   let ps := ps.unraised.toList

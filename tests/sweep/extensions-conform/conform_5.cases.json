@@ -1,0 +1,3 @@
+{"cases": [
+{"name": "q_trait_ext_struct_inside_generic_infer", "files": {"main.mojo": "trait T:\n    def t(self) -> Int: ...\ndef g[A: T](*a: A) -> Int: return a[0].t() + a[1].t()\n@fieldwise_init\nstruct P(Copyable):\n    var x: Int\n__extension P(T):\n    def t(self) -> Int: return self.x\ndef main():\n    print(g(P(1), P(2)))\n"}, "outcome": "finished", "stdout": ["3"]}
+]}

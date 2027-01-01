@@ -50,7 +50,7 @@ MojoGrimoire.Comptime.Stmt.blockCallsLeft 17620406508358571654
 
 MojoGrimoire.Comptime.boundMarks 9688355690682001039
 
-MojoGrimoire.Comptime.boundError? 4505699555908198322
+MojoGrimoire.Comptime.boundError? 3465511764892044483
 
 MojoGrimoire.Comptime.Stmt.ownCalls 9786418532807457658
 

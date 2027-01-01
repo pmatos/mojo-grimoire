@@ -3,6 +3,7 @@ import MojoSpecSite.ReadableElab
 import MojoSpec.Parse.ComptimeLine
 import MojoSpec.Comptime.Norm
 import MojoSpec.Comptime.Claims
+import MojoSpec.Comptime.Meanings
 import MojoSpec.Comptime.Scope
 import MojoSpec.Comptime.Slots
 import MojoSpec.Comptime.Bind
@@ -149,7 +150,9 @@ struct of the program, as the next chapter says.
 
 {includeReadable "." MojoGrimoire.Comptime.Claims "What proves a claim" MojoSpec.Comptime.Claims (level := 1)}
 
-{includeReadable "." MojoGrimoire.Comptime.Scope "What a name of compile time stands for" MojoSpec.Comptime.Scope (level := 1)}
+{includeReadable "." MojoGrimoire.Comptime.Meanings "What a name of compile time stands for" MojoSpec.Comptime.Meanings (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.Scope "The state of compile time" MojoSpec.Comptime.Scope (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Slots "The place of a body" MojoSpec.Comptime.Slots (level := 1)}
 

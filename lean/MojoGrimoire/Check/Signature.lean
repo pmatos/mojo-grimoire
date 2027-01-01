@@ -123,7 +123,7 @@ then the signature (`checkSignature`), then the names of its origin
 holds, and then other register-passable origins (`registerOrigins`), then the
 decorators that the language knows (`decoratorErrors`), its receiver
 (`checkMethodShape`), an operator method's operand count and result
-requirement (`operatorMisfit`), and last that only an in-place operator is
+requirement (`checkOperator`), and last that only an in-place operator is
 static (#2047). So `def other(a: Nope)` reports the
 unknown type before any receiver error, and an origin on a `read` `Int`
 comes before a missing receiver or the wrong number of operands (#231). -/
@@ -138,7 +138,7 @@ def methodHead (prog : Program) (s : Name) (fd : FunDecl) (byValue : Thunk Bool)
   decoratorErrors prog (if isClosureName s then .function else .method) (s ++ "." ++ fd.name)
   let static := (findStruct prog s).any (·.statics.contains fd.name)
   checkMethodShape s fd static
-  if let some err := operatorMisfit fd then throw err
+  checkOperator prog s fd
   if static && methodOnlyOperator fd.name then throw (.invalidDecorator "staticmethod")
 
 /-- Checks the method `fd` of the struct `s` as `methodHead` does, and that the

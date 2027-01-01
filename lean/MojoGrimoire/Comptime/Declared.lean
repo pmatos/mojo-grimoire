@@ -1,4 +1,5 @@
 import MojoGrimoire.Comptime.Statement
+import MojoGrimoire.Comptime.Lookups
 import MojoGrimoire.Comptime.RepeatedNames
 import MojoGrimoire.Comptime.ClaimedViews
 
@@ -203,6 +204,7 @@ def declaredBlock (r : Reader) : Scope → List Stmt → M (List Stmt)
     let before ← takeExtra
     let step (sc : Scope) (s : Stmt) : M Read := do
       refuseMisfit r sc s
+      noteStatement r sc s
       match ← declaredStep r sc s with
       | some read => pure read
       | none => stmtStep r sc s
@@ -237,7 +239,7 @@ def signatureFacts (r : Reader) (key : Name) (names : List (Name × Meaning)) (s
   let sc : Scope := { names, within := declScope key, static := true, facts }
   let extra := (← get).extra
   let claims ← sig.claims.mapM fun c =>
-    caught (do pure [← conditionClaim (← r.expr sc c)]) fun _ => pure []
+    caught (seeing key do pure [← conditionClaim (← r.expr sc c)]) fun _ => pure []
   modify fun st => { st with extra }
   pure (← withFacts r sc claims.flatten).facts
 

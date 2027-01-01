@@ -16,7 +16,7 @@ holds nothing, whose call runs the function. The body is made for each value of 
 A parameter in brackets that is itself such a function is no value there, a `typeMismatch`, and neither is a function one of whose parameters in brackets is a function, nor a constant declared with a `thin` type.
 :::
 
-:::readable MojoGrimoire.Comptime.throughType MojoGrimoire.Comptime.throughFunction MojoGrimoire.Comptime.throughValue MojoGrimoire.Comptime.argumentsFor? MojoGrimoire.Comptime.bracketsFor?
+:::readable MojoGrimoire.Comptime.throughType MojoGrimoire.Comptime.throughFunction MojoGrimoire.Comptime.throughValue MojoGrimoire.Comptime.typeFormals MojoGrimoire.Comptime.bracketsFor?
 *Rule: names and default values of such a call.* `f[w=2](a=3)` names the parameters as the function type does, by their order there. A default value of the
 type stands where the call gives none, and none of the function given does. It may name the parameters before it. The markers `*` and `/` are those of the type.
 A constant declared with such a type is called in this way too.
@@ -29,13 +29,13 @@ MojoGrimoire.Comptime.openArgument? 17963221700682392264
 
 MojoGrimoire.Comptime.openDefault 7363007326511621816
 
-MojoGrimoire.Comptime.throughType 9540024986739142093
+MojoGrimoire.Comptime.throughType 6196425447472658751
 
-MojoGrimoire.Comptime.throughFunction 14637136115551165250
+MojoGrimoire.Comptime.throughFunction 14491564271259652820
 
-MojoGrimoire.Comptime.throughValue 4268336265570169381
+MojoGrimoire.Comptime.throughValue 1538794661386988432
 
-MojoGrimoire.Comptime.argumentsFor? 807690782786741175
+MojoGrimoire.Comptime.bracketsFor? 10998616735892851493
 
-MojoGrimoire.Comptime.bracketsFor? 14639211491336193662
+MojoGrimoire.Comptime.typeFormals 564486455812663530
 ```

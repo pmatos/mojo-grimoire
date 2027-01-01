@@ -3,6 +3,7 @@
   "behind": {
     "generic-structs/gc_shadow": 2501,
     "generic-structs/gr_ref_closure": 2501,
-    "generic-structs/gr_ref_parameter": 2501
+    "generic-structs/gr_ref_parameter": 2501,
+    "generic-structs/i_ufcs_wrong": 2501
   }
 }

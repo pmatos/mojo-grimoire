@@ -245,4 +245,47 @@ def main(): app[k]()
 "
   ["6"]
 
+-- The declared type stays with the function, under a new name, in what brackets leave and in a struct.
+#guard prints "def k[w: Int, z: Int = 1](x: Int) -> Int: return 100 * w + 10 * z + x
+struct S[g: def[a: Int, b: Int = 7](y: Int) thin -> Int]:
+    @staticmethod
+    def go(): print(Self.g[b=2, a=4](y=3))
+def main():
+    comptime f: def[a: Int, b: Int = 7](y: Int) thin -> Int = k
+    comptime g = f
+    comptime h = f[2]
+    print(g[b=3, a=1](y=5), h(4))
+    S[k].go()
+"
+  ["135 274", "423"]
+
+-- Two variables of one name follow each the bound of its own value.
+#guard prints "def app[F: ImplicitlyCopyable & def(x: Int, y: Int) -> Int, G: ImplicitlyCopyable & def(y: Int, x: Int) -> Int](f: F, g: G):
+    if True:
+        var h = f
+        print(h(x=10, y=3))
+    if True:
+        var h = g
+        print(h(x=10, y=3))
+def main():
+    var k = 0
+    def c(a: Int, b: Int) {var k} -> Int: return a - b + k
+    app(c, c)
+"
+  ["7", "-7"]
+
+-- The other arguments choose the declaration that gives a `lambda` its types.
+#guard prints "def go[F: def(Int) -> Int](f: F, x: Int): print(1, f(x))
+def go[F: def(String) -> Int](f: F, x: String): print(2, f(x))
+def main():
+    go(lambda a: 5, 4)
+    go(lambda a: a.byte_length(), String(\"abc\"))
+"
+  ["1 5", "2 3"]
+#guard rejected "def go[F: def(Int) -> Int](f: F): print(1, f(4))
+def go[F: def(String) -> Int](f: F): print(2)
+def main(): go(lambda a: 5)
+"
+  "ambiguousCall"
+
 end MojoGrimoireTest.Comptime.LambdaForms

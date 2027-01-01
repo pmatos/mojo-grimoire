@@ -108,7 +108,10 @@ said there of a `lambda`, a closure or a generic function in general is not repe
      (`lg_context_result`, `lg_result_context`, `lg_result_converts`). When that is a
      parameter of the call not known yet, `-> R` must be written (`lg_open_result*`).
      One that is written must be the same (`lg_result_written_other`).
-   - Overloads are told apart by the number of arguments (`lg_overload_set`).
+   - Overloads are told apart by the number of arguments (`lg_overload_set`), then by the other arguments, as if the
+     `lambda` were not there, conversions and the number of brackets included, default values not. When these fit several that would give the
+     `lambda` other types, or another result, the call is `ambiguousCall`, also if its body fits only one, and when that is said only by
+     `raises` it is not. A `lambda` with its types written chooses itself. The same holds for a method and an initializer (`lg_over_*`).
    - Each `lambda` has the types of its own parameter, also when another argument has the same text (`lg_twice_*`).
    - A constant that names a function, or is a `lambda`, gives the types as the function does, in a call with or without
      brackets, and so do a constant of a struct and a parameter `f` in brackets (`lg_named_*`, `lg_in_lambda`).

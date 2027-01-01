@@ -15,16 +15,16 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 
 /-- Calls the value at the place `p`, a closure or one of a function type, with
 `brackets` in brackets. A closure takes the variables that it refers to
-too. -/
-def callValueAt (r : Reader) (sc : Scope) (p : Place) (brackets : List BracketArg) (args : List Expr) :
-    M Expr := do
-  noteCalled sc p (typeOf sc (.place p))
+too. The source writes the value as `c`. -/
+def callValueAt (r : Reader) (sc : Scope) (p : Place) (brackets : List BracketArg) (args : List Expr)
+    (c : Expr := .place p) : M Expr := do
+  noteCalled sc c (typeOf sc (.place p))
   let isOpen ← isOpenClosure sc p
   let args ← if isOpen then withLambdas r sc (do openCallees (← typeOf sc (.place p))) args else pure args
-  let args ← ownArgs sc p (typeOf sc (.place p)) (← args.mapM (r.expr sc))
+  let args ← ownArgs sc c (typeOf sc (.place p)) (← args.mapM (r.expr sc))
   if isOpen then
     if let some (.struct s) ← typeOf sc (.place p) then
-      let (brackets, args) ← throughValue sc p s brackets args
+      let (brackets, args) ← throughValue sc c s brackets args
       let m ← methodOpen r sc s "__call__" "" (some (.place p)) brackets (args ++ (← hiddenArgs (s ++ ".__call__")))
       if m.startsWith "$error" then return .call m []
       return .method p m (args ++ (← hiddenArgs (s ++ "." ++ m)))
@@ -42,7 +42,7 @@ def callNamed (r : Reader) (sc : Scope) (x call : Name) (m : Meaning) (brackets 
     (args : List Expr) : M Expr := do
   let (m, held) := heldType? m
   if let some e := markIn? args then return e
-  if let (some (.struct k), true) := (held, (← get).checking) then
+  if let (some { type := k, given, closed }, true) := (held, (← get).checking) then
     -- The type has the first errors of the call, its claims too: a function that has only its signature is called.
     let typed ← match (← get).openValues.lookup (typedAs ++ k) with
       | some f => pure (.family f [] [])
@@ -50,22 +50,38 @@ def callNamed (r : Reader) (sc : Scope) (x call : Name) (m : Meaning) (brackets 
         let f := s!"typed__f{(← get).fresh}"
         modify fun st => { st with fresh := st.fresh + 1, openValues := (typedAs ++ k, f) :: st.openValues }
         declareTyped f k
+    let typed := if let .family f .. := typed then .family f given closed else typed
     let e ← callFamily r sc call 100 typed brackets args
     if !sc.static || (markIn? [e]).isSome then return e
-  let (brackets, args) ← throughFunction sc x m held brackets args
+  let (m, brackets, args) ← throughFunction sc x m held brackets args
   (markIn? args).elim (callFamily r sc call 100 m brackets args) pure
+
+/-- Calls the member `m` of the type of the value `p` with `brackets` in brackets, when it is a constant or a
+parameter in brackets that is a function. -/
+def openMemberCall? (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List BracketArg) (args : List Expr) :
+    M (Option Expr) := do
+  let st ← get
+  if st.openTypes.isEmpty && !st.source.constants.any (fun c => c.name == m && c.owner.isSome) then return none
+  if (← r.known sc p).any (!·.isVariable) then return none
+  let call := Print.exprText 0 (.method p m args)
+  match ← r.known sc (.field p m) with
+  | some k@(.family ..) =>
+    some <$> callNamed r sc "" call k brackets (← (← withLambdas r sc (familyCallees r sc k brackets) args).mapM (r.expr sc))
+  | some k@(.value (.place (.var _)) _) | some k@(.value _ (.fn ..)) =>
+    if !brackets.isEmpty then return none
+    some <$> callOf r sc m call k (← (← withLambdas r sc (constantCallees r sc (some k)) args).mapM (r.expr sc))
+  | _ => return none
 
 /-- Calls the value of the expression `c`, which is no place of the program, with
 `args`: a function that a `lambda` made, a closure, or a value of a function
-type. -/
-def callResult (r : Reader) (sc : Scope) (t : Ty) (c : Expr) (args : List Expr) : M Expr := do
+type. The source writes it as `written`. -/
+def callResult (r : Reader) (sc : Scope) (t : Ty) (written c : Expr) (args : List Expr) : M Expr := do
   match c with
   | .place (.var g) =>
     if (findFun (← get).out g).isSome then return .call g (args ++ (← hiddenArgs g))
   | _ => pure ()
-  let p := match c with | .place q => q | c => .var (Print.exprText 0 c)
-  noteCalled sc p (typeOf sc c)
-  let args ← ownArgs sc p (typeOf sc c) args
+  noteCalled sc written (typeOf sc c)
+  let args ← ownArgs sc written (typeOf sc c) args
   if (← get).closures.isEmpty && !(← get).opens then return .callValue t c args
   match ← typeOf sc c with
   | some (.struct s) =>
@@ -73,7 +89,7 @@ def callResult (r : Reader) (sc : Scope) (t : Ty) (c : Expr) (args : List Expr) 
       let q ← match c with
         | .place q => pure q
         | c => heldPlaceOf c
-      if ← isOpenClosure sc q then return ← callValueAt r sc q [] args
+      if ← isOpenClosure sc q then return ← callValueAt r sc q [] args written
       return .method q "__call__" (args ++ (← hiddenArgs (s ++ ".__call__")))
   | _ => pure ()
   pure (.callValue t c args)

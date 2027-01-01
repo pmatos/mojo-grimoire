@@ -39,6 +39,11 @@ reference names is known there, but it has no place (`MojoGrimoire.Check.originN
 program that runs has no such names, so the origin keeps them with a mark.
 :::
 
+:::readable MojoGrimoire.Comptime.withSelf MojoGrimoire.Comptime.ofSelf MojoGrimoire.Comptime.selfName MojoGrimoire.Comptime.calledIn MojoGrimoire.Comptime.copyDecorators MojoGrimoire.Comptime.State.siteKey
+*Convention: the scope of a declaration's copy.* A method with values for its parameters keeps the meaning that `Self` has in the
+struct, the name that calls use for it, and the extensions that the method itself sees.
+:::
+
 :::readable MojoGrimoire.Comptime.stub
 *Definition: a signature.* The types of a signature are read one after the
 other: that of a parameter may ask for the type of one before it, `type_of(a)`.
@@ -49,11 +54,11 @@ receives the text of its literal, a `StaticString`.
 ```pins
 MojoGrimoire.Comptime.defaultValue 9925742068794679996
 
-MojoGrimoire.Comptime.copyDefaults 473851030015923160
+MojoGrimoire.Comptime.copyDefaults 5647180483071892965
 
 MojoGrimoire.Comptime.namedByDefaults 902360849212135256
 
-MojoGrimoire.Comptime.stub 1960285965910830550
+MojoGrimoire.Comptime.stub 12957362170358584090
 
 MojoGrimoire.Comptime.memberSite 16428253076119984982
 
@@ -62,4 +67,16 @@ MojoGrimoire.Comptime.markedOrigin 195387559773020874
 MojoGrimoire.Comptime.refuseCaptures 17800946712226221821
 
 MojoGrimoire.Comptime.holdingFunctions 16314360115093512918
+
+MojoGrimoire.Comptime.withSelf 7472261009514382392
+
+MojoGrimoire.Comptime.ofSelf 15603950377487511782
+
+MojoGrimoire.Comptime.selfName 6851403333555694376
+
+MojoGrimoire.Comptime.calledIn 6153644773318804488
+
+MojoGrimoire.Comptime.copyDecorators 3310814307158525473
+
+MojoGrimoire.Comptime.State.siteKey 13930975208833930366
 ```

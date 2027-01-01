@@ -258,11 +258,11 @@ move adds 1000), `M` can only be moved, and `P` holds two of `T`.
 
 ## Status
 
-Steps 1 to 5 of the loop are done. The model agrees with 1,771 of the 1,772
-probes of the two folders. `Comptime/Closures` and the modules beside it
+Steps 1 to 5 of the loop are done. The model agrees with 1,772 of the 1,776
+probes of this folder and [closures-types](../closures-types/README.md). `Comptime/Closures` and the modules beside it
 replace each closure by a struct whose method takes the variables that it
 refers to ([the design](../../../docs/decisions/semantics-closures.md)).
-The other one is in `behind.json`:
+Three of the others are in `behind.json` [there](../closures-types/README.md#status), and one here:
 
 - In a loop that only discards a closure and then ends by a `break` or a `return`, what the closure
   refers to is destroyed twice, a likely compiler bug

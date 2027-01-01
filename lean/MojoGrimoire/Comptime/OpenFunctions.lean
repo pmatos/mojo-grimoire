@@ -145,17 +145,46 @@ def openMethod? (sc : Scope) (t : Ty) (m : Name) : M (Option Meaning) := do
         markers := st.source.markers ++ copied st.source.markers } }
   pure (some (.family g [] []))
 
-/-- The name under which a function with parameters that a constant holds keeps the function type
-of the constant, which says how a call of the constant is written. -/
+/-- The name under which a function with parameters keeps the function type that the constant or the
+parameter in brackets was declared with, which says how a call of it is written. -/
 def typedAs : Name := "$typed as"
 
-/-- The function `m` without the type of the constant that holds it, and that type (`typedAs`). -/
-def heldType? (m : Meaning) : Meaning × Option Ty :=
+/-- The function type with parameters `type` that such a function has, and what brackets after it have
+given the parameters of the type, as `Meaning.family` has it. -/
+structure HeldAs where
+  type : Name
+  given : List (Name × Meaning) := []
+  closed : List Name := []
+
+/-- The function `m` without the type that it was declared with, and that type (`typedAs`). -/
+def heldType? (m : Meaning) : Meaning × Option HeldAs :=
   match m with
   | .family g given closed => (.family g (given.filter (·.1 != typedAs)) closed, match given.lookup typedAs with
-    | some (.type t) => some t
+    | some (.family type given closed) => some { type, given, closed }
     | _ => none)
   | m => (m, none)
+
+/-- The function `m` declared with the type `h`: wherever it goes, under a new name or in a struct, its type goes too. -/
+def heldAs (h : HeldAs) (m : Meaning) : Meaning :=
+  match (heldType? m).1 with
+  | .family g given closed => .family g ((typedAs, .family h.type h.given h.closed) :: given) closed
+  | m => m
+
+/-- The parameters that the function `m`, declared with the type `h`, leaves open, each after the one of the
+type in its place. -/
+def heldPairs (st : State) (m : Meaning) (h : HeldAs) : List (CtParam × CtParam) :=
+  match m, st.openTypes.lookup h.type with
+  | .family g given closed, some (sig, _) =>
+    let own := ((signature? st.source (signatureKey none g 0)).getD {}).params
+    sig.params.zip (writtenFirst (own.filter fun p => (given.lookup p.name).isNone && !closed.contains p.name))
+  | _, _ => []
+
+/-- The function `m`, declared with the type `h`, with what the parameters of the type have. -/
+def settledHeld (st : State) (m : Meaning) (h : HeldAs) : Meaning :=
+  let told := (heldPairs st m h).filterMap fun (p, q) => (h.given.lookup p.name).map (q.name, ·)
+  match m with
+  | .family g given closed => .family g (told ++ given) closed
+  | m => m
 
 /-- The function with parameters in brackets that the expression `e` names, if it names one. -/
 def openNamed? (r : Reader) (sc : Scope) (e : Expr) : M (Option Meaning) := do
@@ -177,30 +206,38 @@ def openNamed? (r : Reader) (sc : Scope) (e : Expr) : M (Option Meaning) := do
 def thinValue (r : Reader) (sc : Scope) (k : Name) (e : Expr) : M Meaning := do
   let refused {α : Type} : M α := reject sc (.typeMismatch (.struct k) .unknown)
   let some (want, _) ← openSignature? k | refused
+  let settled (m : Meaning) : M Meaning := do
+    let (m, held) := heldType? m
+    pure (held.elim m (settledHeld (← get) m))
   let m ← match ← openNamed? r sc e with
-    | some m => pure (heldType? m).1
+    | some m => settled m
     | none => match ← r.meaning sc .unknown e with
-      | m@(.family ..) => pure (heldType? m).1
+      | m@(.family ..) => settled m
       | .value (.funRef g) _ | .value (.place (.var g)) _ =>
         if want.sig.params.isEmpty && (← get).source.funs.any (·.name == g) then pure (.family g [] []) else refused
       | _ => refused
   let some (have_, _) ← openFunctionOf? sc m false | refused
-  if ← fitsOpen r want have_ true then pure m else refused
+  if ← fitsOpen r want have_ true then pure (heldAs { type := k } m) else refused
 
-/-- The function types with parameters that say how the values are called that the parameters in
-brackets of `sig` are, `all`, in the scope `sc` of these (`calledEntries`). -/
-def calledByType (r : Reader) (sc : Scope) (sig : CtSig) (all : List (Name × Meaning)) : M (List (Name × Meaning)) := do
+/-- The values `all` of the parameters in brackets of `sig`, in the scope `sc` of these, where each function has the
+type with parameters that its own parameter says (`heldAs`), with the types of this kind that say how
+the values of the others are called (`calledEntries`). -/
+def withOwnTypes (r : Reader) (sc : Scope) (sig : CtSig) (all : List (Name × Meaning)) : M (List (Name × Meaning)) := do
   let st ← get
-  if st.openTypes.isEmpty then return []
+  if st.openTypes.isEmpty then return all
   let isOpen (k : Name) : Bool := (st.openTypes.lookup k).isSome
-  List.flatten <$> sig.params.mapM fun p => do
+  let all : List (Name × Meaning) ← all.mapM fun (x, m) => do
+    let (.family .., some p) := (m, sig.params.find? (·.name == x)) | return (x, m)
+    let some (.struct k) ← paramTy r sc p | return (x, m)
+    let (plain, held) := heldType? m
+    if !isOpen k || held.any (·.type == k) then return (x, m)
+    pure (x, heldAs { type := k } (held.elim plain (settledHeld st plain)))
+  let called ← sig.params.mapM fun p => do
     match all.lookup p.name with
     | some (.type (.struct s)) =>
       return ((← boundsOf r sc p).find? isOpen).elim [] fun k => calledEntries p.name s (.struct k)
-    | some (.family ..) => match ← paramTy r sc p with
-      | some t@(.struct k) => return if isOpen k then [(calledBy p.name, .type t)] else []
-      | _ => return []
     | _ => return []
+  pure (all ++ called.flatten)
 
 /-- The method `__call__` of the struct `s` of the program, when it has parameters in brackets, as
 what may fit a function type, with its name in `Program.defaults`. -/

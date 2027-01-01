@@ -116,4 +116,6 @@ others are named for what they show.
 
 ## Status
 
-As in [comptime](../comptime/README.md#status). This folder holds 248 probes.
+As in [comptime](../comptime/README.md#status). This folder holds 249 probes. `i_ufcs_wrong` calls a method on the bare
+name of a generic struct with a value of another struct, `Box.get(O(3))`, where
+the model gives another class.

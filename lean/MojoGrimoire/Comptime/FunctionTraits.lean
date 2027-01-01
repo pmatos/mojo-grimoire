@@ -1,6 +1,7 @@
 import MojoGrimoire.Comptime.Hidden
-import MojoGrimoire.Comptime.PrintedName
+import MojoGrimoire.Comptime.GivenTraits
 import MojoGrimoire.Comptime.LiteralParams
+import MojoGrimoire.Comptime.Match
 
 /-!
 Function types as traits (#937): `def(Int) -> Int` bounds a type parameter by
@@ -128,7 +129,7 @@ def meets (st : State) (t : Ty) (k : Name) : Bool :=
       meetsBound st.out t k st.withLibrary || (!held && ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable",
         "RegisterPassable"].contains k) || ((appliedGeneric? r).isNone && k == "TrivialRegisterPassable")
     -- A type that no declaration makes can be copied, moved and destroyed, and nothing more.
-    | _ => meetsBound st.out t k st.withLibrary || isFunctionType t && ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "AnyType"].contains k
+    | _ => st.meetsHere t k || isFunctionType t && ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "AnyType"].contains k
 
 /-- The function type whose trait bounds the parameter in brackets `p`. -/
 def calledAs? (p : CtParam) : Option Ty := p.bounds.findSome? traitType?
@@ -171,12 +172,23 @@ def calledNames (sig : CtSig) (params : List (Name × Meaning)) : List (Name × 
     | some (.type (.struct s)), some t => calledEntries p.name s t
     | _, _ => []
 
-/-- The key of a call of the value at `p` in the body being read. -/
-def calledKey (st : State) (p : Place) : String := s!"{st.current} {Print.placeText p}$called"
+/-- The declarations among `ds` of the variables that `uses` names, and of those that these use, as a text:
+what tells variables of one name apart, since each has its type from it. -/
+def declarationsOf (uses : Name → Bool) : List (Name × Ty × Option Expr) → String
+  | [] => ""
+  | (x, t, e) :: ds =>
+    if !uses x then declarationsOf uses ds else
+    let text := Print.tyText t
+    s!" {x}: {text} = {(e.map (Print.exprText 0)).getD ""}" ++
+      declarationsOf (fun y => uses y && y != x || mentions y text || e.any (Expr.names y)) ds
+
+/-- The key of a call of the value of `e`, as the source writes it, in the body being read. -/
+def calledKey (st : State) (sc : Scope) (e : Expr) : String :=
+  s!"{st.current} {Print.exprText 0 e}{declarationsOf (Expr.names · e) sc.declared}$called"
 
 /-- Notes, in the pass that checks every declaration, for which parameter in brackets the type of
-the value at `p` stands, which the program calls: in a copy of the body two of these may be one struct. -/
-def noteCalled (sc : Scope) (p : Place) (type : M (Option Ty)) : M Unit := do
+the value of `e` stands, which the program calls: in a copy of the body two of these may be one struct. -/
+def noteCalled (sc : Scope) (e : Expr) (type : M (Option Ty)) : M Unit := do
   let st ← get
   if !st.checking || !(st.opens || sc.names.any (·.1.startsWith calledPrefix)) then return
   let some (.struct s) ← type | return
@@ -189,14 +201,14 @@ def noteCalled (sc : Scope) (p : Place) (type : M (Option Ty)) : M Unit := do
     | some (.type (.struct x)) => ((st.structs.lookup x).map (·.2)).getD []
     | _ => []
   if let some (x, _) := (sc.names ++ around).find? stands then
-    modify fun st => { st with viaTrait := (calledKey st p, x) :: st.viaTrait }
+    modify fun st => { st with viaTrait := (calledKey st sc e, x) :: st.viaTrait }
 
-/-- The function type that the call of the value at `p`, of the struct `s`, follows in the scope
+/-- The function type that the call of the value of `e`, of the struct `s`, follows in the scope
 `sc`: that of the parameter in brackets for which its type stands (`noteCalled`). -/
-def calledAt? (sc : Scope) (p : Place) (s : Name) : M (Option Ty) := do
+def calledAt? (sc : Scope) (e : Expr) (s : Name) : M (Option Ty) := do
   let some (.type t) := sc.names.lookup (calledPrefix ++ s) | return none
   let st ← get
-  let key := calledKey st p
+  let key := calledKey st sc e
   let [x] := (st.viaTrait.filterMap fun (k, x) => if k == key then some x else none).eraseDups | return some t
   match sc.names.lookup x, sc.names.lookup (calledBy x) with
   | some (.type (.struct u)), some (.type v) => pure (some (if u == s then v else t))
@@ -213,14 +225,14 @@ def bodyNames (fd : FunDecl) (names : List (Name × Meaning)) : List (Name × Me
 /-- Whether a function type bounds the type of some value in the scope `sc`. -/
 def Scope.callsByBound (sc : Scope) : Bool := sc.names.any (·.1.startsWith calledPrefix)
 
-/-- The arguments `args` of a call of the value at `p`, whose type `type` finds. Where it stands
+/-- The arguments `args` of a call of the value of `c`, whose type `type` finds. Where it stands
 for a parameter that a function type bounds, they follow the names and the
 default values of that type, and here they become arguments for the
 parameters of the value's own `__call__`. -/
-def ownArgs (sc : Scope) (p : Place) (type : M (Option Ty)) (args : List Expr) : M (List Expr) := do
+def ownArgs (sc : Scope) (c : Expr) (type : M (Option Ty)) (args : List Expr) : M (List Expr) := do
   if !sc.callsByBound then return args
   let some (.struct s) ← type | return args
-  let some (.fn ps ..) ← calledAt? sc p s | return args
+  let some (.fn ps ..) ← calledAt? sc c s | return args
   let own := (callParams (← get) s).map (·.2)
   let (names, values) := (args.map splitKeyword).unzip
   let taken ← match bindArgs ps.formals names with
@@ -242,5 +254,28 @@ def ownArgs (sc : Scope) (p : Place) (type : M (Option Ty)) (args : List Expr) :
       named := true
       out := out ++ [keywordArg f.name e]
   pure out
+
+/-- The arguments `args` of a call that follows the parameters `want` of a function type, for a
+function with the parameters `own`: a default value of the type stands where the call gives none.
+Gives none when they do not fit. -/
+def argumentsFor? (want own : List Formal) (args : List Expr) : Option (List Expr) := do
+  let (names, values) := (args.map splitKeyword).unzip
+  if want.any (·.takesMany) then return args
+  let taken ← (bindArgs want names).toOption
+  guard (own.length == taken.length)
+  let given := (own.zip (want.zip taken)).map fun (f, w, i) => (f, (i.bind (values[·]?)) <|> w.default)
+  let plain := given.takeWhile fun (f, e) => e.isSome && f.kind != .keyword
+  let named := (given.drop plain.length).filterMap fun (f, e) => e.map (keywordArg f.name ·)
+  some (plain.filterMap (·.2) ++ named)
+
+/-- The arguments `args` of a call of the function `g` of `prog`, a constant of the function type `t`, for
+the parameters of `g`: the names and the default values are those of `t`. -/
+def typedArgs (sc : Scope) (prog : Program) (g : Name) (t : Ty) (args : List Expr) : M (List Expr) := do
+  let (.fn ps .., some fd) := (t, findFun prog g) | return args
+  let own := (formalParams prog g fd.params).map (·.2)
+  let names := args.map (splitKeyword · |>.1)
+  if args.length == own.length && names.all (·.isNone) then return args
+  if let .error (.unexpected x) := bindArgs ps.formals names then reject sc (.unexpectedKeyword x)
+  pure ((argumentsFor? ps.formals own args).getD args)
 
 end MojoGrimoire.Comptime

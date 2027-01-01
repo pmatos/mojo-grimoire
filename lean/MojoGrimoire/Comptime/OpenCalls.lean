@@ -112,8 +112,9 @@ def callFamily (r : Reader) (sc : Scope) (call : Name) : Nat → Meaning → Lis
     | m@(.family ..) => callFamily r sc call n m [] args
     | m => callOf r sc g call m args
 
-/-- Calls the static method `m` of the struct `s`, whose own parameters the
-arguments `args` give: `Box.make(4)`. `call` is the text of the call. -/
+/-- Calls the method `m` of the struct `s`, whose own parameters the
+arguments `args` give: `Box.make(4)`, or `Box.get(b)`, where the first one is the
+value that a method takes. `call` is the text of the call. -/
 def staticOpen (r : Reader) (sc : Scope) (s : Name) (start : Start) (m call : Name) (brackets : List BracketArg)
     (args : List Expr) :
     M Expr := do
@@ -125,13 +126,21 @@ def staticOpen (r : Reader) (sc : Scope) (s : Name) (start : Start) (m call : Na
     let given ← match filledBy (← get).source key fd.params args with
       | .ok given => pure given
       | .error why => reject sc (misfit m fd.params.length args.length why)
-    let params ← bindParams r sc s sig [] [] (start := start) fun f =>
-      inferCall r sc (structScope s) key fd.params args given f (outer := [])
-    let x := heldStruct (← reachStruct r sc s params)
+    let receiver? ← if sd.staticAt i then pure none else match args with
+      | a :: _ => match ← typeOf sc a with
+        | some (.struct x) => pure <| if ((← get).structs.lookup (heldStruct x)).any (·.1 == s) then some x else none
+        | _ => pure none
+      | [] => pure none
+    let x ← match receiver? with
+      | some x => pure x
+      | none =>
+        let params ← bindParams r sc s sig [] [] (start := start) fun f =>
+          inferCall r sc (structScope s) key fd.params args given f (outer := [])
+        pure (heldStruct (← reachStruct r sc s params))
     let m' ← methodOpen r sc x m call none brackets args
     if m'.startsWith "$error" then return .call m' []
     callMethod r (some x) m
-    pure (.method (.var x) m' args)
+    pure (.method (.var (if receiver?.isSome then namedReceiver x else x)) m' args)
   firstOf (reject sc (.unknownAttribute s m)) one (sd.methods.filter (·.name == m))
 
 end MojoGrimoire.Comptime

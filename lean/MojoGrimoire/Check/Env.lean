@@ -191,23 +191,19 @@ def copyingOf (prog : Program) : Ty → Copying
 It cannot be written in source. -/
 def fieldEquality : Name := "$fieldEquality"
 
-/-- Whether one of the traits `ks`, or one of the program that they inherit, is one
-of `wanted`, looked for `n` levels deep. -/
-def namesOneOf (prog : Program) (wanted : List Name) : Nat → List Name → Bool
-  | 0, _ => false
-  | n + 1, ks => ks.any fun k => wanted.contains k ||
-      (findStruct prog k).any fun sd => sd.trait && namesOneOf prog wanted n sd.conformances
-
 /-- Whether the type `t` implements Equatable. A method named `__eq__` alone
 does not declare the trait. -/
 def equatable (prog : Program) : Ty → Bool
   | .num _ | .bool | .string => true
-  | .list u | .array u _ => equatable prog u
+  | .list u | .array u _ => !prog.holdsGiven u "Equatable" && equatable prog u
   | .struct s => (findStruct prog s).any fun sd =>
     namesOneOf prog ["Equatable", "Comparable", "KeyElement"] (prog.structs.length + 1) sd.conformances
   | .listIter _ (.pointer ..) => true
-  | .listIter u (.held ..) => u == .struct "$text" || equatable prog u
+  | .listIter u (.held ..) => u == .struct "$text" || !prog.holdsGiven u "Equatable" && equatable prog u
   | t => isTextSpan t
+
+/-- Whether the values of the type `t` can be compared where a list or another value holds them. -/
+def heldEquatable (prog : Program) (t : Ty) : Bool := !prog.holdsGiven t "Equatable" && equatable prog t
 
 /-- The signature of the method `m` on a value of type `t`, called with `n`
 arguments: one of a list's or an array's methods, or a method of a
@@ -244,7 +240,7 @@ def methodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) : Except CheckError
       if let some e := spreadError? u k m then throw e
       else if (changesTarget m && k matches .pointer .reading _) || (laneMoves.contains m && !(u matches .num _)) then
         throw (.noMatchingMethod m)
-      else if isView t && searchesView m && !equatable prog u then throw (.noMatchingMethod (viewMethodName m))
+      else if isView t && searchesView m && !heldEquatable prog u then throw (.noMatchingMethod (viewMethodName m))
       else pure sig
     | none => noMethod
   | .list u => match listMethod u m n with

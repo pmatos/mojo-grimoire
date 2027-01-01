@@ -34,7 +34,8 @@ struct S[n: Int]:
 ```
 
 The members of a struct write its parameter `n` as `Self.n`, and the name `n`
-alone is nothing there, even when the prelude has that name.
+alone is nothing there, even when the prelude has that name. A function in the body of an extension may
+declare a parameter of the struct again.
 :::
 
 :::readable MojoGrimoire.Parse.importError MojoGrimoire.Parse.renameImport
@@ -46,7 +47,8 @@ still has its other meaning. A name that the block already binds is a
 struct, a loop or an `if` is an `invalidImport`. An unknown module in an
 `import` is an error even when nothing uses it. So is a wrong name of a `from`
 import in a function of the main file, but not one in a `comptime if` or
-`for`, whichever branch is chosen.
+`for`, whichever branch is chosen. The extensions that such a `from` import brings are seen once the function
+uses the name.
 :::
 
 :::readable MojoGrimoire.Parse.renameSimple
@@ -89,7 +91,7 @@ MojoGrimoire.Parse.renameHeader 2968463980213406938
 
 MojoGrimoire.Parse.importError 2732816346610835139
 
-MojoGrimoire.Parse.renameImport 11722598785566339201
+MojoGrimoire.Parse.renameImport 18044842965761464646
 
 MojoGrimoire.Parse.renameSimple 12546913105043807939
 
@@ -115,7 +117,7 @@ MojoGrimoire.Parse.Block.asBody 2293859880475928092
 
 MojoGrimoire.Parse.Block.hasOwn 7290247361924151134
 
-MojoGrimoire.Parse.Block.repeatsParameter 4530229844332030466
+MojoGrimoire.Parse.Block.repeatsParameter 15930914230336093792
 
 MojoGrimoire.Parse.isPlace 16629190304641349767
 

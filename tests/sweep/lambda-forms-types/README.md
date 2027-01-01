@@ -68,9 +68,16 @@ This rule explains the recorded result of every probe in this folder.
    The type is that of the parameter which the declaration writes. In `app(c, c)` the parameters `F` and `G` are
    the type of one closure, and each call still follows its own bound, also through a copy, a field, an element or a
    capture. This holds for bounds without brackets too (`fp_two_*`), and in a method for the parameters of the struct
-   (`fp_field_*`).
+   (`fp_field_*`). A variable is known by its declaration, not by its name: two in different blocks
+   have each the bound of its own value, and so has the result of a call, `pick(g)(10)`, `p.pick(g)(10)` (`fp_place_*`).
    A constant of a `thin` type is called as this type says as well, its claims and its `raises` too, and fits
    no bound (`fp_const_*`). A function that does not fit the type is `typeMismatch` where the constant is declared.
+   The type stays with the function: in a parameter of a struct, `Self.g[n=2](x=3)`, under a new name, `comptime h = f`,
+   and in what brackets leave of it. These are for the parameters of the type, as for those of a generic declaration:
+   `f[2]` gives the first and takes the default values of the type for the others, one with none is `arityMismatch`, and
+   `_`, `...` and the names of the type work. Given for another parameter, it has the type of that one (`fp_held_*`, `fp_part_*`).
+   A `thin` type without brackets says the names, the markers and the default values of a call too (`fp_plain_*`).
+   A constant or a parameter of a struct that is a function is called through a value too, `s.g(3)` (`fp_member_*`, `fp_plain_member_*`).
 5. **`f[2]` with no call** is a value for a `thin` `f`, and `unsupportedBoundMethod` for a
    bound (`fp_thin_bound_value`, `fp_bound_value`).
 6. The copy of the function is made for each value used, with its own errors
@@ -165,8 +172,15 @@ The model follows the rule. `behind.json` lists what it still gets wrong:
   what they were and asks how to go on. The type of a function in brackets,
   `fp_explicit_type`; an argument whose type is a function type that is not `thin`, `fp_trait_param_plain`.
 - What `main` gets wrong without such types too (#2501): a `ref` name of a value in registers whose type is a parameter
-  (`fp_two_ref_names`), a struct that declares a function type which no other declaration writes (`fp_two_callable_struct`),
+  (`fp_two_ref_names`, `fp_place_ref`), a struct that declares a function type which no other declaration writes (`fp_two_callable_struct`),
   and `k if c else j` of two functions with brackets as a constant (`fp_const_conditional`).
+  Then `h = k[2]` of a function with two parameters: where the second has no default value the class is another one
+  (`fp_part_untyped_rest_name`, `fp_held_two_rest_*name`), and where it has one, `h[](3)` is rejected (`fp_part_untyped_default_empty`,
+  `fp_held_two_default_rest_empty`). Of plain function types: `var h = f` forgets the names and the default values of the type of `f`
+  (`fp_plain_value_used`), a default value in it may only be a literal (`fp_plain_default_name`), and a parameter of a struct with such a type
+  is not found through a value, `s.g(3)`, unless the program has a function type with brackets (`fp_plain_member_param`).
+- A constant of such a type that names an overloaded function is `ambiguousCall`, for the use of the name, where the compiler
+  says `typeMismatch` (`fp_held_const_overloads_ty`).
 - The text after an `else` at the end of a line at file scope, `fw_line_else_text`.
 - Another first error: `fw_first_error`, `fp_two_result_and_trait`. The messages of `fw_message_*`,
   `fw_order_*`, `fw_nonthin_unused` and `fp_default_for_bound_is_a_type` have no class.

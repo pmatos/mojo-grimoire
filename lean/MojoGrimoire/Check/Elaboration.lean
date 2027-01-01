@@ -92,14 +92,40 @@ theorem namesOneOf_eq (p : Program) (wanted : List Name) (n : Nat) (ks : List Na
     | none => rfl
     | some sd => simp only [Option.map, Option.any, ih]; rfl
 
+theorem orphansOf_eq (p : Program) (near : List String) (n : Nat) (ks : List Name) :
+    (elabProgram p).orphansOf near n ks = p.orphansOf near n ks := by
+  induction n generalizing ks with
+  | zero => rfl
+  | succ n ih =>
+    have parents (k : Name) :
+        ((elabProgram p).structs.find? fun sd => sd.trait && sd.name == k).map (·.conformances) =
+          (p.structs.find? fun sd => sd.trait && sd.name == k).map (·.conformances) := by
+      simp only [elabProgram, List.find?_map, Option.map_map]
+      rfl
+    simp only [Program.orphansOf, ih, parents]
+    rfl
+
+/-- Elaboration keeps what each extension gives. -/
+theorem holdsGiven_eq (p : Program) (t : Ty) (k : Name) :
+    (elabProgram p).holdsGiven t k = p.holdsGiven t k := by
+  have length : (elabProgram p).structs.length = p.structs.length := by simp [elabProgram]
+  have extensions : (elabProgram p).extensions = p.extensions := by
+    simp only [Program.extensions, orphansOf_eq, length]
+    rfl
+  cases t with
+  | struct s =>
+    simp only [Program.holdsGiven, Program.isGiven, Program.extensionsOf, extensions]
+    rfl
+  | _ => rfl
+
 theorem equatable_eq (p : Program) (t : Ty) :
     equatable (elabProgram p) t = equatable p t := by
   induction t using Ty.ind with
   | struct s =>
     have length : (elabProgram p).structs.length = p.structs.length := by simp [elabProgram]
     simp only [equatable, findStruct_eq, length, namesOneOf_eq]; cases findStruct p s <;> rfl
-  | list _ ih | array _ _ ih => simp only [equatable, ih]
-  | listIter _ l ih => cases l <;> simp only [equatable, ih]
+  | list _ ih | array _ _ ih => simp only [equatable, ih, holdsGiven_eq]
+  | listIter _ l ih => cases l <;> simp only [equatable, ih, holdsGiven_eq]
   | num _ | bool | str | string | noneType | unknown | fn _ _ _ _ _ => rfl
 
 /-- Elaboration preserves both nested comparisons and list iteration errors. -/

@@ -21,11 +21,12 @@ leaves the hasher as it was. It can be moved and not copied.
 knows only the three methods of `Hasher`.
 :::
 
-:::readable MojoGrimoire.Parse.hashable MojoGrimoire.Parse.hashedTy
+:::readable MojoGrimoire.Parse.hashable MojoGrimoire.Parse.heldHashable MojoGrimoire.Parse.hashedTy
 *Definition: types whose values have a hash.* These are the numbers, `Bool`
 and `String`, the lists, arrays, tuples and optional values of such types, the views of them and of a text,
 the sets whose elements can be copied, the dictionaries whose values have a hash,
-and the structs that conform to `Hashable`. A pointer has no hash. The origins in a type do not
+and the structs that conform to `Hashable`. A struct with that trait only from an extension
+gives a value that holds it no hash (`heldHashable`). A pointer has no hash. The origins in a type do not
 count for the hash of its values.
 :::
 
@@ -85,7 +86,7 @@ MojoGrimoire.Parse.hasherSource 13643845763984021609
 
 MojoGrimoire.Parse.hasherDecl 781792090131496284
 
-MojoGrimoire.Parse.hashable 17327269545331537766
+MojoGrimoire.Parse.hashable 15006044005026103785
 
 MojoGrimoire.Parse.hashParts 17485771932881496681
 
@@ -112,4 +113,7 @@ MojoGrimoire.Parse.ownPairSource 1687590847101224627
 MojoGrimoire.Parse.hashBuilderText 13569283718778432842
 
 MojoGrimoire.Parse.builderText 16136046607201210406
+
+MojoGrimoire.Parse.heldHashable 11510038290981000131
+
 ```

@@ -1,98 +1,17 @@
 import MojoGrimoire.Check.FirstError
 import MojoGrimoire.Parse.Outside
-import MojoGrimoire.Comptime.Claims
+import MojoGrimoire.Comptime.Meanings
 import MojoGrimoire.Parse.InferOne
 import MojoGrimoire.Print.Type
 
 /-!
-What the names of compile-time code stand for, and the state of the pass that
-replaces them by what they are (`MojoGrimoire.Comptime`).
+The state of the pass that replaces the names of compile-time code by what they are
+(`MojoGrimoire.Comptime`).
 -/
 
 namespace MojoGrimoire.Comptime
 
 open MojoGrimoire.Core MojoGrimoire.Check
-
-/-- What a name stands for where it is written.
-
-A `value` is known: the expression `e`, of the type `t`, gives it wherever
-it stands, with nothing to look up. A `later` constant is computed only when
-something uses it, from the scope of its own declaration. A `family` is a
-struct, a function or a constant that still needs arguments in brackets, but
-for the parameters that are `bound` and those that are `closed`, which have
-their default values (`tests/sweep/open-types/README.md`). A
-`dynamic` name is a variable of the running program. A `handle` is
-`reflect[t]`, a `question` a member of it that needs arguments, and `fieldTypes`
-the list of the types of the fields of `t`. `types` are those that
-`*Ts` stands for, and `pack` the `size` arguments that the parameter `p`, `*a: *Ts`,
-takes. Where a declaration is checked for any number of them, `texts` holds
-the indices that its text uses, and there is one type and one argument for each
-(#1917).
-
-In a function inside another, a variable that it captures is `held` at a place
-of its own, and one that it does not capture is `uncaptured`. The name of a
-function inside another stands for the function `g` of the program (`nested`). -/
-inductive Meaning where
-  | value (e : Expr) (t : Ty)
-  | type (t : Ty)
-  | traits (ks : List Name)
-  | later (key : Name) (t : Ty) (e : Expr) (scope : List (Name × Meaning))
-      (within : FunDecl) (wrap : List Stmt → List Stmt)
-  | family (name : Name) (bound : List (Name × Meaning)) (closed : List Name)
-  | handle (t : Ty)
-  | question (t : Ty) (member : Name)
-  | fieldTypes (t : Ty)
-  | dynamic
-  | types (name : Name) (ts : List Ty) (texts : List String)
-  | pack (p : Param) (size : Nat) (texts : List String)
-  | held (p : Place)
-  | uncaptured
-  | nested (g : Name)
-
-/-- Whether `m` is a variable of the running program. -/
-def Meaning.isVariable : Meaning → Bool
-  | .dynamic | .held _ => true
-  | _ => false
-
-/-- Where an expression stands: the names in scope, innermost first; the
-function around it, with a stub for its body; how the statements before it
-stand around what follows them (`wrap`), which gives the types of the
-variables; the statements that may run after the block, as the source has them
-(`next`); whether it is itself computed at compile time (`static`), so
-that it may use no variable and a constant in it needs no copy; the
-claims that are known to hold there (`facts`); how many of the names
-stand around the block (`around`); the declarations of the constants whose
-values need this one (`finding`); and the variables that hold a text of the
-compiler, a `StaticString` (`texts`). -/
-structure Scope where
-  names : List (Name × Meaning) := []
-  within : FunDecl
-  wrap : List Stmt → List Stmt := id
-  next : List Stmt := []
-  static : Bool := false
-  facts : List Claim := []
-  /-- The claims known before others of `facts` came, each with the number of names then. -/
-  before : List (Nat × List Claim) := []
-  around : Nat := 0
-  finding : List Name := []
-  texts : List Name := []
-  /-- What the types of the program do not tell of variables (`withSeen`). -/
-  seen : List (Name × Ty × List Name) := []
-
-/-- What the name `x` in a call stands for: the function of the program that a
-name of a function inside another is, and otherwise `x`. -/
-def Scope.real (sc : Scope) (x : Name) : Name :=
-  match sc.names.lookup x with
-  | some (.nested g) => g
-  | _ => x
-
-/-- The names `xs` as variables of the running program. -/
-def Scope.dynamics (sc : Scope) (xs : List Name) : Scope :=
-  { sc with names := xs.map (·, .dynamic) ++ sc.names }
-
-/-- The scope after the statement `s`. -/
-def Scope.after (sc : Scope) (s : Stmt) : Scope :=
-  { sc with wrap := fun rest => sc.wrap (s :: rest) }
 
 /-- Where the body of a function stands in the program: the free function at
 an index, or a member of the struct at an index. -/
@@ -105,13 +24,14 @@ inductive Slot where
   deriving DecidableEq
 
 /-- A body that is still to be read: its place, the function as written, the
-names in scope there, and the claims that hold there. -/
+names in scope there, the claims that hold there, and its key in the source. -/
 structure Task where
   slot : Slot
   source : FunDecl
   names : List (Name × Meaning)
   facts : List Claim := []
   refs : List (Name × List Place) := []
+  key : Name := ""
 
 /-- What surrounds a function inside another: the names in scope where it
 stands, the variables that the closures it may hold refer to, and its number. -/
@@ -288,6 +208,22 @@ structure State where
   closureKinds : List (Nat × Bool) := []
   /-- The claims that hold in the whole body that is read. -/
   bodyFacts : List Claim := []
+  /-- The extensions that give traits (`State.gives`), the numbers of those whose heads were
+  checked, the lookups that checked one, each with the turn of its declaration (`bodyTurn`), that turn, and
+  the declaration of `source` whose body is being read, with the numbers of the extensions that this does not see. -/
+  givers : List Extension := []
+  headed : List Nat := []
+  early : List (Nat × Nat) := []
+  turn : Nat := 0
+  place : Name := ""
+  unseen : List Nat := []
+  /-- The types of the library that extensions extend. -/
+  extended : List Name := []
+  /-- The struct whose own condition the method being read, which is one of an extension, does not know. -/
+  unproven : Name := ""
+
+/-- Whether the body being read does not see the declaration at `key`. -/
+def State.hides (st : State) (key : Name) : Bool := !st.unseen.isEmpty && (st.source.extensionOf key).any st.unseen.contains
 
 /-- The monad of the pass. -/
 abbrev M := StateT State (Except Stop)

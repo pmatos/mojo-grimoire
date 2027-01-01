@@ -1,0 +1,5 @@
+{"cases": [
+{"name": "lc_any", "files": {"main.mojo": "def f[T: AnyType](n: Int) -> List[T]: return List[T](capacity=n)\ndef main(): print(len(f[Int](4)))\n"}, "outcome": "finished", "stdout": ["0"]},
+{"name": "lc_movable", "files": {"main.mojo": "def f[T: Movable](n: Int) -> List[T]: return List[T](capacity=n)\ndef main(): print(len(f[Int](4)))\n"}, "outcome": "finished", "stdout": ["0"]},
+{"name": "lc_any_local", "files": {"main.mojo": "def f[T: AnyType]() -> Int:\n    var a = List[T](capacity=4)\n    return len(a)\ndef main(): print(f[Int]())\n"}, "outcome": "rejected", "class": "missingExplicitDestruction", "diagnostic": "'a' abandoned without being explicitly destroyed: Use `deinit_with()` to explicitly destroy a `List` of non-`Deinitable` elements", "at": "main.mojo:3"}
+]}

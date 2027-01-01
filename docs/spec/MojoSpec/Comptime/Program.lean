@@ -12,7 +12,7 @@ open MojoSpecSite
 
 :::readable MojoGrimoire.Comptime.reader MojoGrimoire.Comptime.readerFuel
 *Definition: expansion.* Expansion reads each part of a program by the rules
-of this chapter.
+of this chapter and of the one on extensions of a struct.
 :::
 
 :::readable MojoGrimoire.Comptime.iterationTraits MojoGrimoire.Comptime.bracedMark MojoGrimoire.Comptime.bracesForGenerics MojoGrimoire.Comptime.usesComptime
@@ -27,7 +27,8 @@ build or a name of `helperNames`, whose text has such parameters, has a value
 of `DType`, or names a small function or type of the library, a function of `std.bit` or `prefetch`. So does one with a trait that has a default method, an initializer or a
 method whose types hold a part of `Self`, and one where two traits of a type have
 a method of one name, one where a trait asks for an `__exit__` and a struct has several, and one
-with braces in an argument of a generic function: `f({1, 2})` tells what the type parameter of `f` is.
+with braces in an argument of a generic function: `f({1, 2})` tells what the type parameter of `f` is. So does
+one with an extension of a struct.
 Any other program stays as it is.
 :::
 
@@ -64,19 +65,19 @@ first such call has the error.
 :::
 
 ```pins
-MojoGrimoire.Comptime.reader 5499596907951783852
+MojoGrimoire.Comptime.reader 16022792724306702133
 
 MojoGrimoire.Comptime.withLiteralTexts 1249824854729444340
 
 MojoGrimoire.Comptime.readerFuel 11490941664336606221
 
-MojoGrimoire.Comptime.usesComptime 12528944254768488864
+MojoGrimoire.Comptime.usesComptime 14750020187375696192
 
 MojoGrimoire.Comptime.plainTrait 6120905985258179720
 
 MojoGrimoire.Comptime.withAnyWriters 1982922369403076965
 
-MojoGrimoire.Comptime.reached 14757976560526708406
+MojoGrimoire.Comptime.reached 11143683757413641354
 
 MojoGrimoire.Comptime.requestExported 3283160401857178151
 

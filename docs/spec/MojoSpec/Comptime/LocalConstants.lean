@@ -43,7 +43,7 @@ the same block is `duplicate`. A block inside it may declare an `f` of its own.
 :::
 
 ```pins
-MojoGrimoire.Comptime.addFamily 3701073159379501262
+MojoGrimoire.Comptime.addFamily 11708784968363198357
 
 MojoGrimoire.Comptime.localConstant 18332799113517725940
 

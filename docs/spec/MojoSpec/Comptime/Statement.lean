@@ -43,7 +43,7 @@ anything else in it.
 ```pins
 MojoGrimoire.Comptime.neverTaken 5437128274259048070
 
-MojoGrimoire.Comptime.stmtStep 15674818383964285564
+MojoGrimoire.Comptime.stmtStep 9103447743861659877
 
 MojoGrimoire.Comptime.nestedStep 4105206118247468642
 

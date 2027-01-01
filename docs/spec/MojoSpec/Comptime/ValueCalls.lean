@@ -17,6 +17,11 @@ is called: `f[3](x)`. What a call or a `lambda` gives can be called too, and so
 can a field that holds a closure.
 :::
 
+:::readable MojoGrimoire.Comptime.openMemberCall?
+*Rule: calling a constant of a struct.* A constant of a struct, or a parameter in brackets of it, that is a function is called through a value too, `s.g(3)`, where
+`s` is no argument.
+:::
+
 :::readable MojoGrimoire.Comptime.withMutClosures
 *Rule: a closure given to a `mut` parameter.* One that is made in the call, as a `lambda` is, is a variable of its own there, which the call may
 change.
@@ -28,13 +33,15 @@ of `k` follows this type and not the declaration of `f`: its names, its default 
 :::
 
 ```pins
-MojoGrimoire.Comptime.callValueAt 11992303102840006628
+MojoGrimoire.Comptime.callValueAt 1266081110727287331
 
-MojoGrimoire.Comptime.callResult 2931838865019050005
+MojoGrimoire.Comptime.callResult 10235834956269758254
 
 MojoGrimoire.Comptime.closureField? 699758679698597891
 
 MojoGrimoire.Comptime.withMutClosures 17169782366883490903
 
-MojoGrimoire.Comptime.callNamed 9249026359517217502
+MojoGrimoire.Comptime.callNamed 17879017044264844209
+
+MojoGrimoire.Comptime.openMemberCall? 1190204966315888051
 ```

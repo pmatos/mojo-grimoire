@@ -63,7 +63,7 @@ def toldExit (r : Reader) (inner : Scope) (m : Place) (body : List Stmt) : M (Li
   else if (st.viaTrait.lookup call).isSome then return [.call onErrorCall []]
   let some (s, _) := st.structs.lookup x | return []
   let some sd ← instanceDecl? x s | return []
-  unless sd.methods.any (·.name == "__exit__") do return []
+  unless ((← sourceStruct? s).map st.source.ownMethods |>.getD sd.methods).any (·.name == "__exit__") do return []
   match errorExitOf st.source { sd with name := s } with
   | .found => return []
   | .none => return [.call onErrorCall []]

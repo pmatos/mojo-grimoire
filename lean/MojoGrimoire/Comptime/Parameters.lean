@@ -71,6 +71,7 @@ checks of its default values and of the claims, which may not name an argument
 of the function, one of `args`. -/
 def declaredClaims (r : Reader) (key : Name) (sig : CtSig) (bound outer : List (Name × Meaning))
     (facts : List Claim) (args : List Param := []) : M (List Claim) := do
+  (if (← get).reading.isEmpty then seeing key else id) do
   let sc : Scope := { names := bound ++ outer, within := declScope key, static := true, facts }
   for (p, i) in sig.params.zipIdx do
     if let some e := p.default then

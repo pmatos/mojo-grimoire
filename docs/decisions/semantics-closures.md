@@ -111,7 +111,13 @@ freed memory, so the ruling is provisional until Modular answers
 - An argument of an open type, `def(Some[K])`, is rewritten to a parameter with no name, `def[](Some[K])`,
   before the pass (`withOpenForms`), so fitting has one form to compare (`fitsOpen`).
 - A call follows the names, the defaults and the markers of the type, not those of the function
-  (`throughType`).
+  (`throughType`). A function with parameters keeps the type that it was declared with among its given values
+  (`typedAs`, `HeldAs`), so the type goes where the function goes: into a struct, under a new name, and through brackets
+  (`appliedAs`).
+- Which bound the call of a value follows is known by the declarations that its expression uses (`calledKey`,
+  `Scope.declared`), not by its text: two variables may have one name.
+- Where several declarations can give a `lambda` its types, the other arguments choose by the rule of overloads
+  (`chosenTyped`).
 - What the other arguments of a call tell comes before an argument that is a `lambda` or such a function
   is read (`toldBy`): the bound may name it, as `T` in `F: def[n: Int](T) -> None`.
 - Whether a closure over a `T` is held in registers is decided once, in the checks of the generic

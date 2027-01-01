@@ -52,9 +52,9 @@ MojoGrimoire.Comptime.boundSet 2750999929131553580
 
 MojoGrimoire.Comptime.valueFits 2023103815844368209
 
-MojoGrimoire.Comptime.fitsValue 9776515017662802189
+MojoGrimoire.Comptime.fitsValue 6365795254194851191
 
-MojoGrimoire.Comptime.fitsMember 7516313755777402457
+MojoGrimoire.Comptime.fitsMember 15179768341611352688
 
 MojoGrimoire.Comptime.declaredMembers 1930256010434872395
 

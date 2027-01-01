@@ -126,11 +126,12 @@ The methods of a pointer have the signatures that the section on them gives, and
 The view that `__merge_with__` of a view merges with is a parameter that no argument gives, so a call without it is `arityMismatch`.
 :::
 
-:::readable MojoGrimoire.Check.namesOneOf MojoGrimoire.Check.equatable MojoGrimoire.Check.fieldEquality
+:::readable MojoGrimoire.Check.equatable MojoGrimoire.Check.heldEquatable MojoGrimoire.Check.fieldEquality
 *Equality of fields and elements.* The number types, `Bool`, `String` and a view of a text conform to `Equatable`.
 A function value does not. A struct conforms if it declares `Equatable`, `Comparable` or
 `KeyElement`, or a trait of the program that inherits one of them (`namesOneOf`). So does every pointer. A list, an
-array, or a view whose type names its origin conforms if its element type does. The internal
+array, or a view whose type names its origin conforms if its element type does, by its own
+declaration and not by an extension (`heldEquatable`). The internal
 operation `fieldEquality` compares the fields of a pair of struct values.
 It takes the two values by reference and gives a Boolean.
 :::
@@ -213,7 +214,7 @@ MojoGrimoire.Check.findCallee 1962455056942122304
 
 MojoGrimoire.Check.callSig 3091052131098020962
 
-MojoGrimoire.Check.methodSig 4988842613240548497
+MojoGrimoire.Check.methodSig 8278296894180030089
 
 MojoGrimoire.Check.copyingOf 13673754321095276180
 
@@ -229,7 +230,7 @@ MojoGrimoire.Check.passedByValue 13758453338398645254
 
 MojoGrimoire.Check.consumedReceiver 11345334166942879245
 
-MojoGrimoire.Check.equatable 5611599341186046760
+MojoGrimoire.Check.equatable 17419159283277993592
 
 MojoGrimoire.Check.fieldEquality 380827224997432843
 
@@ -239,7 +240,8 @@ MojoGrimoire.Check.StringOp.signature 1321921527827542605
 
 MojoGrimoire.Check.keptByTransfer 11712107525016448614
 
-MojoGrimoire.Check.namesOneOf 9690019290044825619
-
 MojoGrimoire.Check.validResult 4713880940190519198
+
+MojoGrimoire.Check.heldEquatable 1071703734522809069
+
 ```

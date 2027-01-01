@@ -1,4 +1,5 @@
 import MojoGrimoire.Comptime.Apply
+import MojoGrimoire.Comptime.Choice
 import MojoGrimoire.Comptime.Inferred
 import MojoGrimoire.Comptime.LambdaTypes
 import MojoGrimoire.Comptime.OpenValues
@@ -76,6 +77,37 @@ def openBound? (r : Reader) (sc : Scope) (c : LambdaCallee) (filled : List (Ty �
   let st ← get
   pure (ks.find? fun k => (st.openTypes.lookup k).isSome)
 
+/-- A declaration that a call may run, with the arguments that fill its parameters, each with its place in the
+call (`filledAt`), and the arguments with the types that its parameters give each `lambda`. -/
+structure Typed where
+  callee : LambdaCallee
+  filled : List (Nat × Ty × Expr)
+  args : List Expr
+
+/-- The one of `all` that a call with the arguments `args` runs. A `lambda` that leaves out types tells nothing of that:
+the other arguments choose, as they do among overloads, and where they fit several that give it other types, the
+call is ambiguous. -/
+def chosenTyped (r : Reader) (sc : Scope) (all : List Typed) (args : List Expr) : M (Option Typed) := do
+  if all.length < 2 then return all.head?
+  let tells (i : Nat) : Bool := (args[i]?).any fun a => !leavesTypes (splitKeyword a).2 && all.all fun c => c.args[i]? == some a
+  let others ← ((args.zipIdx.filter (tells ·.2)).map fun (a, i) => (i, (splitKeyword a).2)).mapM fun (i, e) => return (i, ← r.expr sc e)
+  let rivals : List Rival := all.zipIdx.map fun (c, index) =>
+    { index, key := "", sig := c.callee.sig
+      params := others.zipIdx.map fun ((i, _), k) => ⟨.read, s!"a{k}", ((c.filled.lookup i).map (·.1)).getD .unknown⟩ }
+  let bind (c : Rival) : M (List (Name × Meaning)) := do
+    let some c := all[c.index]? | return []
+    return (← toldBy r sc c.callee (c.filled.map (·.2))) ++ (← envOf c.callee.owner).names
+  let g := ((all.head?).map (·.callee.owner)).getD ""
+  let chosen ← match (chooseRival r sc g rivals [] (others.map (·.2)) bind).run (← get) with
+    | .ok (c, _) => pure c
+    | .error _ => pure (.error g)
+  let types (c : Typed) : List (List Ty) := c.args.map fun a => ((splitKeyword a).2.lambda?.map fun (h, _) => h.result :: h.params.map (·.ty)).getD []
+  match chosen with
+  | .ok c => return all[c.index]?
+  | .error x =>
+    if isAmbiguousName x && all.any fun c => all.any (types · != types c) then reject sc (.ambiguousCall g)
+    return all.head?
+
 /-- The arguments `args` of a call of one of `callees` in the scope `sc`, where each `lambda` has the
 types that the parameter that it is for gives it, and a function with parameters in brackets
 (#2504) is a value of the function type that bounds that one. -/
@@ -121,10 +153,12 @@ def withLambdas (r : Reader) (sc : Scope) (callees : M (List LambdaCallee)) (arg
       reject sc (.noMatchingInit (.struct c.owner))
     return args
   if fitting.length == 1 then return ← typed c given
-  for (c, given) in fitting do
-    if let .ok (args, st) := (typed c given).run (← get) then
-      set st
-      return args
+  let taken ← fitting.filterMapM fun (c, given) => do
+    let .ok (args, _) := (typed c given).run (← get) | return none
+    return some { callee := c, filled := given, args : Typed }
+  let untyped := args.any fun a => leavesTypes (splitKeyword a).2
+  if let some c ← if untyped then chosenTyped r sc taken args else pure taken.head? then
+    return ← typed c.callee c.filled
   -- No declaration takes the `lambda`.
   if args.any fun a => (splitKeyword a).2.lambda?.isSome then reject sc (.noMatchingInit (.struct c.owner))
   typed c given

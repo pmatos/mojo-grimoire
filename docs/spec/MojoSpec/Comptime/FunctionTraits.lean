@@ -34,7 +34,7 @@ As a type argument, the type of one function or of `None` fits where the bounds 
 values can be moved, copied and destroyed.
 :::
 
-:::readable MojoGrimoire.Comptime.calledAs? MojoGrimoire.Comptime.asBound MojoGrimoire.Comptime.calledPrefix MojoGrimoire.Comptime.calledBy MojoGrimoire.Comptime.calledEntries MojoGrimoire.Comptime.calledNames MojoGrimoire.Comptime.calledKey MojoGrimoire.Comptime.noteCalled MojoGrimoire.Comptime.calledAt? MojoGrimoire.Comptime.Scope.callsByBound MojoGrimoire.Comptime.ownArgs
+:::readable MojoGrimoire.Comptime.calledAs? MojoGrimoire.Comptime.asBound MojoGrimoire.Comptime.calledPrefix MojoGrimoire.Comptime.calledBy MojoGrimoire.Comptime.calledEntries MojoGrimoire.Comptime.calledNames MojoGrimoire.Comptime.declarationsOf MojoGrimoire.Comptime.calledKey MojoGrimoire.Comptime.noteCalled MojoGrimoire.Comptime.calledAt? MojoGrimoire.Comptime.Scope.callsByBound MojoGrimoire.Comptime.ownArgs
 *Rule: calls through a bound.* Where the type of `f` is a parameter
 `F: def(a: Int, b: Int = 3) -> Int`, a call of `f` follows that text, and not the
 declaration of the function given for it. The call may raise what the text says, also
@@ -44,7 +44,14 @@ second, even where the function has another default value or none.
 Where the text gives a value and the function a reference, the call gives a copy.
 
 The parameter is the one that the declaration writes. With `f: F` and `g: G`, whose texts differ, each call follows
-its own text, also in an instance where `F` and `G` are the type of one closure, and also through a variable or a field of that type.
+its own text, also in an instance where `F` and `G` are the type of one closure, and also through a variable or a field of that type,
+and through the result of a call, `pick(g)(y=1)`. Two variables with one name in different blocks are two: each follows the text of the value that
+its own declaration gives.
+:::
+
+:::readable MojoGrimoire.Comptime.argumentsFor? MojoGrimoire.Comptime.typedArgs
+*Rule: calls through a declared type.* A constant or a parameter in brackets that is declared with a function type, `comptime f: def(y: Int, x: Int = 1) thin -> Int = k`, is
+called by the names, the markers and the default values of this type, whatever those of `k` are.
 :::
 
 :::readable MojoGrimoire.Comptime.bodyNames
@@ -66,7 +73,7 @@ MojoGrimoire.Comptime.fits 2177421993773888286
 
 MojoGrimoire.Comptime.callTypes 4733091899004550059
 
-MojoGrimoire.Comptime.meets 10556414525976426245
+MojoGrimoire.Comptime.meets 856831050381255670
 
 MojoGrimoire.Comptime.traitMarkers 15485539373256033940
 
@@ -82,7 +89,7 @@ MojoGrimoire.Comptime.calledNames 15276442990407400766
 
 MojoGrimoire.Comptime.Scope.callsByBound 12188827149027972283
 
-MojoGrimoire.Comptime.ownArgs 8961728664020190613
+MojoGrimoire.Comptime.ownArgs 12520484780294003374
 
 MojoGrimoire.Comptime.traitParam 13309020182023050972
 
@@ -90,9 +97,15 @@ MojoGrimoire.Comptime.calledBy 12726134007503943549
 
 MojoGrimoire.Comptime.calledEntries 18195081822978674910
 
-MojoGrimoire.Comptime.calledKey 11684347225376844590
+MojoGrimoire.Comptime.calledKey 425497063516012862
 
-MojoGrimoire.Comptime.noteCalled 1347584846790289277
+MojoGrimoire.Comptime.noteCalled 14444927542401472115
 
-MojoGrimoire.Comptime.calledAt? 14450269706067965067
+MojoGrimoire.Comptime.calledAt? 14151798180341697609
+
+MojoGrimoire.Comptime.declarationsOf 16094234828819414550
+
+MojoGrimoire.Comptime.argumentsFor? 807690782786741175
+
+MojoGrimoire.Comptime.typedArgs 2924099684115194881
 ```

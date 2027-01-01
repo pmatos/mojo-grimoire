@@ -10,14 +10,6 @@ namespace MojoGrimoire.Comptime
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 
-/-- Whether some method of the program named `m`, or an initializer, has
-parameters in brackets. -/
-def isOpenMethod (m : Name) : M Bool := do
-  let p := (← get).source
-  let last := "." ++ m
-  let ends (key : Name) := (key.takeWhile (· != '#')).endsWith last
-  pure (p.signatures.any (ends ·.1) || p.generics.any (ends ·.1))
-
 /-- A part of a value that a method reads or writes, with the struct of the
 value, the value's place and the arguments of the method before a new value. -/
 structure OpenPart where
@@ -53,7 +45,8 @@ def openPart? (r : Reader) (sc : Scope) (p : Place) (writes : Bool := false) : M
   let some (s, _) := (← get).structs.lookup x | return none
   let some sd ← instanceDecl? x s | return none
   let source := (← get).source
-  let declared := (sd.methods.filter (·.name == m)).zipIdx
+  let st ← get
+  let declared := (sd.methods.filter (·.name == m)).zipIdx.filter fun (_, k) => !st.hides (s ++ "." ++ overloadName m k)
   if !declared.any (fun (_, k) => (signature? source (signatureKey (some s) m k)).any (!·.params.isEmpty)) then return none
   if name.any fun k => (sd.fields.lookup k).isSome || sd.methods.any (·.name == k) then return none
   return some { part with struct := x, owner := q }

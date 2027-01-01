@@ -89,6 +89,8 @@ structure PState where
   noTraits : List (Name × Option Name) := []
   /-- The names that the file imports. -/
   imports : List Name := []
+  /-- The types of the library that extensions give members, each with whether one is an initializer. -/
+  extended : List (Name × Bool) := []
   /-- The parameters in brackets and the claims of the declarations read so
   far that have more than plain type parameters, as in the program. -/
   signatures : List (Name × CtSig) := []

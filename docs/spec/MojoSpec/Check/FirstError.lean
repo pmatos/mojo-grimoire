@@ -135,7 +135,7 @@ MojoGrimoire.Check.resolveContentsIn 4216483239768553298
 
 MojoGrimoire.Check.resolveContents 14162497242980738882
 
-MojoGrimoire.Check.resolveFun 18261520143455903381
+MojoGrimoire.Check.resolveFun 15430073523014529219
 
 MojoGrimoire.Check.resolveUsed 17820666499320447801
 

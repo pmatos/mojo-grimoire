@@ -217,7 +217,8 @@ declared, each whole before the next: its receiver and result
 ones, `sigs` (`initSignature`), which Mojo rejects as a redefinition,
 `duplicate`, at the second, whatever the results and the names of the
 parameters that take positional arguments (#419). The earlier ones passed every check, so a repeat is of two
-initializers that Mojo accepts alone (#882). -/
+initializers that Mojo accepts alone (#882). One of an extension repeats only those of the same extension
+(#2503). -/
 def checkInits (prog : Program) (s : Name) : List (List (Ty × Conv × Option Name)) →
     List FunDecl → DeclChecks
   | _, [] => {}
@@ -230,7 +231,8 @@ def checkInits (prog : Program) (s : Name) : List (List (Ty × Conv × Option Na
       | .error e => { params with result := .error e }
       | .ok () =>
         let sig := initSignature prog s sigs.length fd
-        if sigs.contains sig then
+        let origin (i : Nat) := prog.extensionOf (overloadName (s ++ "." ++ fd.name) i)
+        if sigs.reverse.zipIdx.any fun (earlier, i) => earlier == sig && origin i == origin sigs.length then
           { params with result := .error (.duplicate "__init__") }
         else match allDecorators prog .method (overloadName (s ++ "." ++ fd.name) sigs.length) with
         | .error e => { params with result := .error e }

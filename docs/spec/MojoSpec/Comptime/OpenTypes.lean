@@ -37,7 +37,7 @@ of the type must hold for it, as those of a declared function must.
 ```pins
 MojoGrimoire.Comptime.openFunction? 3140236968881404769
 
-MojoGrimoire.Comptime.openType 16933835728082896693
+MojoGrimoire.Comptime.openType 2720384396065001746
 
 MojoGrimoire.Comptime.typeParams 10017344842503435706
 

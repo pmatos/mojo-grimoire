@@ -133,6 +133,29 @@ def askedMember (r : Reader) (sc : Scope) (a k : Name) (c : CtConst) (args : Lis
   let t ← r.ty { sc with names := params ++ self } c.ty
   return .value (← symbolFor (unknownNorm t key) t) t
 
+/-- What the function `m`, which was declared with the type `h`, is with the arguments `args` in brackets. They are for
+the parameters of the type. When these all have a value, it is a function of the type that is left. -/
+def appliedAs (r : Reader) (sc : Scope) (m : Meaning) (h : HeldAs) (args : List BracketArg) : M Meaning := do
+  let st ← get
+  let some (sig, _, t, around) := st.openTypes.lookup h.type | outside s!"the function type `{h.type}`"
+  let scope (names : List (Name × Meaning)) : Scope := { names := names ++ around, within := declScope h.type, static := true }
+  match ← boundTo r sc h.type sig (h.given, h.closed) args fun params => pure (.family "" params []) with
+  | .family "" params _ =>
+    let .family g given closed := settledHeld st m { h with given := params } | return m
+    let [(i, _, own)] ← candidates g | return m
+    let f ← requestFun r i (← bindParams r sc g own [] [] (start := (given, closed)))
+    return .value (.place (.var f)) (← r.ty (scope params) t)
+  | .family _ given closed =>
+    -- A parameter that is not mentioned has its default value from here on.
+    let mut given := given
+    let mut left : List Name := []
+    for p in sig.params.filter (closed.contains ·.name) do
+      let some e := p.default | continue
+      if sig.params.any fun q => (given.lookup q.name).isNone && Expr.names q.name e then left := left ++ [p.name] else
+      given := given ++ [(p.name, ← argumentFor r (scope given) (scope given) p e)]
+    return heldAs { h with given, closed := left } m
+  | m => return m
+
 /-- What the declaration `m` is with the arguments `args` in brackets. -/
 def applied (r : Reader) (sc : Scope) (m : Meaning) (args : List BracketArg) : M Meaning := do
   match m, args with
@@ -154,6 +177,7 @@ def applied (r : Reader) (sc : Scope) (m : Meaning) (args : List BracketArg) : M
       | .value (.place _) _ => noBrackets "" false args
       | .type _ => .arityMismatch "" 0 args.length
       | _ => .valueAsType "")
+  if let (m, some h) := heldType? m then return ← appliedAs r sc m h args
   if g == reflectWord then return ← reflected r sc args
   if g == reflectFunctionWord then return ← reflectedFunction r sc args
   if let some (a, k, c) ← askedFamily? g then return ← askedMember r sc a k c args
@@ -228,7 +252,7 @@ def openMember (r : Reader) (sc : Scope) (m : Meaning) (k : Name) : M (Option Me
     let some e := q.default.filter fun _ => closed.contains k | reject sc (.arityMismatch g sig.params.length given.length)
     let own : Scope := { sc with names := given ++ [("Self", m)], static := true }
     if (openFrom sig (given, closed)).any fun q => Expr.names q.name e then reject sc (.arityMismatch g sig.params.length given.length)
-    return some (← argumentFor r own own q e)
+    return some (← seeing g (argumentFor r own own q e))
   if !p.structs.any (·.name == g) then return none
   match ← constantOf (some g) (meaningText (← get).table m ++ ".") [("Self", m)] k with
   | some m => some <$> force r sc m

@@ -14,7 +14,8 @@ open MojoSpecSite
 *Definition: the methods of a manager.* The methods `__enter__` and
 `__exit__` are those of the manager's type, called as any method is. One that
 takes `var self` or `deinit self` consumes the manager. A new value is moved
-into it, and a variable is copied, or moved at its last use, as in any call.
+into it, and a variable is copied, or moved at its last use, as in any call. An `__exit__` that only an
+extension declares is not called.
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.notEntered?
@@ -110,7 +111,7 @@ that the function can raise, `typeMismatch` otherwise. With `raises` alone that 
 :::
 
 ```pins
-MojoGrimoire.Parse.TyEnv.managerMethods 17421588139675981611
+MojoGrimoire.Parse.TyEnv.managerMethods 9052333745144835744
 
 MojoGrimoire.Parse.TyEnv.managerCall 15632521555069220698
 

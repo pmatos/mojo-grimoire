@@ -118,7 +118,7 @@ def openType (_r : Reader) (sc : Scope) (k : Name) : M Name := do
       let qs := FnParams.ofList ((ps.toList.zip fd.params).map fun ((x, c, _), p) => (x, c, p.ty))
       .fn (ps.raised.elim qs (qs.raising ·)) r e
     | t => t
-  modify fun st => { st with openTypes := (key, sig, thin, t, around) :: st.openTypes }
+  modify fun st => { st with openTypes := (key, sig, thin, t, around) :: st.openTypes, envs := (key, { names := around }) :: st.envs }
   if thin then return key
   let call := { fd with params := ⟨.read, "self", .struct key⟩ :: fd.params }
   let sd : StructDecl :=
@@ -129,7 +129,6 @@ def openType (_r : Reader) (sc : Scope) (k : Name) : M Name := do
   modify fun st =>
     let i := st.out.structs.length
     { st with
-      envs := (key, { names := around }) :: st.envs
       source := Program.indexed { st.source with
         structs := st.source.structs ++ [sd]
         signatures := (method, sig) :: st.source.signatures

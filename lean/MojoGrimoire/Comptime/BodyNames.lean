@@ -1,3 +1,5 @@
+import MojoGrimoire.Comptime.Members
+import MojoGrimoire.Comptime.Names
 import MojoGrimoire.Comptime.Slots
 import MojoGrimoire.Check.FreeFunctions
 import MojoGrimoire.Print.Source
@@ -32,5 +34,34 @@ def bodyName (st : State) (slot : Slot) (within fd : FunDecl) : String :=
   let taken := (st.source.structs.find? (·.name == owner)).bind fun sd => takenDefault? st.source sd fd
   if isDefaultName within.name then within.name else taken.getD <|
     s!"{owner}.{fd.name}({", ".intercalate ((fd.params.filter (·.name != "self")).map (Print.tyText ·.ty))})"
+
+/-- The declaration of the source whose body the task `t` is, whose name is `body` (`bodyName`), and the numbers of
+the extensions that it does not see. A nested function sees what the one around it does. In a copy of a body that has
+parameters, a value of one has what an extension with a trait gives its type (`State.hiddenFrom`). -/
+def State.sight (st : State) (t : Task) (body : String) : Name × List Nat :=
+  if st.source.mark.isEmpty then (t.source.name, []) else
+  let owner := (t.slot.owner st.out).getD ""
+  let source := st.source
+  let nth (fds : List FunDecl) (k : Nat) : Option Name := do
+    guard ((fds[k]?).any (·.name == t.source.name))
+    pure (overloadName t.source.name ((fds.take k).countP (·.name == t.source.name)))
+  let inits (sd : StructDecl) := (sd.replacedInits ++ sd.init.toList).filter (·.name == "__init__")
+  let written : Option Name :=
+    if isDefaultName body then some body else
+    if t.key != "" then some t.key else
+    match st.structs.lookup owner, t.slot with
+    | some (s, _), slot =>
+      let m := (source.structs.find? (·.name == s)).bind fun sd => match slot with
+        | .method _ k => nth sd.methods k
+        | .replaced _ k => overloadName "__init__" ((sd.replacedInits.take k).countP (·.name == "__init__"))
+        | .init _ => overloadName "__init__" ((inits sd).length - 1)
+        | _ => none
+      some (s ++ "." ++ m.getD t.source.name)
+    | none, .func k => if st.checking then nth source.funs k else none
+    | none, _ => if (findStruct st.out owner).any (·.archetype) then some (owner ++ "." ++ t.source.name) else none
+  match written with
+  | none => (st.place, st.unseen)
+  | some key =>
+    (key, st.hiddenFrom key (isDefaultName key))
 
 end MojoGrimoire.Comptime

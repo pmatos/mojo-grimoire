@@ -1,0 +1,31 @@
+{
+  "issue": 2503,
+  "title": "the compiler segfaults on a copy of a struct that an extension makes `TrivialRegisterPassable`",
+  "ruled": "2026-12-30",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "struct P:\n    var x: Int\n\n    def __init__(out self):\n        self.x = 1\n\n\n__extension P(TrivialRegisterPassable):\n    pass\n\n\ndef main():\n    var p = P()\n    var q = p\n    print(q.x)\n",
+  "compiler": "segfaults at `var q = p`; without that line it rejects the program: `a struct must be register passable in order to inherit from a register passable trait`",
+  "fixed": "rejects the program with that error",
+  "model": "rejects the program at `var q = p`, but as a copy of a struct that is not copyable (`implicitCopy`), checked on 2026-12-30; no probe records it, as the compiler has no result",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] Segmentation fault on `var q = p` when an `__extension` conforms the struct to `TrivialRegisterPassable`\n\n### Bug description\n\nAn extension that conforms a struct to `TrivialRegisterPassable` is rejected with a clear error, unless the program also copies a value of the struct. Then the compiler crashes before it prints the error.\n\n### Steps to reproduce\n\n```mojo\nstruct P:\n    var x: Int\n\n    def __init__(out self):\n        self.x = 1\n\n\n__extension P(TrivialRegisterPassable):\n    pass\n\n\ndef main():\n    var p = P()\n    var q = p\n    print(q.x)\n```\n\nRun `mojo run repro.mojo`.\n\n### Actual behavior\n\n```console\nPlease submit a bug report to https://github.com/modular/modular/issues and include the crash backtrace along with all the relevant source codes.\nStack dump:\n0.\tProgram arguments: mojo run repro.mojo\n1.\tCrash resolving decl body at loc(\"repro.mojo\":12:5)\n    >> def main():\n           ^\n2.\tCrash parsing statement at loc(\"repro.mojo\":14:5)\n    >>     var q = p\n           ^\n```\n\n### Expected behavior\n\nThe error that the program gives without the copy: `a struct must be register passable in order to inherit from a register passable trait`.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [],
+    "notes": "2026-12-30: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. Searched modular/modular read-only on 2026-12-30 for `__extension` and read the titles: no duplicate seen. Modular has said on modular/modular#5607 and #7832 that `__extension` is not a near-term goal, so a fix may take long."
+  },
+  "notes": [
+    "2026-12-30: the default level and -O0 crash alike."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "provisional ruling of 2026-12-30 (issue #2503), until the human has discussed it with Modular"
+  }
+}

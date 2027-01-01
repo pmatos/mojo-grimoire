@@ -62,12 +62,13 @@ def requestFun (r : Reader) (i : Nat) (params : List (Name × Meaning)) : M Name
   let earlier := (st.source.funs.take i).countP (·.name == fd.name)
   let written := (signature? st.source (signatureKey none fd.name earlier)).getD {}
   let names := params ++ calledNames written params ++ env.names
-  let sig ← signature r names x { fd with name := x }
+  let own := overloadName fd.name earlier
+  let sig ← seeing own (signature r names x { fd with name := x })
   let slot := (← get).out.funs.length
   modify fun st => { st with out := { st.out with funs := st.out.funs ++ [sig] } }
   let nth (fds : List FunDecl) (y : Name) := fds.countP (·.name == y)
-  addTask { slot := .func slot, source := fd, names := bodyNames fd names, refs := env.refs }
-  copyDefaults r (overloadName fd.name (nth (st.source.funs.take i) fd.name))
+  addTask { slot := .func slot, source := fd, names := bodyNames fd names, refs := env.refs, key := own }
+  copyDefaults r own
     (overloadName x (nth ((← get).out.funs.take slot) x)) fd.params names
   pure x
 
@@ -82,23 +83,6 @@ def requestPlain (r : Reader) (x : Name) : M Unit := do
       if (signature? p (signatureKey none fd.name earlier)).isNone then
         let _ ← requestFun r i []
 
-/-- The declaration `fd` of the struct `s` with the type `self` for each
-parameter of the type `s`, such as the receiver. -/
-def withSelf (s : Name) (fd : FunDecl) (self : Name := "Self") : FunDecl :=
-  { fd with params := fd.params.map fun p => if p.ty == .struct s then { p with ty := .struct self } else p }
-
-/-- The name of the type of the receiver where the names `env` surround the
-struct `x`: `Self`, but in a closure that is the struct around it. -/
-def selfName (env : Env) (x : Name) : Name := if (env.names.lookup "Self").isSome then x else "Self"
-
-/-- How the program calls the values whose types the struct `x` was given in
-brackets (`calledNames`), the types with parameters among its arguments too (`calledByType`). -/
-def calledIn (x : Name) : M (List (Name × Meaning)) := do
-  let st ← get
-  pure (match st.structs.lookup x with
-    | some (s, params) => calledNames ((signature? st.source s).getD {}) params ++ params.filter (·.1.startsWith calledPrefix)
-    | none => [])
-
 /-- Puts the method of index `k` of the struct that the struct `x` of the program
 is into `x`, and gives the task of its body. -/
 def installMethod (r : Reader) (x : Name) (k : Nat) : M (Option Task) := do
@@ -109,13 +93,14 @@ def installMethod (r : Reader) (x : Name) (k : Nat) : M (Option Task) := do
   let env ← envOf s
   let fd := withSelf s fd (selfName env x)
   let names := (← calledIn x) ++ env.names ++ [("Self", Meaning.type ((← get).ownStruct x))]
-  let sig ← signature r names (x ++ "." ++ own) { fd with name := own } (x ++ "." ++ fd.name)
+  let key := s ++ "." ++ overloadName fd.name ((sd.methods.take k).countP (·.name == fd.name))
+  let sig ← seeing key (signature r names (x ++ "." ++ own) { fd with name := own } (x ++ "." ++ fd.name))
   let i := (← get).out.structs.findIdx (·.name == x)
   let some out := (← get).out.structs[i]? | return none
   setStruct i { out with
     methods := out.methods ++ [sig]
     statics := if sd.staticAt k then out.statics ++ [out.nextName fd.name] else out.statics }
-  pure (some { slot := .method i out.methods.length, source := fd, names := bodyNames fd names, refs := env.refs })
+  pure (some { slot := .method i out.methods.length, source := fd, names := bodyNames fd names, refs := env.refs, key })
 
 /-- Records that the program calls the method `m` of the struct `x`, or of any
 struct when it is not known: its signature and its body are read. -/
@@ -184,14 +169,15 @@ def requestStruct (r : Reader) (s : Name) (params : List (Name × Meaning)) : M 
   let own (fd : FunDecl) := withSelf s fd (selfName env x)
   let bracketsOf (m : Name) (earlier : Nat) := signature? source (signatureKey (some s) m earlier)
   let sc : Scope := { names, within := declScope x, static := true }
-  let fields ← sd.fields.mapM fun (f, t) => do pure (f, ← storedField x sd f (← readFieldTy (r.ty sc) f t))
+  let fields ← sd.fields.mapM fun (f, t) => do pure (f, ← seeing s (do storedField x sd f (← readFieldTy (r.ty sc) f t)))
   let fields := fields ++ (← repeatedFields sd (params.map (·.1)))
   let sd ← conditioned r x sd params
   let done : StructDecl := { sd with
     name := x, fields, methods := [], init := none, deinit := sd.deinit.map fun _ => stubBody, replacedInits := [], statics := [] }
   setStruct i done
-  let init ← sd.init.mapM (signature r names (x ++ ".__init__") ∘ own)
-  let replacedInits ← (sd.replacedInits.map own).mapM (stub r names)
+  let at_ (k : Nat) := s ++ "." ++ overloadName "__init__" ((inits[(sd.replacedInits.take k).countP (·.name == "__init__")]?).getD 0)
+  let init ← sd.init.mapM (seeing (at_ sd.replacedInits.length) ∘ signature r names (x ++ ".__init__") ∘ own)
+  let replacedInits ← sd.replacedInits.zipIdx.mapM fun (fd, k) => seeing (at_ k) (stub r names (own fd))
   setStruct i { done with init, replacedInits }
   tellOpenInits x written
   -- The library's `Iterator` has a `bounds`, which `List(r)` calls.
@@ -217,18 +203,20 @@ def requestStruct (r : Reader) (s : Name) (params : List (Name × Meaning)) : M 
     if let some t := t then addTask t
   if let some body := sd.deinit then
     let fd := ownDeinit (← get).out x body
-    addTask ⟨.deinit i, fd, bodyNames fd names, [], []⟩
+    addTask ⟨.deinit i, fd, bodyNames fd names, [], [], ""⟩
   for (fd, k) in (sd.replacedInits.map own).zipIdx.reverse do
-    if fd.name == "__init__" then addTask ⟨.replaced i k, fd, bodyNames fd names, [], []⟩
-  if let some fd := sd.init.map own then addTask ⟨.init i, fd, bodyNames fd names, [], []⟩
+    if fd.name == "__init__" then addTask ⟨.replaced i k, fd, bodyNames fd names, [], [], at_ k⟩
+  if let some fd := sd.init.map own then addTask ⟨.init i, fd, bodyNames fd names, [], [], at_ sd.replacedInits.length⟩
   -- A method with parameters in brackets has its own with each copy (`requestMethod`).
   let ownKeys := opened.map fun (fd, k) => s ++ "." ++ overloadName fd.name ((sd.methods.take k).countP (·.name == fd.name))
-  for key in declaredKeys source do
-    if ((key == s && origins.isEmpty) || key.startsWith (s ++ ".")) && !ownKeys.contains key then
-      let own := x ++ (key.drop s.length).toString
-      let own := if baseName key != s ++ ".__init__" then some own else
-        (inits.idxOf? ((overloadIndex key).getD 0)).map (overloadName (x ++ ".__init__"))
-      if let some own := own then copyDefaults r key own (defaultParams source key).1 names
+  let keys := (declaredKeys source).filterMap fun key => do
+    guard (((key == s && origins.isEmpty) || key.startsWith (s ++ ".")) && !ownKeys.contains key)
+    let own := x ++ (key.drop s.length).toString
+    pure (key, ← if baseName key != s ++ ".__init__" then some own else
+      (inits.idxOf? ((overloadIndex key).getD 0)).map (overloadName (x ++ ".__init__")))
+  -- A default value may call the methods, and of two that extensions give the decorators tell that they are none too many.
+  for (key, own) in keys do copyDecorators r key names false (countedKey · own)
+  for (key, own) in keys do copyDefaults r key own (defaultParams source key).1 names (decorated := false)
   pure (heldName x origins)
 
 /-- The method of index `k` of the struct that the struct `x` of the program
@@ -248,14 +236,15 @@ def requestMethod (r : Reader) (x : Name) (k : Nat) (params : List (Name × Mean
   let written := (signature? (← get).source (signatureKey (some s) fd.name earlier)).getD {}
   let names := params ++ calledNames written params ++ (← calledIn x) ++ env.names ++ [("Self", Meaning.type ((← get).ownStruct x))]
   let fd := withSelf s fd (selfName env x)
-  let sig ← signature r names (x ++ "." ++ m) { fd with name := m } (x ++ "." ++ fd.name)
+  let own := s ++ "." ++ overloadName fd.name earlier
+  let sig ← seeing own (signature r names (x ++ "." ++ m) { fd with name := m } (x ++ "." ++ fd.name))
   let i := (← get).out.structs.findIdx (·.name == x)
   let some out := (← get).out.structs[i]? | outside "a struct that is not there"
   setStruct i { out with
     methods := out.methods ++ [sig]
     statics := if sd.staticAt k then out.statics ++ [out.nextName m] else out.statics }
-  addTask { slot := .method i out.methods.length, source := fd, names := bodyNames fd names, refs := env.refs }
-  copyDefaults r (s ++ "." ++ overloadName fd.name earlier) (x ++ "." ++ m) fd.params names
+  addTask { slot := .method i out.methods.length, source := fd, names := bodyNames fd names, refs := env.refs, key := own }
+  copyDefaults r own (x ++ "." ++ m) fd.params names
   pure m
 
 /-- The initializer at the place `k` of the struct that the struct `x` of the
@@ -274,10 +263,10 @@ def requestInit (r : Reader) (x : Name) (k : Nat) (params : List (Name × Meanin
   let written := (signature? (← get).source (signatureKey (some s) "__init__" k)).getD {}
   let names := params ++ calledNames written params ++ (← calledIn x) ++ env.names ++ [("Self", Meaning.type ((← get).ownStruct x))]
   let fd := withSelf s fd (selfName env x)
-  let slot ← addInit x (← signature r names (x ++ "." ++ tag) (taggedInit tag fd))
-  let refs := env.refs ++ hiddenRefs (((← get).passes.lookup (x ++ "." ++ tag)).getD [])
-  addTask { slot, source := fd, names := bodyNames fd names, refs }
   let own := overloadName (s ++ ".__init__") k
+  let slot ← addInit x (← seeing own (signature r names (x ++ "." ++ tag) (taggedInit tag fd)))
+  let refs := env.refs ++ hiddenRefs (((← get).passes.lookup (x ++ "." ++ tag)).getD [])
+  addTask { slot, source := fd, names := bodyNames fd names, refs, key := own }
   let written := ((← get).source.markers.lookup own).getD {}
   let m := taggedMarkers { fd with params := (← stub r names fd).params } (← withSlotMarkers r { names, within := declScope own } fd.params written)
   modify fun st =>
@@ -288,7 +277,7 @@ def requestInit (r : Reader) (x : Name) (k : Nat) (params : List (Name × Meanin
 /-- Reads the body of the task `t`, in its place. -/
 def readTask (r : Reader) (t : Task) : M Unit := do
   let st ← get
-  let (places, current, bodyFacts) := (st.places, st.current, st.bodyFacts)
+  let (places, current, bodyFacts, place, unseen) := (st.places, st.current, st.bodyFacts, st.place, st.unseen)
   let within := match t.slot with
     | .func i => st.out.funs[i]?
     | .init s => st.out.structs[s]?.bind (·.init)
@@ -297,16 +286,18 @@ def readTask (r : Reader) (t : Task) : M Unit := do
     | .replaced s i => st.out.structs[s]?.bind (·.replacedInits[i]?)
   let some within := within | outside "a body with no place"
   let refs := t.refs ++ hiddenRefs ((st.passes.lookup (t.slot.place st.out)).getD [])
+  let body := bodyName st t.slot within t.source
+  let (own, hidden) := st.sight t body
   set { st with
-    reading := t.slot :: st.reading, places := [], refs, kept := [], bodyFacts := t.facts,
-    current := bodyName st t.slot within t.source }
+    reading := t.slot :: st.reading, places := [], refs, kept := [], bodyFacts := t.facts, current := body, place := own, unseen := hidden }
   let sc : Scope :=
     { names := t.names, within := { within with body := [] }, facts := t.facts, around := t.names.length, seen := seenIn t.source }
   noteOwn t.slot within
   let (names, ss) ← withPackNames r sc t.source.params t.source.body
   let body ← r.block { sc with names } ss
   modify fun st' => { st' with
-    out := setBody st'.out t.slot body, reading := st'.reading.erase t.slot, places, refs := st.refs, kept := st.kept, current, bodyFacts }
+    out := setBody st'.out t.slot (withUnseen hidden body), reading := st'.reading.erase t.slot, places, refs := st.refs,
+    kept := st.kept, current, bodyFacts, place, unseen }
 
 /-- Reads the bodies that a run of the expression `e` may reach. One that is
 still being read cannot run, but its function may be named as a value. -/

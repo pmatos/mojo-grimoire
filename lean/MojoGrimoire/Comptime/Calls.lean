@@ -1,3 +1,4 @@
+import MojoGrimoire.Comptime.StructBrackets
 import MojoGrimoire.Comptime.ByteOrder
 import MojoGrimoire.Comptime.ValueBrackets
 import MojoGrimoire.Comptime.OrderingValues
@@ -49,7 +50,7 @@ def callStep (r : Reader) (sc : Scope) (f : Name) (args : List Expr) : M Expr :=
   if f == "conforms_to" then
     if let [a, b] := args then
       match ← r.meaning sc .unknown a, ← r.meaning sc .unknown b with
-      | .type t, .traits ks => return ← conforms t ks
+      | .type t, .traits ks => return ← conforms t ks sc.within.name
       | .type _, .type (.struct k) | .type _, .family k .. => return ← erroneous sc (.traitConformance k k)
       | _, _ => pure ()
   if f == "len" then
@@ -131,6 +132,7 @@ def methodCall (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List
     if pack matches .types .. | .pack .. then
       if m == "__len__" && args.isEmpty then return (← packSize? pack).getD (.int 0)
       return ← erroneous sc (.unknownAttribute (placeRoot p) m)
+  if let some e ← openMemberCall? r sc p m brackets args then return e
   let args ← match ← methodTargets m with
     | none => writtenArgs r sc args
     | targets => spreadPacks r sc targets args
@@ -138,6 +140,9 @@ def methodCall (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List
   let args ← if m == "deinit_with" then endingLambda r sc p args else pure args
   let args ← (← withLambdas r sc (do memberCallees r sc p m (← receiverType? r sc p)) args).mapM (r.expr sc)
   let brackets ← withTraitBrackets r sc p m brackets
+  let brackets ← match ← withStructBrackets r sc p m brackets with
+    | .ok all => pure all
+    | .error e => return ← erroneous sc e
   let generic ← isOpenMethod m
   let args ← if generic then args.mapM onlyPlain else pure args
   let finish (x : Name) (q : Place) (args : List Expr) (isType : Bool := false) : M Expr := do
@@ -171,7 +176,9 @@ def methodCall (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List
       | k => callMember r sc t m call k args
     | none, .struct x => do
       if m == "__init__" && generic then return ← initOpen r sc x call brackets args
-      finish x (.var (namedReceiver x)) (← withTraitValues r p m (pure (some t)) args) true
+      let args ← withTraitValues r sc p m (pure (some t)) args true
+      if let some m ← if generic then pure none else viaTraitName r p m (pure (some t)) then return .method (.var (namedReceiver x)) m args
+      finish x (.var (namedReceiver x)) args true
     | none, t => do
       if m == danglingName && args.isEmpty && isPointer t then return danglingPointer t
       pure (.method (.var (Print.tyText t)) (← if isVariantMethod m && !brackets.isEmpty then typedCallee r sc m brackets else pure m) args)
@@ -184,7 +191,7 @@ def methodCall (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List
         let kept := m == "unsafe_ptr" && !checking && !(p matches .deref ..)
         pure (.deref k (if kept then .call "StaticString" [.str s] else .str s))
       | q => pure q
-    noteCalled sc (.field q m) (typeOf sc (.place (.field q m)))
+    noteCalled sc (.place (.field q m)) (typeOf sc (.place (.field q m)))
     if !(← get).closures.isEmpty then
       match ← typeOf sc (.place q) with
       | some (.struct x) =>
@@ -194,7 +201,7 @@ def methodCall (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List
       let some (.struct x) ← typeOf sc (.place q) | pure ()
       if (((findStruct (← get).out x).bind (·.fields.lookup m)).any fun t => t matches .struct _) then
         return ← callValueAt r sc (.field q m) brackets args
-    let args ← withTraitValues r p m (typeOf sc (.place q)) args
+    let args ← withTraitValues r sc p m (typeOf sc (.place q)) args
     if let some m ← if generic then pure none else viaTraitName r p m (typeOf sc (.place q)) then keep sc q; return .method q m args
     if !generic then if let some e ← libraryBrackets? r sc q m brackets args then return e
     -- The type of `q` matters where several methods have the name.
@@ -226,7 +233,10 @@ def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
   readOperations r
   refuseUses r sc e
   if let some (p, brackets, args) ← calledValue? r sc e then
-    noteCalled sc p (typeOf sc (.place p))
+    let c := match e with
+      | .callValue _ c _ => if brackets.isEmpty then c else .place p
+      | _ => .place p
+    noteCalled sc c (do typeOf sc (.place (← r.place sc p)))
     return ← methodCall r sc p "__call__" brackets args
   match e with
   | .int _ | .num _ | .bool _ | .str _ | .funRef _ => pure e
@@ -347,9 +357,9 @@ def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
       | some (.handle _) => return ← erroneous sc (.arityMismatch reflectWord 0 args.length)
       | some m => unless m.isVariable do return ← callOf r sc "" (Print.exprText 0 e) m (← args.mapM (r.expr sc))
       | none => pure ()
-    let c ← r.expr sc c
+    let c' ← r.expr sc c
     let args ← args.mapM (r.expr sc)
-    callResult r sc (← r.ty sc t) c args
+    callResult r sc (← r.ty sc t) c c' args
   | .withDrops .. | .temp .. => pure e
 
 end MojoGrimoire.Comptime

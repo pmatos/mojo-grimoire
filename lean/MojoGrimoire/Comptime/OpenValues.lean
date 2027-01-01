@@ -62,29 +62,21 @@ def openDefault (r : Reader) (sc : Scope) (ps : List CtParam) (t : Ty) (m : Mean
   | some e@(.call c _) => pure (.value e (.struct c))
   | _ => reject sc (.typeMismatch t .unknown)
 
-/-- The arguments `args` of a call that follows the parameters `want` of a function type, for a
-function with the parameters `own`: a default value of the type stands where the call gives none.
-Gives none when they do not fit. -/
-def argumentsFor? (want own : List Formal) (args : List Expr) : Option (List Expr) := do
-  let (names, values) := (args.map splitKeyword).unzip
-  if want.any (·.takesMany) then return args
-  let taken ← (bindArgs want names).toOption
-  guard (own.length == taken.length)
-  let given := (own.zip (want.zip taken)).map fun (f, w, i) => (f, (i.bind (values[·]?)) <|> w.default)
-  let plain := given.takeWhile fun (f, e) => e.isSome && f.kind != .keyword
-  let named := (given.drop plain.length).filterMap fun (f, e) => e.map (keywordArg f.name ·)
-  some (plain.filterMap (·.2) ++ named)
-
-/-- The arguments in brackets `args` of such a call, for the parameters `own` of the function. -/
-def bracketsFor? (want own : List CtParam) (args : List BracketArg) : Option (List BracketArg) := do
+/-- The arguments in brackets `args` of such a call, for the parameters `own` of the function. `told` are
+the values that earlier brackets gave parameters of the type. -/
+def bracketsFor? (want own : List CtParam) (args : List BracketArg) (told : List (Name × Meaning) := []) : Option (List BracketArg) := do
   let given ← (assignArgs "" want args).toOption
   -- A default value may name the parameters before it.
   let named (es : List (Name × Expr)) (e : Expr) : Expr := e |> Parse.Expr.mapIn id fun
     | .place (.var x) => (es.lookup x).getD (.place (.var x))
     | e => e
+  let told := told.filterMap fun
+    | (x, .value e _) => some (x, e)
+    | (x, .type t) => some (x, .call "$type" [.list t []])
+    | _ => none
   let filled := given.foldl (init := ([] : List (CtParam × List Expr))) fun acc (w, es) =>
     let before := acc.filterMap fun (p, es) => es.head?.map (p.name, ·)
-    acc ++ [(w, if es.isEmpty then w.default.toList.map (named before) else es)]
+    acc ++ [(w, if es.isEmpty then w.default.toList.map (named (before ++ told)) else es)]
   let pairs := (filled.zip own).map fun ((w, es), p) => (p, w.kind == .variadic, es)
   let step (acc : List BracketArg × Bool) (p : CtParam) (many : Bool) (es : List Expr) : List BracketArg × Bool :=
     let (out, byName) := acc
@@ -93,42 +85,43 @@ def bracketsFor? (want own : List CtParam) (args : List BracketArg) : Option (Li
       | e :: _ => (out ++ [(if byName || !p.kind.byPosition then some p.name else none, e)], byName)
   some (pairs.foldl (fun acc (p, many, es) => step acc p many es) ([], false)).1
 
+/-- The names `ps` of a function type, where one that has none gets one that no argument can name. -/
+def typeFormals (ps : FnParams) : List Formal :=
+  ps.formals.zipIdx.map fun (f, i) => if f.name == "" then { f with name := s!"$a{i}" } else f
+
 /-- What a call of `x` with `brackets` and `args` is for the declaration that it runs, whose
 parameters in brackets are `own` and whose others a call sees as `formals`: where the function type
-with parameters `t` says how it is called (`calledByType`), these take its names, its markers and
+with parameters `t` says how it is called, these take its names, its markers and
 its default values. -/
 def throughType (sc : Scope) (x : Name) (t : Option Ty) (own : List CtParam) (formals : List Formal)
     (brackets : List BracketArg) (args : List Expr) : M (List BracketArg × List Expr) := do
   let some (.struct k) := t | return (brackets, args)
   let some (sig, _, .fn ps .., _) := (← get).openTypes.lookup k | return (brackets, args)
-  let written (ps : List Formal) : List Formal := ps.zipIdx.map fun (f, i) => if f.name == "" then { f with name := s!"$a{i}" } else f
-  match bracketsFor? sig.params (writtenFirst own) brackets, argumentsFor? (written ps.formals) formals args with
+  match bracketsFor? sig.params (writtenFirst own) brackets, argumentsFor? (typeFormals ps) formals args with
   | some brackets, some args => pure (brackets, args)
   | _, _ => reject sc (.arityMismatch x sig.params.length brackets.length)
 
-/-- What such a call of the function `m` runs, which the parameter in brackets `x` is or a constant
-of the type `held`. -/
-def throughFunction (sc : Scope) (x : Name) (m : Meaning) (held : Option Ty) (brackets : List BracketArg)
-    (args : List Expr) : M (List BracketArg × List Expr) := do
-  if !sc.callsByBound && held.isNone then return (brackets, args)
-  let .family g given closed := m | return (brackets, args)
-  let source := (← get).source
-  let some fd := source.funs.find? (·.name == g) | return (brackets, args)
-  let sig := (signature? source (signatureKey none g 0)).getD {}
-  let left := sig.params.filter fun p => (given.lookup p.name).isNone && !closed.contains p.name
-  let t := held <|> match sc.names.lookup (calledBy x) with
-    | some (.type t) => some t
-    | _ => none
-  throughType sc x t left ((formalParams source g fd.params).map (·.2)) brackets args
+/-- What such a call of the function `m`, named `x`, runs, which was declared with the type `held`. -/
+def throughFunction (sc : Scope) (x : Name) (m : Meaning) (held : Option HeldAs) (brackets : List BracketArg)
+    (args : List Expr) : M (Meaning × List BracketArg × List Expr) := do
+  let (some h, .family g ..) := (held, m) | return (m, brackets, args)
+  let st ← get
+  let some fd := st.source.funs.find? (·.name == g) | return (m, brackets, args)
+  let some (sig, _, .fn ps .., _) := st.openTypes.lookup h.type | return (m, brackets, args)
+  let left := (heldPairs st m h).filter fun (p, _) => (h.given.lookup p.name).isNone
+  match bracketsFor? (left.map (·.1)) (left.map (·.2)) brackets h.given,
+      argumentsFor? (typeFormals ps) ((formalParams st.source g fd.params).map (·.2)) args with
+  | some brackets, some args => pure (settledHeld st m h, brackets, args)
+  | _, _ => reject sc (.arityMismatch x sig.params.length brackets.length)
 
-/-- What such a call of the value at `p`, of the struct `s`, whose `__call__` has parameters in brackets, runs. -/
-def throughValue (sc : Scope) (p : Place) (s : Name) (brackets : List BracketArg) (args : List Expr) :
+/-- What such a call of the value of `c`, of the struct `s`, whose `__call__` has parameters in brackets, runs. -/
+def throughValue (sc : Scope) (c : Expr) (s : Name) (brackets : List BracketArg) (args : List Expr) :
     M (List BracketArg × List Expr) := do
   if !sc.callsByBound then return (brackets, args)
   let some (have_, key, ps) ← openCall? s | return (brackets, args)
   let source := (← get).source
   let all := (((source.structs.find? (·.name ++ ".__call__" == key)).bind (·.methods.find? (·.name == "__call__"))).map (·.params)).getD []
-  throughType sc s (← calledAt? sc p s) have_.sig.params (((formalParams source key all).map (·.2) |>.drop 1).take ps.length) brackets args
+  throughType sc s (← calledAt? sc c s) have_.sig.params (((formalParams source key all).map (·.2) |>.drop 1).take ps.length) brackets args
 
 /-- What the argument `e` is that is given for a parameter of a type that the bound `k`, a function type
 with parameters, has: a function with parameters is a value there. Gives none for any other value. -/

@@ -53,11 +53,11 @@ def withLaterDefaults (source prog : Program) : Program :=
   let later := later.filter fun (key, _) => !repeats source (baseName key)
   { prog with defaults := prog.defaults ++ later.map fun (key, ds) => (key, ds.map fun (x, _) => (x, .int 0)) }
 
-/-- What inference makes of the function `fd` beside the declarations of `prog`. -/
+/-- What inference makes of the function `fd` beside the declarations of `prog`, as the body being read sees them. -/
 def inferWhere (prog : Program) (fd : FunDecl) : M FunDecl := do
   let st ← get
   let prog := if st.checking then withLaterDefaults st.source prog else prog
-  let (fd, r) := (st.ready.elim (ready prog) (·.follow prog)).infer fd
+  let (fd, r) := (st.ready.elim (ready prog) (·.follow prog)).infer { fd with body := withUnseen st.unseen fd.body }
   modify fun st => { st with ready := some r }
   pure fd
 
@@ -268,11 +268,12 @@ def evaluate (prog : Program) (make : Name → List (Name × Expr) → M Expr) (
   | .str _, .unknown => return (e', u)
   | .int _, .int => return (typed .int e', u)
   | _, _ => pure ()
+  let unseen := (← get).unseen
   let whole (prog : Program) : Program :=
     let prog := mapFuns prog fun fd => { fd with body := Stmt.blockUnflushed fd.body }
     inferRaw { prog with
       funs := prog.funs.filter (·.name != "main") ++
-        [main [.ret (some e)] (writtenTy u) askedVariable, main [.discard (.call askedVariable [])] .noneType "main"]
+        [main (withUnseen unseen [.ret (some e)]) (writtenTy u) askedVariable, main [.discard (.call askedVariable [])] .noneType "main"]
       order := [] }
   let part := whole (neededBy prog t e)
   let checked := checkedElaboration part
