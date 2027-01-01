@@ -109,6 +109,11 @@ private def io : List String := ["from std.io import FileDescriptor", "from std.
 -- `write` of a descriptor calls C's `write`, as `print` does, and nothing else. Only a checked number also calls what ends a run.
 #guard rejected "conflictingSignature" ["var out = stdout", "out.write(\"a\")", "print(external_call[\"write\", Int](1, 0, 0))"]
   (io ++ ["from std.ffi import external_call, c_int"])
+-- It calls nothing for a struct that writes nothing.
+#guard prints [] ["var out = stdout", "out.write()", "out.write(Silent())", "if external_call[\"labs\", Int](1) == 0:",
+  "    _ = external_call[\"write\", Float64](1.5)"]
+  (io ++ ["from std.ffi import external_call, c_int", "struct Silent(Writable):", "    def __init__(out self):", "        pass",
+    "    def write_to(self, mut writer: Some[Writer]):", "        pass"])
 #guard rejected "conflictingSignature" ["var raw = RawFileDescriptor(1)", "_ = external_call[\"close\", c_int](Int(raw._value))"]
   (io ++ ["from std.ffi import external_call, c_int"])
 

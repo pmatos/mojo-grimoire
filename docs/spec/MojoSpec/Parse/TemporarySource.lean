@@ -15,7 +15,7 @@ open MojoSpecSite
 and `link(a, p)` gives a file a second name. `islink` and `lexists` ask about the
 link itself, as `lstat` does. `realpath` gives the path from the root with no
 link in it. `chdir` changes the directory that paths lead from, and `cwd()` gives
-it. No file of a run is a terminal, so `isatty` is false.
+it. No file of a run is a terminal, so `isatty` is false. But it ends the run for a number from 0 on whose low 32 bits are a number below 0, which no file can have.
 :::
 
 :::readable MojoGrimoire.Parse.statusSource MojoGrimoire.Parse.statusFields MojoGrimoire.Parse.bindStatus MojoGrimoire.Parse.kindSources
@@ -48,7 +48,7 @@ uses up eight random numbers.
 :::
 
 ```pins
-MojoGrimoire.Parse.linkSources 9839248367373662615
+MojoGrimoire.Parse.linkSources 12625374068132172386
 
 MojoGrimoire.Parse.pathStatusSource 3631125752884923460
 

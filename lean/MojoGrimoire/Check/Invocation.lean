@@ -193,12 +193,28 @@ def finishText (prog : Program) (construct : Bool) (args : List Expr) (ks : List
     if let some t := exprTyAt prog env e then reachThrough prog t e
 
 /-- Both `String` and `print` borrow the values of a writable argument
-pack. All arguments are evaluated before reading their places. -/
+pack. All arguments are evaluated before reading their places. A `String` of
+anything but a literal is written (`InstEvent.text`). -/
 def checkWriting (prog : Program) (f : Name) (args : List Expr)
     (typing : CheckM Unit) (check : CheckM (List Nat)) : CheckM Ty := do
   operation (deferMatch? (some fun _ => pure ()) typing check) (finishText prog (f == "String") args)
   if f == "print" then recordPrint
+  if f == "String" && !(args matches [] | [.str _]) && (← get).phase == .inst then instRecord .text
   pure (if f == "String" then .string else .noneType)
+
+/-- Records a write of the values `args` to the writer `w`. A value is a text, and a descriptor calls
+C's `write` for it. But a struct writes itself, outside a t-string, so what it calls says whether it
+writes a text (`InstEvent.sends`). -/
+def recordWrite (prog : Program) (w : Expr) (args : List Expr) : CheckM Unit := do
+  let to ← operandTy.argumentTy prog w
+  let sent := to.any (isDescriptorTy prog)
+  unless sent || to == some .string || to == some (.struct writerName) do return
+  let writers ← args.mapM fun e => do
+    match ← operandTy.argumentTy prog e with
+    | some t@(.struct _) => pure (writtenStructs prog t).head?
+    | _ => pure none
+  if (splitLayout args).1.isSome || writers.contains none then instRecord (if sent then sendingCall else .text)
+  else if sent then writers.reduceOption.forM fun s => instRecord (.sends (methodCallee s writeMethod))
 
 /-- Checks a write of the values `args` to the writer `w` by the callee `f`
 (`writesText`), given `typing` and `check`, which check the values as those of
@@ -223,8 +239,7 @@ def checkWriter (prog : Program) (f : Name) (w : Expr) (args : List Expr) (typin
     checkExclusive (← locationArgs prog params (w :: args))
     pure ks
   let r ← checkWriting prog f args typing check
-  if (← get).phase == .inst then
-    if (← operandTy.argumentTy prog w).any (isDescriptorTy prog) then instRecord sendingCall
+  if (← get).phase == .inst then recordWrite prog w args
   match w with
   | .place p | .withDrops (.place p) .. => changePlace prog p
   | _ => pure ()

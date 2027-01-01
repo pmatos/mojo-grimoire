@@ -124,6 +124,8 @@ def chdir(path: Path) raises IOError:
 def isatty(fd: Int) -> Bool:
     if fd < 0:
         return False
+    if Int32(fd) < 0:
+        _descriptorRefused()
     return _numberIsTerminal(fd)
 "),
   ("islink", "

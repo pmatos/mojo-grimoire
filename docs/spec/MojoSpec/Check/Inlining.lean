@@ -42,14 +42,13 @@ none but $`\mathsf{main}` has the symbol `main` (`duplicate`).
 :::
 
 ```pins
-
 MojoGrimoire.Check.InstBodies 2871116779886665167
 
 MojoGrimoire.Check.placeDecorators 16122152490570247515
 
 MojoGrimoire.Check.circling 10214900410753059787
 
-MojoGrimoire.Check.checkInlining 17651108612362679847
+MojoGrimoire.Check.checkInlining 1210721754815954813
 
 MojoGrimoire.Check.exports 14162070241211387621
 

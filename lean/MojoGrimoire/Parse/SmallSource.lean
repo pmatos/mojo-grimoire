@@ -97,7 +97,8 @@ def breakpoint():
     _outside(\"{crashReport}a breakpoint\")
 "
   | "abort" => String.join <| ["()", "(message: String)", "[*, prefix: StaticString](message: String)"].map fun ps => s!"
-def abort{ps} -> Never:
+def abort{ps} -> Never:{if ps == "()" then "" else "
+    _ = String(message)"}
     _outside(\"{crashReport}an `abort`\")
     while True:
         pass

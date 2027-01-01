@@ -153,14 +153,20 @@ of `read` arguments, as `print` has, copies, deaths
      | `exists`, `isdir`, `getsize` | `__xstat` |
      | `Pipe` | `pipe(address) -> c_int`, `fcntl(c_int, c_int) -> c_int` with `num_fixed_args=2`, `close` |
      | a copy of a descriptor | `fcntl` as above, `strerror` and those of `print` |
-     | the methods of a descriptor that write, `stdout`'s and `stderr`'s too | `write` alone (`wr_*`) |
+     | the methods of a descriptor that write, `stdout`'s and `stderr`'s too | `write` alone (`wr_*`), once some text is written |
      | other methods of a descriptor | `read` and `close` with `strerror` and those of `print`; `isatty(c_int) -> c_int`, `fchdir(c_int) -> c_int` |
      | `RawFileDescriptor(n)`, which checks `n`, and `isatty(n)` of `std.os` | those of `print`, the second `isatty` too (`ck_*`, `tt_*`) |
 
-     A program that raises, that uses a list or an index, or that writes to a
-     `String`, calls those of `print` too, for the message that ends a run. The
-     model does not have that yet (`lc_pipe_dup_silent`, `wr_text_write_close`,
-     `wr_generic_writer_text`, #2501). It also has one body for all the types of a
+     An empty text counts as one (`ws_empty_text`), and so do a t-string, a list
+     and a tuple of anything. `out.write()` counts for nothing, nor does a struct
+     whose `write_to`, with all that it calls, writes no text to any writer that
+     counts and ends no run with a message (`ws_*`, `wt_*`).
+
+     A program that raises, that uses a list or an index, that calls `abort(m)`, or
+     that writes to a `String` or makes one of anything but a literal, calls those of
+     `print` too, for the message that ends a run. The model does not have that yet
+     (`lc_pipe_dup_silent`, `wr_text_write_close`, `wr_generic_writer_text`,
+     `ab_*`, #2501). It also has one body for all the types of a
      `Some[Writer]` or `W: Writer`, and does not look into the `write_string` of the
      program's own writer, so a descriptor that is written to only there does not
      count (`wr_generic_writer`, `wr_generic_writer_stdout`, `wr_raw_write_to`,

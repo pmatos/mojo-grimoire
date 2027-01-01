@@ -233,7 +233,7 @@ two files is, and what a view shows after its owner is assigned again.
 
 | What | Result |
 | --- | --- |
-| a negative number at run time, `RawFileDescriptor(-1)` or a literal past 2^31 - 1 | `ABORT:` with the place in the library, and an illegal instruction, as for any [abort](../file-system/README.md#not-recorded) |
+| a negative number at run time, `RawFileDescriptor(-1)` or a literal past 2^31 - 1, and `isatty(n)` of `std.os` for an `n` from 0 on whose low 32 bits are one, such as `1 << 31` | `ABORT:` with the place in the library, and an illegal instruction, as for any [abort](../file-system/README.md#not-recorded) |
 | `write_string` or `write_bytes` of a `FileHandle` whose number is closed | the same, with `write() syscall failed` |
 | a write that fails, built with `-D ASSERT=all` | an assertion fails and the program stops; it is silent by default |
 | C's `fcntl` or `dup2` that asks for a number from 1024 on | a copy or an error, as the machine's limit of open files says; outside the subset |
