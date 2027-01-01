@@ -37,4 +37,11 @@ MojoGrimoire.Comptime.isCheck 13964032773667418618
 MojoGrimoire.Comptime.noting 10123159192126742425
 
 MojoGrimoire.Comptime.turnInMethod 5845957627028445574
+
+MojoGrimoire.Comptime.membersTurn 4567410753165410866
+
+MojoGrimoire.Comptime.atMembers 14536088908859596944
+
+MojoGrimoire.Comptime.wrongBrackets 17558533472313339639
+
 ```

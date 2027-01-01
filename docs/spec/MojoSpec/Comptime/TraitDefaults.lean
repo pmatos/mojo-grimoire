@@ -50,11 +50,11 @@ MojoGrimoire.Comptime.traitGives 3785093060603504028
 
 MojoGrimoire.Comptime.mixesStatic 2349828869089079077
 
-MojoGrimoire.Comptime.viaTraitName 10632728110270872625
+MojoGrimoire.Comptime.viaTraitName 5290630920627790213
 
 MojoGrimoire.Comptime.filledFrom 11560518423337507360
 
-MojoGrimoire.Comptime.withTraitValues 9414838747608739403
+MojoGrimoire.Comptime.withTraitValues 4355625948019518561
 
 MojoGrimoire.Comptime.fitsTwo 9350815492837373265
 
@@ -87,5 +87,7 @@ MojoGrimoire.Comptime.argumentTypes 12736111571893322874
 MojoGrimoire.Comptime.requirementsFor 11430567885014375443
 
 MojoGrimoire.Comptime.boundTraits 14526279731512522292
+
+MojoGrimoire.Comptime.viewsOf? 3171218043958908381
 
 ```

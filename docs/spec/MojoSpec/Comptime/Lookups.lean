@@ -32,7 +32,7 @@ field or a constant is no error.
 
 ```pins
 
-MojoGrimoire.Comptime.lookedUp 4587520855347574199
+MojoGrimoire.Comptime.lookedUp 15073814992716785462
 
 MojoGrimoire.Comptime.namedAt? 4198904222772739731
 
@@ -40,7 +40,7 @@ MojoGrimoire.Comptime.convertsLiteral 12126348351295610996
 
 MojoGrimoire.Comptime.noteConversion 8675581195754727527
 
-MojoGrimoire.Comptime.noteLookups 5450631836803283342
+MojoGrimoire.Comptime.noteLookups 18354581544846231826
 
 MojoGrimoire.Comptime.noteStatement 8952798055736419194
 
@@ -51,5 +51,13 @@ MojoGrimoire.Comptime.refuseCopies 4588198515082552685
 MojoGrimoire.Comptime.refuseKeys 13905828464584525080
 
 MojoGrimoire.Comptime.refuseUnproven 5119187500995896986
+
+MojoGrimoire.Comptime.noteStruct 5671871299603668962
+
+MojoGrimoire.Comptime.noteHead 5840559492623608503
+
+MojoGrimoire.Comptime.noteTypes 405944675344283772
+
+MojoGrimoire.Comptime.noteBrackets 14540347717324154663
 
 ```

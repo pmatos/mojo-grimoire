@@ -55,7 +55,7 @@ MojoGrimoire.Comptime.witnessCall 14296104827252404587
 
 MojoGrimoire.Comptime.noteTurn 16656206800703465179
 
-MojoGrimoire.Comptime.noteLookup 17657459206236531020
+MojoGrimoire.Comptime.noteLookup 3533421303164539999
 
 MojoGrimoire.Comptime.headErrors 5785694002934967845
 
@@ -63,12 +63,14 @@ MojoGrimoire.Comptime.madeFrom 11916113664235109423
 
 MojoGrimoire.Comptime.headsAbove 13343184840895054206
 
-MojoGrimoire.Comptime.bodyTurn 6713624722644638766
+MojoGrimoire.Comptime.bodyTurn 17242640434965979214
 
 MojoGrimoire.Comptime.checkedOrder 3279282315248050162
 
 MojoGrimoire.Comptime.textOrder 10130877382946859774
 
 MojoGrimoire.Comptime.besideCondition 5502165169510707454
+
+MojoGrimoire.Comptime.noteNamed 4934261859609787071
 
 ```

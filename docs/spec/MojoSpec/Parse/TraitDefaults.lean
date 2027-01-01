@@ -81,4 +81,7 @@ MojoGrimoire.Parse.supplyTraitMethods 14359371622066934857
 MojoGrimoire.Parse.takenDecorators 6599089514566585586
 
 MojoGrimoire.Parse.inheritsTrivial 7136917026550487242
+
+MojoGrimoire.Parse.givesStatic 1451755050217041420
+
 ```

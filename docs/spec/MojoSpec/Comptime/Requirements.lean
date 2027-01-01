@@ -65,7 +65,7 @@ MojoGrimoire.Comptime.declaredMembers 1930256010434872395
 
 MojoGrimoire.Comptime.pairedParams 15365954988295086025
 
-MojoGrimoire.Comptime.declaredRequirements 9890212118860043264
+MojoGrimoire.Comptime.declaredRequirements 5942413224427635478
 
 MojoGrimoire.Comptime.memberKind 17918644917542164974
 
@@ -76,4 +76,11 @@ MojoGrimoire.Comptime.timesNamed 11849415851899693491
 MojoGrimoire.Comptime.declaredBounds 15079036382972346391
 
 MojoGrimoire.Comptime.declaredNames 7610124846766452301
+
+MojoGrimoire.Comptime.meetsOpen 14447073325920495186
+
+MojoGrimoire.Comptime.noteMet 1927594831026745182
+
+MojoGrimoire.Comptime.startingDecorators 4656509229127410986
+
 ```

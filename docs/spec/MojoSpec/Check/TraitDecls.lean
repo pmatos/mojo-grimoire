@@ -115,7 +115,7 @@ MojoGrimoire.Check.conformedTraits 7503962618449200070
 
 MojoGrimoire.Check.convFits 13007924099969529379
 
-MojoGrimoire.Check.fitsRequirement 1621897172174310950
+MojoGrimoire.Check.fitsRequirement 13359121580600253438
 
 MojoGrimoire.Check.preludeRequirement 9673658613408488376
 
@@ -129,12 +129,12 @@ MojoGrimoire.Check.keywordsAgree 14909114609476276628
 
 MojoGrimoire.Check.ownInits 7867605602893106325
 
-MojoGrimoire.Core.StructDecl.requires 16949023070022521941
+MojoGrimoire.Core.StructDecl.requires 13661659229713112754
 MojoGrimoire.Check.returnsOpenOrigin 7720155788409568241
 MojoGrimoire.Check.checkOpenOrigins 10151821756659548175
 MojoGrimoire.Check.withResult 16408538584339071898
 
-MojoGrimoire.Check.unmetOwn 2911957968299340284
+MojoGrimoire.Check.unmetOwn 9327981663221349866
 
 MojoGrimoire.Check.givenRequirements 5247978542007040798
 
@@ -142,12 +142,14 @@ MojoGrimoire.Check.givenBounds 9182438964093336952
 
 MojoGrimoire.Check.givenDecls 8754141318629061346
 
-MojoGrimoire.Check.unmetGiven 9542619032538941659
+MojoGrimoire.Check.unmetGiven 11479153961222070938
 
 MojoGrimoire.Check.nthName 901950696165853647
 
-MojoGrimoire.Check.fittingAt 17636526671027681338
+MojoGrimoire.Check.fittingAt 7325929241462138958
 
 MojoGrimoire.Check.witnessAt? 5266202559706817816
+
+MojoGrimoire.Check.numbered 4984498319481659083
 
 ```

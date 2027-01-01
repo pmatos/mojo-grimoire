@@ -131,4 +131,7 @@ MojoGrimoire.Core.calledSelf 1349534667264486311
 MojoGrimoire.Core.originMark 4695075388380262115
 
 MojoGrimoire.Core.typedSlot 5152372358419231601
+
+MojoGrimoire.Core.copiedName 17217643069261495359
+
 ```

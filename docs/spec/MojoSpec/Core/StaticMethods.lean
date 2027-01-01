@@ -27,4 +27,9 @@ that tells the later ones from the first.
 MojoGrimoire.Core.StructDecl.nextName 7934375480841420943
 
 MojoGrimoire.Core.StructDecl.staticAt 14153308379886148203
+
+MojoGrimoire.Core.StructDecl.withStatics 7906501884705103543
+
+MojoGrimoire.Core.staticNames 6350668777741102243
+
 ```

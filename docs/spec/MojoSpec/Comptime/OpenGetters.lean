@@ -20,9 +20,9 @@ is meant, if any.
 
 ```pins
 
-MojoGrimoire.Comptime.OpenPart 1198378687033142542
+MojoGrimoire.Comptime.OpenPart 14745115655288561082
 
 MojoGrimoire.Comptime.OpenPart.method 1528407224951680703
 
-MojoGrimoire.Comptime.openPart? 6029605630919080720
+MojoGrimoire.Comptime.openPart? 11928167369857951514
 ```

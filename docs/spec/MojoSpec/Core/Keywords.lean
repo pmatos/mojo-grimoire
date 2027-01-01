@@ -138,4 +138,9 @@ MojoGrimoire.Core.inBrackets 13436240247622381106
 MojoGrimoire.Core.isBoundIndices 17008269402768433745
 
 MojoGrimoire.Core.severalIndices 4073083749230255324
+
+MojoGrimoire.Core.metView 13695216901867649115
+
+MojoGrimoire.Core.metParts? 6460107184470572869
+
 ```

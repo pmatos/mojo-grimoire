@@ -41,4 +41,7 @@ MojoGrimoire.Parse.storesInValue 14468420169259116683
 MojoGrimoire.Parse.listMisfits 2082286544075739417
 
 MojoGrimoire.Parse.listMisfit 13971756609526249763
+
+MojoGrimoire.Parse.misread? 3746475064314540389
+
 ```

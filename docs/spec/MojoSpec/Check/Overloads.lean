@@ -201,7 +201,7 @@ MojoGrimoire.Check.argMismatches 7622084855959811952
 
 MojoGrimoire.Check.scoreArgs 16252764819555951612
 
-MojoGrimoire.Check.candidateScore 6051913612640107621
+MojoGrimoire.Check.candidateScore 14126487477508728056
 
 MojoGrimoire.Check.Score.better 11517822082392050247
 
@@ -219,7 +219,7 @@ MojoGrimoire.Check.convertedMismatches 13201703556818313764
 
 MojoGrimoire.Check.pickScored 609729949854432179
 
-MojoGrimoire.Check.pickBound 8326585686365137618
+MojoGrimoire.Check.pickBound 18006647721690042293
 
 MojoGrimoire.Check.boundParams 1978717908002995374
 

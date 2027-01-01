@@ -62,7 +62,7 @@ MojoGrimoire.Core.extendsDecorator 7742527120890706354
 
 MojoGrimoire.Core.extensionIn 13905006235546055782
 
-MojoGrimoire.Core.Program.extensionOf 6246871378673889419
+MojoGrimoire.Core.Program.extensionOf 9856258473275427638
 
 MojoGrimoire.Core.Extension 1055837572524838779
 
@@ -76,7 +76,7 @@ MojoGrimoire.Core.Program.orphansOf 12865555544924255089
 
 MojoGrimoire.Core.Program.sees 8897354306647177043
 
-MojoGrimoire.Core.Program.methodOrigins 12825677650505406289
+MojoGrimoire.Core.Program.methodOrigins 14901467958842897891
 
 MojoGrimoire.Core.Program.ownMethods 9744599568716252322
 
@@ -98,7 +98,7 @@ MojoGrimoire.Core.seesExtensions 495612666184054527
 
 MojoGrimoire.Core.Program.functionOrigins 2820009208124370795
 
-MojoGrimoire.Core.Program.sightOf 9082540109319954565
+MojoGrimoire.Core.Program.sightOf 1943068292219612922
 
 MojoGrimoire.Core.usedConstant 8925252066489411838
 
@@ -108,10 +108,12 @@ MojoGrimoire.Core.unseenMark 15906235326653466394
 
 MojoGrimoire.Core.withUnseen 12968085018902040772
 
-MojoGrimoire.Core.unseenIn 10173945194120859154
+MojoGrimoire.Core.unseenIn 6695241513659227023
 
 MojoGrimoire.Core.unseenName 12840338743508597922
 
-MojoGrimoire.Core.Program.hiding 13958973421230448760
+MojoGrimoire.Core.Program.hiding 484733305084499856
+
+MojoGrimoire.Core.Program.decoratorsAt 5092363443074291436
 
 ```

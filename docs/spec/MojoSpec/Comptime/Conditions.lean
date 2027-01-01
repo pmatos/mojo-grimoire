@@ -22,8 +22,7 @@ that has a trait has what it inherits too.
 *Rule: a struct has what its conditions give it.* For each set of values of its
 parameters, `B[…]` is the struct written out for them. It has the traits whose
 condition is true, with the default methods of these beside its own methods with
-other parameters, and the methods whose `where` is not false. A method that is left out changes nothing of the others
-of its name, such as their default values:
+other parameters, and the methods whose `where` is not false:
 ```
 @fieldwise_init
 struct Box[X: Movable & Deinitable](Copyable where conforms_to(X, Copyable)):
@@ -41,6 +40,8 @@ def main():
 A method with a condition may stand beside a default method of a trait with the same parameters. The struct is
 then `traitConformance` for its trait, unless the trait has the condition too. Where the condition of the method does
 not hold, a call runs the default, so the call is no error of its own.
+
+A method whose `where` is false is not there. The others of its name keep what they declare, such as their default values.
 
 A `Box` of a type that cannot be copied has no `copy`, and using one there is
 `violatedConstraint`. Where a condition is neither true nor false for all values
@@ -70,7 +71,7 @@ MojoGrimoire.Comptime.withTraits 4618913693220398973
 
 MojoGrimoire.Comptime.givenBy 6300952499370926549
 
-MojoGrimoire.Comptime.conditioned 8735169636094994382
+MojoGrimoire.Comptime.conditioned 11801546896727792575
 
 MojoGrimoire.Comptime.instanceDecl? 9575198153034217256
 
@@ -79,4 +80,7 @@ MojoGrimoire.Comptime.askedAbout 12382134661709625052
 MojoGrimoire.Comptime.noteAsked 8522992377243449883
 
 MojoGrimoire.Comptime.givenDefaults 6472566801132442929
+
+MojoGrimoire.Comptime.installedKey 7573839222075951553
+
 ```

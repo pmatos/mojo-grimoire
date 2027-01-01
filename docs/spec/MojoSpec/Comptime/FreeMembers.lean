@@ -61,10 +61,12 @@ MojoGrimoire.Comptime.extendedOperator? 7883223918087596548
 
 MojoGrimoire.Comptime.hiddenMember? 7342813182406283145
 
-MojoGrimoire.Comptime.freeMembers 9090538233691067168
+MojoGrimoire.Comptime.freeMembers 4268659093707608779
 
 MojoGrimoire.Comptime.seenMethods 2640880282820973402
 
 MojoGrimoire.Comptime.unseenMember? 11063828073804258074
+
+MojoGrimoire.Comptime.unseenGetter? 5812773998242492159
 
 ```

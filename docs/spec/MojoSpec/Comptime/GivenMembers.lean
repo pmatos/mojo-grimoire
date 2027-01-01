@@ -31,6 +31,10 @@ MojoGrimoire.Comptime.withGivenValues 15697008896210544704
 
 MojoGrimoire.Comptime.lacksForGiven 15628271315169513161
 
-MojoGrimoire.Comptime.declaredGiven 7145976512733594333
+MojoGrimoire.Comptime.declaredGiven 16116797195748309912
+
+MojoGrimoire.Comptime.givenMarkers 1453827139129996650
+
+MojoGrimoire.Comptime.unmetOpen 10055328986626433389
 
 ```

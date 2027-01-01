@@ -38,6 +38,8 @@ MojoGrimoire.Comptime.asPromised 9159865648099612740
 
 MojoGrimoire.Comptime.State.givenTo 17176315586305466736
 
-MojoGrimoire.Comptime.givenMember? 15671298200643447661
+MojoGrimoire.Comptime.givenMember? 12509383547774291764
+
+MojoGrimoire.Comptime.boundsIn? 115243501995273100
 
 ```
