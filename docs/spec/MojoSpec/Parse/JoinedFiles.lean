@@ -19,24 +19,14 @@ place there. Each file has a name as a module: `pk.sub` for `pk/sub.mojo`, and
 for the main file its own name without its directory.
 :::
 
-:::readable MojoGrimoire.Parse.Join MojoGrimoire.Parse.inFile MojoGrimoire.Parse.errorItem MojoGrimoire.Parse.importTurn MojoGrimoire.Parse.joinMain
-*Rule: what the main file needs.* Every declaration of the main file belongs
-to the program. So does each declaration that a `from` import of the main file
-names, even when nothing uses it. A `from` import whose name is not found is
-an error at its place among the declarations. The value of a constant that is
-imported by name, the signature of a function and the traits of a struct are
-checked at that place too, before what follows the import. Its body and its
-fields come later, with those of its file. In a file with strategies, so do those of the structs
-of the main file, after its functions.
-:::
-
-:::readable MojoGrimoire.Parse.OtherFiles MojoGrimoire.Parse.joinOthers
+:::readable MojoGrimoire.Parse.OtherFiles MojoGrimoire.Parse.OtherFiles.using MojoGrimoire.Parse.OtherFiles.sees MojoGrimoire.Parse.needsGiven MojoGrimoire.Parse.joinOthers
 *Rule: what the other files give.* A declaration of another file belongs to
 the program when a declaration that already does uses it. The others may hold
 any error, and it is not reported. The declarations of the main file are
 checked first. The others follow in rounds: each round takes the files in the
 order in which they were first read, and each file in the order of its text,
-until no new declaration is needed.
+until no new declaration is needed. An extension of another file belongs to the program when a file or a use of the
+program sees it, and so does each of its members that a use finds.
 :::
 
 :::readable MojoGrimoire.Parse.joinFiles MojoGrimoire.Parse.libraryImports MojoGrimoire.Parse.JoinedFiles.errorOf MojoGrimoire.Parse.JoinedFiles.parse
@@ -52,10 +42,9 @@ The docstring of the file means nothing.
 :::
 
 ```pins
-MojoGrimoire.Parse.shownTokens? 2996862479479064602
+MojoGrimoire.Parse.shownTokens? 11117659728579547177
 
 MojoGrimoire.Parse.libraryImports 7667787627351406997
-
 
 MojoGrimoire.Parse.JoinedFiles 3366674614999836683
 
@@ -65,23 +54,20 @@ MojoGrimoire.Parse.shiftLines 9165548113630458976
 
 MojoGrimoire.Parse.JoinedFiles.place 11538472314775816910
 
-MojoGrimoire.Parse.Join 11279149795006276905
+MojoGrimoire.Parse.OtherFiles 13308929490729052473
 
-MojoGrimoire.Parse.inFile 9109552481194828537
+MojoGrimoire.Parse.joinOthers 3355978085634140003
 
-MojoGrimoire.Parse.errorItem 9233856485660167060
-
-MojoGrimoire.Parse.joinMain 1508986716264899973
-
-MojoGrimoire.Parse.OtherFiles 4851218308505766848
-
-MojoGrimoire.Parse.joinOthers 18187005065830956609
-
-MojoGrimoire.Parse.joinFiles 8882680175067585414
+MojoGrimoire.Parse.joinFiles 15384213004609148585
 
 MojoGrimoire.Parse.JoinedFiles.errorOf 2644771169377808811
 
 MojoGrimoire.Parse.JoinedFiles.parse 6003705859394602896
 
-MojoGrimoire.Parse.importTurn 16744580148340136044
+MojoGrimoire.Parse.OtherFiles.using 14987802528462982150
+
+MojoGrimoire.Parse.OtherFiles.sees 6851322122590559962
+
+MojoGrimoire.Parse.needsGiven 812444262292444121
+
 ```

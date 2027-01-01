@@ -22,7 +22,7 @@ that an `import` made reachable through this name.
 *Definition: errors of imports.* A module or a name that is not found, a name
 that two imports give to different things, and an import where none may stand
 are errors of the class `invalidImport`. A name declared twice is a
-`duplicate`. A `from` import that leads back to itself is a `recursive`
+`duplicate`. An extension of what is no struct has an unknown name, and what is wrong in its list of traits is a `traitConformance` or a `valueAsType`. A `from` import that leads back to itself is a `recursive`
 reference. A `raise` outside every function is a `raisingCall`, and the
 argument of an import's `@stable` can be an `invalidDecorator`. The name of a module is a value of a type of its own, which has no
 operation, so what a program does with it is no error of imports.
@@ -34,6 +34,13 @@ error yet, while the lookup may still find another meaning (`Stop`).
 Each file is read at most once. The files are numbered in the order in which
 they are first read, the main file with 0. What a `from` import leads to is
 looked up at most once, too.
+:::
+
+:::readable MojoGrimoire.Parse.extensionNumber MojoGrimoire.Parse.ReadModule.extensions MojoGrimoire.Parse.LinkState.starred MojoGrimoire.Parse.LinkState.sees MojoGrimoire.Parse.LinkState.adding
+*Rule: the extensions that a file sees.* A file sees its own extensions first. Then come those of the files that it
+imports with `*`, the last such import first and each file followed by its own star imports. Then come those that `from`
+imports added, in the order in which their names were resolved. Resolving a name of `from a import n` adds all that
+`a` sees at that moment, whatever `n` is. What `a` gets to see later is not added.
 :::
 
 :::readable MojoGrimoire.Parse.inPrelude MojoGrimoire.Parse.libraryEntity MojoGrimoire.Parse.lacksName MojoGrimoire.Parse.mayBeUnlisted
@@ -104,7 +111,7 @@ MojoGrimoire.Parse.linkFuel 3141222192107218326
 
 MojoGrimoire.Parse.Entity 759021075290926928
 
-MojoGrimoire.Parse.LinkErrorKind 12736134889554166876
+MojoGrimoire.Parse.LinkErrorKind 10909116598085083838
 
 MojoGrimoire.Parse.LinkError 5961322583471633106
 
@@ -116,7 +123,7 @@ MojoGrimoire.Parse.linkFail 12823209259407324597
 
 MojoGrimoire.Parse.ReadModule 13931004010387906754
 
-MojoGrimoire.Parse.LinkState 10560628681841376083
+MojoGrimoire.Parse.LinkState 12021603268816504623
 
 MojoGrimoire.Parse.Link 4550637128121864289
 
@@ -126,17 +133,17 @@ MojoGrimoire.Parse.Binder 6900596100615135427
 
 MojoGrimoire.Parse.Binder.mayRepeat 3668853800168496836
 
-MojoGrimoire.Parse.Item.binds 12811700516411026977
+MojoGrimoire.Parse.Item.binds 10788154356825952781
 
 MojoGrimoire.Parse.locate 12046492098779920113
 
-MojoGrimoire.Parse.readModule 3120183441051028457
+MojoGrimoire.Parse.readModule 1543877560796088297
 
 MojoGrimoire.Parse.checkItems 18153009951305172538
 
-MojoGrimoire.Parse.lookupName 5671914149831902153
+MojoGrimoire.Parse.lookupName 16497189084670872313
 
-MojoGrimoire.Parse.lookupName.member 12834896897771163864
+MojoGrimoire.Parse.lookupName.member 6263456352842330690
 
 MojoGrimoire.Parse.inPrelude 9951891132746803521
 
@@ -149,4 +156,15 @@ MojoGrimoire.Parse.Imported.entity 7050243840430767979
 MojoGrimoire.Parse.Imported.add 16713922001346071441
 
 MojoGrimoire.Parse.mayBeUnlisted 10545565533172232935
+
+MojoGrimoire.Parse.extensionNumber 2219656189730756714
+
+MojoGrimoire.Parse.ReadModule.extensions 6503619518340146271
+
+MojoGrimoire.Parse.LinkState.starred 6751274503184896155
+
+MojoGrimoire.Parse.LinkState.sees 15116202900464878388
+
+MojoGrimoire.Parse.LinkState.adding 2434409981055989949
+
 ```

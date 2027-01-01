@@ -41,7 +41,8 @@ inductive LocalBinding where
 
 /-- A block: its names, last first; its star imports, last first; whether an
 import may stand in it; whether it is the body of a struct or a trait, whose
-names are members; whether it stands for the file itself, whose names have
+names are members; whether that type is one that an extension extends, whose names a function of the
+extension may use again; whether it stands for the file itself, whose names have
 their own lookup; whether the last compound statement in it was a
 `comptime if`, which an `else` continues; and whether it is the body of a
 `comptime if` or a `comptime for`. -/
@@ -50,16 +51,29 @@ structure Block where
   stars : List (ModulePath × Nat) := []
   imports : Bool := false
   type : Bool := false
+  extension : Bool := false
   file : Bool := false
   comptimeIf : Bool := false
   compileTime : Bool := false
+
+/-- What a use of the member `name` sees: which extensions, the first one that is looked at first,
+and whether it sees the members of the struct itself, which a bare name in the body of an extension
+does not (#2503). A use that needs no name of its own for that is one of `written`, which says for a
+method of an extension of the library what it sees of these. -/
+structure MemberView where
+  name : Name
+  extensions : List Nat
+  own : Bool := true
+  written : Name := name
+  deriving BEq
 
 /-- What the renaming of a program gathers: the separator of the names it
 makes; the declarations that something needs, last first; the names of the
 library that the prelude lacks and something uses; the errors, each under
 the name that stands for it; and those of the local imports of the main
 file, which are reported after the bodies of its functions; the line at
-which the logical line ends that is renamed; and what the files see of the
+which the logical line ends that is renamed; the names that an extension of some file gives a
+member; which extensions each use of such a member sees (`MemberView`); and what the files see of the
 extensions of the library. -/
 structure WalkState where
   mark : String
@@ -68,6 +82,11 @@ structure WalkState where
   errors : Array LinkError := #[]
   late : List Nat := []
   lineEnd : Nat := 0
+  extended : List Name := []
+  owned : List (Name × Name) := []
+  signed : List (Nat × Name) := []
+  views : Array MemberView := #[]
+  localStars : List (Nat × Nat × ModulePath) := []
   shown : ShownExtensions := {}
 
 /-- The monad of the renaming of one file. -/
@@ -100,6 +119,10 @@ def reportName (e : LinkError) : Walk Name := do
 def attempt {α : Type} (l : Link α) : Walk (Except LinkError α) :=
   ((do try return .ok (← l) catch e => return .error e.toError : Link (Except LinkError α)) : Link _)
 
+/-- The number under which the state keeps what the `from` import at the line `line` of a function in
+the file number `f` adds to the extensions that the function sees. No file has it. -/
+def localList (f line : Nat) : Nat := 1000000000 * (f + 1) + line
+
 /-- What a name of the blocks `bs` refers to: `none` when none of them has
 it, and `some none` when it hides the names of the file. A name with one of its
 own (`redeclaredName`) is left as that one is, like a name of the prelude. -/
@@ -118,7 +141,10 @@ def lookupLocal (r : ReadModule) (n : Name) : List Block → Link (Option (Optio
         if renamed then return some (some (.module found.path []))
         reachable := some (reachable.getD [] ++ [m.parts.drop 1])
       | .name m k line =>
+        let before := (← get).added.length
         let (e, inside) ← lookupName.member linkFuel r line m k false
+        modify fun s => { s with added := s.added.take before ++ (s.added.drop before).map fun (f, x) =>
+          (if f == r.number then localList r.number line else f, x) }
         match got.add r.number e inside with
         | some i => got := i
         | none => linkFail r.found.file line s!"import of '{n}' is ambiguous"
@@ -128,6 +154,15 @@ def lookupLocal (r : ReadModule) (n : Name) : List Block → Link (Option (Optio
       let found ← locate linkFuel r.found.file line m
       if let some e ← lookupName linkFuel found n true [] then return some (some e)
     lookupLocal r n bs
+
+/-- Runs `l`, which asks which extensions of the library something gives. What it looks up does
+not show the extensions of the program to anything. -/
+def aside {α : Type} (l : Link α) : Walk α := do
+  if (← get).extended.isEmpty then return ← l
+  let before ← getThe LinkState
+  let a ← l
+  modifyThe LinkState fun s => { s with added := before.added, followed := before.followed }
+  return a
 
 /-- Notes that the name `x`, in the blocks `bs`, is resolved, with the extensions
 that this gives its file, or the function whose import it is. -/
@@ -140,14 +175,14 @@ def noteShown (bs : List Block) (x : Name) : Walk Unit := do
   for b in bs do
     match b.names.lookup x with
     | some (.name m n line) =>
-      if (s.inner.lookup (r.number, line, x)).isNone then keep line (← givenExtensions linkFuel s r line m n)
+      if (s.inner.lookup (r.number, line, x)).isNone then keep line (← aside (givenExtensions linkFuel s r line m n))
       return
     | some _ => return
     | none =>
       for (m, line) in b.stars do
         if (s.inner.lookup (r.number, line, x)).isSome then return
-        if let some got ← starredExtensions linkFuel s r line m x then return ← keep line got
-  let s ← resolveShown linkFuel s r x
+        if let some got ← aside (starredExtensions linkFuel s r line m x) then return ← keep line got
+  let s ← aside (resolveShown linkFuel s r x)
   modify ({ · with shown := s })
 
 /-- Notes the names that the imports in the functions of the main file take and that nothing
@@ -157,7 +192,7 @@ def noteWaiting : Walk Unit := do
   for (line, x, m, n) in (← get).shown.waiting.reverse do
     let s := (← get).shown
     if (s.inner.lookup (r.number, line, x)).isNone then
-      let (s, es) ← givenExtensions linkFuel s r line m n
+      let (s, es) ← aside (givenExtensions linkFuel s r line m n)
       modify ({ · with shown := { s with inner := ((r.number, line, x), es) :: s.inner } })
 
 /-- The name that the method `m` of a call in the blocks `bs` gets, whose other
@@ -167,10 +202,10 @@ def shownMethod (bs : List Block) (m : Name) (after : List Token) : Walk Name :=
   for x in conditionWords after do noteShown bs x
   let r ← read
   let s := (← get).shown
-  let mut es ← fileExtensions s r
+  let mut es ← aside (fileExtensions s r)
   for b in bs do
     for (m, line) in b.stars do
-      es := es ++ (← givenExtensions linkFuel s r line m "").2 ++
+      es := es ++ (← aside (givenExtensions linkFuel s r line m "")).2 ++
         (s.inner.filter fun ((k, l, _), _) => k == r.number && l == line).flatMap (·.2)
     for (x, n) in b.names do
       if let .name _ _ line := n then es := es ++ (s.inner.lookup (r.number, line, x)).getD []
@@ -277,7 +312,7 @@ def followPath (line : Nat) : Nat → Entity → List Token → Walk (Name × Li
         match ← attempt (moduleMember r.found.file l path reachable n) with
         | .ok e =>
           if s.shown.active then
-            let shown ← resolveMember linkFuel s.shown path n
+            let shown ← aside (resolveMember linkFuel s.shown path n)
             modify ({ · with shown })
           followPath line fuel e rest'
         | .error e => return (← reportName e, rest')
@@ -295,78 +330,5 @@ def resolveName (bs : List Block) (n : Name) : Walk (Except LinkError (Option En
   | .error e => return .error e
   | .ok (some e) => return .ok e
   | .ok none => attempt (lookupName linkFuel r.found n false [])
-
-/-- Whether a name among the tokens `ts` of an expression refers to nothing in
-the blocks `bs` and the file, nor to what the library has. -/
-def namesNothing (bs : List Block) (ts : List Token) : Walk Bool := do
-  let mut prev : Option Tok := none
-  for t in ts do
-    if let .ident x := t.tok then
-      unless prev == some (.sym ".") || expressionWords.contains x || inPrelude x || bs.any (·.names.any (·.1 == x)) do
-        if (← resolveName bs x) matches .ok none | .error _ then return true
-    prev := some t.tok
-  return false
-
-/-- The tokens `ts` of an expression, or of anything else that binds no name
-of its own, with each name that a file declares renamed. A name before `=` in
-brackets is that of a parameter of what stands before them. -/
-def renameUses (bs : List Block) (ts : List Token) : Walk (List Token) := do
-  let mut out : Array Token := #[]
-  let mut rest := ts
-  let mut prev : Option Tok := none
-  let mut inner : List (List Name) := []
-  let mut callees : List (Option Tok) := []
-  let mark := (← get).mark
-  let items := (← read).items
-  let isFunction (t : Option Tok) := items.any fun i => match i.form with
-    | .declares .function f => t == some (.ident f)
-    | _ => false
-  for _ in ts do
-    let t :: after := rest | break
-    rest := after
-    let next := after.head?.map (·.tok)
-    match t.tok with
-    | .ident x =>
-      let nextName := match next with
-        | some (.ident y) => !expressionWords.contains y
-        | _ => false
-      -- `raises` is a word of the type of a function after its `)` or another
-      -- word of it, and else a name.
-      let word := expressionWords.contains x && (x != "raises" || prev.any fun
-        | .sym ")" => true
-        | .ident y => !expressionWords.contains y
-        | _ => false)
-      if prev == some (.sym ".") then
-        out := out.push ⟨.ident (← shownMethod bs x after), t.line⟩
-      else if x == "Self" && !bs.isEmpty && !bs.any (·.type) then
-        out := out.push ⟨.ident (redeclaredName mark x), t.line⟩
-      else if next == some (.sym "=") && inPrelude x && callees.head?.any isFunction then
-        out := out.push ⟨.ident (redeclaredName mark x), t.line⟩
-      else if word || (next == some (.sym "=") && !inner.isEmpty) ||
-          (conventionWords.contains x && nextName) || inner.any (·.contains x) then
-        out := out.push t
-      else
-        noteShown bs x
-        match ← resolveName bs x with
-        | .error e => out := out.push ⟨.ident (← reportName e), t.line⟩
-        | .ok (some e) =>
-          let (y, rest') ← followPath t.line ts.length e after
-          out := out.push ⟨.ident y, t.line⟩
-          rest := rest'
-        | .ok none =>
-          let known := importable.any (·.2.contains x) && !inPrelude x
-          let y := if known && !(bs.any (·.names.any (·.1 == x))) then x ++ mark ++ "0_" else x
-          out := out.push ⟨.ident y, t.line⟩
-    | .sym "(" | .sym "[" | .sym "{" =>
-      inner := comprehensionNames after :: inner
-      callees := (if t.tok == .sym "[" then prev else none) :: callees
-      out := out.push t
-    | .sym ")" | .sym "]" | .sym "}" =>
-      inner := inner.drop 1
-      callees := callees.drop 1
-      out := out.push t
-    | _ => out := out.push t
-    prev := some t.tok
-  return out.toList
 
 end MojoGrimoire.Parse

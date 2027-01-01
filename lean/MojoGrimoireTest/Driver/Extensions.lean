@@ -1,0 +1,103 @@
+import MojoGrimoireTest.Driver.Files
+
+/-!
+Tests of extensions of a struct (#2503). Each expected outcome is the compiler's, as
+`tests/sweep/extensions` and the five folders beside it record it; the comment before a check names
+the probes with the same shape.
+-/
+
+namespace MojoGrimoireTest.Driver.Extensions
+
+open MojoGrimoireTest.Driver.Files
+
+/-- A run of the one file with the lines `ls` after a struct `P` that holds an `Int`. -/
+private def run (ls : List String) : Result :=
+  runFiles [("main", ["@fieldwise_init", "struct P(Copyable):", "    var x: Int"] ++ ls)]
+
+private def printing (e : String) : List String := ["def main():", s!"    print({e})"]
+
+/-- An extension with one line in its body, and a `main` that prints `e`. -/
+private def with_ (member e : String) : Result := run (["__extension P:", "    " ++ member] ++ printing e)
+
+-- Members of every kind (`cl_*`, `d_*`).
+#guard with_ "def f(self) -> Int: return self.x + 1" "P(1).f()" == .prints ["2"]
+#guard with_ "comptime K = 4" "P.K, P(1).K" == .prints ["4 4"]
+#guard with_ "def __init__(out self, a: Int, b: Int): self.x = a * b" "P(2, 3).x" == .prints ["6"]
+#guard with_ "def x(self): pass" "1" == .linkError .duplicate "main.mojo" 5
+
+-- A method is checked as a free function: `self` is not required (`rc_no_self_*`), an operator is none (`nm_*`).
+#guard with_ "def f() -> Int: return 1" "P.f()" == .prints ["1"]
+#guard with_ "def f() -> Int: return 1" "P(1).f()" == .rejected "arityMismatch"
+#guard with_ "def __add__(self, o: Self) -> Int: return 1" "1" == .rejected "notAMethod"
+
+-- A bare name is a member of this extension, never a field (`sc_*`, `bp_bare_field`).
+#guard with_ "def print(self): print(self.x)" "1" == .rejected "typeMismatch"
+#guard with_ "def f(self) -> Int: return x" "1" == .rejected "unknownVariable"
+
+private def conforming (body : List String) : List String :=
+  ["trait T:", "    def t(self) -> Int: ...", "def g[A: T](a: A) -> Int: return a.t()"] ++ body
+
+private def given : List String := ["__extension P(T):", "    def t(self) -> Int: return self.x + 20"]
+
+private def make : List String := ["def make() -> P: return P(3)"]
+
+-- A conformance holds once the head of the extension was checked: by its turn above the use, or by a lookup of a
+-- member (`k1_*`).
+#guard run (conforming (given ++ make ++ printing "g(make())")) == .prints ["23"]
+#guard run (conforming (printing "g(make())" ++ given ++ make)) == .rejected "typeMismatch"
+#guard run (conforming (printing "g(P(1))" ++ given)) == .prints ["21"]
+
+-- The trait's default is not taken, and what holds a value does not have the trait (`c_default`, `hd_*`).
+#guard run (["trait D:", "    def d(self) -> Int: return 1", "__extension P(D): pass"] ++ printing "1")
+  == .rejected "traitConformance"
+private def writable : List String := ["__extension P(Writable):",
+  "    def write_to(self, mut w: Some[Writer]): w.write(\"P\")", "    def write_repr_to(self, mut w: Some[Writer]): w.write(\"R\")"]
+#guard run (writable ++ printing "P(1)") == .prints ["P"]
+#guard run (writable ++ printing "Optional(P(1))") == .rejected "notPrintable"
+
+-- A type of the library (`lb_*`).
+#guard runFiles [("main", ["__extension List:", "    def b(self) -> Int: return len(self)",
+  "    def a(self) -> Int: return self.b()", "def main():", "    var xs: List[Int] = [1, 2, 3]", "    print(xs.a())"])] == .prints ["3"]
+
+private def structFile : String × List String := ("a", ["@fieldwise_init", "struct P(Copyable):", "    var x: Int"])
+
+private def extensionFile : String × List String :=
+  ("b", ["from a import P", "__extension P:", "    def f(self) -> Int: return self.x + 10"])
+
+-- Another file's extension is seen through `import *`, not through `import b` (`m_other_*`).
+#guard runFiles [("main", ["from a import P", "from b import *"] ++ printing "P(1).f()"), structFile, extensionFile]
+  == .prints ["11"]
+#guard runFiles [("main", ["from a import P", "import b"] ++ printing "P(1).f()"), structFile, extensionFile]
+  == .rejected "unknownAttribute"
+
+private def getterFile (n : Nat) (m : String) : String × List String := (m, ["from a import P", "__extension P:",
+  s!"    def __getitem__(self, i: Int) -> Int: return self.x + i + {n}", s!"    comptime K = {n}",
+  s!"def g{m}() -> Int: return P(10)[5] + P.K"])
+
+-- So is what the language calls, and each file reads its own constant (`sy_getitem_*`, `hc_*`).
+#guard runFiles [("main", ["from a import P", "import b", "def main(): print(P(10)[5])"]), structFile, getterFile 3 "b"]
+  == .rejected "notAList"
+#guard runFiles [("main", ["import b", "import c", "def main(): print(b.gb(), c.gc())"]), structFile, getterFile 3 "b",
+  getterFile 4 "c"] == .prints ["21 23"]
+
+-- A call through a trait runs the method that meets the requirement, by the trait's names (`kw_*`, `tn_*`).
+#guard run (["trait T:", "    def f(self, a: Int, b: Int) -> Int: ...", "__extension P(T):",
+  "    def f(self, b: Int, a: Int, c: Int) -> Int: return 100", "    def f(self, b: Int, a: Int) -> Int: return b * 10 + a",
+  "def g[X: T](x: X) -> Int: return x.f(a=3, b=4)"] ++ printing "g(P(1))") == .prints ["34"]
+
+-- Of several requirements with one name, the arguments tell which one a call is of (`bt_*`).
+#guard run (["trait T:", "    def f(self) -> Int: ...", "trait U(T):", "    def f(self, n: Int) -> Int: ...", "__extension P(U):",
+  "    def f(self) -> Int: return 1", "    def f(self, n: Int) -> Int: return n",
+  "def g[X: U](x: X) -> Int: return x.f() + x.f(4) + X.f(x)"] ++ printing "g(P(1))") == .prints ["6"]
+
+-- A member type that only an extension's trait promises is what the trait says (`at_*`, `at2_*`).
+#guard run (["    comptime E = Int", "trait C:", "    comptime E: Copyable", "__extension P(C): pass",
+  "def g[X: C](x: X):", "    var e: X.E = 5"] ++ printing "g(P(1))") == .rejected "typeMismatch"
+
+-- An initializer of a library type, and a constant with the name of a parameter of it (`li_*`, `pname_*`).
+#guard runFiles [("main", ["__extension List:", "    def __init__(out self, a: Int, b: Bool): self = Self()",
+  "def main(): print(len(List[Int](3, True)))"])] == .prints ["0"]
+#guard runFiles [("main", ["__extension Dict:", "    comptime K = 3", "def main(): print(1)"])]
+  == .linkError .duplicate "main.mojo" 2
+
+end MojoGrimoireTest.Driver.Extensions

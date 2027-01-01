@@ -161,16 +161,14 @@ entirely".
 
 ## Status
 
-The model agrees with 744 of the 753 probes of the three folders. The other
-nine are in the lists of the sweep. None is of this feature's own rule:
+The model agrees with 765 of the 772 probes of the three folders. The other
+seven are in the lists of the sweep. None is of this feature's own rule:
 
 | Probe | What the model lacks |
 | --- | --- |
 | `rg_bfloat16_ties` | nothing: it rounds once, as D-0030 says |
 | `pt_function_param` | a parameter in brackets of a function type is no value for a bound (`lt_parameter` of [closures-types](../closures-types/README.md)) |
-| `ow_other_name` | a call through a bound follows the names that the trait writes, also when a member stands in the method's signature (`ln_keyword` of [associated-types](../associated-types/README.md)) |
 | `ow_trait_default_value`, `ow_trait_value_lambda`, `ow_trait_value_list` | a trait gives a value to a member that its parent asks for (`at_child_default` of [associated-types](../associated-types/README.md)) |
-| `sv_no_tuple` | `Tuple[Int8, Int8].f(…)` is outside the subset |
 | `tw_config_and_strategy`, `tw_conformance_and_use` | which of two errors comes first ([error-order](../error-order/README.md)) |
 
 150 more programs join strategies with structs, traits, closures, collections,

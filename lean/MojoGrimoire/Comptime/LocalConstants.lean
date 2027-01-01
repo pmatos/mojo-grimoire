@@ -41,7 +41,8 @@ in the scope `sc`. -/
 def addFamily (sc : Scope) (owner x : Name) (h : NestedHead) (e : Expr) : M Meaning := do
   let c : CtConst := { owner := some owner, name := x, sig := { params := h.brackets, claims := h.claims }
                        ty := h.result, value := some e, before := 0 }
-  modify fun st => { st with source := { st.source with constants := c :: st.source.constants } }
+  modify fun st => { st with source := { st.source with
+    constants := c :: st.source.constants, decorators := st.source.decorators ++ st.nestedSight [constantKey c] } }
   pure (.family (constantKey c) (sc.names.filter fun (y, _) => !h.brackets.any (·.name == y)) [])
 
 /-- What the statement that declares the constant `x` of the type `t` with the value

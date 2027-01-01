@@ -13,13 +13,13 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 /-- Declares a function that holds the checks `ss` of compile-time code of the
 declaration `owner`, with the turn `turn`, and gives its name and its index.
 The name tells when `owner` is of a file that the main one imports
-(`importedCheck`). -/
+(`importedCheck`). They see the extensions that the body being read does. -/
 def declareCheck (owner : Name) (turn : Turn) (ss : List Stmt) : M (Name × Nat) := do
   let st ← get
   let i := st.out.funs.length
   let mark := st.source.mark
   let name := if isImported mark owner then importedCheck mark owner i else s!"checks__v{i}"
-  let fd : FunDecl := ⟨name, [], .noneType, if ss.isEmpty then [.pass] else ss, none, false⟩
+  let fd : FunDecl := ⟨name, [], .noneType, if ss.isEmpty then [.pass] else withUnseen st.unseen ss, none, false⟩
   set { st with
     out := { st.out with funs := st.out.funs ++ [fd] }
     owners := if owner == "" || isImported mark owner then st.owners else (name, owner) :: st.owners

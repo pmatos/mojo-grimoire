@@ -1,3 +1,4 @@
+import MojoGrimoire.Comptime.GivenTraits
 import MojoGrimoire.Comptime.EqualForOneType
 import MojoGrimoire.Comptime.TraitDefaults
 
@@ -37,13 +38,26 @@ structure Rival where
 
 /-- Those of the rivals `cs` that the call of the method `m` of `receiver` runs. A call
 through a trait takes the default of the trait beside a method that does not stand
-for it (`Markers.supplied`). -/
+for it (`Markers.supplied`), or else the method that meets the requirement, and none of an extension that gives no trait. -/
 def throughTrait {α : Type} (st : State) (receiver : Option Expr) (m : Name) (cs : List (Rival × α)) : List (Rival × α) :=
   let supplied := cs.filter fun (c, _) => ((st.source.markers.lookup c.key).map (·.supplied)).getD false
   match receiver with
   | some (.place p) =>
-    if st.checking || supplied.isEmpty || (st.viaTrait.lookup s!"{st.current} {Print.placeText p}.{m}").isNone then cs else supplied
+    let witnesses := cs.filter fun (c, _) => st.source.isWitness c.key
+    let cs := if st.checking || witnesses.isEmpty || witnesses.length == cs.length ||
+      (st.viaTrait.lookup (witnessCall st.current p m)).isNone then cs else witnesses
+    let traits := if st.checking then [] else boundTraits st s!"{st.current} {Print.placeText p}.{m}"
+    if traits.isEmpty then cs else if !supplied.isEmpty then supplied else
+      let met := cs.filter fun (c, _) => traits.any (meets · ((c.key.splitOn ".").headD "") c.key)
+      let own := met.filter fun (c, _) => st.source.isWitness c.key
+      if !own.isEmpty then own else if met.isEmpty then cs else met
   | _ => cs
+where
+  /-- Whether the method at `key` of the struct `s` fits a requirement of the trait `tr` with no parameters in brackets. Of
+  several, their conditions tell which one stands. -/
+  meets (tr : StructDecl) (s key : Name) : Bool :=
+    (st.source.structs.find? (·.name == s)).any fun sd => (List.range tr.methods.length).any fun i =>
+      (fittingAt st.source tr sd i).any fun j => s ++ "." ++ overloadName m ((sd.methods.take j).countP (·.name == m)) == key
 
 /-- The name under which the rivals of a call stand in the program where it
 chooses among them. -/
@@ -175,7 +189,7 @@ def chosenRival (r : Reader) (sc : Scope) (f call : Name) (cs : List Rival) (out
   if !st.checking then
     if let [i] := (st.chosen.filterMap fun (k, i) => if k == key then some i else none).eraseDups then
       if let some c := cs.find? (·.index == i) then return .ok c
-  let c ← chooseRival r sc f cs outer args bind
+  let c ← chooseRival r sc f (cs.filter (!st.hides ·.key)) outer args bind
   if st.checking then
     if let .ok c := c then modify fun st => { st with chosen := (key, c.index) :: st.chosen }
   pure c
@@ -210,14 +224,17 @@ def Own.unnamed (source : Program) (owner : Option Name) (o : Own) : Declared :=
   { owner, line := 0, raises := o.source.raises, markers := (source.markers.lookup o.markerKey).getD {}
     decl := { o.source with result := ty o.source.result, params := o.source.params.map fun p => { p with ty := ty p.ty } } }
 
+/-- The extension that the declaration is of, if any. -/
+def Own.giver (source : Program) (o : Own) : Option Nat := source.extensionOf o.markerKey
+
 /-- Whether the declaration of the struct `owner`, or of the file, repeats one of
 `earlier`: one has parameters in brackets, these are of the same kinds with the
 same types or bounds, whatever their names and default values, and nothing else
-tells the two apart (`Declared.distinct`). -/
+tells the two apart (`Declared.distinct`), nor is one of another extension (#2503). -/
 def Own.repeats (source : Program) (owner : Option Name) (o : Own) (earlier : List Own) : Bool :=
   let brackets (o : Own) := (o.sig.params.map fun p => (p.kind, p.ty, p.bounds.mergeSort (· ≤ ·)),
     o.source.params.map (opensDefault o.sig.params ·.ty))
-  o.sig != {} && earlier.any fun q => q.source.name == o.source.name && brackets q == brackets o && q.sig.claims == o.sig.claims &&
+  o.sig != {} && earlier.any fun q => q.source.name == o.source.name && brackets q == brackets o && q.giver source == o.giver source && q.sig.claims == o.sig.claims &&
     !(o.unnamed source owner).distinct source (q.unnamed source owner)
 
 end MojoGrimoire.Comptime

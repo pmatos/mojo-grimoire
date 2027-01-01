@@ -214,7 +214,7 @@ Names start with their family: `ty_` types and expressions, `rb_` and `rs_`
 `tr_` and `sc_` traits, `ge_` and `mi_` generic parameters and mixed cases,
 `nf_` nested functions, `fv_` function values, `dd_` calls that are not
 reached, `lc_` and `lo_` constants of library types, `ow_later*` calls that stand before the declaration in the file,
-`er_` errors and their order, `ov_` overloads, `gr_` methods of what a
+`er_` errors and their order, `ov_` overloads, `tn_` calls through a trait of a struct with several methods of the name, `gr_` methods of what a
 subscript or a call gives, `random_` generated
 calls.
 
@@ -229,7 +229,9 @@ probes on which the model disagrees, by cause:
 
 - the class of an error for a `lambda` (`lf_d`, #2501);
 - `c: StringSlice[ImmutAnyOrigin] = "lit"` is an error, `tv_alone`, but the model accepts it after another
-  parameter with a default value (`tv_after_other`, #2501).
+  parameter with a default value (`tv_after_other`, #2501);
+- a call through a trait that asks for two methods of one name (`tn_two_reqs*`,
+  #2501), which has no extension.
 
 `random_*` and two more generators gave 1,490 calls and programs that the model
 runs as the compiler does.

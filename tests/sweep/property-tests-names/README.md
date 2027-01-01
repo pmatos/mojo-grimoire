@@ -81,7 +81,10 @@ The third part of the feature of [property tests](../property-tests/README.md)
    only when it is used (`vm_unused_module_error`), and after the main file: the files in the order in which
    they are first read, and each from its top, not in the order of the calls (`vp_used_*`).
 
-10. **None of this changes the rest of a program.** The words `testing` and
+10. **An extension of the program** (`__extension P:`) has a list of its own, by the rule of
+   [extensions-files](../extensions-files/README.md). Its methods see the library's extensions as any body of
+   the file does, a program may give its own struct a `strategy` in one (`vx_*`).
+11. **None of this changes the rest of a program.** The words `testing` and
    `strategy` may stand in a comment, in a text or as names of the program (`of_words_*`), and a
    program with property tests keeps its decorators, its targets and the names of its
    functions (`of_*`). It may start with a docstring (`of_docstring*`). What the library

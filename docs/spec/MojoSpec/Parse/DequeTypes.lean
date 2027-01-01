@@ -13,7 +13,7 @@ open MojoSpecSite
 :::readable MojoGrimoire.Parse.destroyingDequeMethods MojoGrimoire.Parse.sequenceDecl MojoGrimoire.Parse.dequeDecl MojoGrimoire.Parse.linkedListDecl
 *Definition: the declarations of `Deque[T]` and `LinkedList[T]`.* Each has the
 members that the sections above give to every value of the type, and those that copy, compare or
-write the elements only when they can be copied, compared or written. Neither is copied implicitly.
+write the elements only when they can be copied, compared or written, for which a trait that only an extension gives does not count. Neither is copied implicitly.
 A deque whose elements must be destroyed by a call has no method that adds, removes or destroys elements but
 `pop` and `popleft`, and such a linked list has all but `clear`.
 :::
@@ -25,7 +25,7 @@ of a heap have an order and can be copied. Neither type is copied implicitly, an
 
 ```pins
 
-MojoGrimoire.Parse.sequenceDecl 2235306455461264031
+MojoGrimoire.Parse.sequenceDecl 13453758532136996057
 
 MojoGrimoire.Parse.dequeDecl 371433215615160415
 

@@ -18,11 +18,11 @@ An accepted source program yields the form with ownership made explicit that was
 Validation of an explicit program uses its supplied terms for typing, ownership and instantiation, with each move written as the transfer of its variable. Every inserted destruction participates in the type and ownership rules.
 :::
 
-:::readable MojoGrimoire.Check.DeclPreservation.variant_eq MojoGrimoire.Check.DeclPreservation.findStruct_eq MojoGrimoire.Check.DeclPreservation.copyingOf_eq MojoGrimoire.Check.DeclPreservation.namesOneOf_eq MojoGrimoire.Check.DeclPreservation.equatable_eq
+:::readable MojoGrimoire.Check.DeclPreservation.variant_eq MojoGrimoire.Check.DeclPreservation.findStruct_eq MojoGrimoire.Check.DeclPreservation.copyingOf_eq MojoGrimoire.Check.DeclPreservation.namesOneOf_eq MojoGrimoire.Check.DeclPreservation.orphansOf_eq MojoGrimoire.Check.DeclPreservation.holdsGiven_eq MojoGrimoire.Check.DeclPreservation.equatable_eq
 Making ownership explicit selects the same struct declarations with their
 bodies made explicit. A construction retains its choice of initializer.
 All types retain their copy policy and their
-conformance to `Equatable`.
+conformance to `Equatable`, and what extensions give them.
 :::
 
 :::readable MojoGrimoire.Check.DeclPreservation.equalityEvents_eq MojoGrimoire.Check.DeclPreservation.derivedEqualities_eq
@@ -76,4 +76,9 @@ MojoGrimoire.Check.DeclPreservation.variant_eq 3030349691411135262
 MojoGrimoire.Check.checkTiers_edged 13346006944349524541
 
 MojoGrimoire.Check.DeclPreservation.namesOneOf_eq 16621815758145697048
+
+MojoGrimoire.Check.DeclPreservation.orphansOf_eq 14641576193395959163
+
+MojoGrimoire.Check.DeclPreservation.holdsGiven_eq 4124296099218806026
+
 ```

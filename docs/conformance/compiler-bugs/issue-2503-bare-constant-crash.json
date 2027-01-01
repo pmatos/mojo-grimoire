@@ -1,0 +1,31 @@
+{
+  "issue": 2503,
+  "title": "the compiler segfaults on a bare constant of an extension whose struct has parameters",
+  "ruled": "2026-12-30",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "@fieldwise_init\nstruct B[T: Copyable & Deinitable]:\n    var x: Self.T\n\n\n__extension B:\n    comptime K = 3\n\n    def f(self) -> Int:\n        return K\n\n\ndef main():\n    print(B(1).f())\n",
+  "compiler": "segfaults at `return K`",
+  "fixed": "prints 3, as with `Self.K`, and as with a struct without parameters",
+  "model": "prints 3 (checked on 2026-12-30), as the fixed compiler would; no probe records it, as the compiler has no result",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] Segmentation fault on the bare name of a `comptime` member in an `__extension` of a struct with parameters\n\n### Bug description\n\nA method of an extension can read a `comptime` member of the same extension by its bare name. When the struct has parameters, that read crashes the compiler, in a body, in a default argument and in the value of another `comptime` member. `Self.K` works.\n\n### Steps to reproduce\n\n```mojo\n@fieldwise_init\nstruct B[T: Copyable & Deinitable]:\n    var x: Self.T\n\n\n__extension B:\n    comptime K = 3\n\n    def f(self) -> Int:\n        return K\n\n\ndef main():\n    print(B(1).f())\n```\n\nRun `mojo run repro.mojo`.\n\n### Actual behavior\n\n```console\nPlease submit a bug report to https://github.com/modular/modular/issues and include the crash backtrace along with all the relevant source codes.\nStack dump:\n0.\tProgram arguments: mojo run repro.mojo\n1.\tCrash resolving decl body at loc(\"repro.mojo\":9:9)\n    >>     def f(self) -> Int:\n               ^\n2.\tCrash parsing statement at loc(\"repro.mojo\":10:9)\n    >>         return K\n               ^\n```\n\n### Expected behavior\n\nIt prints `3`, or it rejects the bare name as in the body of a struct: \"cannot access comptime 'K' directly; did you mean 'Self.'?\".\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [],
+    "notes": "2026-12-30: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. Searched modular/modular read-only on 2026-12-30 for `__extension` and read the titles: no duplicate seen. Modular has said on modular/modular#5607 and #7832 that `__extension` is not a near-term goal, so a fix may take long."
+  },
+  "notes": [
+    "2026-12-30: probes left out for the crash: a bare constant in a body, a default and another constant, with a type parameter and a number."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "provisional ruling of 2026-12-30 (issue #2503), until the human has discussed it with Modular"
+  }
+}

@@ -180,7 +180,7 @@ def resolveShown : Nat → ShownExtensions → ReadModule → Name → Link Show
             let (s', es) ← givenExtensions n s r i.line m y
             s := s'.give r.number es
       | .imports (.modules ms) => if ms.any fun (m, k) => k.getD (m.parts.headD "") == x then bound := true
-      | .imports (.star _) => pure ()
+      | .imports (.star _) | .extends _ => pure ()
     if bound then return s
     for i in r.items.reverse do
       if let .imports (.star m) := i.form then

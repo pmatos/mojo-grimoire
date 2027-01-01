@@ -8,9 +8,11 @@ import MojoSpec.Parse.LibraryNames
 import MojoSpec.Parse.ModuleNames
 import MojoSpec.Parse.ModuleScopes
 import MojoSpec.Parse.ShownExtensions
+import MojoSpec.Parse.ModuleUses
 import MojoSpec.Parse.ModuleRename
 import MojoSpec.Parse.OwnNames
 import MojoSpec.Parse.ModuleMembers
+import MojoSpec.Parse.JoinedMain
 import MojoSpec.Parse.JoinedFiles
 
 open Verso.Genre Manual
@@ -49,11 +51,14 @@ means. A program of one file that declares a name again is read in the same way.
 {includeReadable "." MojoGrimoire.Parse.ModuleScopes "Names inside a declaration" MojoSpec.Parse.ModuleScopes (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.ShownExtensions "Which file sees the extensions of the library" MojoSpec.Parse.ShownExtensions (level := 1)}
+{includeReadable "." MojoGrimoire.Parse.ModuleUses "The names in an expression" MojoSpec.Parse.ModuleUses (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.ModuleRename "What each statement binds" MojoSpec.Parse.ModuleRename (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.OwnNames "Names declared again in one file" MojoSpec.Parse.OwnNames (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.ModuleMembers "The members that a program needs" MojoSpec.Parse.ModuleMembers (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.JoinedMain "The main file of a program" MojoSpec.Parse.JoinedMain (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.JoinedFiles "A program of several files" MojoSpec.Parse.JoinedFiles (level := 1)}

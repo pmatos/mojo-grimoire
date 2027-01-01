@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.LibraryExtension
 import MojoGrimoire.Check.TypeArity
 import MojoGrimoire.Check.PointerMethods
 import MojoGrimoire.Check.PreludeAttributes
@@ -77,7 +78,11 @@ def staticValues (args : List Expr) : P (List Expr) := do
 def collectionNames : List Name := ["Dict", "Deque", "LinkedList", "BinaryHeap", "BitSet", hashBuilder]
 
 /-- The generic types of which a file may name a member: `Counter[Int].fromkeys`. -/
-def memberTypes : List Name := ["Optional", "Set", "Variant", "StaticTuple", "IndexList", "Counter", maybeOwner] ++ collectionNames
+def memberTypes : List Name := ["Optional", "Set", "Variant", "Tuple", "StaticTuple", "IndexList", "Counter", maybeOwner] ++ collectionNames
+
+/-- Whether a member follows the type `x` of the library, which an extension may give it. -/
+def extendedMember (x : Name) : P Bool := do
+  pure ((← atSym ".") && (← get).extended.any (·.1 == x))
 
 /-- What the arguments `args` make of the type `t`, an application of the
 generic type `g` of deques, linked lists, heaps or sets of small numbers, or
@@ -149,7 +154,7 @@ def pointerFrom (t : Ty) (args : P (List Expr)) : P Expr := do
     let _ ← next
     noArguments
     return Check.danglingPointer t
-  if ← endsType then return typeValue t
+  if (← endsType) || (← extendedMember "Pointer") then return typeValue t
   expectSym "("
   return .list t (← args)
 
@@ -236,7 +241,7 @@ def originCall? (x : Name) (value : P Expr) (type : P Ty) (args : P (List Expr))
         | _ => access
       let t := viewApplied written (← type)
       -- The type itself, among the arguments of a declaration.
-      if (← atSym "]") || (← atSym ",") then return some (typeValue t)
+      if (← atSym "]") || (← atSym ",") || (← extendedMember x) then return some (typeValue t)
       expectSym "("
       return some (.call typedSpan (.list t [] :: (← args)))
   if x == "StringSpan" && (← bracketsFollow x) then
@@ -357,7 +362,7 @@ def misfitCall (x : Name) (es : List Expr) : Expr :=
 member of it; or the value that the arguments after it make. `args` and
 `values`, and `value`, are as for `appliedCall`. -/
 def appliedTerm (x : Name) (t : Ty) (values args : P (List Expr)) (value : P Expr) : P Term := do
-  if memberTypes.contains x && (← atSym ".") then return .place (.var (Print.tyText t))
+  if memberTypes.contains x && (← atSym ".") || (← extendedMember x) then return .place (.var (Print.tyText t))
   -- Alone, it is a type: `conforms_to(Optional[Int], Copyable)`.
   unless (← atSym "(") || (← atSym ".") do return .expr (typeValue t)
   let given : P (List Expr) := do

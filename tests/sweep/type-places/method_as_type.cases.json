@@ -1,0 +1,3 @@
+{"cases": [
+{"name": "i_meth_as_type", "files": {"main.mojo": "@fieldwise_init\nstruct P[T: AnyType]:\n    var v: Int\n    def f(self) -> Int: return 1\ndef g(x: P[Int].f): pass\ndef main(): print(1)\n"}, "outcome": "rejected", "class": "valueAsType", "diagnostic": "expected a type, not a value", "at": "main.mojo:5"}
+]}

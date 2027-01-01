@@ -1,4 +1,4 @@
-import MojoGrimoire.Parse.ModuleMembers
+import MojoGrimoire.Parse.JoinedMain
 import MojoGrimoire.Parse.Subset
 import MojoGrimoire.Parse.FirstError
 
@@ -48,107 +48,44 @@ def freshMark (sources : List String) : String :=
 def shiftLines (n : Nat) (ts : List Token) : List Token :=
   if n == 0 then ts else ts.map fun t => { t with line := t.line + n }
 
-/-- The declaration that stands for the error named `e` at the line `line`:
-a function that uses the name. -/
-def errorItem (line : Nat) (e : Name) : List Token :=
-  ([Tok.ident "def", .ident ("import" ++ e), .sym "(", .sym ")", .sym ":"].map (⟨·, line⟩)) ++
-    useOf line e ++ [⟨.newline, line⟩]
-
-/-- The state of the joining: that of the lookup and of the renaming, and
-the declarations that the program holds, by file and name. -/
-abbrev Join := StateT WalkState Link
-
-/-- Runs the renaming `w` in the file `r`. -/
-def inFile {α : Type} (r : ReadModule) (w : Walk α) : Join α := w.run r
-
-/-- What a `from` import of the main file checks at its place of the
-declaration `i` of the file that is read: the value of a constant, the
-signature of a function, or the traits of a struct. Each stands as a
-declaration of its own, the `n`th (`importedCheck`): a constant at the line
-`line` of the import, and any other at its own line. -/
-def importTurn (line n : Nat) (i : Item) : Walk (List Token) := do
-  let .declares kind x := i.form | return []
-  let mark := (← get).mark
-  let r ← read
-  let full := joinedName mark r.number x
-  let name := importedCheck mark full n
-  let at_ (ts : List Tok) : List Token := ts.map (⟨·, line⟩)
-  let body := at_ [.ident "while", .ident "True", .sym ":", .ident "pass", .newline, .dedent]
-  let function (header : List Token) : List Token :=
-    (header ++ at_ [.sym ":", .newline, .indent 4] ++ body).map (⟨·.tok, r.offset + i.line⟩)
-  match kind, (afterDecorators i.tokens.length i.tokens).drop 1 with
-  | _, [] => return []
-  | .constant, _ :: rest =>
-    if rest.head?.map (·.tok) == some (.sym "[") then return []
-    return at_ [.ident "comptime", .ident name, .sym "=", .ident full, .newline]
-  | .function, ⟨.ident y, _⟩ :: rest =>
-    if x != y then return []
-    let header := at_ [.ident "def", .ident x] ++ (splitOutside (· == .sym ":") 0 [] rest).1
-    return function (← renameLines (some fun _ => name) [] (header ++ at_ [.newline])).1.dropLast
-  | .struct, _ :: ⟨.sym "(", _⟩ :: rest =>
-    let traits := (splitGroup rest).1.map fun t => if t.tok == .sym "," then { t with tok := .sym "&" } else t
-    let bounds ← renameUses [] traits
-    if bounds.isEmpty then return []
-    return function (at_ [.ident "def", .ident name, .sym "[", .ident "T", .sym ":"] ++ bounds ++
-      at_ [.sym "]", .sym "(", .sym ")"])
-  | _, _ => return []
-
-/-- The tokens of the main file `r`: each declaration; for each name of a
-`from` import what is checked there (`importTurn`), or the error at its place
-when the name is wrong; then the errors of its local imports. -/
-def joinMain (r : ReadModule) : Join (List Token) := do
-  let mut out : Array Token := #[]
-  let mut held : Array (Nat × Item) := #[]
-  let note (x : Name) : Join Unit := inFile r (noteShown [] x)
-  for i in r.items do
-    match i.form with
-    | .declares .struct _ =>
-      if !(← get).shown.active then out := out ++ (← inFile r (renameItem i)).toArray else
-        -- The methods of a struct are read after the rest of the file.
-        for p in headerPaths i do inFile r do
-          let shown ← resolvePath linkFuel (← get).shown r p
-          modify ({ · with shown })
-        held := held.push (out.size, i)
-    | .declares .. => out := out ++ (← inFile r (renameItem i)).toArray
-    | .imports (.names _ ns) =>
-      for (n, k) in ns do
-        match ← inFile r (attempt (lookupName linkFuel r.found (k.getD n) false [])) with
-        | .ok (some (.declared f x)) =>
-          note (k.getD n)
-          modify fun s => { s with needed := (f, x) :: s.needed }
-          if let some (file, _) := (← getThe LinkState).read.find? (·.1.number == f) then
-            if f != 0 then
-              for d in file.items do
-                if let .declares _ y := d.form then
-                  if y == x then out := out ++ (← inFile file (importTurn i.line out.size d)).toArray
-        | .ok _ => note (k.getD n)
-        | .error e => out := out ++ (errorItem i.line (← inFile r (reportName e))).toArray
-    | .imports _ => pure ()
-  if !held.isEmpty then
-    let mut whole : Array Token := #[]
-    let mut start := 0
-    for (k, i) in held do
-      whole := whole ++ out.extract start k ++ (← inFile r (renameItem i)).toArray
-      start := k
-    out := whole ++ out.extract start out.size
-  inFile r noteWaiting
-  for e in (← get).late do
-    let s ← get
-    let line := (s.errors[e]?.map (·.line)).getD 0
-    out := out ++ (errorItem line (errorName s.mark e)).toArray
-  return out.toList
-
 /-- What the joining of the other files has so far: the declarations held,
-in order; their files and names; and the members that the program uses. -/
+in order; their files and names; and the members that the program uses, as its extensions do. -/
 structure OtherFiles where
   held : Array Held := #[]
   names : List (Nat × Name) := []
   used : Std.HashSet Name := {}
+  extended : Extended := {}
+
+/-- The state `o` after the tokens `ts` joined the program. -/
+def OtherFiles.using (o : OtherFiles) (ts : List Token) : Join OtherFiles := do
+  let used := o.used.insertMany (usedMembers ts)
+  let s ← get
+  if s.views.isEmpty then return { o with used } else
+  let views := viewsIn s.mark ts
+  let names := views.filterMap fun i => (s.views[i]?).map (·.name)
+  return { o with used := used.insertMany names, extended := { o.extended with views := o.extended.views.insertMany views } }
+
+/-- Whether a file that the program has declarations of sees the extension number `e`, or a use in a
+function of one. -/
+def OtherFiles.sees (o : OtherFiles) (e : Nat) : Join Bool := do
+  let s ← getThe LinkState
+  let views := (← get).views
+  if o.extended.views.any fun i => (views[i]?).any (·.extensions.contains e) then return true
+  return (0 :: (o.names.map (·.1)).eraseDups).any fun f => (s.sees f).contains e
+
+/-- Whether the program needs the member `m` of an extension of another file than the main one: a use
+sees it, or it is one that a trait of the extension, among `required`, or the language may ask for. -/
+def needsGiven (o : OtherFiles) (required : List Name) (m : ExtensionMember) : Join Bool := do
+  let views := (← get).views
+  let seen := o.extended.views.any fun i => (views[i]?).any fun v => v.name == m.name && v.extensions.contains m.extension.number
+  let special := m.name.startsWith "__" && m.name.endsWith "__" && !["__deinit__", "__del__"].contains m.name &&
+    !Check.methodOnlyOperator m.name
+  return seen || special || !m.extension.parts.traits.isEmpty && required.contains m.name
 
 /-- The declarations of the other files that the program needs, in passes
 until nothing new is needed. -/
-def joinOthers : Nat → OtherFiles → Join (Array Held)
-  | 0, o => return o.held
+def joinOthers : Nat → OtherFiles → Join OtherFiles
+  | 0, o => return o
   | n + 1, o => do
     let mut o := o
     let mut new := false
@@ -159,12 +96,27 @@ def joinOthers : Nat → OtherFiles → Join (Array Held)
       if k ≥ files.length then break
       if let some (r, _) := files[files.length - 1 - k]? then
         let already := o.names
+        let mut e := extensionNumber k 0
         for i in r.items do
-          if let .declares _ x := i.form then
+          match i.form with
+          | .declares _ x =>
             if (← get).needed.contains (k, x) && !already.contains (k, x) then
               let h ← inFile r (holdItem i)
-              o := { held := o.held.push h, names := (k, x) :: o.names, used := o.used.insertMany (usedMembers h.tokens) }
+              o ← { o with held := o.held.push h, names := (k, x) :: o.names }.using h.tokens
               new := true
+          | .extends _ =>
+            if !o.extended.extensions.any (·.number == e) && (← o.sees e) then
+              if let some found ← inFile r (findExtension i (e - extensionNumber k 0)) then
+                let head ← inFile r (extensionHead found)
+                if !found.parts.traits.isEmpty then
+                  if let some at_ := found.structAt then modify fun s => { s with needed := at_ :: s.needed }
+                o := { o with
+                  held := o.held.push { tokens := head, file := r, head := some e } ++
+                    ((← inFile r (libraryItems found)).map fun ts => ({ tokens := ts, file := r } : Held)).toArray
+                  extended := { o.extended with extensions := o.extended.extensions ++ [found], members := o.extended.members ++ if found.libraryTarget?.isSome then [] else found.membersOf } }
+                new := true
+            e := e + 1
+          | .imports _ => pure ()
       k := k + 1
     let required := libraryRequired ++ (if (← get).library.contains "Strategy" then strategyMembers else []) ++ (← getThe LinkState).read.flatMap fun (r, _) => requiredMembers r.items
     let mut held := #[]
@@ -174,12 +126,21 @@ def joinOthers : Nat → OtherFiles → Join (Array Held)
         if m.joined.isNone && needsMember o.used.contains required h.conforms m then
           let (ts, _) ← inFile h.file (renameLines none [h.body] m.written)
           members := members.push { m with joined := some ts }
-          o := { o with used := o.used.insertMany (usedMembers ts) }
+          o ← o.using ts
           new := true
         else members := members.push m
       held := held.push { h with members := members.toList }
     o := { o with held }
-    if new then joinOthers n o else return o.held
+    let mut given := #[]
+    for m in o.extended.members do
+      if m.joined.isNone && (← needsGiven o required m) then
+        let ts ← inFile m.extension.file (joinedMember m.extension m.written)
+        given := given.push { m with joined := some (shiftLines m.extension.file.offset ts) }
+        o ← o.using ts
+        new := true
+      else given := given.push m
+    o := { o with extended := { o.extended with members := given.toList } }
+    if new then joinOthers n o else return o
 
 /-- The import of each name of `names` that a module of the library has. -/
 def libraryImports (names : List Name) : List Token :=
@@ -197,12 +158,23 @@ def joinFiles (fs : ModuleFiles) : Except LinkError JoinedFiles := do
   let mark := freshMark sources
   let source := (fs.text fs.main).getD ""
   let main : FoundModule := ⟨modulePathOf fs.main, fs.main, source, fs.main.getLast? == some initPart⟩
+  let extended := (sources.filter fun s => (s.splitOn "__extension").length > 1).flatMap fun s =>
+    (fileItems s).items.flatMap Item.extensionMembers
+  let targets := if extended.isEmpty then [] else sources.flatMap fun s => (fileItems s).items.filterMap fun i => match i.form with
+    | .extends x => some x
+    | _ => none
+  let owned := if targets.isEmpty then [] else sources.flatMap fun s => (fileItems s).items.flatMap fun i => match i.form with
+    | .declares .struct x => if targets.contains x then (structNamesOf i).members.map fun (m, _) => (m, x) else []
+    | _ => []
   let all : Join (List Token) := do
     let r ← readModule linkFuel main
-    let own ← joinMain r
-    let others ← joinOthers linkFuel { used := Std.HashSet.ofList (usedMembers own) }
-    return own ++ others.toList.flatMap fun h => shiftLines h.file.offset h.all
-  let (result, s) := ((all.run { mark, shown := { active := namesStrategies sources } }).run fs).run.run {}
+    let (own, x) ← joinMain r
+    let start : OtherFiles ← { extended := x : OtherFiles }.using (own.flatMap (·.tokens) ++ x.members.flatMap (·.joined.getD []))
+    let others ← joinOthers linkFuel start
+    let held := others.held.toList.map fun h =>
+      { tokens := shiftLines h.file.offset h.all, struct := h.struct.map (h.file.number, ·), head := h.head }
+    joinExtensions (own ++ held) others.extended
+  let (result, s) := ((all.run { mark, extended := extended.eraseDups, owned := owned.eraseDups, shown := { active := namesStrategies sources } }).run fs).run.run {}
   match result with
   | .error stop => throw stop.toError
   | .ok (tokens, w) =>
@@ -223,7 +195,9 @@ def shownTokens? (file : Name) (source : String) : Option (List Token) := do
   let lexed := lexAll source
   guard (firstFileError lexed).isNone
   let main : FoundModule := ⟨[file], [file], source, false⟩
-  let all : Join (List Token) := do joinMain (← readModule linkFuel main)
+  let all : Join (List Token) := do
+    let (items, _) ← joinMain (← readModule linkFuel main)
+    return items.flatMap (·.tokens)
   let (.ok (renamed, w), _) :=
     ((all.run { mark := freshMark [source], shown := { active := true } }).run ⟨[([file], .file source)], [file]⟩).run.run {} | none
   guard w.shown.used

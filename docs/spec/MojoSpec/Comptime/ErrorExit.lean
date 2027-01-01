@@ -25,7 +25,8 @@ with M():
 ```
 
 `Q` is `Oops`. When this type does not have what the bound of `Q` asks for, the
-`with` is `noMatchingMethod`, after the errors of its body.
+`with` is `noMatchingMethod`, after the errors of its body. An `__exit__` that only an extension declares
+is none of the manager's.
 :::
 
 :::readable MojoGrimoire.Comptime.withHeld
@@ -67,7 +68,7 @@ MojoGrimoire.Comptime.ErrorExit 11747522450862004040
 
 MojoGrimoire.Comptime.errorExitOf 5124694093226586710
 
-MojoGrimoire.Comptime.toldExit 241711049676429888
+MojoGrimoire.Comptime.toldExit 1943343700782449062
 
 MojoGrimoire.Comptime.withErrorExit 4390445965565330492
 

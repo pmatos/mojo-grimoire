@@ -80,10 +80,11 @@ tokens and names: only its calls `.strategy(…)` are marked in this way
 declares a name of `MojoGrimoire.Core.strategyTypes`: `_SIMDStrategy`, `_ListStrategy` or
 `_StringStrategy` (`MojoGrimoire.Driver.importsFiles`). A `Strategy` of its own changes nothing here.
 
-This is a mechanism for four types of the library alone. When `__extension` is
-in the model (#2503), the texts can declare these methods with it, and the rule
-of what a file sees belongs to that feature. Remove
-`MojoGrimoire.Comptime.LibraryExtensions` then.
+This is a mechanism for four types of the library alone. `__extension` is in the model too
+([extensions](semantics-extensions.md)), with a list of its own for what a file sees
+(`MojoGrimoire.Parse.LinkState.sees`), and the two do not touch each other
+(`MojoGrimoire.Parse.aside`). To declare these methods with it, a module of the library must first count as
+a file, since a module passes on what it has gained. Remove `MojoGrimoire.Comptime.LibraryExtensions` then.
 
 ## What waits
 

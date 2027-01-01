@@ -4,6 +4,7 @@
     "type-places/br_40": 2501,
     "type-places/br_81": 2501,
     "type-places/eb_variant": 2501,
+    "type-places/i_meth_as_type": 2501,
     "type-places/mb_dict_get": 2501,
     "type-places/mb_set_add": 2501,
     "type-places/mb_span_len": 2501,

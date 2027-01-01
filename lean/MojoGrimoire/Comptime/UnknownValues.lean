@@ -42,4 +42,12 @@ def unknownValue (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
       | n, _ => .other n.key
     pure (.value (← symbolFor n u) u)
 
+/-- The error of the member `k` of the type `m`, which the program names `h`, where a type stands and `k` is none: a
+method of the struct is a value. -/
+def lackedType (h k : Name) (m : Meaning) : M CheckError := do
+  let isMethod ← match m with
+    | .type (.struct x) => pure ((← sourceStruct? x).any (·.methods.any (·.name == k)))
+    | _ => pure false
+  pure (if isMethod then .valueAsType s!"{h}.{k}" else .unknownAttribute h k)
+
 end MojoGrimoire.Comptime

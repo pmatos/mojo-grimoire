@@ -50,7 +50,7 @@ def fitsValue (r : Reader) (sc : Scope) (tr : Name) (c : CtConst) (m : Meaning) 
   match known, given, m with
   | .type (.struct a), .type g, .type t =>
     match out.structs.find? fun sd => sd.name == a && sd.archetype with
-    | some sd => pure (sd.conformances.all (meetsBound out t))
+    | some sd => pure (sd.conformances.all ((← get).meetsHere t))
     | none => pure (t == g)
   | .type _, .type g, .type t => pure (t == g)
   | .value e _, .value g u, .value v t =>
@@ -72,6 +72,7 @@ def fitsMember (r : Reader) (sc : Scope) (tr : Name) (c : CtConst) (own : Option
     let mine := boundSet st.source ((own.bind (memberBounds st.source)).getD ks)
     if !(boundSet st.source ks).all mine.contains then return false
     ks.allM fun k => do
+      if !st.givers.isEmpty && (← get).meetsHere t k then return true
       pure (proved? (withParents st sc.facts) (claimOf (← get).table (← conforms t [k])) == some true)
   | some _, _ => pure false
   | none, m =>

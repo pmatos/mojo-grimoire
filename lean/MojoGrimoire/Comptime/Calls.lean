@@ -1,3 +1,4 @@
+import MojoGrimoire.Comptime.StructBrackets
 import MojoGrimoire.Comptime.ByteOrder
 import MojoGrimoire.Comptime.ValueBrackets
 import MojoGrimoire.Comptime.OrderingValues
@@ -48,7 +49,7 @@ def callStep (r : Reader) (sc : Scope) (f : Name) (args : List Expr) : M Expr :=
   if f == "conforms_to" then
     if let [a, b] := args then
       match ← r.meaning sc .unknown a, ← r.meaning sc .unknown b with
-      | .type t, .traits ks => return ← conforms t ks
+      | .type t, .traits ks => return ← conforms t ks sc.within.name
       | .type _, .type (.struct k) | .type _, .family k .. => return ← erroneous sc (.traitConformance k k)
       | _, _ => pure ()
   if f == "len" then
@@ -139,6 +140,9 @@ def methodCall (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List
   let args ← if m == "deinit_with" then endingLambda r sc p args else pure args
   let args ← (← withLambdas r sc (methodsOf r sc p m brackets) args).mapM (r.expr sc)
   let brackets ← withTraitBrackets r sc p m brackets
+  let brackets ← match ← withStructBrackets r sc p m brackets with
+    | .ok all => pure all
+    | .error e => return ← erroneous sc e
   let generic ← isOpenMethod m
   let args ← if generic then args.mapM onlyPlain else pure args
   let finish (x : Name) (q : Place) (args : List Expr) (isType : Bool := false) : M Expr := do
@@ -172,7 +176,9 @@ def methodCall (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List
       | k => callMember r sc t m call k args
     | none, .struct x => do
       if m == "__init__" && generic then return ← initOpen r sc x call brackets args
-      finish x (.var (namedReceiver x)) (← withTraitValues r p m (pure (some t)) args) true
+      let args ← withTraitValues r sc p m (pure (some t)) args true
+      if let some m ← if generic then pure none else viaTraitName r p m (pure (some t)) then return .method (.var (namedReceiver x)) m args
+      finish x (.var (namedReceiver x)) args true
     | none, t => do
       if m == danglingName && args.isEmpty && isPointer t then return danglingPointer t
       pure (.method (.var (Print.tyText t)) (← if isVariantMethod m && !brackets.isEmpty then typedCallee r sc m brackets else pure m) args)
@@ -194,7 +200,7 @@ def methodCall (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List
       let some (.struct x) ← typeOf sc (.place q) | pure ()
       if (((findStruct (← get).out x).bind (·.fields.lookup m)).any fun t => t matches .struct _) then
         return ← callValueAt r sc (.field q m) brackets args
-    let args ← withTraitValues r p m (typeOf sc (.place q)) args
+    let args ← withTraitValues r sc p m (typeOf sc (.place q)) args
     if let some m ← if generic then pure none else viaTraitName r p m (typeOf sc (.place q)) then keep sc q; return .method q m args
     if !generic then if let some e ← libraryBrackets? r sc q m brackets args then return e
     -- The type of `q` matters where several methods have the name.

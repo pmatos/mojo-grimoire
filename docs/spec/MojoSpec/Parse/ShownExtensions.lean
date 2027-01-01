@@ -112,7 +112,7 @@ MojoGrimoire.Parse.ShownExtensions.give 4231827018453303925
 
 MojoGrimoire.Parse.ShownExtensions 10259979629067550603
 
-MojoGrimoire.Parse.resolveShown 8580452982070219726
+MojoGrimoire.Parse.resolveShown 10132121093083631098
 
 MojoGrimoire.Parse.givenExtensions 15234662493036470522
 

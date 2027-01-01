@@ -41,14 +41,15 @@ def standsFor (p : Program) (sd : StructDecl) (gd fd : FunDecl) (sig' sig : CtSi
 
 /-- The default methods that the traits of `sd` have for it. One that a method
 of `sd` stands for is not among them; any other is one more overload
-(`tests/sweep/trait-inheritance/README.md`). -/
+(`tests/sweep/trait-inheritance/README.md`). An extension takes none (#2503). -/
 def offeredDefaults (p : Program) (sd : StructDecl) : List Default :=
   (conformedTraits p sd).flatMap fun tr => tr.methods.zipIdx.filterMap fun (fd, k) =>
     let own := FunDecl.renameStruct tr.name sd.name fd
     let sig := (signature? p (methodKey tr k)).getD {}
     let inits := (sd.earlierInits ++ sd.init.toList).map (·.params) ++ if sd.fieldwiseInit then [⟨.out, "self", .struct sd.name⟩ :: sd.fields.map fun (f, t) => ⟨.owned, f, t⟩] else []
+    let ofExtension := if p.mark.isEmpty || p.decorators.isEmpty then [] else p.methodOrigins sd
     let has := fd.name == "__init__" && (inits.any fun ps => sameCall p sd own { own with params := ps } {} {}) ||
-      sd.methods.zipIdx.any fun (gd, j) =>
+      sd.methods.zipIdx.any fun (gd, j) => !(ofExtension[j]?).any (·.isSome) &&
       let sig' := (signature? p (methodKey sd j)).getD {}
       sameCall p sd own gd sig sig' && standsFor p sd gd own sig' sig && tr.staticAt k == sd.staticAt j
     if tr.requires fd || has then none else

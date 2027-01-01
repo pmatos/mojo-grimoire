@@ -48,16 +48,19 @@ inductive Entity where
   deriving DecidableEq, Repr
 
 /-- What is wrong with a program of several files: an error of a class of
-its own, `invalidImport`, a name declared twice, a name that needs itself, a
+its own, `invalidImport`, a name declared twice, an extension of what is no struct, a name that needs itself, a
 module called, a `raise` outside every function, a decorator that an import cannot have, a syntax error, or a construct
 that the model lacks. -/
 inductive LinkErrorKind where
   | invalidImport
   | duplicate
+  | unknownName
   | recursive
   | moduleCall
   | raisingCall
   | invalidDecorator
+  | conformance
+  | valueAsType
   | syntax
   | outside
   deriving DecidableEq, Repr
@@ -92,11 +95,48 @@ structure ReadModule where
 
 /-- What the lookup knows so far: the files read, last first, each with the
 error of reading it, if any; the lines they hold; and each `from` import
-followed, by its file, line and name: under way, or its result. -/
+followed, by its file, line and name: under way, or its result. For the extensions that each file
+sees (#2503), the files of its star imports, last one first, what its `from` imports have added in
+the order in which their names were resolved, and the extensions whose heads were looked at. -/
 structure LinkState where
   read : List (ReadModule × Option LinkError) := []
   lines : Nat := 0
   followed : Std.HashMap (Nat × Nat × Name) (Option (Except LinkError (Entity × Bool))) := {}
+  stars : List (Nat × Nat) := []
+  added : List (Nat × Nat) := []
+  headed : List Nat := []
+
+/-- The number in the program of the extension `k` of the file number `f`. -/
+def extensionNumber (f k : Nat) : Nat := f * 1000 + k
+
+/-- The numbers of the extensions that stand in the file `r`. -/
+def ReadModule.extensions (r : ReadModule) : List Nat :=
+  (List.range (r.items.countP fun i => i.form matches .extends _)).map (extensionNumber r.number)
+
+/-- The files `fs`, each with those of its star imports after it. -/
+def LinkState.starred (s : LinkState) : Nat → List Nat → List Nat → List Nat
+  | 0, seen, _ | _, seen, [] => seen
+  | fuel + 1, seen, f :: fs =>
+    if seen.contains f then s.starred fuel seen fs else
+      s.starred fuel (seen ++ [f]) (((s.stars.filter (·.1 == f)).map (·.2)) ++ fs)
+
+/-- The extensions that the file number `f` sees: its own, those of its star imports, the last one
+first, and what `from` imports have added to one of these files, in the order of their
+names. -/
+def LinkState.sees (s : LinkState) (f : Nat) : List Nat :=
+  if s.read.all (·.1.extensions.isEmpty) then [] else
+  let files := s.starred 10000 [] [f]
+  let own := files.flatMap fun g => ((s.read.find? (·.1.number == g)).map (·.1.extensions)).getD []
+  (own ++ (s.added.filter (files.contains ·.1)).map (·.2)).eraseDups
+
+/-- The file number `f` with what the module `found` sees added to its list, as a `from` import
+copies it. -/
+def LinkState.adding (s : LinkState) (f : Nat) (found : FoundModule) : LinkState :=
+  match s.read.find? (·.1.found.file == found.file) with
+  | some (r, _) =>
+    let new := (s.sees r.number).filter fun e => !s.added.contains (f, e)
+    { s with added := s.added ++ new.map (f, ·) }
+  | none => s
 
 /-- The monad of the lookup, whose state outlives an error. -/
 abbrev Link := ReaderT ModuleFiles (ExceptT Stop (StateM LinkState))
@@ -161,6 +201,7 @@ def Binder.mayRepeat : Binder → Binder → Bool
 def Item.binds (i : Item) : List (Name × Binder) :=
   match i.form with
   | .declares k x => [(x, .item k)]
+  | .extends _ => []
   | .imports (.modules ms) => ms.map fun
     | (_, some x) => (x, .module true)
     | (m, none) => (m.parts.headD "", .module false)
@@ -218,7 +259,9 @@ def readModule (fuel : Nat) (found : FoundModule) : Link ReadModule :=
       for i in r.items.reverse do
         if let .imports (.star m) := i.form then
           let r' ← locate fuel found.file i.line m
-          unless m.dots == 0 && m.parts.head? == some "std" do let _ ← readModule fuel r'
+          unless m.dots == 0 && m.parts.head? == some "std" do
+            let read ← readModule fuel r'
+            modify fun s => { s with stars := s.stars ++ [(r.number, read.number)] }
       return r
     catch stop =>
       let e := stop.toError
@@ -296,6 +339,7 @@ def lookupName (fuel : Nat) (found : FoundModule) (n : Name) (star : Bool) (seen
     let mut got : Imported := {}
     for i in r.items do
       match i.form with
+      | .extends _ => pure ()
       | .declares _ x => if x == n then got := { first := some (.declared r.number n, false) }
       | .imports (.modules ms) =>
         for (m, k) in ms do
@@ -351,6 +395,7 @@ where
           let some sub := (← read).find (found.path ++ [n]) | linkFail file line missing
           pure (.module sub.path [], true)
       keep (some (.ok e))
+      modify (·.adding r.number found)
       return e
     catch stop =>
       match stop with

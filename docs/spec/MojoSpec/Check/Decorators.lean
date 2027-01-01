@@ -126,7 +126,7 @@ MojoGrimoire.Check.checkStructDecorator 9456885645109286898
 
 MojoGrimoire.Check.checkDecorators 9945162416010407902
 
-MojoGrimoire.Check.checkUnknownDecorators 14110285200915327998
+MojoGrimoire.Check.checkUnknownDecorators 1391577256582656364
 
 MojoGrimoire.Check.dropBrackets 17245122336480503354
 

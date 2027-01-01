@@ -249,10 +249,10 @@ from `start` on, the arguments in brackets `args`, then what `infer` finds for
 those that are open, then the default values. `lost` is the error when that
 fits no parameter or leaves one without a value; without it, an argument does
 not fit when its type there still names that one. The parameters may name the
-ones before them, and `outer`; the claims may name the arguments `ps` too. -/
+ones before them, and `outer`; the claims may name the arguments `ps` too. `key` is the declaration. -/
 def bindParams (r : Reader) (sc : Scope) (g : Name) (sig : CtSig) (outer : List (Name × Meaning))
     (args : List BracketArg) (infer : Found → M Found := pure) (lost : Option CheckError := none)
-    (start : Start := ([], [])) (ps : List Param := []) : M (List (Name × Meaning)) := do
+    (start : Start := ([], [])) (ps : List Param := []) (key : Name := g) : M (List (Name × Meaning)) := do
   let outer := namesAround sig start ++ outer
   let own (bound : List (Name × Meaning)) : Scope := { sc with names := bound ++ outer, static := true }
   let bound ← givenValues r sc g sig outer args start
@@ -285,7 +285,7 @@ def bindParams (r : Reader) (sc : Scope) (g : Name) (sig : CtSig) (outer : List 
         ts.forM (checkBounds r sc p · true)
         pure (.types x ts [])
       | none, some m, _ => pure m
-      | none, none, some e => argumentFor r (own (all ++ bound)) (own (all ++ bound)) p e
+      | none, none, some e => seeing key <| argumentFor r (own (all ++ bound)) (own (all ++ bound)) p e
       | none, none, none =>
         if p.kind == .variadic then
           pure (((← paramTy r (own all) p).map fun t => .value (.list (.array t 0) []) .unknown).getD (.types p.name [] []))
@@ -299,7 +299,7 @@ def bindParams (r : Reader) (sc : Scope) (g : Name) (sig : CtSig) (outer : List 
   for c in sig.claims do
     let ps ← if asksForType c || ps.any (Expr.names ·.name c) then ps.mapM fun p => do pure { p with ty := ← r.ty (own all) p.ty } else pure []
     let sc' := (own all).dynamics (ps.map (·.name))
-    let claim ← r.expr { sc' with within := { sc'.within with params := ps ++ sc'.within.params } } c
+    let claim ← seeing key <| r.expr { sc' with within := { sc'.within with params := ps ++ sc'.within.params } } c
     let st ← get
     match proved? sc.facts (claimOf st.table (joinChains (evaluatedCalls st.source claim))) with
     | some true => pure ()
