@@ -18,6 +18,7 @@ probes behind has a size limit. They use the template of `inline-mlir`.
 | `nm_` | these names as those of fields, methods, arguments and parameters |
 | `sc_`, `ol_` | the block in which a name of the program hides one of them, `ol_` with blocks on one line |
 | `sn_`, `st_`, `sf_`, `tp_` | in `inline-mlir/scoped_names_*`: what is `Int` where `mlir_value` is given |
+| `hn_`, `nf_`, `kg_` | which function a known call runs: one whose name is hidden, one inside another, and the gaps |
 | `vi_` | `__mlir_index__()` of a vector of several lanes |
 | `tx_`, `at_`, `ty_`, `tk_` | texts of attributes, types and operations |
 | `lo_`, `ow_` | variables of loops over indices |
@@ -62,7 +63,12 @@ A call of a function with `@always_inline("builtin")` in a function that runs is
 
 A division without a result in such a call is no error when `_ =` drops it (`kc_zerobrun`).
 
-The function may have parameters that are types, and so may its struct (`tp_*`).
+The function may have parameters that are types, and so may its struct (`tp_*`). It may stand inside another function, with the names
+of that one (`nf_*`).
+
+The scope of the call decides which function it is (`hn_*`). A nested function, a variable, a parameter or a constant named as a
+function of the file hides it, so `low(7)` runs the nearest `low`, known or not. The body and the default values are read where the
+function stands: a nested `low` changes nothing in a function of the file that calls `low` (`hn_through`, `hn_default*`).
 
 ## The names of `Int`
 
@@ -101,6 +107,10 @@ their entries are in the decision log:
 - `ceildivs` by a negative number is wrong in a function that runs at compile time: 7 by -2 gives -2
   (`dw_fn_ceildivs`, `dw_both_big`), but not for small constants written there, which rule 12 folds (`dw_both_small`).
 
+A call of an argument that is a function, in the length of an array, [crashes the
+compiler](../../../docs/conformance/compiler-bugs/issue-2505-function-argument-crash.json), so no `hn_*` probe has it. The model
+rejects it, as it does for a variable.
+
 ## Predictions that failed
 
 Each of these corrected the rule. The number is that of the rule.
@@ -128,6 +138,16 @@ Each of these corrected the rule. The number is that of the rule.
 ## Status
 
 The model follows the rule ([its status](../inline-mlir/README.md#status)).
-[behind.json](behind.json) lists the probes on which it still disagrees. 310 programs of a generator that
+[behind.json](behind.json) lists the probes on which it still disagrees. Those on known calls (`kg_*`) have four causes, which are gaps
+of programs without MLIR too ([builtin-inline](../builtin-inline/README.md#status), `sp_*`):
+
+- The function is overloaded (`kg_count`, `kg_type`, `kg_static`, `kg_length`, `kg_rems`), or its body names a constant from outside it
+  (`kg_const_*`, `nf_const_around`). The model does not take the call as known. It runs the call instead, or finds no length in a type.
+  A call that should fail while building then prints a value, and `remu` is unsigned where the compiler divides with signs.
+- A known call in the subscript of an array, past its end, fails as it runs (`kg_subscript*`).
+- A nested function does not see constants declared together, `comptime A, B = Int, Bool` (`kg_two_names`).
+- A constant with a parameter that is a type is a `duplicate` of one around it with the same name (`kg_two_consts`).
+
+310 programs of a generator that
 combines operations with lists, dictionaries, loops, closures, generics, errors and functions at compile
 time agree; the five that did not at first are the `gp_` probes.

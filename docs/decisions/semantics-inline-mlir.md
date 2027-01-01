@@ -43,6 +43,8 @@ holds an `Int` (`Parse/IndexerSource.lean`), and an operation is a function of n
 - **The words of MLIR have scopes.** `__mlir_type`, `__mlir_attr` and `__mlir_op` are hidden by a name of the program
   in its block (`mlirBlock`). This is decided on the lines of the program, so a variable made by `:=` hides none. What stands
   after the `:` of a `for` or an `if` on the same line is a block of its own (`lineHead`).
+- **The scope of a call finds the function.** A known call is looked up with the names around it (`Sight` in
+  `Comptime/EvaluatedCalls.lean`), and the body and the default values of the function with the names around the function.
 - **A run without a result.** A division by zero, or a shift by more than 63, has no defined result as the
   program runs. The model ends such a run outside the subset, as it does for a shift of an `Int` (ruled 2026-12-30). At compile time a division by zero is
   `failedEvaluation`.
@@ -66,6 +68,9 @@ These probes disagree, and `behind.json` of their folder lists each with #2501:
   `Int if b else Bool`, or by `type_of(n)`, is not seen as `Int`, so the call is not known.
 - `sn_later_*`: a constant of a block sees what the block declares after it, up to its first use. It is a gap of every
   constant ([comptime](../../tests/sweep/comptime/README.md), `lz_*`).
+- `kg_*` and `nf_const_around`: a known call of an overloaded function, or of one whose body names a constant from outside it, is computed as the
+  program runs; in the subscript of an array it fails late; and two gaps of constants
+  ([the causes](../../tests/sweep/mlir-edges/README.md#status)). Programs without MLIR have them too.
 - `wi_u8` and `wi_u8and`: `ys[UInt8(7)]` past the end of an array is rejected, and `ys[Int(UInt8(7))]` fails as
   it runs. The model has one expression for both.
 

@@ -44,7 +44,7 @@ MojoGrimoire.Comptime.convertedKind? 18256504907186987691
 
 MojoGrimoire.Comptime.reducedOperation 11537534311162812263
 
-MojoGrimoire.Comptime.reduced 9962975683968131603
+MojoGrimoire.Comptime.reduced 5203935211576778798
 
 MojoGrimoire.Comptime.reducedNumber? 6441001622379847284
 ```

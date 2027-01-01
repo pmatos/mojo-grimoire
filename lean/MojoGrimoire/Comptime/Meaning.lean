@@ -241,10 +241,11 @@ def meaningStep (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
   let sc := { sc with static := true }
   let st ← get
   let library := st.source
+  let sight ← sightOf sc
   let e := match e with
     -- The type of an expression stays one until inference finds it, as does a parameter's.
     | .call "$type" [.list (.struct s) []] => if s.startsWith "type_of(" || isArchetype st.out s then e else .place (.var s)
-    | e => evaluatedCalls library e
+    | e => evaluatedCalls sight e
   if t == lengthTy then
     let .value e _ ← r.meaning sc .int e | reject sc (.typeMismatch t .unknown)
     return .value e t

@@ -218,7 +218,8 @@ compile-time code does what the same code would do at run time.
 
 ## Status
 
-As in [comptime](../comptime/README.md#status). This folder holds 664 probes.
+As in [comptime](../comptime/README.md#status). This folder holds 667 probes.
+A constant with a parameter that is a type may hide one of the file with the same name. The model calls it a `duplicate` (`hc_type`); with a number it is right (`hc_number`).
 A function with parameters that is never called is checked all the same: a part of a value that is destroyed
 out of its middle is an error there too (`par_part_uncalled`, `sp_*`).
 

@@ -27,21 +27,59 @@ def plainNumber : Ty → Bool
   | .int | .bool | .num (.int _) => true
   | t => t == indexTy
 
+/-- A parameter of an evaluated function with its value. That is a default value when `filled` holds: it is read
+where the function stands, and not where the call does. -/
+structure Given where
+  name : Name
+  value : Expr
+  filled : Bool := false
+
 /-- The value of each parameter in `ps`: what `args` give it by place or by name, or its
 default value. A parameter in brackets that is a type, `.unknown`, has none. -/
 def boundValues (ps : List (Name × Ty)) (defaults : List (Name × Expr)) (args : List BracketArg) :
-    Option (List (Name × Expr)) := do
+    Option (List Given) := do
   let (plain, named) := args.partition (·.1.isNone)
   let rest := ps.drop plain.length
   guard (plain.length ≤ ps.length && named.all fun (x, _) => rest.any fun p => some p.1 == x)
   (ps.zipIdx.filter (·.1.2 != .unknown)).mapM fun ((x, t), i) => do
-    let v ← (plain[i]?).map (·.2) <|> named.lookup (some x) <|> defaults.lookup x
+    let given := (plain[i]?).map (·.2) <|> named.lookup (some x)
+    let v ← given <|> defaults.lookup x
     guard (plainNumber t)
-    pure (x, placedAs t v)
+    pure { name := x, value := placedAs t v, filled := given.isNone }
+
+/-- The program as a call in it sees it: `names` are those in scope there, and `envs` has those around each
+function inside another. -/
+structure Sight where
+  prog : Program
+  envs : List (Name × Env) := []
+  names : List (Name × Meaning) := []
+
+/-- The function of the program that the name `f` of a call is. One inside another has a name of its own there. A
+variable, a parameter or a constant of the name hides the function. -/
+def Sight.function? (v : Sight) (f : Name) : Option Name :=
+  match v.names.lookup f with
+  | none => some f
+  | some (.nested g) => some g
+  | _ => none
+
+/-- The struct of the program that the name `s` is, with its arguments in brackets. `Self` and a parameter may stand
+for one. -/
+def Sight.struct? (v : Sight) (s : Name) : Option (Name × List BracketArg) :=
+  let written (s : Name) := match nameParts s with
+    | some (s, [.brackets given]) => (s, given)
+    | _ => (s, [])
+  match v.names.lookup s with
+  | none => some (written s)
+  | some (.type (.struct x)) => some (written x)
+  | _ => none
+
+/-- What the body of the function `fd` sees: the names around it, and none of those around its call. -/
+def Sight.inside (v : Sight) (fd : FunDecl) : Sight :=
+  { v with names := ((v.envs.lookup fd.name).getD {}).names }
 
 /-- The evaluated function that the call `f(…)`, `f[…](…)` or `S.f(…)` names, with the value of each of
 its parameters. These and its result are integers or flags. -/
-def evaluatedFunction? (prog : Program) : Expr → Option (FunDecl × List (Name × Expr))
+def evaluatedFunction? (v : Sight) : Expr → Option (FunDecl × List Given)
   | .call f args => match nameParts f with
     | some (g, [.brackets given]) => free g given args
     | _ => free f [] args
@@ -56,28 +94,27 @@ where
   member (p : Place) (m : Name) (given : List BracketArg) (args : List Expr) := do
     -- `Self.n` stands in the body for the parameter `n` of the type.
     let (s, ofType) ← match p with
-      | .index (.var s) i => some (s, indexArgs i)
-      | .var s => match nameParts s with
-        | some (s, [.brackets given]) => some (s, given)
-        | _ => some (s, [])
+      | .index (.var s) i => (v.struct? s).map fun (s, _) => (s, indexArgs i)
+      | .var s => v.struct? s
       | _ => none
-    let sd ← findStruct prog s
+    let sd ← findStruct v.prog s
     let [(fd, k)] := sd.methods.zipIdx.filter (·.1.name == m) | none
     guard (sd.staticAt k)
     let (fd, values) ← fits (signatureKey (some s) m 0) fd given args
-    let own ← boundValues (← numbersOf (paramsInBrackets prog s)) [] ofType
-    pure (fd, own.map (fun (x, v) => ("Self." ++ x, v)) ++ values)
+    let own ← boundValues (← numbersOf (paramsInBrackets v.prog s)) [] ofType
+    pure (fd, own.map (fun g => { g with name := "Self." ++ g.name }) ++ values)
   /-- The function of the program named `f`. -/
   free (f : Name) (given : List BracketArg) (args : List Expr) := do
-    let [fd] := prog.funs.filter (·.name == f) | none
+    let f ← v.function? f
+    let [fd] := v.prog.funs.filter (·.name == f) | none
     fits f fd given args
   /-- The declaration `fd` of the name `key`, if it is evaluated. -/
   fits (key : Name) (fd : FunDecl) (given : List BracketArg) (args : List Expr) := do
-    guard (isEvaluated prog key && plainNumber fd.result)
-    let ps := paramsInBrackets prog key
+    guard (isEvaluated v.prog key && plainNumber fd.result)
+    let ps := paramsInBrackets v.prog key
     let typed ← numbersOf ps
     let brackets ← boundValues typed (ps.filterMap fun p => p.default.map (p.name, ·)) given
-    let values ← boundValues (fd.params.map fun p => (p.name, p.ty)) ((prog.defaults.lookup key).getD []) (args.map splitKeyword)
+    let values ← boundValues (fd.params.map fun p => (p.name, p.ty)) ((v.prog.defaults.lookup key).getD []) (args.map splitKeyword)
     pure (fd, brackets ++ values)
   /-- The parameters `ps`, each with its type. -/
   numbersOf (ps : List CtParam) : Option (List (Name × Ty)) :=
@@ -87,44 +124,47 @@ where
         | .unknown, ["Bool"] => some .bool
         | .unknown, [k] => match IntKind.ofName? k with
           | some k => some (.num (.int k))
-          | none => if isTraitName prog k then some .unknown else none
+          | none => if isTraitName v.prog k then some .unknown else none
         | t, _ => some t
       pure (p.name, t)
 
 /-- The expression `e` of the body of an evaluated function, where the names `σ` stand for
 their values, if it is made of operators, literals, conversions and calls of such functions. `fuel`
 bounds the calls and the depth. -/
-def evaluatedIn (prog : Program) : Nat → List (Name × Expr) → Expr → Option Expr
+def evaluatedIn (v : Sight) : Nat → List (Name × Expr) → Expr → Option Expr
   | 0, _, _ => none
   | n + 1, σ, e =>
     let called : Option Expr := do
-      let (fd, given) ← evaluatedFunction? prog e
-      let mut σ ← given.mapM fun (x, v) => (x, ·) <$> evaluatedIn prog n σ v
+      let (fd, given) ← evaluatedFunction? v e
+      let inner := v.inside fd
+      let mut σ ← given.mapM fun g =>
+        (g.name, ·) <$> if g.filled then evaluatedIn inner n [] g.value else evaluatedIn v n σ g.value
+      let v := inner
       for s in fd.body.dropLast do
-        let .decl x t (some v) := s | none
-        match constName? x, evaluatedIn prog n σ v with
-        | some c, some v => σ := (c, placedAs t v) :: σ
+        let .decl x t (some e) := s | none
+        match constName? x, evaluatedIn v n σ e with
+        | some c, some e => σ := (c, placedAs t e) :: σ
         -- A constant may be a type, which has no value here.
         | some c, none => σ := σ.filter (·.1 != c)
-        | none, v => σ := (x, placedAs t (← v)) :: σ
+        | none, e => σ := (x, placedAs t (← e)) :: σ
       let some (.ret (some e)) := fd.body.getLast? | none
-      placedAs fd.result <$> evaluatedIn prog n σ e
+      placedAs fd.result <$> evaluatedIn v n σ e
     called <|> match e with
     -- A call without arguments stands for a constant whose value is not known.
     | .int _ | .num _ | .bool _ | .call _ [] => some e
     | .place (.var x) => σ.lookup x
     | .place (.field (.var s) k) => σ.lookup (s ++ "." ++ k)
-    | .unary op a => .unary op <$> evaluatedIn prog n σ a
-    | .binary op a b => .binary op <$> evaluatedIn prog n σ a <*> evaluatedIn prog n σ b
+    | .unary op a => .unary op <$> evaluatedIn v n σ a
+    | .binary op a b => .binary op <$> evaluatedIn v n σ a <*> evaluatedIn v n σ b
     | .method p "__mlir_index__" [] => do
       let e ← match p with
         | .deref _ e => some e
         | .var _ | .field (.var _) _ => some (.place p)
         | _ => none
-      pure (.call machineIndexName [← evaluatedIn prog n σ e])
+      pure (.call machineIndexName [← evaluatedIn v n σ e])
     | .call f args =>
-      if f == condCall || (IntKind.ofName? f).isSome then .call f <$> args.mapM (evaluatedIn prog n σ)
-      else knownMlir? (evaluatedIn prog n σ) f args
+      if f == condCall || (IntKind.ofName? f).isSome then .call f <$> args.mapM (evaluatedIn v n σ)
+      else knownMlir? (evaluatedIn v n σ) f args
     | _ => none
 
 /-- The names that the expression `e` of the operators, conversions and arguments holds, each
@@ -143,9 +183,20 @@ def namesIn : Nat → Expr → List (Name × Expr)
 
 /-- The expression `e` with each call of an evaluated function, among operators, replaced by what its
 body returns. -/
-def evaluatedCalls (prog : Program) : Expr → Expr
-  | .unary op a => .unary op (evaluatedCalls prog a)
-  | .binary op a b => .binary op (evaluatedCalls prog a) (evaluatedCalls prog b)
-  | e => if (evaluatedFunction? prog e).isNone then e else (evaluatedIn prog 100 (namesIn 100 e) e).getD e
+def evaluatedCalls (v : Sight) : Expr → Expr
+  | .unary op a => .unary op (evaluatedCalls v a)
+  | .binary op a b => .binary op (evaluatedCalls v a) (evaluatedCalls v b)
+  | e => if (evaluatedFunction? v e).isNone then e else (evaluatedIn v 100 (namesIn 100 e) e).getD e
+
+/-- What the scope `sc` sees of the program. -/
+def sightOf (sc : Scope) : M Sight := do
+  let st ← get
+  pure { prog := st.source, envs := st.envs, names := sc.names }
+
+/-- The expression `e`, in which each name of a function is already that of the program, with its calls of evaluated
+functions replaced (`evaluatedCalls`). -/
+def evaluatedOutside (e : Expr) : M Expr := do
+  let st ← get
+  pure (evaluatedCalls { prog := st.source, envs := st.envs } e)
 
 end MojoGrimoire.Comptime

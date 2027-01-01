@@ -51,16 +51,23 @@ def reduced (r : Reader) (fuel : Nat) (σ : List (Name × Reduced)) (sc : Scope)
   match fuel with
   | 0 => pure (.number (.other (Print.exprText 0 e)))
   | n + 1 => do
-    let prog := (← get).source
+    let sight ← sightOf sc
+    let prog := sight.prog
     let within := reduced r n σ sc
     -- What `e` is by itself: a number whose value is unknown is one of its type.
     let leaf : M Reduced := do
       match ← caught (some <$> r.meaning { sc with static := true } .unknown e) fun _ => pure none with
       | some (.value v t) => pure (Reduced.placed t (.number (norm (← get).table false v)))
       | _ => pure (.number (.other (Print.exprText 0 e)))
+    let around (fd : FunDecl) : Scope :=
+      { sc with names := (sight.inside fd).names ++ sc.names.filter (·.1 == "Self") }
+    let valueOf (fd : FunDecl) (g : Given) : M (Name × Reduced) := do
+      return (g.name, ← if g.filled then reduced r n [] (around fd) g.value else within g.value)
     let body (fd : FunDecl) (σ : List (Name × Reduced)) : M Reduced := do
       let mut σ := σ
       let mut fields := []
+      -- The body sees what is around the function, and not what is around the call.
+      let sc := around fd
       for s in fd.body do
         match s with
         | .decl x t (some e) => σ := ((constName? x).getD x, .placed t (← reduced r n σ sc e)) :: σ
@@ -140,18 +147,19 @@ def reduced (r : Reader) (fuel : Nat) (σ : List (Name × Reduced)) (sc : Scope)
       let owner := match σ.lookup f with
         | some (.made s _) => s
         | _ => f
-      if let some sd := findStruct prog owner then
+      if let some sd := if owner == f && (sight.struct? f).map (·.1) != some f then none else findStruct prog owner then
         let some fd := sd.init | return ← leaf
         return ← run (methodCallee owner "__init__") fd [("Self", .made owner [])] (.made owner [] :: (← args.mapM within))
       if f == "Bool" then return .number (.other (Print.exprText 0 e))
-      if let some (fd, given) := evaluatedFunction? prog e then
-        return ← body fd (← given.mapM fun (x, v) => return (x, ← within v))
+      if let some (fd, given) := evaluatedFunction? sight e then
+        return ← body fd (← given.mapM (valueOf fd))
+      let some f := sight.function? f | return ← leaf
       match prog.funs.filter (·.name == f) with
       | [fd] => run f fd [] (← args.mapM within)
       | _ => leaf
     | .method p m args =>
-      if let some (fd, given) := evaluatedFunction? prog e then
-        return ← body fd (← given.mapM fun (x, v) => return (x, ← within v))
+      if let some (fd, given) := evaluatedFunction? sight e then
+        return ← body fd (← given.mapM (valueOf fd))
       if p matches .index .. then return ← leaf
       match ← within (.place p), ← args.mapM within with
       | .number x, [.number y] =>
@@ -160,8 +168,8 @@ def reduced (r : Reader) (fuel : Nat) (σ : List (Name × Reduced)) (sc : Scope)
         | none => leaf
       | x, ys => method x m ys
     | .callValue .. =>
-      let some (fd, given) := evaluatedFunction? prog e | return ← leaf
-      body fd (← given.mapM fun (x, v) => return (x, ← within v))
+      let some (fd, given) := evaluatedFunction? sight e | return ← leaf
+      body fd (← given.mapM (valueOf fd))
     | _ => leaf
 
 /-- The number that the expression `e` is in the scope `sc`, if it is a constant where nothing may be computed. -/

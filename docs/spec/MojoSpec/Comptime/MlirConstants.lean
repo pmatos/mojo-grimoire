@@ -72,17 +72,17 @@ MojoGrimoire.Comptime.plainPlace 6936443441088702802
 
 MojoGrimoire.Comptime.withKnownNumbers 3272425842434200654
 
-MojoGrimoire.Comptime.operatesOnIndices 11564973030870648354
+MojoGrimoire.Comptime.operatesOnIndices 8311706225212929585
 
 MojoGrimoire.Comptime.withKnownBrackets 3378210035336921508
 
-MojoGrimoire.Comptime.inlinedMethod? 14413992426948243690
+MojoGrimoire.Comptime.inlinedMethod? 3506826796359364120
 
 MojoGrimoire.Comptime.namedIndexValue? 3332037824112426935
 
 MojoGrimoire.Comptime.valueAttribute 18116051560208677813
 
-MojoGrimoire.Comptime.inlinedCall? 11768108025161521708
+MojoGrimoire.Comptime.inlinedCall? 1186152595722445462
 
 MojoGrimoire.Comptime.indexMember? 2235770340513974881
 

@@ -3,6 +3,15 @@
   "behind": {
     "builtin-inline/c_strlit": 2501,
     "builtin-inline/lc_dynamic": 2501,
+    "builtin-inline/sp_const": 2501,
+    "builtin-inline/sp_const_const": 2501,
+    "builtin-inline/sp_const_default": 2501,
+    "builtin-inline/sp_const_var": 2501,
+    "builtin-inline/sp_count": 2501,
+    "builtin-inline/sp_subscript": 2501,
+    "builtin-inline/sp_subscript_br": 2501,
+    "builtin-inline/sp_subscript_static": 2501,
+    "builtin-inline/sp_subscript_struct": 2501,
     "builtin-inline/tp_member": 2501,
     "builtin-inline/tp_strlit": 2501
   }

@@ -300,4 +300,4 @@ declared with a type has that type as a key or an element of a comprehension in
 braces, where a literal is rejected (`comp_*`, found by generated programs,
 #2046). On 750 fresh
 random programs it differs from the compiler in nothing about compile-time
-code.
+code. A nested function does not see constants declared together around it when they are types (`tn_nested`).

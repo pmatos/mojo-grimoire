@@ -136,13 +136,14 @@ def withKnownNumbers (r : Reader) (sc : Scope) (fuel : Nat) (e : Expr) : M Expr 
       return .call f (← args.mapM within)
     | e => return e
 
-/-- Whether the function `fd` of the program `prog` has an operation on indices, or calls one that has, at most `fuel`
+/-- Whether the function `fd`, whose body sees `v`, has an operation on indices, or calls one that has, at most `fuel`
 calls away. -/
-def operatesOnIndices (prog : Program) : Nat → FunDecl → Bool
+def operatesOnIndices (v : Sight) : Nat → FunDecl → Bool
   | 0, _ => false
   | n + 1, fd => (Stmt.blockCallNames fd.body).any fun g => (mlirCallee? g).isSome ||
-    ((prog.funs ++ prog.structs.flatMap (·.methods)).filter fun fd =>
-      fd.name == (nameParts g).elim g (·.1) || namedValue fd.name == g).any (operatesOnIndices prog n)
+    ((v.prog.funs ++ v.prog.structs.flatMap (·.methods)).filter fun fd =>
+      some fd.name == v.function? ((nameParts g).elim g (·.1)) || namedValue fd.name == g).any fun fd =>
+        operatesOnIndices (v.inside fd) n fd
 
 /-- The name `f` with the values and types that `brackets` give, if all of them are known. -/
 def withKnownBrackets (r : Reader) (sc : Scope) (f : Name) (brackets : List BracketArg) : M (Option Name) := do
@@ -161,12 +162,15 @@ def withKnownBrackets (r : Reader) (sc : Scope) (f : Name) (brackets : List Brac
 /-- What the running program has for the call `e` of an evaluated function with operations on indices, when each
 argument is known: the compiler puts the value of the body there. An argument in brackets always is. One in parentheses
 is when it is made of numbers that are written and of constants, with operators that are no calls (`writtenNumber?`). The value
-is a constant for the rest of the text only when an argument is an operation that is one. -/
-def inlinedCall? (r : Reader) (sc : Scope) (e : Expr) : M (Option Expr) := do
+is a constant for the rest of the text only when an argument is an operation that is one. `owner` is a struct that `e` names
+as the program does, whatever its name is in the scope. -/
+def inlinedCall? (r : Reader) (sc : Scope) (e : Expr) (owner : Option Name := none) : M (Option Expr) := do
   let prog := (← get).source
   if prog.decorators.isEmpty || (← get).checking then return none
-  let some (fd, _) := evaluatedFunction? prog e | return none
-  if !operatesOnIndices prog 100 fd then return none
+  let sight ← sightOf sc
+  let sight := { sight with names := sight.names.filter fun (x, _) => some x != owner }
+  let some (fd, _) := evaluatedFunction? sight e | return none
+  if !operatesOnIndices (sight.inside fd) 100 fd then return none
   let (e, given, args) := match e with
     | .callValue _ (.place (.index (.var f) i)) args => (Expr.call f args, indexArgs i, args)
     | .call f args => match nameParts f with
@@ -178,7 +182,7 @@ def inlinedCall? (r : Reader) (sc : Scope) (e : Expr) : M (Option Expr) := do
   let some known ← (match known with
     | .call f args => do return (← withKnownBrackets r sc f given).map (.call · args)
     | e => return some e) | return none
-  let some v := evaluatedIn prog 100 [] known | return none
+  let some v := evaluatedIn sight 100 [] known | return none
   if (Expr.callNames v).contains (mlirInlined failedOperation) then return some (.call mlirFailed [])
   let some n := writtenSum? (indexNumber v) <|> writtenSum? v | return none
   let kept : Expr := .call machineIndexName [.call (mlirInlined keptOperation) [.int (wrap n)]]
@@ -201,7 +205,7 @@ def inlinedMethod? (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : 
     | _ => none
   let some s ← withKnownBrackets r sc s given | return none
   let some m ← withKnownBrackets r sc m brackets | return none
-  inlinedCall? r sc (.method (.var s) m args)
+  inlinedCall? r sc (.method (.var s) m args) s
 
 /-- What the call `p.m(args)` is when `p` has the type `__mlir_type.index` as it is written, which has no members: in an
 instance the type may stand for a parameter that has some. The index of a vector that a name stands for is that of a constant. -/
