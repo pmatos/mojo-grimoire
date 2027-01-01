@@ -125,7 +125,10 @@ def declarePlain (r : Reader) (sc : Scope) (h : NestedHead) (body : List Stmt �
   let i := st.source.funs.length
   let k := st.source.funs.countP (·.name == g)
   modify fun st => { st with
-    envs := (g, { names }) :: st.envs, source := Program.indexed { st.source with funs := st.source.funs ++ [fd] } }
+    envs := (g, { names }) :: st.envs
+    source := Program.indexed { st.source with
+      funs := st.source.funs ++ [fd]
+      decorators := st.source.decorators ++ st.nestedSight [overloadName g k, signatureKey none g k].eraseDups } }
   addHead h (signatureKey none g k) (overloadName g k) h.markers
   if !st.checking then return g
   inOrder sc do
@@ -196,7 +199,8 @@ def declareClosure (r : Reader) (sc : Scope) (h : NestedHead) (body : List Stmt 
   modify fun st => { st with
     closures := (c, taken.map fun t => (t.param, t.conv, t.ty)) :: st.closures
     passes := (key, taken.zipIdx.map fun (t, index) => { param := t.param, closure := c, index }) :: st.passes
-    source := Program.indexed { st.source with structs := st.source.structs ++ [sd call] } }
+    source := Program.indexed { st.source with
+      structs := st.source.structs ++ [sd call], decorators := st.source.decorators ++ st.nestedSight [c ++ ".__init__", c ++ ".__call__"] } }
   let (names, call) ← match body with
     | .inl body => pure (names, { call with body })
     | .inr e => do

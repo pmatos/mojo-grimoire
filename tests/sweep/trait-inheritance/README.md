@@ -144,3 +144,6 @@ errors. `tw_*`: one method in two traits. `rd_*`: two defaults with other result
 trait. `ld_*`: a trait of the program beside or above one of the library.
 `tm_*`: signatures that a trait or a generic function cannot have.
 `tx_*`, `ty_*`: where two defaults of one method are an error.
+`bt_*`: a call through a type parameter whose traits ask for several methods of one
+name. It is of the requirement that takes its arguments, by number, name and type, with
+that trait's names and default values, and a type takes a static one before one of a value.

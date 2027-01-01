@@ -25,11 +25,56 @@ def heldMembers (p : Program) (sd : StructDecl) : Nat → Ty → Ty
       return (s, heldMembers p sd n u)
     if names.isEmpty then t else Ty.substStructs names t
 
-/-- What the member `k` of the type parameter `x` is where the program runs and it is
-`m`: a literal is a value of the type that the trait gives the member. -/
-def asPromised (r : Reader) (sc : Scope) (x k : Name) (m : Meaning) : M Meaning := do
+/-- The extensions that may give the type named `s` of the program so far a trait. -/
+def State.givenTo (st : State) (s : Name) : List Extension :=
+  if st.givers.isEmpty then [] else
+  let written := ((st.structs.lookup s).map (·.1)).getD s
+  st.givers.filter (·.target == written)
+
+/-- Whether `x` is a parameter in brackets of the declaration of the source `p` that is, or was instantiated as, the
+function `f` (`instanceIdent`). -/
+def isParameterIn (p : Program) (f x : Name) : Bool :=
+  let own (key : Name) := (((key.takeWhile (· != '#')).toString.splitOn ".").getLast?).getD key
+  let f := own f
+  let isOf (key : Name) : Bool := match f.dropPrefix? (own key) with
+    | some rest => rest.isEmpty || rest.startsWith "__v"
+    | none => false
+  p.signatures.any (fun (key, sig) => sig.params.any (·.name == x) && isOf key) ||
+    p.generics.any fun (key, tps) => tps.any (·.1 == x) && isOf key
+
+/-- What the member `k` of the type `t` is for the place that names it through the parameter `x` in brackets, or through one
+of `Self`, where only an extension gives `t` the trait that asks for `k`: what the trait says of it
+(`tests/sweep/extensions-conform/README.md`). -/
+def givenMember? (r : Reader) (sc : Scope) (x k : Name) (t : Ty) : M (Option Meaning) := do
   let st ← get
-  if st.checking || x == "Self" then return m
+  let .struct s := t | return none
+  let given := (st.givenTo s).flatMap (givenBounds st.source)
+  if given.isEmpty then return none
+  let holds (ms : List (Name × Meaning)) := ms.any fun (_, m) => match m with
+    | .type u => u == t
+    | _ => false
+  let isParam := match sc.names.lookup "Self" with
+    | some (.type (.struct w)) => x == "Self" && w != s && holds ((st.structs.lookup w).elim [] (·.2))
+    | _ => false
+  unless isParam || isParameterIn st.source sc.within.name x do return none
+  let some sd ← sourceStruct? ((st.structs.lookup s).elim s (·.1)) | return none
+  let asks (ks : List Name) := (conformedTraits st.source { sd with conformances := ks }).any fun tr =>
+    st.source.constants.any fun c => c.owner == some tr.name && c.name == k
+  if asks sd.conformances || !asks given then return none
+  -- The constant of the struct itself has a key of its own.
+  (← promised { sd with name := s, conformances := given, methods := [] } k).mapM fun
+    | .later key t e names within wrap => force r sc (.later ("given " ++ key) t e names within wrap)
+    | m => pure m
+
+/-- What the member `k` of what the place that starts with the name `x` names before it, which is `of`, is when it is `m`.
+A literal member of a type parameter is a value of the type that the trait gives the member. While the program is
+checked, it is what the trait says of it when an extension gives the trait. -/
+def asPromised (r : Reader) (sc : Scope) (x k : Name) (of m : Meaning) : M Meaning := do
+  let st ← get
+  if st.checking then
+    let .type t := of | return m
+    return (← givenMember? r sc x k t).getD m
+  if x == "Self" then return m
   let (.value e t, some (.type (.struct s))) := (m, sc.names.lookup x) | return m
   if (literalType? e).isNone then return m
   let some sd ← sourceStruct? ((st.structs.lookup s).elim s (·.1)) | return m

@@ -92,6 +92,42 @@ def declaredMeaning (r : Reader) (sc : Scope) (t t' : Ty) (e : Expr) : M Meaning
     if ((← get).table f).isSome && u != t' && isBasic u && isBasic t' then reject sc (.typeMismatch t' u)
   pure m
 
+/-- The extensions that the declaration `key` does not see. In a copy of one that has parameters, a value of these has
+what an extension with a trait gives its type. -/
+def State.hiddenFrom (st : State) (key : Name) (isOpen : Bool := false) : List Nat :=
+  let source := st.source
+  let isOpen := isOpen || [key, (key.splitOn ".").headD ""].any fun k => (signature? source k).any (·.params != [])
+  (source.extensions.filter fun e => !source.sees key e && (st.checking || !isOpen || e.traits.isEmpty)).map (·.number)
+
+/-- What tells that the declarations `keys`, which stand in the body being read, see the extensions that it does. -/
+def State.nestedSight (st : State) (keys : List Name) : List (Name × List Decorator) :=
+  if st.source.mark.isEmpty then [] else
+  let place (e : Extension) := (st.source.sightOf st.place e).getD 0
+  let seen := (st.source.extensions.filter (!st.unseen.contains ·.number)).mergeSort (place · ≤ place ·)
+  if seen.isEmpty then [] else keys.map (·, [seesExtensions (seen.map (·.number))])
+
+/-- Reads by `act` what stands in the head of the declaration `key`, or in its value, which sees what its file does,
+and so does the check of what it needs. -/
+def seeing {α : Type} (key : Name) (act : M α) : M α := do
+  let st ← get
+  if st.source.mark.isEmpty || !st.source.decorators.any fun (_, ds) => ds.any (·.name == extendsDecorator) then act else
+  let unseen := st.hiddenFrom key
+  set { st with place := key, unseen, extra := [] }
+  let a ← act
+  let mut added ← takeExtra
+  if !added.isEmpty && unseen != st.unseen then
+    let (f, _) ← declareCheck ((key.splitOn ".").headD key) .used added
+    added := [.expr (.call f [])]
+  modify fun st' => { st' with place := st.place, unseen := st.unseen, extra := st.extra ++ added }
+  pure a
+
+/-- The declaration whose file the constant `key` of `owner` stands in, or `none` for one of a body. -/
+def State.constantPlace (st : State) (key owner : Name) : Option Name :=
+  let x := ((key.splitOn ".").getLast?).getD key
+  if st.source.constants.any fun c => c.owner.isNone && declaresName c.name owner then some owner else
+  if !st.source.structs.any (·.name == owner) then none else
+  ((st.source.constantExtension? owner x).map (·.head)).getD owner
+
 /-- The value of the constant `m`, which is computed once, from its own scope. A
 constant that needs its own value is `recursiveStruct`, and so is one with
 parameters that needs itself with other arguments (`forceOf`). A value of
@@ -103,12 +139,14 @@ def compute (r : Reader) (sc : Scope) (m : Meaning) : M Meaning := do
   if st.open_.contains key then reject sc (.recursiveStruct key)
   modify fun st => { st with open_ := key :: st.open_ }
   let sc : Scope := { names, within, wrap, static := true, finding := sc.finding }
-  let t' ← if t == .unknown then pure t else r.ty sc t
-  let m ← caught (declaredMeaning r sc t t' e) fun err => do
-    let _ ← r.meaning sc .unknown e
-    let error := Expr.call (← marked err) []
-    addExtra (.expr error)
-    pure (.value error .unknown)
+  let read : M Meaning := do
+    let t' ← if t == .unknown then pure t else r.ty sc t
+    caught (declaredMeaning r sc t t' e) fun err => do
+      let _ ← r.meaning sc .unknown e
+      let error := Expr.call (← marked err) []
+      addExtra (.expr error)
+      pure (.value error .unknown)
+  let m ← (st.constantPlace key within.name).elim read (seeing · read)
   modify fun st => { st with open_ := st.open_.erase key, computed := (key, m) :: st.computed }
   pure m
 
@@ -133,7 +171,7 @@ def checkerOf (r : Reader) (sc : Scope) (m : Meaning) : M Name := do
   let checks ← takeExtra
   modify fun st => { st with
     extra := around
-    out := setBody st.out (.func i) (if (checks ++ wrong).isEmpty then [.pass] else checks ++ wrong) }
+    out := setBody st.out (.func i) (if (checks ++ wrong).isEmpty then [.pass] else withUnseen st.unseen (checks ++ wrong)) }
   pure f
 
 /-- Finds what `m` is. In the pass that checks every declaration, a use of a

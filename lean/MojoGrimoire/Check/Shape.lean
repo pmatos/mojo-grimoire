@@ -2,6 +2,7 @@ import MojoGrimoire.Check.Operators
 import MojoGrimoire.Check.ProvenTypes
 import MojoGrimoire.Check.Places
 import MojoGrimoire.Check.Decorators
+import MojoGrimoire.Core.LibraryExtension
 
 /-!
 The shapes of declarations: the conventions the parameters of a free
@@ -30,6 +31,28 @@ def checkFunctionName (fd : FunDecl) : Except CheckError Unit :=
       methodOnlyOperator fd.name then
     throw (.notAMethod fd.name)
   else pure ()
+
+/-- Rejects a method of an extension with a name that a free function may not have either: that of a
+destructor or of an operator that is only a method's (#2503). -/
+def checkExtensionName (fd : FunDecl) : Except CheckError Unit :=
+  if fd.name.startsWith "__deinit__" || baseName fd.name == "__del__" || methodOnlyOperator (baseName fd.name) || fd.name == "__mlir_i1__" then throw (.notAMethod (baseName fd.name)) else pure ()
+
+/-- Rejects the method `fd` of the struct `s` when it is an operator that takes another number of operands or has a
+result that it may not have (`operatorMisfit`). Between the two comes the name of a method of an extension
+(`checkExtensionName`). -/
+def checkOperator (prog : Program) (s : Name) (fd : FunDecl) : Except CheckError Unit := do
+  let misfit := operatorMisfit fd
+  if let some err@(.arityMismatch ..) := misfit then throw err
+  if (prog.extensionOf (s ++ "." ++ fd.name)).isSome then checkExtensionName fd
+  if let some err := misfit then throw err
+
+/-- Rejects the function `fd` as `checkExtensionName` does where it is a method that an extension gives a type of the
+library. -/
+def checkLibraryMember (prog : Program) (fd : FunDecl) : Except CheckError Unit :=
+  if (prog.extensionOf fd.name).isNone then pure () else
+  match libraryMember? prog.mark (baseName fd.name) with
+  | some m => checkExtensionName { fd with name := m }
+  | none => pure ()
 
 /-- Whether a free function named `m` is checked by `checkSpecialFunction`. -/
 def specialFunction (m : Name) : Bool :=

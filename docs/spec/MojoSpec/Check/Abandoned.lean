@@ -77,7 +77,7 @@ not rejected runs as the rules of destruction say.
 looked at in its trait, where `self` has only what the trait gives, and not once
 more in each struct that takes it. The methods of the library's types end every
 such value, or cannot be called with one. A requirement of a trait has no body,
-so nothing dies in it. Every other body is looked at with the structs that the
+so nothing dies in it, and neither has the signature that an import looks at. Every other body is looked at with the structs that the
 declarations before it resolve.
 :::
 
@@ -138,7 +138,7 @@ MojoGrimoire.Check.bodyEnds 17538942824016252942
 
 MojoGrimoire.Check.BodyEnds.abandonedAt 1859514457704106066
 
-MojoGrimoire.Check.takenBodies 15331106335324100099
+MojoGrimoire.Check.takenBodies 7642019653128195529
 
 MojoGrimoire.Check.uncheckedEnds 9928131282021959407
 

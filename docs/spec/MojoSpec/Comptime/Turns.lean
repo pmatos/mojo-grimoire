@@ -23,7 +23,7 @@ stands. In a method, that is after the signature of the method.
 :::
 
 ```pins
-MojoGrimoire.Comptime.declareCheck 1094408166077422075
+MojoGrimoire.Comptime.declareCheck 3018513749191340801
 
 MojoGrimoire.Comptime.setTurn 14610038973904638758
 

@@ -18,6 +18,11 @@ name of that function. While a call chooses among several declarations, the name
 no value of the type expected leaves the call to another declaration.
 :::
 
+:::readable MojoGrimoire.Comptime.lackedType
+*Rule: a member that is no type.* Where a type stands, `Self.m` with a method `m` of the struct is a value and no type,
+and any other name that the struct lacks is an unknown attribute.
+:::
+
 :::readable MojoGrimoire.Comptime.chosenCall MojoGrimoire.Comptime.chosenCalls MojoGrimoire.Comptime.literalPart MojoGrimoire.Comptime.holdsWhole MojoGrimoire.Comptime.wholeFloat
 *Rule: the arguments of a value in brackets.* A value that an initializer makes stands in its normal form
 as a call of the initializer that is chosen, with all its arguments: each one converted to the type of its
@@ -44,6 +49,8 @@ with what is declared of `C` at that place.
 :::
 
 ```pins
+MojoGrimoire.Comptime.lackedType 9729508475088059922
+
 MojoGrimoire.Comptime.chosenCall 10802977233541945070
 
 MojoGrimoire.Comptime.chosenCalls 12683474861354878628

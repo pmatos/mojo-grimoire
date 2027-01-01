@@ -13,8 +13,8 @@ open MojoSpecSite
 :::readable MojoGrimoire.Comptime.Stmt.valueDecl MojoGrimoire.Comptime.Stmt.blockValueDecl MojoGrimoire.Comptime.withLaterDefaults MojoGrimoire.Comptime.inferWhere MojoGrimoire.Comptime.typeWhere MojoGrimoire.Comptime.writtenTy
 *Definition: the type of a constant.* The type of `e` in `comptime N = e` is
 the one that a variable declared `var N = e` in the same place has, and that of a view is
-the view's own. It depends on the signatures of the other declarations, not on their bodies. Those
-that come later in the file count as well (`withLaterDefaults`).
+the view's own. It depends on the signatures of the other declarations, not on their bodies, and on
+the extensions that the place sees. Those that come later in the file count as well (`withLaterDefaults`).
 :::
 
 :::readable MojoGrimoire.Comptime.Stmt.unflushed MojoGrimoire.Comptime.Stmt.blockUnflushed
@@ -63,7 +63,7 @@ MojoGrimoire.Comptime.writtenTy 3216943013009342860
 
 MojoGrimoire.Comptime.evalFuel 9052106973408985181
 
-MojoGrimoire.Comptime.evaluate 8494510990965387620
+MojoGrimoire.Comptime.evaluate 10062650262444701866
 
 MojoGrimoire.Comptime.withoutHeld 2109818153147108218
 
@@ -87,7 +87,7 @@ MojoGrimoire.Comptime.neededBy 9182424501234067298
 
 MojoGrimoire.Comptime.withLaterDefaults 1269116420011176402
 
-MojoGrimoire.Comptime.inferWhere 15976246319448015675
+MojoGrimoire.Comptime.inferWhere 3172598510687003191
 
 MojoGrimoire.Comptime.neverComputed 2736329405328062064
 

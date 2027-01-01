@@ -143,6 +143,25 @@ def firstRound (prog : Program) (resolved : Resolutions) : Decl → ResolveM Uni
       runTurns (· == .twice sd.name)
     | none => pure ()
 
+/-- The members `ms` of the struct number `i` in the parts that have turns of their own, each with whether it is the
+struct's: those of the extensions above the struct, its own, and those of the extensions below it. -/
+def memberParts (prog : Program) (i : Nat) (sd : StructDecl) (ms : List Member) : List (List Member × Bool) :=
+  if prog.mark.isEmpty || (prog.extensionsOf sd.name).isEmpty then [(ms, true)] else
+  let order := prog.order
+  let turnOf (e : Extension) := order.findIdx fun d => match d with
+    | .func j => (prog.funs[j]?).any (·.name == e.head)
+    | _ => false
+  let own := order.findIdx fun d => match d with
+    | .struct j _ => i == j
+    | _ => false
+  let numbers := ((prog.extensionsOf sd.name).filter fun e => turnOf e < own).map (·.number)
+  let extensionAt : Member → Option Nat
+    | .method j => ((sd.methods[j]?).map (·.name)).bind fun m => prog.extensionOf (sd.name ++ "." ++ m)
+    | _ => none
+  let (own, added) := ms.partition fun m => (extensionAt m).isNone
+  let (above, below) := added.partition fun m => (extensionAt m).any numbers.contains
+  [(above, false), (own, true), (below, false)]
+
 /-- The turn of a declaration in the second round: the members of a struct
 (as in `checkStruct`), the signatures of what its traits require, and what
 is left to check of it once its members are. -/
@@ -157,34 +176,37 @@ def secondRound (prog : Program) (resolved : Resolutions) : Decl → ResolveM Un
     let constants (s : Name) (n : Nat) := runTurns fun
       | .member s' before => s == s' && before ≤ n
       | _ => false
-    let turns := (membersByName sd ms).filter (!suppliedMethod sd ·.2)
-    let ordered := turns.map (·.2)
-    for (n, m) in turns do
-      constants sd.name n
-      checkAt sd.name (checkFieldsBefore sd ms m)
-      if let .method j := m then
-        resolveMethod prog false sd j
-        if sd.trait then ((sd.methods[j]?).map (·.name)).forM (resolveDefaults prog resolved sd ·)
-      if let some n := repeatedBefore sd ordered m then repeatedMethod prog sd.name n
-      if let some fd := memberBody sd m then
-        if let some (who, _) := memberCheck prog false sd resolved m then
-          resolveBody prog who fd fun fd =>
-            match memberCheck prog false (withMemberBody sd m fd) resolved m with
-            | some (_, check) => check .type .ends
-            | none => pure (none, [])
-          if m matches .method _ then checkAt who (unknownDecorators prog .method (sd.name ++ "." ++ fd.name))
-      if m == .init then checkCopying prog sd
+    let places := (membersByName sd ms).filter (!suppliedMethod sd ·.2)
+    let ordered := places.map (·.2)
+    for (part, isOwn) in memberParts prog i sd ms do
+      for (n, m) in places.filter (part.contains ·.2) do
+        if isOwn then constants sd.name n
+        checkAt sd.name (checkFieldsBefore sd ms m)
+        if let .method j := m then
+          resolveMethod prog false sd j
+          if sd.trait then ((sd.methods[j]?).map (·.name)).forM (resolveDefaults prog resolved sd ·)
+        if let some n := repeatedBefore sd ordered m then repeatedMethod prog sd.name n
+        if let some fd := memberBody sd m then
+          if let some (who, _) := memberCheck prog false sd resolved m then
+            resolveBody prog who fd fun fd =>
+              match memberCheck prog false (withMemberBody sd m fd) resolved m with
+              | some (_, check) => check .type .ends
+              | none => pure (none, [])
+            if m matches .method _ then checkAt who (unknownDecorators prog .method (sd.name ++ "." ++ fd.name))
+        if m == .init then checkCopying prog sd
+      if isOwn then
+        constants sd.name part.length
+        if sd.trait then
+          for fd in prog.funs do
+            if let some x := defaultOf? sd.name fd.name then
+              unless sd.methods.any (·.name == x) do resolveDefaults prog resolved sd x
+        for t in conformedTraits prog sd do
+          constants t.name t.methods.length
+          for j in List.range t.methods.length do resolveMethod prog false t j
+        match checkStruct prog false sd part resolved with
+        | .error ⟨_, .traitConformance _ "Comparable"⟩ | .ok _ => pure ()
+        | .error e => throw e
     constants sd.name ms.length
-    if sd.trait then
-      for fd in prog.funs do
-        if let some x := defaultOf? sd.name fd.name then
-          unless sd.methods.any (·.name == x) do resolveDefaults prog resolved sd x
-    for t in conformedTraits prog sd do
-      constants t.name t.methods.length
-      for j in List.range t.methods.length do resolveMethod prog false t j
-    match checkStruct prog false sd ms resolved with
-    | .error ⟨_, .traitConformance _ "Comparable"⟩ | .ok _ => pure ()
-    | .error e => throw e
 
 /-- Whether a struct meets what its traits require, looked at after both
 rounds: the constants they promise, then the methods. -/

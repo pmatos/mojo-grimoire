@@ -96,4 +96,5 @@ The model follows these points (`Parse/PlainLines.lean`, `Parse/ChainValues.lean
 `Parse/UndeclaredNames.lean`, `Parse/EllipsisValues.lean`, `Parse/FileScope.lean`, `Parse/Assignment.lean`, `Check/Decorators.lean`).
 `behind.json` lists what it leaves out: `...` as the only index of a list and in a
 `List` without its type (`dots_21`, `dots_34`, `dots_55`), the call of an `async` function (point 9), and in decorators the number of the
-arguments of a call in `@align(…)` and the place of `@a.b` after the signature.
+arguments of a call in `@align(…)` and the place of `@a.b` after the signature, and a constant in a struct of one
+line, `struct P: comptime K = 4` (`st_oneline_*`).

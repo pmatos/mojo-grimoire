@@ -66,7 +66,7 @@ the type with the struct's own origins, and fits `Self` in the trait.
 register-passable type would have no memory there. A `ref` parameter has.
 :::
 
-:::readable MojoGrimoire.Check.preludeRequirement MojoGrimoire.Check.ownInits MojoGrimoire.Check.unmetTrait MojoGrimoire.Check.checkTraitRequirements
+:::readable MojoGrimoire.Check.preludeRequirement MojoGrimoire.Check.ownInits MojoGrimoire.Check.unmetOwn MojoGrimoire.Check.unmetTrait MojoGrimoire.Check.checkTraitRequirements
 *Rule: a struct that does not conform.* The first struct, in the order of
 the declarations, that conforms to a trait one of whose requirements none
 of its methods fits is rejected with `traitConformance`, naming the first
@@ -93,6 +93,15 @@ only by a static method, and any other only by a method that is not. This comes 
 been through the type phase, and before the flow phase.
 :::
 
+:::readable MojoGrimoire.Check.givenRequirements MojoGrimoire.Check.givenBounds MojoGrimoire.Check.givenDecls MojoGrimoire.Check.nthName MojoGrimoire.Check.fittingAt MojoGrimoire.Check.witnessAt? MojoGrimoire.Check.unmetGiven
+*Rule: a trait that an extension gives.* Each method that the trait requires must be met by exactly one method,
+of the struct or of that extension. One in another extension counts only against it, when that one gives the
+trait too. The defaults of the trait are not taken, so an extension that gives `Writable` needs
+`write_repr_to` beside `write_to`, and one that gives `Comparable` needs all four comparisons. A trait that another extension lists is met there. An extension that
+stands where it can give nothing must not hold what its trait asks for, and the struct itself must have exactly one
+method for each requirement.
+:::
+
 ```pins
 MojoGrimoire.Core.Ty.renameStruct 13177688727860745387
 
@@ -110,7 +119,7 @@ MojoGrimoire.Check.fitsRequirement 1621897172174310950
 
 MojoGrimoire.Check.preludeRequirement 9673658613408488376
 
-MojoGrimoire.Check.unmetTrait 2984005883495985784
+MojoGrimoire.Check.unmetTrait 9076827959205809583
 
 MojoGrimoire.Check.checkTraitRequirements 9574629499510513054
 
@@ -124,4 +133,21 @@ MojoGrimoire.Core.StructDecl.requires 16949023070022521941
 MojoGrimoire.Check.returnsOpenOrigin 7720155788409568241
 MojoGrimoire.Check.checkOpenOrigins 10151821756659548175
 MojoGrimoire.Check.withResult 16408538584339071898
+
+MojoGrimoire.Check.unmetOwn 2911957968299340284
+
+MojoGrimoire.Check.givenRequirements 5247978542007040798
+
+MojoGrimoire.Check.givenBounds 9182438964093336952
+
+MojoGrimoire.Check.givenDecls 8754141318629061346
+
+MojoGrimoire.Check.unmetGiven 9542619032538941659
+
+MojoGrimoire.Check.nthName 901950696165853647
+
+MojoGrimoire.Check.fittingAt 17636526671027681338
+
+MojoGrimoire.Check.witnessAt? 5266202559706817816
+
 ```

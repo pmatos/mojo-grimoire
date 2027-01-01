@@ -167,9 +167,10 @@ It reads as an unknown name, `unknownVariable`. The others are in
 
 ## Status
 
-Steps 1 to 5 of the loop are done. Of the 1,684 probes here the model agrees with
-1,678. The others wait for another feature, whose issue is beside each in this folder's
+Steps 1 to 5 of the loop are done. Of the 1,689 probes here the model agrees with
+1,682. The others wait for another feature, whose issue is beside each in this folder's
 `behind.json`: methods that exist only for some types (`cond_*`), and a constant of `DType`
-that is called (`dtype_constant_called`). In `operator_ever_more` an operator
+that is called (`dtype_constant_called`). An unknown bound of a method's parameter comes
+after the errors of functions, and the model reports it first (`ub_method_vs_main`). In `operator_ever_more` an operator
 of `S[k]` gives an `S[k + 1]`, which the model leaves out: it takes an operator
 to be reached with its struct, so there would be no last one.
