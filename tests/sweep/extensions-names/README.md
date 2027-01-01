@@ -69,7 +69,6 @@ The second part of the feature of [extensions](../extensions/README.md)
 ## Status
 
 All probes are recorded and explained; see
-[extensions](../extensions/README.md#status). The model disagrees on two, both
+[extensions](../extensions/README.md#status). The model disagrees on one, which is
 the same without an extension (#2501): `im_list_literal`, an initializer that
-takes a list literal, and `im_eq_via_conform_struct`, the order of an unknown
-bound and an error in `main`.
+takes a list literal.

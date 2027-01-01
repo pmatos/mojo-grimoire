@@ -33,7 +33,7 @@ reference names is known there, but it has no place (`MojoGrimoire.Check.originN
 program that runs has no such names, so the origin keeps them with a mark.
 :::
 
-:::readable MojoGrimoire.Comptime.withSelf MojoGrimoire.Comptime.selfName MojoGrimoire.Comptime.calledIn MojoGrimoire.Comptime.copyDecorators MojoGrimoire.Comptime.State.siteKey
+:::readable MojoGrimoire.Comptime.withSelf MojoGrimoire.Comptime.selfName MojoGrimoire.Comptime.calledIn MojoGrimoire.Comptime.copyDecorators MojoGrimoire.Comptime.copyMarkers MojoGrimoire.Comptime.State.siteKey
 *Convention: the scope of a declaration's copy.* A method with values for its parameters keeps the meaning that `Self` has in the
 struct, the name that calls use for it, and the extensions that the method itself sees.
 :::
@@ -48,7 +48,7 @@ receives the text of its literal, a `StaticString`.
 ```pins
 MojoGrimoire.Comptime.defaultValue 4217390165280181190
 
-MojoGrimoire.Comptime.copyDefaults 12252634246928934702
+MojoGrimoire.Comptime.copyDefaults 853081777161022417
 
 MojoGrimoire.Comptime.namedByDefaults 902360849212135256
 
@@ -64,8 +64,10 @@ MojoGrimoire.Comptime.selfName 6851403333555694376
 
 MojoGrimoire.Comptime.calledIn 15691668759741839749
 
-MojoGrimoire.Comptime.copyDecorators 3310814307158525473
+MojoGrimoire.Comptime.copyDecorators 3342423236388144127
 
 MojoGrimoire.Comptime.State.siteKey 13930975208833930366
+
+MojoGrimoire.Comptime.copyMarkers 14305778863628699540
 
 ```

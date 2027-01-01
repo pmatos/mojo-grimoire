@@ -91,6 +91,20 @@ and checked is that of [modules-order](../modules-order/README.md).
    an extension is not seen. An expression at file scope, a nested function and
    a closure see what their file or the function around them sees (`fn_*`,
    `ni_*`).
+   - An initializer that the body does not see changes nothing there, whatever
+     its parameters are: `*a`, `**k`, ones with default values or ones that
+     take only a name (`ui_*`, `aa_kwonly*`). Nor does it make a move or a copy
+     ambiguous (`um_*`, `x_move_*`, `u_copy_*`), which it does where it is
+     seen (`rv_*`). So it is with one that has `*a` beside others (`pk_*`).
+   - *A subscript needs a getter that the body sees.* With a setter alone it is
+     `missingMethod` (`ss_setter_alone*`), and an assignment asks for the getter
+     first (`ss_*`, `sg_*`, and `getter_first` in
+     [struct-subscripts](../struct-subscripts/README.md)). One seen getter that
+     does not take the index has its own error, such as `typeMismatch`, and
+     several have `noMatchingMethod` (`sl_get_*`).
+   - *A constant made with an initializer of an extension* is made with the one
+     that its own file sees, wherever it stands: at file scope, in a function,
+     as a default value, as a length or in brackets (`ci_*`, `sk_*`, `pc_*`).
 7. **What is checked of an imported extension.** Its head, a field in its body
    and what its traits miss, once it is in the list of a file that is checked,
    and after the bodies of the `main` file unless a lookup needs it before
@@ -103,6 +117,10 @@ and checked is that of [modules-order](../modules-order/README.md).
 
 `zc_*` combine this with the third point of
 [extensions-conform](../extensions-conform/README.md#rule).
+
+`random_seen_*` are programs of two files that each give one struct initializers,
+methods, subscripts and constants of the same names, with uses in any order.
+They are chosen from 1,110: those on which the model was wrong, and 36 others.
 
 `random_files_*` are programs of up to six files with extensions, imports and
 uses in any order. A predictor written from points 1 to 3 gives the first
@@ -126,5 +144,24 @@ compiler would, so they wait in `behind.json` for that bug (#177). So do nine th
 without naming it, such as a subscript, before the `from` import that brings the
 extension (`sy_above_import`, `sy_in_c_before`, `fn_nested_from_import` and six of
 `ni_*`): the compiler rejects them, and the model already sees the extension there.
-`ol_const_plain` waits for a constant in a struct of one line (#2501). See also
+So do `rv_local_import` and `rv_method_local`, where a function imports the file
+with the extension in its body, and a move stands before the first use of that import.
+
+These wait for other rules (#2501):
+
+- `ol_const_plain`: a constant in a struct of one line.
+- `sl_get_*`, `sl_call_*`, `ss_str_*`, `random_seen_4052` and `random_seen_5091`:
+  the one getter or `__call__` that the body sees does not take the arguments,
+  and another file has one too. The model rejects the program with
+  `noMatchingMethod`, as it does for several.
+- `ci_init_default` and `sk_init_brackets`: a default value of an initializer
+  that is made with an initializer of the same struct is `recursiveStruct`, also
+  without an extension (`pp_init_default_*` in `defaults`).
+- `random_seen_2083`: the order of errors of `eo_*` in
+  [extensions-order](../extensions-order/README.md#status).
+- `ui_keywords` and `ui_none_name`: `**k` without `var`, or a parameter with the
+  name `_`, is an error only in an initializer that is looked at, and the model
+  finds it when it reads the file.
+
+See also
 [extensions](../extensions/README.md#status).

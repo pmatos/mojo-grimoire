@@ -282,6 +282,7 @@ def storeIndices (prog : Program) (env : TyEnv) (q : Place) (args : List Expr) (
       let (gets, sets) := (indexCallees prog s "__getitem__", indexCallees prog s "__setitem__")
       if gets.isEmpty then .assign (if values.isEmpty then .index q e else bindIndices prog env q args) e else
       if listMisfits prog env gets args then .expr (.method q "__getitem__" args) else
+      if let some read := if (misboundIndices gets names false).isSome then none else misread? prog env s gets q args then .expr read else
       match misfit? gets sets names values e, sets, values with
       | some call, _, _ => .expr call
       | none, [c], values =>

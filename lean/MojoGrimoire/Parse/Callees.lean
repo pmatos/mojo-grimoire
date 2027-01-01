@@ -147,22 +147,24 @@ def methodCallees (prog : Program) (s m : Name) : List Callee :=
 /-- The declarations that a call of the method `m` of the struct `s` may
 run, where `views` gives the archetypes that `s` stands for, if any: the
 one that meets each requirement of an archetype, with the names of the
-archetype's parameters. A case of an `enum` is a value and runs none
-(`calledCase`, #1810). -/
+archetype's parameters. A view may name the one that meets a requirement itself
+(`metView`). A case of an `enum` is a value and runs none (`calledCase`, #1810). -/
 def viewCallees (prog : Program) (views : List (Name × Name)) (s m : Name) : List Callee :=
   if (caseOfEnum prog (.struct s) m).isSome then [] else
   let cs := methodCallees prog s m
-  match (views.filter (·.1 == s)).flatMap fun (_, a) => (methodCallees prog a m).map (a, ·) with
-  | [] => cs
-  | rs =>
-    let met := rs.filterMap fun (a, r) =>
-      let req := { r.cand.fd with name := baseName r.cand.fd.name }
-      let fitting := cs.filter fun c => c.cand.static == r.cand.static && fitsRequirement prog a s req c.cand.fd
-      (fitting.find? (fun c => prog.isWitness (s ++ "." ++ c.cand.name)) <|> fitting.head?).map fun c =>
-        { c with beside := c.beside || cs.length > 1, params := (c.params.zip r.params).map fun ((p, _), (_, f)) => (p, f) }
-    -- Two traits may ask for the same method.
-    let met := met.zipIdx.filterMap fun (c, i) => if (met.take i).any (·.cand.name == c.cand.name) then none else some c
-    if met.isEmpty then cs else met
+  let seenAs (c : Callee) (fs : List (Param × Formal)) : Callee :=
+    { c with beside := c.beside || cs.length > 1, params := (c.params.zip fs).map fun ((p, _), (_, f)) => (p, f) }
+  let met := (views.filter (·.1 == s)).flatMap fun (_, a) => match metParts? a with
+    | some (g, key, names) => (cs.filter (·.cand.name == g)).map fun c =>
+        let ps := c.cand.fd.params
+        if ps.length != names.length then c else
+          seenAs c (formalParams prog key ((ps.zip names).map fun (p, x) => { p with name := x }))
+    | none => (methodCallees prog a m).filterMap fun r =>
+        let fitting := cs.filter fun c => fitsRequirement prog a s r.cand.fd c.cand.fd
+        (fitting.find? (fun c => prog.isWitness (s ++ "." ++ c.cand.name)) <|> fitting.head?).map (seenAs · r.params)
+  -- Two traits may ask for the same method.
+  let met := met.zipIdx.filterMap fun (c, i) => if (met.take i).any (·.cand.name == c.cand.name) then none else some c
+  if met.isEmpty then cs else met
 
 /-- The declarations `cs` of a method as a call through a value sees them: the
 receiver is no argument, but a static method has none (#1819). -/

@@ -84,6 +84,12 @@ def FunDecl.renameStruct (a b : Name) (fd : FunDecl) : FunDecl :=
             result := Ty.renameStruct a b fd.result, raises := fd.raises.map (Ty.renameStruct a b),
             body := Stmt.blockRenameStruct a b fd.body }
 
+/-- Whether the method `fd` that the struct `s` takes from the trait `tr` is static there, where several
+may have its name. -/
+def givesStatic (tr : StructDecl) (s : Name) (fd : FunDecl) : Bool :=
+  let params (fd : FunDecl) := (FunDecl.renameStruct tr.name s fd).params
+  tr.withStatics.any fun (gd, static) => static && gd.name == fd.name && params gd == params fd
+
 /-- The methods that `sd` takes from the traits `ts`: each method of a
 trait, by its order, that `sd` does not declare by name and that no earlier
 trait gave, as a method of `sd`. For a struct only the defaults are

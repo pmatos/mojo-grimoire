@@ -55,7 +55,7 @@ MojoGrimoire.Comptime.methodKey 7611781410147006734
 
 MojoGrimoire.Comptime.openMethods 6598687959069139196
 
-MojoGrimoire.Comptime.takingMethods 5649585167317559525
+MojoGrimoire.Comptime.takingMethods 2719559941430992217
 
 MojoGrimoire.Comptime.typeIn 15414859961080277099
 

@@ -22,11 +22,12 @@ value when the struct is constructed without brackets.
 generic code, while `A.k` is the literal.
 :::
 
-:::readable MojoGrimoire.Comptime.State.givenTo MojoGrimoire.Comptime.isParameterIn MojoGrimoire.Comptime.givenMember?
+:::readable MojoGrimoire.Comptime.State.givenTo MojoGrimoire.Comptime.boundsIn? MojoGrimoire.Comptime.givenMember?
 *Rule: a member whose trait an extension gives.* Let a trait ask for a type `E`, let the struct `P` declare
 `comptime E = Int`, and let only an extension of `P` list the trait. In a function with the parameter `X`, called with
 `P` for `X`, the type `X.E` is then only what the trait says of it, some type with the bounds of `E`. An
 `Int` is no value of it, and it can be printed only if a bound says so. `P.E` is `Int`, and so is `A.E` after `comptime A = P`.
+When several traits in the bounds of `X` ask for `E`, the last of them by name decides: `X.E` is `Int` if `P` itself lists that one.
 :::
 
 ```pins
@@ -37,8 +38,8 @@ MojoGrimoire.Comptime.asPromised 9159865648099612740
 
 MojoGrimoire.Comptime.State.givenTo 17176315586305466736
 
-MojoGrimoire.Comptime.isParameterIn 9842337981171110780
+MojoGrimoire.Comptime.givenMember? 12509383547774291764
 
-MojoGrimoire.Comptime.givenMember? 15671298200643447661
+MojoGrimoire.Comptime.boundsIn? 115243501995273100
 
 ```

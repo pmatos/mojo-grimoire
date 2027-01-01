@@ -84,8 +84,7 @@ def declared (r : Reader) : M Program := do
   let givers := source.extensions.filter fun e => !e.traits.isEmpty || !(headErrors source e).isEmpty
   modify fun st => { st with givers, extended := source.extendedLibrary, out :=
     { structs := source.structs.map empty, funs := funs.map bare, mark := source.mark, shown := source.shown, imported := source.imported
-      cases := source.cases, decorators := source.decorators.filter fun (k, ds) =>
-        k.startsWith constantKeyStart || ds.any (·.name == extendsDecorator) || source.structs.any fun sd => sd.trait && sd.name == k } }
+      cases := source.cases, decorators := startingDecorators source funs } }
   -- The structs with no parameters, which those of an earlier one may name.
   for sd in source.structs do
     if !sd.trait && ((signature? source sd.name).getD {}).params.isEmpty then
@@ -115,7 +114,7 @@ def declared (r : Reader) : M Program := do
     let mut decls := first
     if !sd.trait then
       for (o, k) in (ownSignatures source (some sd.name) sd.methods).zipIdx do
-        let o ← declareOwn r sd outer ms o s!"{k}" o.name
+        let o ← notingBrackets sd.name o.source k (declareOwn r sd outer ms o s!"{k}" o.name)
         let more ← ordered declareChecks
         decls := decls ++ more
         ms := ms ++ [o]
@@ -190,7 +189,7 @@ def declared (r : Reader) : M Program := do
       let ms := (structs[i]?).getD []
       let facts ← structFacts sd i
       let inits ← withInits r sd ((← get).out.structs.getD i sd) (((owns[i]?).map (·.2.2)).getD []) facts
-      let methods ← methodStubs sd i true facts
+      let methods ← atMembers (methodStubs sd i true facts)
       let statics := (ms.zipIdx.filter (sd.staticAt ·.2)).map fun (o, k) =>
         overloadName o.name ((ms.take k).countP (·.name == o.name))
       let some done := (← get).out.structs[i]? | pure ()
@@ -245,8 +244,7 @@ def declared (r : Reader) : M Program := do
           if sd.requires o.source || o.source.params.any (·.conv == .out) then continue
           let fd := FunDecl.renameStruct sd.name (selfOf sd.name) o.source
           let names := (← calledIn sd.name) ++ self
-          -- Only a method can end its receiver, so that this one is a method
-          -- of the type that stands for `Self`.
+          -- Only a method can end its receiver, so this is one of the type that stands for `Self`.
           if fd.params.any (·.conv == .deinit) && plainSignature o.source && o.sig == {} then
             let s := (← get).out.structs.findIdx (·.name == selfOf sd.name)
             let some of := (← get).out.structs[s]? | continue
@@ -275,13 +273,13 @@ def declared (r : Reader) : M Program := do
           declaredIteration sd traits
           declaredRequirements r sd ms conformed
           declaredConformances r sd
-          declaredGiven r sd
+          declaredGiven r sd ms
           declareChecks sd.name (.promised sd.name)
           declaredFields r sd
           declareChecks sd.name
           for x in declaredKeys source do
             if x == sd.name || x.startsWith (sd.name ++ ".") then
-              copyDefaults r x x (defaultParams source x).1 (ownOf x) true (memberSite sd x))
+              copyDefaults r x (checkedKey sd.name ms x) (defaultParams source x).1 (ownOf x) true (memberSite sd x))
         let facts ← declaredClaims r sd.name sig outer [] []
         let places := (sd.replacedInits.zipIdx.filter (·.1.name == "__init__")).map fun (_, k) => Slot.replaced i k
         for (o, slot) in is.zip (places ++ [.init i]) do

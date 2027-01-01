@@ -157,6 +157,8 @@ where the declaration itself is rejected.
     a constant passed there costs, by the
     [overload rule](../variadic-overloads/README.md).
 
+    A default stays with its method when an earlier one of the name has a false
+    `where` or parameters in brackets (`dk_*`).
 11. **Beside a copy or a move.** `Copyable` gives a struct `__init__(*, copy: Self)`. An
     initializer of its own with `copy: Self` and more parameters, all with default
     values, fits `S(copy=a)` as well, so the call is ambiguous (`cp_g`, `co_*`). The same
@@ -228,8 +230,10 @@ parameters of one name with defaults. [behind.json](behind.json) lists the
 probes on which the model disagrees, by cause:
 
 - the class of an error for a `lambda` (`lf_d`, #2501);
-- a call through a trait that asks for two methods of one name (`tn_two_reqs*`,
-  #2501), which has no extension.
+- a default value of an initializer that is made with an initializer of the same
+  struct, which is `recursiveStruct` (`pp_init_default_*`, #2501);
+- a call in the body of a struct with parameters, of a method with a `where` beside
+  just one other of its name, also without a default (`dk_own_body_one_other`, #2501).
 
 `random_*` and two more generators gave 1,490 calls and programs that the model
 runs as the compiler does.

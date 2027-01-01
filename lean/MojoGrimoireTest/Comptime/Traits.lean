@@ -388,4 +388,32 @@ def main():
 "
   "unprovenConstraint" "g"
 
+-- A trait may ask for several methods of one name, one of them with `Self` or any number of arguments, and a
+-- constant is made by the same method as at run time (`o_pack_beside_self`, `q_pack_constant`, `q_two_plain`).
+private def merging (main : String) : String := "trait Merge:
+    def add(self, other: Self) -> Int: ...
+    def add(self, *n: Int) -> Int: ...
+@fieldwise_init
+struct Sum(Merge, Copyable):
+    var t: Int
+    def add(self, *n: Int) -> Int: return len(n)
+    def add(self, other: Self) -> Int: return other.t * 10
+def fill[W: Merge](w: W, o: W) -> Int: return w.add(o) * 100 + w.add(5, 6, 7)
+" ++ main
+
+#guard prints (merging "def main(): print(fill(Sum(1), Sum(2)))\n") ["2003"]
+#guard prints (merging "comptime N = fill(Sum(1), Sum(2))\ndef main(): print(N)\n") ["2003"]
+#guard prints "trait Merge:
+    def add(self, n: Int) -> Int: ...
+    def add(self, s: String) -> Int: ...
+@fieldwise_init
+struct Sum(Merge, Copyable):
+    var t: Int
+    def add(self, s: String) -> Int: return 3
+    def add(self, n: Int) -> Int: return 20
+def fill[W: Merge](w: W) -> Int: return w.add(5) + w.add(\"s\") * 100
+def main(): print(fill(Sum(1)))
+"
+  ["320"]
+
 end MojoGrimoireTest.Comptime.Traits

@@ -20,4 +20,14 @@ def StructDecl.staticAt (sd : StructDecl) (i : Nat) : Bool :=
     let base := baseName fd.name
     sd.statics.contains (overloadName base ((sd.methods.take i).countP (baseName ·.name == base)))
 
+/-- The methods of the struct, each with whether it is static. -/
+def StructDecl.withStatics (sd : StructDecl) : List (FunDecl × Bool) :=
+  sd.methods.zipIdx.map fun (fd, i) => (fd, sd.staticAt i)
+
+/-- The names that tell the static ones of the methods `ms` of a struct (`StructDecl.statics`). -/
+def staticNames (ms : List (FunDecl × Bool)) : List Name :=
+  ms.zipIdx.filterMap fun ((fd, static), i) =>
+    let base := baseName fd.name
+    if static then some (overloadName base ((ms.take i).countP (baseName ·.1.name == base))) else none
+
 end MojoGrimoire.Core

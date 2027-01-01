@@ -45,10 +45,12 @@ the call has `*e` where no parameter `*xs` takes it. A function that does not co
 though that type was chosen for it is another such error.
 :::
 
-:::readable MojoGrimoire.Core.viaMethod MojoGrimoire.Core.viaParts
+:::readable MojoGrimoire.Core.viaMethod MojoGrimoire.Core.viaParts MojoGrimoire.Core.metView MojoGrimoire.Core.metParts?
 *Definition: a method called through a type parameter.* The call names the
 parameters of the method that the type parameter's bound declares, whatever the
-names in the struct that stands for the type parameter.
+names in the struct that stands for the type parameter. It runs a method that meets one of
+those that the bound declares. Where the types of these hold compile-time code, such as `Self`, each method that
+meets one is named with it.
 :::
 
 :::readable MojoGrimoire.Core.boundCallee MojoGrimoire.Core.boundName?
@@ -136,4 +138,9 @@ MojoGrimoire.Core.inBrackets 13436240247622381106
 MojoGrimoire.Core.isBoundIndices 17008269402768433745
 
 MojoGrimoire.Core.severalIndices 4073083749230255324
+
+MojoGrimoire.Core.metView 13695216901867649115
+
+MojoGrimoire.Core.metParts? 6460107184470572869
+
 ```

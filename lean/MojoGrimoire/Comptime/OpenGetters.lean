@@ -17,6 +17,8 @@ structure OpenPart where
   owner : Place
   named : Bool
   args : List Expr
+  /-- Whether the types may have to choose among declarations: several have no brackets, or none has. -/
+  byTypes : Bool := false
 
 /-- The method that reads the part, or that writes it. -/
 def OpenPart.method (p : OpenPart) (writes : Bool) : Name :=
@@ -27,8 +29,8 @@ def OpenPart.method (p : OpenPart) (writes : Bool) : Name :=
   | true, true => "__setattr__"
 
 /-- The part of a value that the place `p` names, when a declaration of the
-method that reads it, or writes it (`writes`), has parameters in brackets. A
-member that the struct has is none. -/
+method that reads it, or writes it (`writes`), has parameters in brackets, or one of several has a
+`where` that does not hold. A member that the struct has is none. -/
 def openPart? (r : Reader) (sc : Scope) (p : Place) (writes : Bool := false) : M (Option OpenPart) := do
   let some (q, name, args) := (match p with
     | .index q i => some (q, none, (indices? i).getD [i])
@@ -47,8 +49,12 @@ def openPart? (r : Reader) (sc : Scope) (p : Place) (writes : Bool := false) : M
   let source := (← get).source
   let st ← get
   let declared := (sd.methods.filter (·.name == m)).zipIdx.filter fun (_, k) => !st.hides (s ++ "." ++ overloadName m k)
-  if !declared.any (fun (_, k) => (signature? source (signatureKey (some s) m k)).any (!·.params.isEmpty)) then return none
+  -- Of several, one whose `where` does not hold takes no arguments, and the error is that none fits.
+  let lacking := declared.length > 1 && st.missing.any fun (y, n, e) => y == x && n == m && e matches .violatedConstraint ..
+  let sigs := declared.map fun (_, k) => (signature? source (signatureKey (some s) m k)).getD {}
+  let closed := sigs.all (·.params.isEmpty)
+  if closed && !lacking then return none
   if name.any fun k => (sd.fields.lookup k).isSome || sd.methods.any (·.name == k) then return none
-  return some { part with struct := x, owner := q }
+  return some { part with struct := x, owner := q, byTypes := closed || sigs.countP (·.params.isEmpty) > 1 }
 
 end MojoGrimoire.Comptime

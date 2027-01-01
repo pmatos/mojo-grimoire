@@ -37,11 +37,11 @@ in the order of the text.
 ```pins
 MojoGrimoire.Comptime.OpenPart.kind 8975944412171933914
 
-MojoGrimoire.Comptime.updateStep 5795958578976903030
+MojoGrimoire.Comptime.updateStep 100678204263272379
 
 MojoGrimoire.Comptime.readsAnyTime 11979866404275758704
 
 MojoGrimoire.Comptime.heldOperands 2679874435037223426
 
-MojoGrimoire.Comptime.storeStep 14887357526909135363
+MojoGrimoire.Comptime.storeStep 15781489096331052424
 ```

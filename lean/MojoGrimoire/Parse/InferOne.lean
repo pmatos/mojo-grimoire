@@ -45,9 +45,11 @@ def inferredSignatures (prog : Program) : Program :=
     structs := p.structs.map fun sd =>
       { sd with init := sd.init.map signature, deinit := none, methods := sd.methods.map signature } }
 
-/-- Whether a function of the program `prog` has a parameter `*xs` or `**k`, of
+/-- Whether a function of the program `prog`, an initializer before the last one included, has a parameter `*xs` or `**k`, of
 which each call may make a copy (`withPacks`, `withKeywords`, #1917). -/
-def declaresCopies (prog : Program) : Bool := !(packDecls prog).isEmpty || !(keywordDecls prog).isEmpty
+def declaresCopies (prog : Program) : Bool :=
+  let prog := { prog with structs := prog.structs.map fun sd => { sd with methods := sd.methods ++ sd.earlierInits } }
+  !(packDecls prog).isEmpty || !(keywordDecls prog).isEmpty
 
 /-- The functions of the program `prog` with an origin in brackets: a body that names one as a value needs the struct
 that stands for its type (`withOriginValues`, #934). -/

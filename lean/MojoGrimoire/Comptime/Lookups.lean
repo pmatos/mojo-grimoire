@@ -14,10 +14,33 @@ namespace MojoGrimoire.Comptime
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 
+/-- Notes the lookup of a member of the struct `x` of the program, whose parameters may be left open: `Self`
+and the name of no variable are such names. -/
+def noteStruct (r : Reader) (sc : Scope) (x : Name) : M Unit := do
+  match sc.names.lookup x with
+  | some (.type (.struct s)) => noteNamed r sc s
+  | some _ => pure ()
+  | none => if (← get).source.structs.any (·.name == x) then noteNamed r sc x
+
+/-- Notes the lookup of a member of `p` where that is a struct, such as `P` or `P[4]`. -/
+def noteHead (r : Reader) (sc : Scope) : Place → M Unit
+  | .var x | .index (.var x) _ => noteStruct r sc (heldStruct x)
+  | _ => pure ()
+
+/-- Notes the lookups of the members in the type `t`, such as `Self.E`. -/
+def noteTypes (r : Reader) (sc : Scope) (t : Ty) : M Unit := do
+  let st ← get
+  if st.givers.isEmpty || !st.checking || st.applied then return
+  for s in Ty.structNames t do
+    let head := (s.takeWhile fun c => c != '.' && c != '[').toString
+    let rest := (s.drop head.length).toString
+    if rest.startsWith "." || ((rest.splitOn "]").getLast?).any (·.startsWith ".") then noteStruct r sc head
+
 /-- The type whose member the last part of the place `p` is. -/
 def lookedUp (r : Reader) (sc : Scope) : Place → M Unit
   | .field q _ | .index q _ | .transferred q => do
     lookedUp r sc q
+    noteHead r sc q
     noteLookup r sc (← receiverTy r sc q)
   | _ => pure ()
 
@@ -78,12 +101,29 @@ def refuseKeys (sc : Scope) (t : Ty) : M Ty := do
 def refuseCopies (sc : Scope) (ps : List Param) (args : List Expr) : M Unit := do
   for (p, a) in ps.zip args do if p.conv == .owned then refuseCopy sc a
 
+/-- Notes the errors in the brackets of the method that `e` calls, which come before those of the call. -/
+def noteBrackets (r : Reader) (sc : Scope) (e : Expr) : M Unit := do
+  let wrong := (← get).checks.needed.filter (·.1.2 == wrongBrackets)
+  if wrong.isEmpty || !(← get).checking then return
+  let (p, m) ← match e with
+    | .method p m _ | .callValue _ (.place (.field p m)) _ | .callValue _ (.place (.index (.field p m) _)) _ => pure (p, m)
+    | _ => return
+  let some (.struct s) ← receiverTy r sc p | return
+  let st ← get
+  let owner := ((st.structs.lookup s).map (·.1)).getD s
+  let some sd := st.source.structs.find? (·.name == owner) | return
+  for ((site, _), fs) in wrong do
+    if let .method x k := site then
+      if x == owner && (sd.methods[k]?).any (·.name == baseName m) then for f in fs do addExtra (.expr (.call f []))
+
 /-- Notes the lookups of the expression `e` itself, not those of its operands. -/
 def noteLookups (r : Reader) (sc : Scope) (e : Expr) : M Unit := do
+  noteBrackets r sc e
   if (← get).givers.isEmpty || !(← get).checking then return
   match e with
   | .method p m args => do
     lookedUp r sc p
+    noteHead r sc p
     let t ← receiverTy r sc p
     noteLookup r sc t
     if let some (.struct s) := t then
@@ -94,10 +134,13 @@ def noteLookups (r : Reader) (sc : Scope) (e : Expr) : M Unit := do
     lookedUp r sc p
     noteLookup r sc (← typeOf sc (.place p))
   | .callValue _ c _ => do
-    if let .place p := c then lookedUp r sc p
+    if let .place p := c then
+      lookedUp r sc p
+      noteHead r sc p
     noteLookup r sc (← typeOf sc c)
   | .call "$enter" (m :: _) => noteLookup r sc (← typeOf sc m)
   | .call f args => do
+    noteHead r sc (.var f)
     if let some t ← namedAt? r sc (.var f) then
       noteLookup r sc (some t)
       if let .struct s := t then

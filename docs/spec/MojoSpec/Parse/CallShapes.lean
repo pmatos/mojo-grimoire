@@ -36,7 +36,7 @@ MojoGrimoire.Parse.valueName 15718218737395964160
 
 MojoGrimoire.Parse.Place.callShapes 13132427024761361149
 
-MojoGrimoire.Parse.Expr.callShapes 12340387027019031415
+MojoGrimoire.Parse.Expr.callShapes 12777414312429541374
 
 MojoGrimoire.Parse.Expr.listCallShapes 13325526659866073422
 

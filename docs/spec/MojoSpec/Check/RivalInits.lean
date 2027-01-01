@@ -29,7 +29,8 @@ ambiguous call. The same holds for `move` in a struct that is `Movable`.
 :::readable MojoGrimoire.Check.heldTy MojoGrimoire.Check.movesTwice MojoGrimoire.Check.anyMovesTwice MojoGrimoire.Check.checkMoves
 *Rule: moves that are ambiguous.* `var b = a^`, `b = a^` and `return a^` run the initializer that takes
 `move`. If two fit, the statement is an ambiguous call. In a function with a type parameter `T`,
-the trait of `T` names the initializer, so there a move of a `T` is none.
+the trait of `T` names the initializer, so there a move of a `T` is none. An initializer of an extension counts
+only where the body sees that extension.
 :::
 
 :::readable MojoGrimoire.Check.checkFieldInits
@@ -38,17 +39,17 @@ field. If this is ambiguous for the type of one field, the struct is rejected, a
 :::
 
 ```pins
-MojoGrimoire.Check.rivalParam? 5184319995829518353
+MojoGrimoire.Check.rivalParam? 8560852827894614024
 
-MojoGrimoire.Check.ambiguousInit 4015679299693955463
+MojoGrimoire.Check.ambiguousInit 3936517661688599288
 
 MojoGrimoire.Check.heldTy 6399767216394681083
 
-MojoGrimoire.Check.movesTwice 13457075266254753014
+MojoGrimoire.Check.movesTwice 14382537562366999817
 
-MojoGrimoire.Check.anyMovesTwice 17843006539222499019
+MojoGrimoire.Check.anyMovesTwice 2498777856368193297
 
-MojoGrimoire.Check.checkMoves 4075065043492044846
+MojoGrimoire.Check.checkMoves 7652832338852841721
 
-MojoGrimoire.Check.checkFieldInits 13285127612590261730
+MojoGrimoire.Check.checkFieldInits 11498197668284035012
 ```

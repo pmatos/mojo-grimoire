@@ -12,7 +12,7 @@ open MojoSpecSite
 
 The names of `*xs` and `**k`, and of the copies of a function that has one.
 
-:::readable MojoGrimoire.Core.packName MojoGrimoire.Core.packOf? MojoGrimoire.Core.bareName MojoGrimoire.Core.packCopy MojoGrimoire.Core.standsForPack MojoGrimoire.Core.isPack
+:::readable MojoGrimoire.Core.packName MojoGrimoire.Core.packOf? MojoGrimoire.Core.bareName MojoGrimoire.Core.packCopy MojoGrimoire.Core.copiedName MojoGrimoire.Core.standsForPack MojoGrimoire.Core.isPack
 *Notation: a copy for each number of arguments.* A function `f` with `*xs`
 stands for the functions `f*0`, `f*1`, `f*2` and so on, where `f*n` has the $`n`
 parameters `xs*0` to `xs*(n-1)` in the place of `*xs`.
@@ -131,4 +131,7 @@ MojoGrimoire.Core.calledSelf 1349534667264486311
 MojoGrimoire.Core.originMark 4695075388380262115
 
 MojoGrimoire.Core.typedSlot 5152372358419231601
+
+MojoGrimoire.Core.copiedName 17217643069261495359
+
 ```

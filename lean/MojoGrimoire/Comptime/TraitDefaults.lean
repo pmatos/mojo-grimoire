@@ -94,6 +94,19 @@ def requirementsFor (st : State) (trs : List StructDecl) (m : Name) (onType : Bo
 def boundTraits (st : State) (call : String) : List StructDecl :=
   ((st.viaTrait.filter (·.1 == call)).map (·.2)).eraseDups.reverse.filterMap fun k => st.source.structs.find? fun sd => sd.trait && sd.name == k
 
+/-- What a call through the traits `traits` of the method `m`, of which the struct `sd` has several, may run where the
+struct is `x` in the program (`viaMethod`): what meets the requirements of each. The program does not hold a requirement with
+compile-time code (`openMethods`), so for a trait with one, each method is named itself. None if one is not known. -/
+def viewsOf? (st : State) (x : Name) (sd : StructDecl) (traits : List StructDecl) (m : Name) : Option (List (Name × Name)) :=
+  let own (k : Nat) : Name := (st.keptMethods.lookup (x, k)).getD ((sd.methods[k]?).elim "" (·.name))
+  List.flatten <$> traits.mapM fun tr =>
+    if !(openMethods st.source tr).any (·.1.name == m) then some [(x, tr.name)] else
+      (tr.methods.zipIdx.filter (·.1.name == m)).zipIdx.mapM fun ((req, k), n) => do
+        let j ← st.met.lookup (sd.name, tr.name, k) <|> witnessAt? st.source tr sd k
+        guard (own j == m)
+        let g := overloadName m ((List.range j).countP (own · == m))
+        pure (x, metView g (tr.name ++ "." ++ overloadName m n) (req.params.map (·.name)))
+
 /-- Whether one of the arguments `args` of a call of the method `m` has a name, and a trait of the program `p` asks for
 such a method: the name is that of the parameter in the trait. -/
 def namesForTrait (p : Program) (m : Name) (args : List Expr) : Bool :=
@@ -196,9 +209,11 @@ def withTraitValues (r : Reader) (sc : Scope) (p : Place) (m : Name) (ty : M (Op
   let several := sd.any fun sd => sd.methods.countP (·.name == m) > 1
   -- The types of the arguments tell which of two requirements that take them is meant, when the call is bound.
   if several && asked.length > 1 && !(← isOpenMethod m) then return args
-  let witness := sd.bind fun sd => (if several then witnessAt? st.source tr sd k else none).or (sd.methods.findIdx? (·.name == m))
-  let method := if several && !(← isOpenMethod m) then req else ((sd.bind fun sd => witness.bind (sd.methods[·]?))).getD req
-  let owner := if several && !(← isOpenMethod m) then key else (sd.elim tr.name (·.name)) ++ "." ++
+  let met := sd.bind fun sd => if several then (st.met.lookup (sd.name, tr.name, k)).or (witnessAt? st.source tr sd k) else none
+  let witness := met.or (sd.bind (·.methods.findIdx? (·.name == m)))
+  let byTrait := several && !(← isOpenMethod m) && (sd.bind (viewsOf? st x · (boundTraits st call) m)).isSome
+  let method := if byTrait then req else ((sd.bind fun sd => witness.bind (sd.methods[·]?))).getD req
+  let owner := if byTrait then key else (sd.elim tr.name (·.name)) ++ "." ++
     overloadName m ((sd.bind fun sd => witness.map fun j => (sd.methods.take j).countP (·.name == m)).getD 0)
   let own := if receiver then method.params.drop 1 else method.params
   let given ← filledFrom r key req [("Self", .type (.struct x))] (own.map (·.name)) receiver args
@@ -249,18 +264,16 @@ def withTraitBrackets (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets
     | _ => pure ()
   pure out
 
-/-- The name by which a call of the method `m` of `p`, a value of the type that
-`ty` finds, runs the method that the trait of a type parameter asks for
-(`viaMethod`), where the struct has several of that name. -/
-def viaTraitName (r : Reader) (p : Place) (m : Name) (ty : M (Option Ty)) : M (Option Name) := do
+/-- The name by which a call of the method `m` of `p`, of the type `t` or that type itself, runs the method that the trait of a
+type parameter asks for (`viaMethod`), where the struct has several of that name. -/
+def viaTraitName (p : Place) (m : Name) (t : Option Ty) : M (Option Name) := do
   let st ← get
   if st.checking || !severalMeet st.source m then return none
   let traits := boundTraits st s!"{st.current} {Print.placeText p}.{m}"
+  let some (.struct x) := t | return none
   if traits.isEmpty then return none
-  let some (.struct x) ← ty | return none
   let sd := (st.structs.lookup x).bind fun (s, _) => st.source.structs.find? (·.name == s)
-  if !sd.any fun sd => sd.methods.countP (·.name == m) > 1 then return none
-  callMethod r none m
-  pure (some (viaMethod (traits.map (x, ·.name)) m))
+  let some sd := sd.filter (·.methods.countP (·.name == m) > 1) | return none
+  pure ((viewsOf? st x sd traits m).map (viaMethod · m))
 
 end MojoGrimoire.Comptime

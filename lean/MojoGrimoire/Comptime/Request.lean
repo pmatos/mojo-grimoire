@@ -146,6 +146,7 @@ def requestStruct (r : Reader) (s : Name) (params : List (Name × Meaning)) : M 
   if ((← get).structs.countP (·.2.1 == s)) ≥ mostInstances then outside "a struct with ever larger arguments"
   let x ← instanceIdent s params
   let i := (← get).out.structs.length
+  let applied := (← get).applied
   let source := (← get).source
   unless params.isEmpty do
     let name := (printedName (← get).out s ((signature? source s).getD {}) params).getD ""
@@ -153,7 +154,7 @@ def requestStruct (r : Reader) (s : Name) (params : List (Name × Meaning)) : M 
   let written := sd
   let (sd, inits) := withPlainInits source sd
   modify fun st => { st with
-    instances := (key, x) :: st.instances, structs := (x, s, params) :: st.structs
+    applied := true, instances := (key, x) :: st.instances, structs := (x, s, params) :: st.structs
     out := { st.out with structs := st.out.structs ++
       [{ sd with name := x, fields := [], methods := [], init := none, deinit := none, replacedInits := [], statics := [] }] } }
   if x != s then
@@ -211,12 +212,17 @@ def requestStruct (r : Reader) (s : Name) (params : List (Name × Meaning)) : M 
   let ownKeys := opened.map fun (fd, k) => s ++ "." ++ overloadName fd.name ((sd.methods.take k).countP (·.name == fd.name))
   let keys := (declaredKeys source).filterMap fun key => do
     guard (((key == s && origins.isEmpty) || key.startsWith (s ++ ".")) && !ownKeys.contains key)
-    let own := x ++ (key.drop s.length).toString
+    let own := installedKey st x sd methods key
     pure (key, ← if baseName key != s ++ ".__init__" then some own else
       (inits.idxOf? ((overloadIndex key).getD 0)).map (overloadName (x ++ ".__init__")))
-  -- A default value may call the methods, and of two that extensions give the decorators tell that they are none too many.
-  for (key, own) in keys do copyDecorators r key names false (countedKey · own)
+  -- A default value may call the methods: of two that extensions give the decorators tell that they are none too many,
+  -- and the markers and the default values of an initializer, which arguments it takes.
+  let keys := let (inits, others) := keys.partition fun (key, _) => baseName key == s ++ ".__init__"; inits ++ others
+  for (key, own) in keys do
+    copyDecorators r key names false (countedKey · own)
+    copyMarkers r key (defaultParams source key).1 names (countedKey · own)
   for (key, own) in keys do copyDefaults r key own (defaultParams source key).1 names (decorated := false)
+  modify ({ · with applied })
   pure (heldName x origins)
 
 /-- The method of index `k` of the struct that the struct `x` of the program

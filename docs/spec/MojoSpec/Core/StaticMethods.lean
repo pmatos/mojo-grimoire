@@ -17,7 +17,7 @@ when the Lean changes under it.
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Core.StructDecl.nextName MojoGrimoire.Core.StructDecl.staticAt
+:::readable MojoGrimoire.Core.StructDecl.nextName MojoGrimoire.Core.StructDecl.staticAt MojoGrimoire.Core.StructDecl.withStatics MojoGrimoire.Core.staticNames
 *Definition: methods of one name.* A static method and one with a receiver may
 share a name. The struct keeps which of the declarations are static by the name
 that tells the later ones from the first.
@@ -27,4 +27,9 @@ that tells the later ones from the first.
 MojoGrimoire.Core.StructDecl.nextName 7934375480841420943
 
 MojoGrimoire.Core.StructDecl.staticAt 14153308379886148203
+
+MojoGrimoire.Core.StructDecl.withStatics 7906501884705103543
+
+MojoGrimoire.Core.staticNames 6350668777741102243
+
 ```

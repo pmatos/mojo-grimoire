@@ -32,7 +32,8 @@ the type of its `-> T`, with no name. Two declarations of one name in
 one scope are distinct when their signatures differ, or when both
 results are of types neither `None` nor used by value, such as
 $`\mathsf{Int}`, under two names, one of which may be the result's. A default of a trait that stands beside a
-method of the struct is distinct from it too. For example
+method of the struct is distinct from it too. So are the two methods of a type parameter when one of its traits asks for a
+static method and another for the same one with a receiver. For example
 `def f() -> S` and `def f(out r: S)` are distinct, and so are
 `def f() -> T` and `def f(out r: S)`, and `def f(out r: S)` and
 `def f(out q: T)`. Any other two are a redefinition, such as
@@ -93,7 +94,7 @@ body does not see does not take part.
 ```pins
 MojoGrimoire.Parse.Declared.memResult 11132317303470654128
 
-MojoGrimoire.Parse.Declared.distinct 10954456914374041665
+MojoGrimoire.Parse.Declared.distinct 15671327556498937690
 
 MojoGrimoire.Parse.pairwiseDistinct 2420756751560744417
 
