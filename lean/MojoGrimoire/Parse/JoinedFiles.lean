@@ -105,7 +105,9 @@ def joinMain (r : ReadModule) : Join (List Token) := do
     | .declares .struct _ =>
       if !(← get).shown.active then out := out ++ (← inFile r (renameItem i)).toArray else
         -- The methods of a struct are read after the rest of the file.
-        for x in headerWords i do note x
+        for p in headerPaths i do inFile r do
+          let shown ← resolvePath linkFuel (← get).shown r p
+          modify ({ · with shown })
         held := held.push (out.size, i)
     | .declares .. => out := out ++ (← inFile r (renameItem i)).toArray
     | .imports (.names _ ns) =>
@@ -129,6 +131,7 @@ def joinMain (r : ReadModule) : Join (List Token) := do
       whole := whole ++ out.extract start k ++ (← inFile r (renameItem i)).toArray
       start := k
     out := whole ++ out.extract start out.size
+  inFile r noteWaiting
   for e in (← get).late do
     let s ← get
     let line := (s.errors[e]?.map (·.line)).getD 0

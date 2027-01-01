@@ -208,10 +208,11 @@ A syntax error has no class, so these are not recorded here.
 
 ## Status
 
-See [closures](../closures/README.md#status). Of the 1,068 probes here, the
+See [closures](../closures/README.md#status). Of the 1,072 probes here, the
 model agrees with 1,058. The others are in this folder's `behind.json`. Those of a
 `lambda` without types (#2501) need two things that the model lacks: the choice among several
 declarations by such an argument (`lu_overloads*`), and, in a program with
 compile-time code, a type parameter told by a conversion, `T` by `3` for an
 `Optional[T]` (`lu_converted`, `lu_nested_list`, `da_converted_optional` of
-[comptime-params](../comptime-params/README.md)).
+[comptime-params](../comptime-params/README.md)). A function given to an initializer tells no parameter of
+the struct, `Box(g)` for `f: F` with `F: def() -> Self.T` (`lt_init_*`, #2501).

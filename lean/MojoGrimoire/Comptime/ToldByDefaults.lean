@@ -41,11 +41,7 @@ def namesUnknown (before st : State) (unknown : List (Name × Meaning)) : Nat �
 
 /-- Whether a type is a parameter in brackets for which `names` have a type: `X`, or `Self.X`. -/
 def isToldType (st : State) (names : List (Name × Meaning)) : Ty → Bool
-  | .struct x =>
-    let own := match names.lookup "Self" with
-      | some (.type (.struct i)) => ((st.structs.lookup (heldStruct i)).elim [] (·.2)).map fun (y, m) => ("Self." ++ y, m)
-      | _ => []
-    ((names ++ own).lookup x).any (· matches .type _)
+  | .struct x => ((names ++ selfParameters st names).lookup x).any (· matches .type _)
   | _ => false
 
 /-- The type of the default value `e` of the parameter `q` of the declaration `key`, which names parameters in

@@ -73,6 +73,40 @@ def main() raises:
     var s = Int8.strategy()
 " == some [seenMethod "strategy" ["_ListStrategy"]]
 
+/-- Whether a call in `checks` sees `strategy`, in the program of the main file `main` and the file `checks`. -/
+private def seenIn (main checks : String) : Option Bool :=
+  (joinFiles ⟨[(["main"], .file main), (["checks"], .file checks)], ["main"]⟩).toOption.map
+    (·.tokens.any (·.tok == .ident "_SIMDStrategy"))
+
+private def checks : String := "from std.testing.prop import Rng
+def check():
+    var r = Rng(seed=1)
+    var s = Int8.strategy()
+"
+
+-- The package has the extensions once a file takes `Strategy` from it, by name or by path, but
+-- not when a star brings that name or when it comes from another module (`vp_*`).
+#guard seenIn "from std.testing.prop import Strategy
+from checks import check
+def main():
+    check()
+" checks == some true
+#guard seenIn "from std.testing import prop
+from checks import check
+def g[S: prop.Strategy](s: S):
+    check()
+" checks == some true
+#guard seenIn "from std.testing.prop import *
+from checks import check
+def g[S: Strategy](s: S):
+    check()
+" checks == some false
+#guard seenIn "from std.testing.prop.strategy import Strategy
+from checks import check
+def main():
+    check()
+" checks == some false
+
 -- The docstring of the file goes, so the imports of the library stand first.
 #guard ((shownTokens? "main" "\"\"\"A docstring.\"\"\"
 from std.testing.prop import Strategy

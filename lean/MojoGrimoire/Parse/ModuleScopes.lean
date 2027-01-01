@@ -135,16 +135,30 @@ def noteShown (bs : List Block) (x : Name) : Walk Unit := do
   let s := (← get).shown
   unless s.active do return
   let r ← read
-  match (bs.find? (·.names.any (·.1 == x))).bind (·.names.lookup x) with
-  | some (.name m n line) =>
-    let key := (r.number, line, x)
-    if (s.inner.lookup key).isSome then return
-    let (s, es) ← givenExtensions linkFuel s r line m n
-    modify ({ · with shown := { s with inner := (key, es) :: s.inner } })
-  | some _ => pure ()
-  | none =>
-    let s ← resolveShown linkFuel s r x
-    modify ({ · with shown := s })
+  let keep (line : Nat) (got : ShownExtensions × List Name) : Walk Unit :=
+    modify ({ · with shown := { got.1 with inner := ((r.number, line, x), got.2) :: got.1.inner } })
+  for b in bs do
+    match b.names.lookup x with
+    | some (.name m n line) =>
+      if (s.inner.lookup (r.number, line, x)).isNone then keep line (← givenExtensions linkFuel s r line m n)
+      return
+    | some _ => return
+    | none =>
+      for (m, line) in b.stars do
+        if (s.inner.lookup (r.number, line, x)).isSome then return
+        if let some got ← starredExtensions linkFuel s r line m x then return ← keep line got
+  let s ← resolveShown linkFuel s r x
+  modify ({ · with shown := s })
+
+/-- Notes the names that the imports in the functions of the main file take and that nothing
+has needed, after the bodies of all its functions. -/
+def noteWaiting : Walk Unit := do
+  let r ← read
+  for (line, x, m, n) in (← get).shown.waiting.reverse do
+    let s := (← get).shown
+    if (s.inner.lookup (r.number, line, x)).isNone then
+      let (s, es) ← givenExtensions linkFuel s r line m n
+      modify ({ · with shown := { s with inner := ((r.number, line, x), es) :: s.inner } })
 
 /-- The name that the method `m` of a call in the blocks `bs` gets, whose other
 tokens start with `after`: one that says which extensions the call sees. -/
@@ -155,7 +169,9 @@ def shownMethod (bs : List Block) (m : Name) (after : List Token) : Walk Name :=
   let s := (← get).shown
   let mut es ← fileExtensions s r
   for b in bs do
-    for (m, line) in b.stars do es := es ++ (← givenExtensions linkFuel s r line m "").2
+    for (m, line) in b.stars do
+      es := es ++ (← givenExtensions linkFuel s r line m "").2 ++
+        (s.inner.filter fun ((k, l, _), _) => k == r.number && l == line).flatMap (·.2)
     for (x, n) in b.names do
       if let .name _ _ line := n then es := es ++ (s.inner.lookup (r.number, line, x)).getD []
   let known := es.filter strategyTypes.contains
@@ -259,7 +275,11 @@ def followPath (line : Nat) : Nat → Entity → List Token → Walk (Name × Li
       match rest with
       | ⟨.sym ".", _⟩ :: ⟨.ident n, l⟩ :: rest' =>
         match ← attempt (moduleMember r.found.file l path reachable n) with
-        | .ok e => followPath line fuel e rest'
+        | .ok e =>
+          if s.shown.active then
+            let shown ← resolveMember linkFuel s.shown path n
+            modify ({ · with shown })
+          followPath line fuel e rest'
         | .error e => return (← reportName e, rest')
       | _ =>
         if rest.head?.map (·.tok) != some (.sym "(") then return (moduleValueName (showPath path), rest)

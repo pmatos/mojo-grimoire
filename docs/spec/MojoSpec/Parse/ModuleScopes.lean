@@ -49,10 +49,11 @@ A path goes on through modules until it reaches a declaration, and what
 follows, such as `.x` in `a.f().x`, is a member of a value.
 :::
 
-:::readable MojoGrimoire.Parse.noteShown MojoGrimoire.Parse.shownMethod
+:::readable MojoGrimoire.Parse.noteShown MojoGrimoire.Parse.noteWaiting MojoGrimoire.Parse.shownMethod
 *Rule: a method of an extension.* A call `x.strategy(…)` sees the methods that the file has by then, and
 those that the imports of the blocks around it have given. Each use of a name comes before what
-stands after it in the text.
+stands after it in the text. A name that an import in a function of the main file takes and that nothing uses
+is needed after all functions of that file, and before those of the other files. In another file it never is.
 :::
 
 :::readable MojoGrimoire.Parse.expressionWords MojoGrimoire.Parse.conventionWords MojoGrimoire.Parse.splitOutside MojoGrimoire.Parse.splitGroup MojoGrimoire.Parse.splitParts MojoGrimoire.Parse.patternNames MojoGrimoire.Parse.comprehensionNames MojoGrimoire.Parse.comprehensionNames.go MojoGrimoire.Parse.renameUses
@@ -66,15 +67,17 @@ is a name of nothing.
 :::
 
 ```pins
-MojoGrimoire.Parse.shownMethod 16190936810449981574
+MojoGrimoire.Parse.noteWaiting 6017963424280223827
 
-MojoGrimoire.Parse.noteShown 10694908377403307648
+MojoGrimoire.Parse.shownMethod 12018406669952825803
+
+MojoGrimoire.Parse.noteShown 10537473373146840975
 
 MojoGrimoire.Parse.LocalBinding 12355246534621889556
 
 MojoGrimoire.Parse.Block 2981848194049297193
 
-MojoGrimoire.Parse.WalkState 13822520382654698973
+MojoGrimoire.Parse.WalkState 1726246526968069129
 
 MojoGrimoire.Parse.Walk 17930313617213305941
 
@@ -90,7 +93,7 @@ MojoGrimoire.Parse.lookupLocal 2168886840463470969
 
 MojoGrimoire.Parse.moduleMember 2781193746587040888
 
-MojoGrimoire.Parse.followPath 4621300740185191964
+MojoGrimoire.Parse.followPath 7341611717587589457
 
 MojoGrimoire.Parse.resolveName 109421155925359792
 

@@ -161,7 +161,7 @@ entirely".
 
 ## Status
 
-The model agrees with 589 of the 598 probes of the three folders. The other
+The model agrees with 744 of the 753 probes of the three folders. The other
 nine are in the lists of the sweep. None is of this feature's own rule:
 
 | Probe | What the model lacks |

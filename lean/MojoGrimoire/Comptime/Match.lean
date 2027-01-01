@@ -121,6 +121,12 @@ def writtenArguments (g : Name) (u : Ty) : List Ty :=
   | .fn us r _ => if appliedGeneric? r == some g then us.toList.map (·.2.2) else []
   | _ => []
 
+/-- The values of the parameters in brackets of the struct that `names` have as `Self`, each as `Self.x`. -/
+def selfParameters (st : State) (names : List (Name × Meaning)) : List (Name × Meaning) :=
+  match names.lookup "Self" with
+  | some (.type (.struct i)) => ((st.structs.lookup (heldStruct i)).elim [] (·.2)).map fun (x, m) => ("Self." ++ x, m)
+  | _ => []
+
 /-- The values that the type `u` has for the parameters of the declaration
 `g`, a struct of the program or a generic type of the library, if it is of
 that. -/
@@ -238,6 +244,7 @@ def matchTy (r : Reader) (sc : Scope) : Nat → Ty → Ty → Found → M Found
       | some ("SIMD", [.brackets [(_, t), (_, k)]]), u => do
         let x := match k with
           | .place (.var x) => paramName x
+          | .place (.field (.var "Self") x) => x
           | _ => ""
         let lane (v : VectorTy) := ((dtypeName? t).bind NumTy.ofDType?).all (· == v.lane)
         let f ← match u.vector? with

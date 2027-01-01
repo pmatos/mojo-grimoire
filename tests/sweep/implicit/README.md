@@ -148,5 +148,5 @@ such as a misplaced decorator. `bindings.template` is for `ref` variables, `ra_*
 
 ## The model
 
-The model follows this rule on every probe but those of `behind.json` (#2501). In `ln_implicit_init`
-an argument that is a vector converts to `Box[n]`, and the model finds no `n`.
+The model follows this rule on every probe but those of `behind.json` (#2501). In `ln_implicit_*`
+an argument converts to `Box[n]`, and the model finds no `n`.

@@ -30,7 +30,7 @@ default values tell in the order of the parameters.
 :::
 
 ```pins
-MojoGrimoire.Comptime.isToldType 590080929877228588
+MojoGrimoire.Comptime.isToldType 998290697475657498
 
 MojoGrimoire.Comptime.appliedBy? 17376623141932316781
 

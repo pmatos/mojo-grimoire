@@ -51,4 +51,3 @@ no names are lists, sets and dictionaries ([dict](../dict/README.md)).
 
 - Another error is found first in `{…}^` (`va_xfer`) and `{…} in xs` (`untyped2_c5`).
 - `{length=3}` is taken for the size of an allocation (`nm_length`, `nm_paren_mem`).
-- `f({v})` for `b: Box[n]` finds no `n` from the vector `v` (`ln_braces`, #2501).

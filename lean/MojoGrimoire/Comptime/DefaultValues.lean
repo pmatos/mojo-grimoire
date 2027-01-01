@@ -2,6 +2,7 @@ import MojoGrimoire.Core.WrittenValue
 import MojoGrimoire.Comptime.AddedInits
 import MojoGrimoire.Comptime.FunctionTraits
 import MojoGrimoire.Comptime.Levels
+import MojoGrimoire.Comptime.Match
 import MojoGrimoire.Comptime.LiteralParams
 import MojoGrimoire.Comptime.MadeFunctions
 
@@ -64,12 +65,14 @@ def defaultValue (r : Reader) (sc : Scope) (p : Param) (e : Expr) (own : Bool :=
   let table := (← get).table
   -- Whether `e` is a value of a type that a parameter in brackets gives is known where that has a value.
   -- The origin of a view is such a parameter.
-  let unknownPart (x : Name) : Bool := match sc.names.lookup x with
-    | some (.value (.call f []) _) => (table f).isSome
-    | some (.value _ t) => t == dtypeTy
-    | some (.type (.struct a)) => isArchetype out a
+  let isUnknown : Meaning → Bool
+    | .value (.call f []) _ => (table f).isSome
+    | .value _ t => t == dtypeTy
+    | .type (.struct a) => isArchetype out a
     | _ => false
-  let unknown := !takesExpected e && (untypedList e).isNone && words.any unknownPart
+  let unknownPart (x : Name) : Bool := (sc.names.lookup x).any isUnknown
+  let ofSelf := (selfParameters (← get) sc.names).filter fun (x, _) => mentions ((x.dropPrefix "Self.").toString) (Print.tyText p.ty)
+  let unknown := !takesExpected e && (untypedList e).isNone && (words.any unknownPart || ofSelf.any (isUnknown ·.2))
   modify fun st => { st with extra := [] }
   let e ← caught (do
     let t ← r.ty sc p.ty

@@ -294,6 +294,8 @@ The nearest programs that work are recorded (`wb_*`).
 - `am_*`: members of a library type with its arguments. `ig_*`: `I: Iterator`.
   `ib_*`: `X: Iterable`. `ie_*`: where its elements end. `ig_kind_*`: `map` and
   others as arguments. `ig_opt_*`, `ig_non_*`: point 17. `it_conv_*`: point 18.
+- `ln_parameter_*`: a member of the struct as the type of a parameter, `v: Self.V`, where the call tells
+  the struct's own parameter. The model finds it only for a list in an initializer (#2501).
 - `us_*`: defaults that meet another trait's requirement or not.
 - `cl_*`: two types for one member. `tv_*`, `tm_*`: when two defaults are
   reported. `wb_*`: two bounds for one member.

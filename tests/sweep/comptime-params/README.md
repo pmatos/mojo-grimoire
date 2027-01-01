@@ -55,7 +55,7 @@ compile-time code does what the same code would do at run time.
      member, a method and the name of an argument, `h(T=2)`, name no parameter.
    - A default value need not have the type that a call gives its parameter, unless the call uses it:
      `f("z")` is right for `b: X = make(4)`. A declaration compares no default value with a type
-     that names a parameter, `a: Scalar[dtype] = Int8(3)`, except a literal in brackets or braces: no `X` has
+     that names a parameter, `a: Scalar[dtype] = Int8(3)` or `Scalar[Self.dtype]` in a struct (`ds_*`), except a literal in brackets or braces: no `X` has
      an initializer for it, so `a: X = [1, 2]` is `noMatchingInit`, called or not (`dk_list_*`, `dk_set_n`). The name of a
      function there, `a: X = g`, is `typeMismatch` (`dk_function*`), but a `lambda` tells `X`.
    - A value converts implicitly to the parameter's type
@@ -231,7 +231,7 @@ compile-time code does what the same code would do at run time.
 
 ## Status
 
-As in [comptime](../comptime/README.md#status). This folder holds 830 probes.
+As in [comptime](../comptime/README.md#status). This folder holds 849 probes.
 The model is behind on four (`behind.json`, #2501). Three are of point 3: a type parameter
 that only a conversion tells, `g(3)` for `x: Optional[T]`, in a program with
 compile-time code (`da_converted_optional`), the class of the error of `{"a": 1}` for a

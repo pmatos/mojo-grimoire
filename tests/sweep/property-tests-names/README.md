@@ -25,9 +25,6 @@ The third part of the feature of [property tests](../property-tests/README.md)
    - In the `main` file, `x` is resolved at the import. The body of a function
      above it does not see the method, unless it stands after a use of `x`, and a
      method of a struct does (`vi_import_below`, `vi_below_*`).
-   - A library module gets nothing new when one of its names is used:
-     `_SIMDStrategy` is a `Strategy`, and still shows only the method of `SIMD`
-     (`vi_numbers_only`, `vi_two_names_private`, `vi_second_import_after_use`).
    - **In a file that another one imports, `x` is resolved only when it is
      needed.** So a function there that calls `Int32.strategy()` is
      `unknownAttribute` though its file imports `Strategy`, until something has
@@ -38,30 +35,53 @@ The third part of the feature of [property tests](../property-tests/README.md)
      the program imports from that file, called or not (`vm_order_*`,
      `vm_body_after_imported_*`, `vm_draw_signature`, `vm_method_in_module`,
      `vm_module_strategy_type`).
-4. **`from M import *`** gives what `M` has at once, and for each name what its
-   module has once the name is used. So `from std.testing.prop import *` shows
+4. **A module of the library gets extensions too, when a file takes `Strategy` from it** (`vp_*`).
+   `std.testing.prop`, its `runner`, `simd_strategy`, `list_strategy` and `string_strategy` all import
+   `Strategy`. The first file that resolves `Strategy` *through* one of them gives this one all the
+   extensions. From then on, a file that resolves any name from it has them.
+   - So two files of property tests work when the main one imports `Strategy` from `std.testing.prop`,
+     used there or not, and the other resolves `PropTest` or `Rng` before its call
+     (`vp_tests_in_two_files`, `vp_tests_type_only`, `vp_rng_line_before`). They do not when nothing
+     of the package is needed before the call (`vp_needed_before`, `vp_by_path`), or when the main
+     file imports only `Rng` or `PropTest` (`vp_main_takes_*`).
+   - It counts by `from M import Strategy`, through other files too (`vp_through_file`), and by the path
+     `M.Strategy` (`vp_path_*`). The path gives the file that writes it nothing.
+   - Each module counts alone. `Strategy` from `std.testing.prop.strategy` or from `simd_strategy`
+     gives the package nothing (`vp_main_from_strategies`, `vp_numbers_strategy`), and that from the package gives
+     `runner` nothing (`vp_runner_not_given`). `PropTest` and `PropTestConfig` are declared in `runner`, so
+     they give what `runner` has, also when they come from the package (`vp_runner_gives_test`, `vp_random_1`).
+   - What the library does itself does not count: a call of `test`, or `_SIMDStrategy`, which is a
+     `Strategy` (`vp_library_own_use`, `vi_numbers_only`, `vi_two_names_private`, `vi_second_import_after_use`).
+5. **`from M import *`** gives what `M` has at any time, also what it gets later (`vp_star*`,
+   `vp_path_file_star`), and for each name what its module has once the name is used. A name that `M` itself
+   imports is then resolved for the file with the star: `M` gets nothing
+   (`vp_main_star_*`, `vp_file_star_not_passed`, `vp_two_stars*`). So `from std.testing.prop import *` shows
    nothing until the text above has used `Strategy`; calling `test` does not
    (`vi_star_*`, `vi_test_star`, `vi_test_then_strategy`), and
    `from std.testing.prop.strategy import *` shows all at once, also in an
    imported file (`vm_module_package`, `vm_prop_test_in_module_star`).
-5. **`import M`, `from P import M`** and `M.x` give nothing
+6. **`import M`, `from P import M`** and `M.x` give the file that writes them nothing
    (`vi_import_package`, `vi_from_package`, `vi_package_name_used`,
    `vm_module_star_use`).
-6. **A file passes on what it has.** A file that imports any name from another
+7. **A file passes on what it has.** A file that imports any name from another
    gets what that one has by then: by a star, or by a signature or a
    trait that names `Strategy` (`vm_through_package_star`,
    `vm_star_of_package_star`, `vm_own_struct_imported`, `vm_main_gets_from_*`,
    `vm_comptime_value`, `vm_reexported`, `vm_two_files_on`, `vm_package`). It
    gets nothing if that file has not needed `Strategy` (`vm_through_module`).
-7. **An import inside a function** is for that function alone, and counts once
+8. **An import inside a function** is for that function alone, and counts once
    the name is used, or at once with a star of a module that has the
    extensions. A use later in the same expression is too late (`vi_inside_*`,
-   `vi_import_in_method`).
-8. **Every body of the main file is checked**, used or not, and also with a type
+   `vi_import_in_method`). What it gives to a module (point 4) is for all. In the main file a name that
+   nothing uses is resolved after every body of that file and before those of the others, so
+   it is in time for these wherever it stands (`vp_inside_*`, `vi_inside_unused*`). In another file it never is
+   (`vp_unused_in_other_file`).
+9. **Every body of the main file is checked**, used or not, and also with a type
    that is still open, `Scalar[dtype]` (`vi_unused_*`). One of an imported file
-   only when it is used (`vm_unused_module_error`).
+   only when it is used (`vm_unused_module_error`), and after the main file: the files in the order in which
+   they are first read, and each from its top, not in the order of the calls (`vp_used_*`).
 
-9. **None of this changes the rest of a program.** The words `testing` and
+10. **None of this changes the rest of a program.** The words `testing` and
    `strategy` may stand in a comment, in a text or as names of the program (`of_words_*`), and a
    program with property tests keeps its decorators, its targets and the names of its
    functions (`of_*`). It may start with a docstring (`of_docstring*`). What the library
@@ -69,5 +89,11 @@ The third part of the feature of [property tests](../property-tests/README.md)
    `struct T[n: Int]` or a function `Rng_` beside its property tests (`of_generic_*`, `of_where_*`,
    `of_declares_*`).
 
-A real program meets point 3 at once: a file of property tests that another
-file imports needs `from std.testing.prop.strategy import *`.
+A real program meets points 3 and 4 at once. A file of property tests that another file imports needs
+`from std.testing.prop.strategy import *`, or a main file that imports `Strategy` from `std.testing.prop`.
+
+## How the rule was tested
+
+Points 4, 5 and 8 explain 137 programs written by hand. They predicted 147 of 150 random programs of two or three
+files, which mix these imports, paths, stars and uses. The other three, `vp_random_1` to
+`vp_random_3`, corrected what `PropTest` gives. The model then agreed on all of these and on 150 fresh ones.
