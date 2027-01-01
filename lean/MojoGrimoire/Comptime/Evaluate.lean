@@ -108,6 +108,13 @@ def typeWhere (prog : Program) (within : FunDecl) (wrap : List Stmt → List Stm
     return if isView u then some (u, e'.getD e) else none
   pure (if t == .unknown then none else some (t, e'.getD e))
 
+/-- The type that the text `s` is, as an annotation reads it. -/
+def readType (s : String) : Ty :=
+  let toks := (lex s).toOption.getD []
+  match (annotation (10 * toks.length + 100)).run (textState s toks) with
+  | .ok (t, _) => t
+  | .error _ => .struct s
+
 /-- The type `t` as a program writes it: a type of tuples or of optional
 values is the application of the generic type again. -/
 def writtenTy (t : Ty) : Ty :=
@@ -115,11 +122,7 @@ def writtenTy (t : Ty) : Ty :=
   if t == noneTy then t else
   match t with
   | .struct s =>
-    if !isAppliedName s then t else
-    let toks := (lex s).toOption.getD []
-    match (annotation (10 * toks.length + 100)).run (textState s toks) with
-    | .ok (t, _) => t
-    | .error _ => t
+    if isAppliedName s then readType s else t
   | t => t
 
 /-- The names under which the steps of a value of tuples or optional ones

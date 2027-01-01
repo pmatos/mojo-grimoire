@@ -10,9 +10,9 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.smallSource MojoGrimoire.Parse.besideTypes MojoGrimoire.Parse.smallTokens
+:::readable MojoGrimoire.Parse.smallSource MojoGrimoire.Parse.besideTypes MojoGrimoire.Parse.unwrittenName MojoGrimoire.Parse.smallTokens
 *Rule: small functions of the library.* A file that imports one of these names has
-the declaration of it above. The build is the one that the section on questions
+the declaration of it above. What else the library declares for it has a name that no program can write. The build is the one that the section on questions
 about the build describes, so `optimization_level` is 3,
 `debug_level` is `none`, and `get_defined_string[A, d]()` and
 `get_defined_dtype[A, d]()` are $`d`. What
@@ -75,6 +75,8 @@ MojoGrimoire.Parse.smallSource 7319264620179531361
 MojoGrimoire.Parse.besideTypes 17438990138592110737
 
 MojoGrimoire.Parse.smallTokens 5731865088828249116
+
+MojoGrimoire.Parse.unwrittenName 3460545662315623382
 
 MojoGrimoire.Parse.debugAssertSource 4410304240678824124
 

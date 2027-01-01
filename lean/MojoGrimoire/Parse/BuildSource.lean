@@ -181,6 +181,7 @@ def callCounts (f : Name) (toks : List Token) : List Nat :=
 tokens `toks` stand for, after those of the texts `helpers`. -/
 def buildLibrary (toks : List Token) (asked : List Name) (helpers : List String) : Except SyntaxError Program := do
   let (small, build) := asked.partition fun x => smallNames.any (·.1 == x)
+  let drawn := randomSource small
   let texts := helpers ++ build.map (fun x => buildSource x (callCounts x toks) (asked.contains "CompilationTarget")) ++
     (small.map smallSource).eraseDups ++
     (if (small.contains "Logger" || small.contains "debug_assert" || givesPlaces toks) &&
@@ -188,7 +189,7 @@ def buildLibrary (toks : List Token) (asked : List Name) (helpers : List String)
     (if small.contains "Logger" then [levelSource, loggerSource]
       else if small.any ["Level", "default_level", "DEFAULT_LEVEL"].contains then [levelSource] else []) ++
     (if small.any complexNames.contains then [complexSource] else []) ++
-    randomSource small
+    drawn.filter (!helpers.contains ·)
   pure (← parseTokens (smallTokens asked (← lex ("\n".intercalate texts)))).1
 
 /-- The program `prog` where the construction of a `CallingConvention` from a text that names

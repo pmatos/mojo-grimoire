@@ -207,7 +207,8 @@ is a value behind a subscript, not a place of its own.
       `W: Int` (`w_len_infer`, `w_int_infer`), and only when the lanes have the
       right type: a literal is an `Int` here (`w_o_infernum*`, `w_flit`). When
       `W` is open after its argument, a later one is too late (`w_l_int_two`,
-      `w_ord`, `w_ord3`).
+      `w_ord`, `w_ord3`). The same holds for a struct's `Self.W`, in a call of its
+      initializer or of a static method (`ws_*`).
     - `a.join(b)` and `a.interleave(b)` of two vectors with `W` lanes have `2 * W`
       lanes, also written `W * 2` (`wl_j1` to `wl_j3`). `p.unsafe_load[width=W]()`
       and `p.unsafe_store[width=W](v)` take a `W` known at compile time (`wl_l3`).
@@ -239,13 +240,17 @@ kind ([the classes](../../../docs/decisions/conformance-classes-comptime.md)).
 A vector of several lanes is a struct named by its type, with one hidden field
 for its lanes, and every operation on it is a hidden call that says the types
 it takes and gives (`MojoGrimoire.Core.VectorCall`). The model agrees with
-723 of the 730 probes, and with 1,000 more random programs that the rule
+757 of the 775 probes, and with 1,000 more random programs that the rule
 predicts. This folder's own `behind.json` lists the others:
 
 - A lane passed to a `ref` parameter (`e_refparam`): the result of any getter
   has the same gap.
 - `reduce` with a function of the program (`f_reduce`), and `pack_bits` of a
   mask whose number of lanes is a parameter (`w_s_pack_un`).
+- A `Bool` tells no `dt` of a `Scalar[dt]` (`ws_bool_scalar`, `ws_bool_variable`, `ws_bool_init`), and
+  `True` is no default value of a `Scalar[DType.bool]` (`wo_bool_default*`).
+- A vector as the right operand of an operator that a struct declares (`wo_equal`, `wo_add`, `wo_plain_struct`,
+  `wo_several`). A method with a plain name takes it (`wo_named_method`).
 - `repr` of an integer type that has no name of its own, which `pack_bits` gives
   for two or four lanes (`pb_infer_2`, `pb_infer_w4`).
 - A list of vectors with a length that is no power of two, where no

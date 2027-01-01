@@ -1,6 +1,7 @@
 import MojoGrimoire.Core.HelperNames
 import MojoGrimoire.Parse.Brackets
 import MojoGrimoire.Parse.BenchmarkSource
+import MojoGrimoire.Parse.PropertySource
 import MojoGrimoire.Parse.TestingSource
 
 /-!
@@ -246,8 +247,8 @@ def helperSources (toks : List Token) (prog : Program) : List String :=
     let last := "cli_args: Optional[List[StaticString]] = None"
     text.replace last (last ++ ", location: Optional[SourceLocation] = None")
   let sources := parts ++ (if suite then [located (suiteSource (String.join more))] else []) ++
-    ((asked.filter fun x => x != "TestSuite" && !suiteParts.contains x && !benchmarkNames.contains x).map fun x =>
-      if x == "assert_raises" then assertRaisesSource placed else heldBackSource x) ++ benchmarkSources asked ++
+    ((asked.filter fun x => x != "TestSuite" && !suiteParts.contains x && !(benchmarkNames ++ propertyNames).contains x).map fun x =>
+      if x == "assert_raises" then assertRaisesSource placed else heldBackSource x) ++ benchmarkSources asked ++ propertySources asked ++
     (if prog.imported.contains templateTrait then [templateSourceTrait] else [])
   -- A type that the program declares itself hides the one of the library.
   suiteParts.foldl (init := sources) fun texts x =>

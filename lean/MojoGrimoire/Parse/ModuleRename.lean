@@ -159,7 +159,7 @@ def renameImport (b : Block) (bs : List Block) (ts : List Token) : Walk (List To
     let late (e : LinkError) : Walk Unit := do
       let _ ← reportName e
       modify fun s => { s with late := s.late ++ ((s.errors.findIdx? (· == e)).toList) }
-    for (x, _) in if b.compileTime && !(form matches .modules _) then [] else new do
+    for (x, n) in if b.compileTime && !(form matches .modules _) then [] else new do
       let before ← getThe LinkState
       let found ← attempt (lookupLocal r x (b :: bs))
       -- Only a use of the name lets the function see extensions.
@@ -169,6 +169,7 @@ def renameImport (b : Block) (bs : List Block) (ts : List Token) : Walk (List To
       | .ok (some (some (.declared k n))) => if k != 0 then modify fun s => { s with needed := (k, n) :: s.needed }
       | .ok _ => pure ()
       | .error e => late e
+      if let .name m k line := n then modify fun s => { s with shown := { s.shown with waiting := (line, x, m, k) :: s.shown.waiting } }
     if let .star m := form then
       if let .error e ← attempt (locate linkFuel file line m) then late e
   return (out, b)

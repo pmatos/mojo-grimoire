@@ -24,7 +24,7 @@ declaration that the program needs has its name after a `.`, on a value of any
 type. The comparison methods are needed when their operators are used. The
 initializers, the destructor and the other methods of the language's own are
 always needed. For a struct that conforms to a trait, so are the methods and
-constants that a trait requires. An error in a method that is not needed is not reported.
+constants that a trait requires, and `Value` and `value` where a program names strategies. An error in a method that is not needed is not reported.
 :::
 
 ```pins
@@ -45,7 +45,7 @@ MojoGrimoire.Parse.Held.all 15412769544778368694
 
 MojoGrimoire.Parse.comparisonSymbols 13581111160034863956
 
-MojoGrimoire.Parse.usedMembers 3200048861511213730
+MojoGrimoire.Parse.usedMembers 16614711495510451188
 
 MojoGrimoire.Parse.needsMember 821016711382615098
 

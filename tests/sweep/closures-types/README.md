@@ -103,7 +103,12 @@ lifetimes.
      the bound, not add one. A read parameter fits where the bound has
      `mut` or `var`; otherwise the conventions must be the same, and a
      `ref` parameter fits nowhere (`cv_*`, `ar_extra`, `ar_default`,
-     `ar_less`, `rs_*`, `res_*`, `ty_t7` to `ty_t10`).
+     `ar_less`, `rs_*`, `res_*`, `ty_t7` to `ty_t10`). The types are the same
+     however they are written, also those of the library (`lt_tuple` to
+     `lt_other`).
+   - A conditional expression of two functions, a parameter in brackets of a
+     function type and an overloaded static method do not conform
+     (`lt_ternary`, `lt_parameter`, `lt_static_overloaded`).
    - A call through the bound follows the names, the markers and the default
      values that the bound writes, not those of the function
      (`fk_names_swapped`, `fk_default_other`, `fk_struct_field`).
@@ -124,8 +129,27 @@ lifetimes.
     - The types of its parameters may be left out only where a function
       type or a bound is expected (`th_arg_lambda`, `ann_lambda_infer`,
       `lam_infer_*`, `lam_untyped`, `de_a10`). The type of a variable or a
-      constant gives them only when it is `thin` (`lt_*`). The result's type is that of
-      the body (`lam_infer_result`, `lam_type_mismatch`).
+      constant gives them only when it is `thin` (`lt_*`). Without such a type, the
+      result's type is that of the body (`lam_infer_result`, `lam_type_mismatch`).
+    - One that writes all its types, those of its parameters and `-> R`, stands by
+      itself, also for what it raises. Any other takes what it leaves out from
+      the type that is expected (`lu_*`): the type and the convention of a parameter;
+      the result, to which the value of the body converts, so `lambda (x): 1` gives an
+      `Optional[Int]` or `1.0` where that is the result; and `raises`,
+      with its error type. A value does not fit where the result is `None` or
+      a reference.
+    - Each parameter in brackets that a left-out type names must be known when the
+      call comes to the lambda (`lt_lambda*`, `lu_*`). Its brackets tell it, or the type
+      of the receiver, `Self.T`, or what stands before the lambda in the order of the
+      *parameters*: an argument, a default value, or a function by its own bound. A vector tells its number
+      of elements too, for `n: SIMDLength` (`lu_simd_*`). Otherwise
+      the call is rejected: "it depends on an unresolved parameter 'U'", but an
+      error of an argument before the lambda comes first (`lu_empty`, `lu_argument_wrong`). An
+      error type that is not known is `Never`, so a body that raises is
+      `typeMismatch` (`lu_error_open*`).
+    - If the name has several declarations, the call takes the one that the
+      lambda and the other arguments fit, and is `ambiguousCall` when several do
+      (`lu_overloads*`).
     - One that captures nothing can be a constant, `comptime add = lambda (x: Int)
       -> Int: x + 1`, which code of compile time may call too. One that captures a
       variable cannot (`lc_*`).
@@ -191,5 +215,11 @@ A syntax error has no class, so these are not recorded here.
 
 ## Status
 
-See [closures](../closures/README.md#status). The model agrees with all
-probes here but those in this folder's `behind.json`.
+See [closures](../closures/README.md#status). Of the 1,162 probes here, the
+model agrees with 1,139. The others are in this folder's `behind.json`. Those of a
+`lambda` without types (#2501) need two things that the model lacks: the choice among several
+declarations by such an argument (`lu_overloads*`), and, in a program with
+compile-time code, a type parameter told by a conversion, `T` by `3` for an
+`Optional[T]` (`lu_converted`, `lu_nested_list`, `da_converted_optional` of
+[comptime-params](../comptime-params/README.md)). A function given to an initializer tells no parameter of
+the struct, `Box(g)` for `f: F` with `F: def() -> Self.T` (`lt_init_*`, #2501).

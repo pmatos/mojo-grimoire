@@ -47,7 +47,7 @@ type only brackets leave a parameter open: in `List[P[3, _]]` one is open, and
 `List[P]` is no type.
 :::
 
-:::readable MojoGrimoire.Comptime.openedSig MojoGrimoire.Comptime.openedParams MojoGrimoire.Comptime.openedDecls MojoGrimoire.Comptime.takesOpen MojoGrimoire.Comptime.withOpened
+:::readable MojoGrimoire.Comptime.openedSig MojoGrimoire.Comptime.openedParams MojoGrimoire.Comptime.isParamOf MojoGrimoire.Comptime.openedDecls MojoGrimoire.Comptime.takesOpen MojoGrimoire.Comptime.withOpened
 *Rule: open types in a signature.* An argument of a function, of a method or of an
 initializer may have an open
 type. Each parameter that the type leaves open is then a parameter of the
@@ -58,10 +58,27 @@ parameters of their own. So does an argument declared `Some[K]`, whose one type
 parameter `K` bounds. An open parameter that takes any number of values, as that of
 `struct S[*ns: Int]`, stays one: `def f(x: S)` means `def f[*ns: Int](x: S[*ns])`, and
 `def f(x: Tuple)` means `def f[*Ts: Movable](x: Tuple[*Ts])`, as a bare `Variant` does. The type of a parameter in brackets may be open in the same
-way, `def f[v: P[3, _]]()`, and the value of that parameter tells what is open.
+way, `def f[v: P[3, _]]()`, and the value of that parameter tells what is open. A parameter in brackets hides
+a struct of its name, so in `def f[P: AnyType](x: P)` nothing is open.
+:::
+
+:::readable MojoGrimoire.Comptime.paramName MojoGrimoire.Comptime.ownParam?
+*Definition: the parameter that an argument names.* In the brackets of a type, `n` names the parameter `n`, and so does `Self.n` in a struct that has it.
+:::
+
+:::readable MojoGrimoire.Comptime.selfParameters
+*Definition: the parameters of `Self`.* `Self.n` in a struct is the value that its parameter `n` has.
 :::
 
 ```pins
+MojoGrimoire.Comptime.selfParameters 6252740975843261584
+
+MojoGrimoire.Comptime.paramName 3362934714494985796
+
+MojoGrimoire.Comptime.ownParam? 1614341672658354389
+
+MojoGrimoire.Comptime.isParamOf 8944690251835793513
+
 MojoGrimoire.Comptime.splitText 16657628226416641751
 
 MojoGrimoire.Comptime.writtenType? 13966419977740893723
@@ -84,9 +101,9 @@ MojoGrimoire.Comptime.opensIn 13720374554061601926
 
 MojoGrimoire.Comptime.openTy 1249163689553076385
 
-MojoGrimoire.Comptime.openedSig 17331533011116694428
+MojoGrimoire.Comptime.openedSig 4971939548240568913
 
-MojoGrimoire.Comptime.openedParams 12499357670046531982
+MojoGrimoire.Comptime.openedParams 18071662519662672386
 
 MojoGrimoire.Comptime.openedDecls 9956368010921736144
 

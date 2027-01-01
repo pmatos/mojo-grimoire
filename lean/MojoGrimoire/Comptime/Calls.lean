@@ -4,7 +4,7 @@ import MojoGrimoire.Comptime.ValueBrackets
 import MojoGrimoire.Comptime.OrderingValues
 import MojoGrimoire.Comptime.Clauses
 import MojoGrimoire.Comptime.Rebind
-import MojoGrimoire.Comptime.Lambdas
+import MojoGrimoire.Comptime.LambdaTypes
 import MojoGrimoire.Comptime.PackValues
 import MojoGrimoire.Comptime.RefusedCalls
 import MojoGrimoire.Comptime.Globals
@@ -14,6 +14,7 @@ import MojoGrimoire.Comptime.ValueCalls
 import MojoGrimoire.Comptime.CasePatterns
 import MojoGrimoire.Comptime.PatternValues
 import MojoGrimoire.Comptime.LibraryBrackets
+import MojoGrimoire.Comptime.LibraryExtensions
 
 /-!
 The calls of a program, and its other expressions, with every name of
@@ -66,10 +67,10 @@ def callStep (r : Reader) (sc : Scope) (f : Name) (args : List Expr) : M Expr :=
   if (loopBinding? f).isSome then
     if let [bound, source, rest] := args then return ← clauseStep r sc f bound source rest
   let f := sc.real f
-  let called := match bracketed? (.var f) with
-    | some (g, _) => sc.real g
-    | none => f
-  let args ← withLambdas (calleesOf called) args
+  let (called, given) := match bracketed? (.var f) with
+    | some (g, given) => (sc.real g, given)
+    | none => (f, [])
+  let args ← withLambdas r sc (calleesOf called given) args
   let args' := args.mapM (r.expr sc)
   if let some g ← tableMaker? r sc f then return .call g (← args')
   if f != "Self" && baseName f == "Self" then
@@ -137,7 +138,7 @@ def methodCall (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List
     | targets => spreadPacks r sc targets args
   if m == "deinit_with" then if ← endsByConstant r sc p args then return ← erroneous sc (.typeMismatch .bool .unknown)
   let args ← if m == "deinit_with" then endingLambda r sc p args else pure args
-  let args ← (← withLambdas (methodsOf m) args).mapM (r.expr sc)
+  let args ← (← withLambdas r sc (methodsOf r sc p m brackets) args).mapM (r.expr sc)
   let brackets ← withTraitBrackets r sc p m brackets
   let brackets ← match ← withStructBrackets r sc p m brackets with
     | .ok all => pure all
@@ -213,6 +214,8 @@ def methodCall (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List
 
 /-- One step of the reading of a call of the method `m` of `p`. -/
 def methodStep (r : Reader) (sc : Scope) (p : Place) (m : Name) (args : List Expr) : M Expr := do
+  if let some e ← extensionCall? r sc p m args then return e
+  let m := writtenMethod m
   if m == "__getitem__" && args.isEmpty then
     if let some c@(.family ..) ← r.known sc p then return ← use r sc (placeRoot p) (← applied r sc c [])
   refuseHeld r sc p m args
@@ -337,7 +340,10 @@ def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
           if let some e ← rebindCall? r sc g brackets args then return e
           if let some e ← bracketCall? r sc g brackets args then return e
       if let some (m, brackets) ← openCallee r sc p then
-        let args ← args.mapM (r.expr sc)
+        let callees : M (List MayRun) := match m with
+          | .family g given closed => calleesOf g brackets (given, closed)
+          | _ => pure []
+        let args ← (← withLambdas r sc callees args).mapM (r.expr sc)
         return ← (markIn? args).elim (callFamily r sc (Print.exprText 0 e) 100 m brackets args) pure
       if let some (g, brackets) := bracketed? p then
         if let some e ← refusedBrackets sc g brackets then return ← erroneous sc e

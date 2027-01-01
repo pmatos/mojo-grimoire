@@ -104,7 +104,7 @@ def withoutViews (mark : String) (names : Array MemberView) (views : List Nat) (
   if names.isEmpty then ts else ts.map fun t => match t.tok with
     | .ident x => match viewNumber? mark x with
       | some i => if views.contains i then t else match names[i]? with
-        | some v => { t with tok := .ident v.name }
+        | some v => { t with tok := .ident v.written }
         | none => t
       | none => t
     | _ => t

@@ -36,7 +36,8 @@ library lists, the constants `pi`, `tau` and `e` of `std.math`, `bitcast`,
 `pack_bits`, the owners of memory, `MaybeUninit`, `Layout`, `alloc`, `dealloc`, the pointers, such as
 `OpaquePointer`, and the functions on memory of `std.memory`, the same and `unsafe_alloc` of
 its inner modules, such as `std.memory.alloc`, `vectorize` of `std.algorithm` and of
-`std.algorithm.functional`, the test suites and `assert_raises` of `std.testing`, the
+`std.algorithm.functional`, the test suites and `assert_raises` of `std.testing`,
+`PropTest`, `PropTestConfig`, `Rng` and `Strategy` of `std.testing.prop`, the
 functions of `std.benchmark` that hold a value back or measure a function, the names of `std.ffi` that the section on C
 functions lists, and the questions about the build of `std.sys`, which the
 chapter on compile-time code describes. Those stand in inner modules of

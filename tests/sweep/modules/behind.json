@@ -1,6 +1,17 @@
 {
   "note": "Probes of tests/sweep/modules/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
+    "modules/inside_unused_broken_far": 2501,
+    "modules/mf_add_at_top": 2501,
+    "modules/mf_align_call": 2501,
+    "modules/mf_align_name": 2501,
+    "modules/mf_fopen": 2501,
+    "modules/mf_function_name": 2501,
+    "modules/mf_function_name_imported": 2501,
+    "modules/mf_inline_in_module": 2501,
+    "modules/mf_inline_level": 2501,
+    "modules/mf_library_module_align": 2501,
+    "modules/mf_reference_targets": 2501,
     "modules/mod_tick": 2501
   }
 }

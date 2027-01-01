@@ -38,7 +38,7 @@ MojoGrimoire.Comptime.calleeParts 40152550270060130
 
 MojoGrimoire.Comptime.openCallee 7972768601262378897
 
-MojoGrimoire.Comptime.inferThrough 5588332463026169502
+MojoGrimoire.Comptime.inferThrough 5040165315098598083
 
 MojoGrimoire.Comptime.callFamily 11372924969113091553
 

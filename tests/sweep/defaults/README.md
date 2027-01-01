@@ -233,7 +233,9 @@ probes on which the model disagrees, by cause:
 - a default value of an initializer that is made with an initializer of the same
   struct, which is `recursiveStruct` (`pp_init_default_*`, #2501);
 - a call in the body of a struct with parameters, of a method with a `where` beside
-  just one other of its name, also without a default (`dk_own_body_one_other`, #2501).
+  just one other of its name, also without a default (`dk_own_body_one_other`, #2501);
+- `c: StringSlice[ImmutAnyOrigin] = "lit"` is an error, `tv_alone`, but the model accepts it after another
+  parameter with a default value (`tv_after_other`, #2501).
 
 `random_*` and two more generators gave 1,490 calls and programs that the model
 runs as the compiler does.

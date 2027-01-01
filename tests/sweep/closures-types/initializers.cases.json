@@ -1,0 +1,6 @@
+{"template": "whole.template", "cases": [
+{"name": "lt_init_number", "statements": ["struct B[dt: DType]:\n    var v: Scalar[Self.dt]\n    def __init__[F: def() -> Scalar[Self.dt]](out self, f: F):\n        self.v = f()\ndef g() -> Int8:\n    return 3\ndef main():\n    print(B(g).v)"], "outcome": "finished", "stdout": ["3"]},
+{"name": "lt_init_type", "statements": ["struct B[T: Copyable & Deinitable & Writable]:\n    var v: Self.T\n    def __init__[F: def() -> Self.T](out self, f: F):\n        self.v = f()\ndef g() -> Int8:\n    return 3\ndef main():\n    print(B(g).v)"], "outcome": "finished", "stdout": ["3"]},
+{"name": "lt_init_vector", "statements": ["struct B[dt: DType, n: SIMDLength]:\n    var v: SIMD[Self.dt, Self.n]\n    def __init__[F: def() -> SIMD[Self.dt, Self.n]](out self, f: F):\n        self.v = f()\ndef g() -> SIMD[DType.int8, 2]:\n    return SIMD[DType.int8, 2](3, 4)\ndef main():\n    print(B(g).v)"], "outcome": "finished", "stdout": ["[3, 4]"]},
+{"name": "lt_init_lambda", "statements": ["struct B[T: Copyable & Deinitable & Writable]:\n    var v: Self.T\n    def __init__[F: def(Int) -> Self.T](out self, k: Int, f: F):\n        self.v = f(k)\ndef main():\n    print(B(3, lambda (x: Int) -> Int8: Int8(x)).v)\n    print(B[Int8](3, lambda (x): Int8(x)).v)"], "outcome": "finished", "stdout": ["3", "3"]}
+]}

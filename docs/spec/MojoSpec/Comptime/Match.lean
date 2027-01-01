@@ -15,7 +15,7 @@ open MojoSpecSite
 and `n` for its parameters. With `comptime Q = P[3, _]`, so does `Q[n]`.
 :::
 
-:::readable MojoGrimoire.Comptime.Found MojoGrimoire.Comptime.heldFunction MojoGrimoire.Comptime.Found.add MojoGrimoire.Comptime.Found.addToPack MojoGrimoire.Comptime.paramName MojoGrimoire.Comptime.mentions MojoGrimoire.Comptime.writtenArguments MojoGrimoire.Comptime.tupleParts? MojoGrimoire.Comptime.valuesOf MojoGrimoire.Comptime.genericIn? MojoGrimoire.Comptime.isSequence MojoGrimoire.Comptime.iteratorType? MojoGrimoire.Comptime.libraryMember? MojoGrimoire.Comptime.ownerArguments? MojoGrimoire.Comptime.ownParam? MojoGrimoire.Comptime.matchTy MojoGrimoire.Comptime.matchAll MojoGrimoire.Comptime.matchArg
+:::readable MojoGrimoire.Comptime.Found MojoGrimoire.Comptime.Found.of MojoGrimoire.Comptime.Found.isLength MojoGrimoire.Comptime.heldFunction MojoGrimoire.Comptime.Found.add MojoGrimoire.Comptime.Found.addToPack MojoGrimoire.Comptime.mentions MojoGrimoire.Comptime.writtenArguments MojoGrimoire.Comptime.tupleParts? MojoGrimoire.Comptime.valuesOf MojoGrimoire.Comptime.genericIn? MojoGrimoire.Comptime.isSequence MojoGrimoire.Comptime.iteratorType? MojoGrimoire.Comptime.libraryMember? MojoGrimoire.Comptime.ownerArguments? MojoGrimoire.Comptime.matchTy MojoGrimoire.Comptime.matchAll MojoGrimoire.Comptime.matchArg
 *Rule: inference.* What the brackets of a call leave open comes from the
 types of its arguments: the declared type of each parameter is laid beside the
 type of its argument, and a parameter `T` or `n` in brackets that stands alone
@@ -36,7 +36,8 @@ A constant with parameters stands for its value: with
 value `3`.
 
 `SIMD[DType.t, W]` beside a vector or a number gives `W` its number of lanes when
-the lanes have the type `t` and `W` is declared with the type `SIMDLength`.
+the lanes have the type `t` and `W` is declared with the type `SIMDLength`. So does `SIMD[DType.t, Self.W]`, where `W` is a
+parameter of the struct whose initializer or static method is called.
 `Scalar[dt]` or `SIMD[dt, W]` beside a number or a vector gives `dt` the type of its
 lanes: an `Int` gives `DType.int` and a literal such as `2.5` gives `DType.float64`. A
 parameter of the type `Int` learns nothing there. A number of lanes that is still
@@ -64,6 +65,10 @@ type `def(a: Int, b: String) thin -> Int` gives `Int` and `String` for `Ts`.
 :::
 
 ```pins
+MojoGrimoire.Comptime.Found.isLength 13587604420706616972
+
+MojoGrimoire.Comptime.Found.of 6833141575597125239
+
 MojoGrimoire.Comptime.constantKey 7806210115701633179
 
 MojoGrimoire.Comptime.constantAt? 14766057429324253856
@@ -75,8 +80,6 @@ MojoGrimoire.Comptime.appliedOf 1496032155593569227
 MojoGrimoire.Comptime.Found 2734670008171491377
 
 MojoGrimoire.Comptime.Found.add 1301312761210807819
-
-MojoGrimoire.Comptime.paramName 3362934714494985796
 
 MojoGrimoire.Comptime.mentions 11130917762983592811
 
@@ -113,5 +116,4 @@ MojoGrimoire.Comptime.Found.addFunctionPack 15010794129057179253
 
 MojoGrimoire.Comptime.iteratorType? 5460503222394637138
 
-MojoGrimoire.Comptime.ownParam? 1614341672658354389
 ```

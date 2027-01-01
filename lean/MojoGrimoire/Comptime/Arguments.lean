@@ -220,14 +220,13 @@ def givenValues (r : Reader) (sc : Scope) (g : Name) (sig : CtSig) (outer : List
       bound := bound ++ [(p.name, .value (.list (.array t es.length) es) .unknown)]
     | _, .call "$spread" _ :: _ => reject sc .badUnpack
     | _, e :: _ =>
-      let names := (unnamed.map (·.name)).filter fun x => (bound.lookup x).isNone
+      let left := unnamed.filter fun q => (bound.lookup q.name).isNone
       let text := p.bounds.headD (Print.tyText p.ty)
-      if names.any (mentions · text) then
+      if left.any (mentions ·.name text) then
         if let .value v u ← r.meaning static .unknown e then
           let u := (namedFunctionTy? (← get).out v).getD u
-          let lengths := (unnamed.filter (·.bounds == ["SIMDLength"])).map (·.name)
           let t := if p.ty == .unknown then .struct text else p.ty
-          let told := (← matchTy r (own bound) 100 t (settledTy u) { names, lengths }).got
+          let told := (← matchTy r (own bound) 100 t (settledTy u) (.of left)).got
           for q in unnamed do
             if let some (.type t) := told.lookup q.name then checkBounds r (own bound) q t
           bound := bound ++ told
@@ -257,9 +256,8 @@ def bindParams (r : Reader) (sc : Scope) (g : Name) (sig : CtSig) (outer : List 
   let outer := namesAround sig start ++ outer
   let own (bound : List (Name × Meaning)) : Scope := { sc with names := bound ++ outer, static := true }
   let bound ← givenValues r sc g sig outer args start
-  let left := (sig.params.map (·.name)).filter fun x => (bound.lookup x).isNone && !start.2.contains x
-  let lengths := (sig.params.filter (·.bounds == ["SIMDLength"])).map (·.name)
-  let found ← if left.isEmpty then pure { names := [] } else infer { names := left, lengths, known := bound }
+  let left := sig.params.filter fun p => (bound.lookup p.name).isNone && !start.2.contains p.name
+  let found ← if left.isEmpty then pure { names := [] } else infer (.of left bound)
   let found ← if found.got.length == found.names.length then pure found else throughBounds r (own bound) sig bound found
   if found.misfit then reject sc (lost.getD (.typeMismatch .unknown .unknown))
   let mut all : List (Name × Meaning) := []

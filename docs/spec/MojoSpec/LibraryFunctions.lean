@@ -26,6 +26,8 @@ import MojoSpec.Check.MathTypes
 import MojoSpec.Parse.SmallSource
 import MojoSpec.Parse.NumericSource
 import MojoSpec.Parse.LoggerSource
+import MojoSpec.Comptime.LibraryExtensions
+import MojoSpec.Parse.PropertySource
 import MojoSpec.Parse.RandomSource
 import MojoSpec.Check.SystemCalls
 import MojoSpec.Check.InputCalls
@@ -102,6 +104,10 @@ then hold for them too.
 {includeReadable "." MojoGrimoire.Parse.LoggerSource "The logger" MojoSpec.Parse.LoggerSource (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.RandomSource "Random numbers of the library" MojoSpec.Parse.RandomSource (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.PropertySource "Property tests" MojoSpec.Parse.PropertySource (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.LibraryExtensions "Methods that extensions give the types of the library" MojoSpec.Comptime.LibraryExtensions (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.SystemCalls "Signatures of the environment and the clock" MojoSpec.Check.SystemCalls (level := 1)}
 

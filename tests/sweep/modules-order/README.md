@@ -12,7 +12,7 @@ tells which one came first, and `at` gives its file and line.
 
 ## Rule
 
-This rule explains the recorded result of every probe in the folder. The
+This rule explains the recorded result of every probe in the folder but one (see the status). The
 `files_*` are in [tests/parse](../../parse/files.cases.json).
 
 1. **A file is read when a name is first looked up in it.**
@@ -95,6 +95,9 @@ place in this order that it has [in one file](../syntax/README.md).
 
 ## Status
 
-All 433 probes are recorded and explained. The model agrees on all of them.
+All 434 probes are recorded. The rule explains all but `later_method_then_function`, where files are read through
+another imported file: the compiler checks a method in the first before a function in the second. The model agrees on all in
+the class of the error, and there reports the error of the function. What is known of that order is in point 9 of
+[property-tests-names](../property-tests-names/README.md), where validity depends on it (#2501).
 The state of the feature is in
 [modules](../modules/README.md#status).

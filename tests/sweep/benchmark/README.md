@@ -78,7 +78,7 @@ showed the formula. It gave the calls of each of 230 further random settings.
    The result of `run` may be left unread (`f_drop`). The function
    takes no arguments and gives no result (`f_args`, `f_result`, `b_args`), and
    is an argument, not a parameter in brackets (`f_brackets`). A name must be a
-   `BenchId` (`b_idless`).
+   `BenchId` (`b_idless`). A program may declare a struct with the name of a parameter of the library, `T` (`nm_*`).
 
 ## In the model
 

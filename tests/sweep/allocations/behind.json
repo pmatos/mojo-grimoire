@@ -10,6 +10,7 @@
     "allocations/kc_b3": 177,
     "allocations/kc_b4": 177,
     "allocations/kc_b5": 177,
-    "allocations/kc_b6": 177
+    "allocations/kc_b6": 177,
+    "allocations/ti_alloc_testing_import": 2501
   }
 }

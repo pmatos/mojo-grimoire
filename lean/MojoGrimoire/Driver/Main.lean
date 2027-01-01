@@ -314,7 +314,11 @@ def main (args : List String) : IO UInt32 := do
     | .print _ => return (← printBack source)
     | .run _ options => pure options
   if importsFiles source then return ← runFiles file source options
-  match MojoGrimoire.Parse.readProgram source (file : System.FilePath).fileStem with
+  let stem := (file : System.FilePath).fileStem
+  let read := match MojoGrimoire.Parse.shownTokens? (stem.getD "") source with
+    | some toks => MojoGrimoire.Parse.readTokens "" stem.toList toks
+    | none => MojoGrimoire.Parse.readProgram source stem
+  match read with
   | .error (.syntax e) => reportSyntax s!"line {e.line}" e.message
   | .error (.outside o) => reportOutside s!"line {o.line}" o.message
   | .error (.rejected r) => reportRejected "" r

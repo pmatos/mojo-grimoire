@@ -210,6 +210,8 @@ def packageNames : List (String × String) :=
    ("std.testing",
     "TestSuite _assert_aborts assert_almost_equal assert_equal assert_equal_pyobj assert_false assert_is \
      assert_is_not assert_not_equal assert_raises assert_true std"),
+   ("std.testing.prop", "PropTest PropTestConfig Rng Strategy std"),
+   ("std.testing.prop.strategy", "List Rng SIMD Strategy std"),
    ("std.time", "global_perf_counter_ns monotonic perf_counter perf_counter_ns sleep std time_function"),
    ("std.traits",
     "AnyType Copyable Deinitable ImplicitlyCopyable IsTriviallyCopyable IsTriviallyDeinitable \
