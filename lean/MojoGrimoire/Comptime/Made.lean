@@ -27,14 +27,16 @@ def mayAct : Expr → Bool
   | .int _ | .num _ | .bool _ | .str _ | .funRef _ | .place (.var _) | .place (.field (.var _) _) | .transfer _ => false
   | _ => true
 
-/-- Whether the order of the arguments `args` may change when the constants
-among them are made last. A conversion makes a value of any argument when the
-program `p` declares one, and a default value is a constant too. Constants
-with names may stand in another order than the parameters. -/
-def movesConstants (p : Program) (args : List MadeArg) : Bool :=
+/-- Whether a constant among the arguments `args` stands before something that its place shows. A conversion makes a
+value of any argument when the program `p` declares one, and a default value is a constant too. -/
+def constantsPrecede (p : Program) (args : List MadeArg) : Bool :=
   let after := args.dropWhile fun (_, made) => !made
-  after.any (fun (e, made) => !made && (hasConversions p || mayAct (splitKeyword e).2) || p.defaults.any (·.2.any (madeConstant ·.2))) ||
-    after.countP (fun (e, _) => (splitKeyword e).1.isSome) > 1
+  after.any fun (e, made) => !made && (hasConversions p || mayAct (splitKeyword e).2) || p.defaults.any (·.2.any (madeConstant ·.2))
+
+/-- Whether the order of the arguments `args` may change when the constants
+among them are made last. Two constants with names may stand in another order than the parameters. -/
+def movesConstants (p : Program) (args : List MadeArg) : Bool :=
+  constantsPrecede p args || args.countP (fun (e, made) => made && (splitKeyword e).1.isSome) > 1
 
 /-- The call of the declaration `c` with the arguments `args`, its constants
 last, or none when they do not fill its parameters. -/
@@ -164,6 +166,7 @@ def madeLast (r : Reader) (sc : Scope) (e out : Expr) : M Expr := do
       let c ← callRuns sc p f args out
       -- The name of the copy for this number of arguments changes with each initializer that is added.
       if (findStruct p f).isSome && c.any (fun c => c.params.any (·.2.kind == .variadic) && c.params.any (·.1.name.startsWith "$o")) then
+        if !constantsPrecede p args then return out
         outside "a constant before other arguments of an initializer with `*xs` and parameters in brackets"
       pure (c.bind (constantsLast · args))
     | .call f src, .callValue _ c args => viaValue c (← makesConstant r sc (.place (.var f))) src args

@@ -297,19 +297,19 @@ language does not have. The others have theirs in
 They are errors of syntax, so the programs are in `tests/parse/comptime.cases.json`
 and, the `constants_*`, in `tests/parse/constants.cases.json`, with the line of the error.
 
-Four programs with a claim on a constant are left out, as their message has no
+Four programs with a claim on constants are out, as the message has no
 class: a claim in brackets with a second value that is no string, a claim that
 generic code does not prove, and a function as a claim.
 
 ## Status
 
-The rule explains each probe of the four folders. All but
-the six above are recorded at both optimization levels.
-The model agrees on all but those in the folders' `behind.json`, most of
-which use a feature that it lacks
+The rule explains each probe. All but the six above are
+recorded at both levels.
+The model agrees on all but those in the folders' `behind.json`, most
+for a feature that it lacks
 ([decisions](../../../docs/decisions/semantics-compile-time.md)). A function
-value with a computed default has no call in another order
-(`kv_default_constant`). A constant
+value with a computed default, and an initializer with `*xs` and brackets, keep
+the text's order (`kv_default_constant`, `kv_pack_swapped`). A constant
 declared with a type has that type as a key or an element of a comprehension in
 braces, where a literal is rejected (`comp_*`, #2046). On 750
-random programs it differs in nothing about compile-time code.
+random programs it differs in no compile-time code.

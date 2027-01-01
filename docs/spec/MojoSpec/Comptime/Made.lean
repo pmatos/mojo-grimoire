@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.MadeArg MojoGrimoire.Comptime.mayAct MojoGrimoire.Comptime.movesConstants MojoGrimoire.Comptime.makesConstant
+:::readable MojoGrimoire.Comptime.MadeArg MojoGrimoire.Comptime.mayAct MojoGrimoire.Comptime.constantsPrecede MojoGrimoire.Comptime.movesConstants MojoGrimoire.Comptime.makesConstant
 *Definition: constants among arguments.* An argument that names a constant, or
 that is `comptime (e)`, makes a value. `materialize[N]()` is a call like any
 other, and so is a conditional expression.
@@ -42,7 +42,9 @@ MojoGrimoire.Comptime.MadeArg 10453310917051860268
 
 MojoGrimoire.Comptime.mayAct 2717326071128157434
 
-MojoGrimoire.Comptime.movesConstants 16953184920875396898
+MojoGrimoire.Comptime.constantsPrecede 11719383926289719810
+
+MojoGrimoire.Comptime.movesConstants 8156081857110083077
 
 MojoGrimoire.Comptime.makesConstant 15209220351425027100
 
@@ -50,7 +52,7 @@ MojoGrimoire.Comptime.constantsLast 3754394579176681596
 
 MojoGrimoire.Comptime.receiverArg 11710411077846345830
 
-MojoGrimoire.Comptime.madeLast 14054485694504988509
+MojoGrimoire.Comptime.madeLast 12677979943935617271
 
 MojoGrimoire.Comptime.withOverloads 9135236926307807875
 
