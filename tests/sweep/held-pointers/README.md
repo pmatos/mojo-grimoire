@@ -35,6 +35,8 @@ hold a pointer, a view, or a struct with an origin parameter.
      that may be changed ([origins](../origins/README.md), point 17), so `K[o]` for an `[o: Origin]` or an
      `[o: ImmOrigin]` is `typeMismatch`, also in a tuple, an `Optional`, a list or a dictionary. That holds for a
      signature, a field, a variable and a call, and the error comes before one in the value given (`mo_*`).
+     A generic struct that holds such a value is no different: `Case[K[o]]` is fine for a `[o: MutOrigin]` and
+     `typeMismatch` for another one, and inside `struct Case[T]` the field `var item: Self.T` is fine (`mg_*`).
    - **The variable that the origin names** is the innermost one of that name where the type stands, also inside an
      `Optional` or a tuple: the variable of a loop, `Optional[Pointer[Int, origin_of(x)]]` in `for ref x in xs`, or one that
      hides another `x` (`lv_*`). A pointer to the other `x` is then `typeMismatch` (`lv_shadow_outer`).
@@ -105,9 +107,9 @@ hold a pointer, a view, or a struct with an origin parameter.
     - **An owned argument is the exception.** When nothing uses a value that points to `var a`, or to a field of a
       `deinit self`, the compiler destroys `a` first, and the destructor of the value then reads what is gone
       (`oa_*`). This holds whether or not a call may raise. A local variable, a borrowed argument and an owned one
-      that something uses later live long enough. It looks like a compiler bug
-      ([draft](../../../docs/conformance/compiler-bugs/issue-2506-owned-argument-order.json)), which the human has not
-      ruled on. The model runs the destructor first.
+      that something uses later live long enough. It is a compiler bug
+      ([record](../../../docs/conformance/compiler-bugs/issue-2506-owned-argument-order.json)), which the human ruled on
+      2026-12-30 and which gets a PR of its own. Until then the model runs the destructor first, as `main` does.
 11. **A pointer to a value that holds a pointer** has the origins of both in its type (`np_*`). A change
     of the inner variable ends only what reads through the inner pointer.
 12. **Dictionaries of pointers** (`nl_*`). Of the methods of a `Dict`, `d[k] = p` and `d.setdefault(k, p)` may be given
@@ -136,6 +138,7 @@ hold a pointer, a view, or a struct with an origin parameter.
 - `oa_`: a value that points to an owned argument, and what is like it.
 - `mo_FORM_USE`: a struct with a `MutOrigin` in a type that the program writes (rule 4). `USE` is `mut` with an origin that may
   be changed, `any` and `imm` with another one, and otherwise the place of the type. `mo_i_` are single cases.
+- `mg_`: a struct with a `MutOrigin` in a generic struct of the program or as the argument of a generic function.
 - `lv_`: types that name the variable of a loop, or one that hides another (rule 4). `al_`: a `comptime` name with an origin
   parameter, and two origins in one `Optional`.
 - `rz_`: a value that a call which may raise gives, in statements that use it and that do not.
@@ -144,8 +147,8 @@ hold a pointer, a view, or a struct with an origin parameter.
 
 ## Status
 
-Steps 1 to 3 of the loop are done, and the model has rules 1 to 12. It agrees on 1,580 of the 1,640
-probes. The other 60 are in `behind.json`, each under the issue that it waits for:
+Steps 1 to 3 of the loop are done, and the model has rules 1 to 12. It agrees on 1,609 of the 1,676
+probes. The other 67 are in `behind.json`, each under the issue that it waits for:
 
 - an array of views compared with itself (`cq_spaneq`, #2501), and the hash of a struct with an origin parameter
   (`hv_field`, #2501);
@@ -163,6 +166,12 @@ probes. The other 60 are in `behind.json`, each under the issue that it waits fo
 - a program's own generic struct around one with an origin, `Keep[K[o]]` (`mo_keep_*`), a dictionary literal of structs with
   origins as an argument (`mo_dict_mut`), the origin of a parameter's type, `K[z.o]` for `z: K[_]` (`mo_i_open_local`), and
   `origin_of(a)` for an `a: Int` that has no place in memory (`mo_i_local_reads`), all #2501;
+- in a generic struct too, `K[_]` in `z: Case[K[_]]` (`mg_open`), and `z: Tag[K[o]]` where no other parameter names `o` or no field
+  of `Tag` has the type (`mg_unheld_parameter`). `Case[K[o]]` is accepted for a function's own `[o: ImmOrigin]`, and for
+  the `[o: Origin]` of a `MutPointer[Int, o]`, which is an error by itself (`mg_local_imm`, `mg_mut_pointer_of_any`). A call never
+  fits an `ImmPointer[Int, o]` with an `[o: MutOrigin]`, and the model has another error for it (`mg_imm_pointer_of_mut*`).
+  And a generic function that gives a tuple of two copies of `v: T` has `argumentExclusivity` when `T` holds a
+  pointer that may change something (`mg_tuple_result`), all #2501;
 - `Pointer(to=x)` where a `Pointer[Int, origin_of(x)]` is written, for the `x` of `for x in range(3)` or of a loop over a
   new list, and for an argument `x: Int` that has no place in memory: the compiler rejects these (`lv_range_*`,
   `lv_owned_list_plain`, `lv_argument_read`, #2501), also with no `Optional` around the type;

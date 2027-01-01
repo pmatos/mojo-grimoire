@@ -43,6 +43,11 @@ The representation of such a value says of each view of a list in it whether the
 `repr((xs[0:1], 1))` starts with `Tuple[Span[True, ` where `xs` may change, and with `Tuple[Span[False, ` where it is only read.
 :::
 
+:::readable MojoGrimoire.Check.broughtName MojoGrimoire.Check.isBrought
+*Definition: an origin that a type argument brings.* A struct or a function with a type parameter `T` has an origin
+parameter for each origin in the type that is given for `T`. Inside the declaration nothing more is known of it.
+:::
+
 :::readable MojoGrimoire.Check.openedTy
 *Rule: the type of an element.* The element `t[0]` of the tuple above has the type
 `Pointer[Int, origin_of(a)]`, and so has the variable `p` after `var p, n = t`. What `o.value()`,
@@ -73,6 +78,10 @@ MojoGrimoire.Check.closedTy 3978294599532988948
 MojoGrimoire.Check.heldSlot 2455837872180036704
 
 MojoGrimoire.Check.isHeldSlot 13344638098867928647
+
+MojoGrimoire.Check.broughtName 9368159875766085542
+
+MojoGrimoire.Check.isBrought 4560648960837535783
 
 MojoGrimoire.Check.closedTypes 14791443892403569055
 

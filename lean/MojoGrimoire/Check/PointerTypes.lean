@@ -179,9 +179,10 @@ def inHeld (prog : Program) (s : Name) (actual t : Ty) : Ty :=
 
 /-- Whether the type `t` gives a parameter `[o: MutOrigin]` of a struct an origin that may only be
 read, or that only some callers let the function change. The origin that one of the parameters `openFor`
-leaves open, `v: V[_]`, is one that may be changed. A struct of the library which holds values, such as an
-`Optional`, does so when the type of what it holds does, `fuel` structs deep. In the library's own methods, whose
-origins are `isHeldSlot`, nothing is known of them, and the type that a program writes answers for them. -/
+leaves open, `v: V[_]`, is one that may be changed. A struct with a type parameter, such as an `Optional`, does so
+when the type of what it holds does, `fuel` structs deep. In the struct itself, and in a function with a type
+parameter, nothing is known of the origins in the type given for it (`isBrought`): the type that a program writes
+answers for them. -/
 def narrowsHeld (prog : Program) (openFor : List Name) (fuel : Nat) (t : Ty) : Bool :=
   match fuel, t with
   | fuel + 1, .struct s =>
@@ -189,12 +190,12 @@ def narrowsHeld (prog : Program) (openFor : List Name) (fuel : Nat) (t : Ty) : B
       | .struct own => ((heldParts own).2.zip (heldParts s).2).any fun ((k, _), (l, _)) =>
         k == .changing && match l with
           | .reading => true
-          | .same [x] => !isHeldSlot x && ((originName? x).bind fun y => (y.splitOn ".").head?).all (!openFor.contains ·)
+          | .same [x] => !isBrought x && ((originName? x).bind fun y => (y.splitOn ".").head?).all (!openFor.contains ·)
           | .same _ => true
           | _ => false
       | _ => false
-    let library := (refOrigins prog (heldStruct s)).any fun (_, os) => os.any (isHeldSlot ·.root)
-    gives || library && ((dataStruct prog s).elim [] (·.fields)).any fun (_, u) =>
+    let holds := (refOrigins prog (heldStruct s)).any fun (_, os) => os.any (isBrought ·.root)
+    gives || holds && ((dataStruct prog s).elim [] (·.fields)).any fun (_, u) =>
       narrowsHeld prog openFor fuel (inHeld prog (heldStruct s) t u)
   | fuel + 1, .list u | fuel + 1, .listIter u _ | fuel + 1, .array u _ => narrowsHeld prog openFor fuel u
   | _, _ => false

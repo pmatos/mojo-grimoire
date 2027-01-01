@@ -217,4 +217,16 @@ def main():
     print(V(2) < V(4))
 " "recursiveStruct"
 
+-- One that the signature of a later method of the struct needs stays read.
+#guard prints "@fieldwise_init
+struct V[n: Int](Copyable, Sized):
+    var x: Int
+    def __len__(self) -> type_of(self.x):
+        return self.x
+    def to[k: Int](self) -> V[k]:
+        return V[k](self.x)
+def main():
+    print(len(V[1](3).to[2]()))
+" ["3"]
+
 end MojoGrimoireTest.Comptime.TypeOf

@@ -143,16 +143,23 @@ def declared (r : Reader) : M Program := do
     pure facts
   setFuns true
   let methodStubs (sd : StructDecl) (i : Nat) (all : Bool) (facts : List Claim := []) : M (List FunDecl) := do
-    ((structs[i]?).getD []).zipIdx.filterMapM fun (o, j) => do
+    let mut waiting : List Unread := []
+    let mut fds : List FunDecl := []
+    for (o, j) in ((structs[i]?).getD []).zipIdx do
+      let u := o.unread (some sd.name) j
       if o.isPlain || all && !asksInSignature o.source then
-        endWait o.key
         let names := o.params ++ [("Self", Meaning.type (.struct sd.name))]
         let facts := if (source.extensionOf o.key).isSome then [] else facts
         let facts ← if all then signatureFacts r o.key names o.sig facts else pure []
-        some <$> stub r names { ofSelf sd.name o.source with name := o.name } (.method sd.name j) facts
+        let fd ← stub r names { ofSelf sd.name o.source with name := o.name } (.method sd.name j) facts
+        if (← get).unread.any (·.key == o.key) then placeSignature u fd
+        fds := fds ++ [fd]
       else
-        wait (o.unread (some sd.name) j)
-        pure (if asksInSignature o.source then some { unreadSignature o.key o.source with name := o.name } else none)
+        waiting := waiting ++ [u]
+        if asksInSignature o.source then fds := fds ++ [{ unreadSignature o.key o.source with name := o.name }]
+    -- One that the others needed meanwhile waits again, since its place in `fds` is not filled.
+    waiting.forM wait
+    pure fds
   for (sd, i) in source.structs.zipIdx do
     unless sd.trait do setStruct i { sd with methods := ← methodStubs sd i false }
   for (sd, i) in source.structs.zipIdx do

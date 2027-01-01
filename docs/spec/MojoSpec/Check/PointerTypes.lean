@@ -95,8 +95,9 @@ the struct names the origin parameter `Self.o`. In a value of the type
 *Rule: an origin that can change.* A parameter `[o: MutOrigin]` of a struct takes no
 origin that only reads, nor one of a parameter `[o: Origin]` or `[o: ImmOrigin]`. A type that a program writes
 with such an origin is `typeMismatch`. It makes no difference whether it is in a signature, in a field, in a
-local variable or before the arguments of an initializer, and whether it is a part of a tuple, an `Optional`, a list or a
-dictionary. The same holds for the origin of a `ref` parameter, `-> V[origin_of(x)]`, since a caller may pass a
+local variable or before the arguments of an initializer, and whether it is a part of a tuple, an `Optional`, a list, a
+dictionary or another struct with a type parameter that holds such a value. Inside that struct the type `T` may be any: the
+type that is written for `T` has the error. The same holds for the origin of a `ref` parameter, `-> V[origin_of(x)]`, since a caller may pass a
 place for `x` that cannot change. An origin that only reads, given by a place before the arguments of an initializer, is
 `noMatchingInit`.
 :::
@@ -138,7 +139,7 @@ MojoGrimoire.Check.pointedPlaces 9495768056216251036
 
 MojoGrimoire.Check.loopedOver? 4800713883809749966
 
-MojoGrimoire.Check.narrowsHeld 4710432244349315683
+MojoGrimoire.Check.narrowsHeld 16861529236917747362
 
 MojoGrimoire.Check.narrowedError? 16483467451513285485
 

@@ -38,6 +38,7 @@ Both are always there, and both belong to every program.
      (`mo_flag_*`).
    - **A program may use the names of the library's own text** for something else, `PathLike`,
      `_DLCallable` and `_DLHandle` among them, and the handle works as before (`on_*`).
+   - A struct of the program around a handle may ask for types in its signatures, in any order (`st_*`).
 2. **The type** is `Movable`, `Boolable` and `Deinitable`, and nothing else:
    not `Copyable`, `Writable`, `Equatable`, `Hashable` or `Defaultable`, and it
    does not fit in registers (`tr_*`). So a second owner is `implicitCopy`,

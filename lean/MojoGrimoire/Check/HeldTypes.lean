@@ -63,6 +63,16 @@ def heldSlot (k : Nat) : Name := s!"Self.held{k}"
 own methods have. -/
 def isHeldSlot (x : Name) : Bool := x.startsWith "$Self.held" && isOpenRoot x
 
+/-- The name of the origin parameter of number `k` that the type parameter `x`
+brings. -/
+def broughtName (x : Name) (k : Nat) : Name := s!"{x}_origin{k}"
+
+/-- Whether the origin `x` is one that the type for a type parameter brings (`broughtName`, `heldSlot`). -/
+def isBrought (x : Name) : Bool := isHeldSlot x || (originName? x).any fun y =>
+  match (y.splitOn "_origin").reverse with
+  | k :: _ :: _ => k.isNat
+  | _ => false
+
 /-- The types `ts` of what a tuple or an optional value holds, each with the
 origin parameters of the struct in the place of its origins (`heldSlot`). -/
 def closedTypes (ts : List Ty) : List Ty :=

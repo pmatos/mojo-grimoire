@@ -132,6 +132,8 @@ In one sentence: `type_of(e)` is a type, the one `e` has as an expression;
     - A struct that conforms to `Comparable` may have a `__lt__` whose signature asks for the type of an expression on
       `self`: `-> type_of(self.by < o.by)` (`im_lt_*`). It may even use `max(self, o)` or `self > o` (`im_max_recursive_lt`,
       `im_gt_recursive_lt`), but `self < o` is `recursiveStruct` (`im_self_recursive_lt`).
+    - **Inside one struct** a later method may need such a method for its own signature, by a constant in brackets or the
+      call of a static method: `-> type_of(self.data[0])` above `-> Matrix[Self.cols, Self.rows]` (`st_*`).
     - The methods of an [extension](../extensions/README.md) follow the same rule (`ex_*`). A signature that is needed early
       still sees only the extensions that are known where it stands (`ex_writable_above`).
 
@@ -159,7 +161,8 @@ without types are errors of syntax (`ta_noparen`, `ta_star`, `ta_walrus`,
 happen; `lit_*`, `lv_*`, `ta_*`: literals and forms; `ty_*`: which type;
 `lt_*`: parameters of the types of literals; `tn_*`: the name; `od_*`: signatures
 that need others, `_first` and `_later` for where the other stands; `oc_*`: constants, fields and
-signatures that need such signatures; `im_*`: methods that are called without their names; `ex_*`: the same with
+signatures that need such signatures; `im_*`: methods that are called without their names;
+`st_*`: methods of one struct that need one another; `ex_*`: the same with
 extensions.
 Most name their types with [reflection](../reflection/README.md).
 
@@ -173,5 +176,11 @@ Most name their types with [reflection](../reflection/README.md).
   function (`od_vari_ptr`, `od_one_ptr`);
 - `type_of(3 if V(3) == V(3) else 4)`, whose condition is known: the model takes it for the type of a literal (`im_eq_ask`),
   and the member `_mlir_value` of a number (`im_index`), both outside the subset;
+- `type_of(m[0, 0])`, a subscript with several indices, which the model takes for a type with arguments, a
+  `valueAsType` (`st_pair_*`);
+- `type_of(Int(self))` in the signature of `__int__` itself, and the same for `len(self)` and `Bool(self)`: the compiler
+  knows the type of such a call without the method, and the model looks for the method (`st_int_of_self`, `st_len_of_self`,
+  `st_bool_of_self`, `st_len_and_int`). `not self` in `__bool__` is `recursiveStruct` in both (`st_not_self`);
+- `__eq__` whose result is the type of a literal, outside the subset (`st_eq_of_method`);
 - which of two errors comes first, when a method of one struct needs one of another that has an error of its own
   (`im_two_errors`).
