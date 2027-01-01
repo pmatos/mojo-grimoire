@@ -23,9 +23,10 @@ for the main file its own name without its directory.
 *Rule: what the other files give.* A declaration of another file belongs to
 the program when a declaration that already does uses it. The others may hold
 any error, and it is not reported. The declarations of the main file are
-checked first. The others follow in rounds: each round takes the files in the
-order in which they were first read, and each file in the order of its text,
-until no new declaration is needed. An extension of another file belongs to the program when a file or a use of the
+checked first. The others follow in rounds until no new declaration is needed. Each round takes the files
+read so far, in the order in which they were first read and each in the order of its text, and then the members of structs
+that are needed by then, the structs in the order in which something first needed them. A file that is first read during a
+round comes after it, with its own functions and then again the members needed by then, before the next such file. An extension of another file belongs to the program when a file or a use of the
 program sees it, and so does each of its members that a use finds.
 :::
 
@@ -56,7 +57,7 @@ MojoGrimoire.Parse.JoinedFiles.place 11538472314775816910
 
 MojoGrimoire.Parse.OtherFiles 13308929490729052473
 
-MojoGrimoire.Parse.joinOthers 3355978085634140003
+MojoGrimoire.Parse.joinOthers 4358702294551494652
 
 MojoGrimoire.Parse.joinFiles 15384213004609148585
 

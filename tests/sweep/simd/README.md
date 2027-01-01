@@ -240,14 +240,17 @@ kind ([the classes](../../../docs/decisions/conformance-classes-comptime.md)).
 A vector of several lanes is a struct named by its type, with one hidden field
 for its lanes, and every operation on it is a hidden call that says the types
 it takes and gives (`MojoGrimoire.Core.VectorCall`). The model agrees with
-746 of the 755 probes, and with 1,000 more random programs that the rule
+747 of the 764 probes, and with 1,000 more random programs that the rule
 predicts. This folder's own `behind.json` lists the others:
 
 - A lane passed to a `ref` parameter (`e_refparam`): the result of any getter
   has the same gap.
 - `reduce` with a function of the program (`f_reduce`), and `pack_bits` of a
   mask whose number of lanes is a parameter (`w_s_pack_un`).
-- A `Bool` tells no `dt` of a `Scalar[dt]` (`ws_bool_scalar`, `ws_bool_variable`, `ws_bool_init`).
+- A `Bool` tells no `dt` of a `Scalar[dt]` (`ws_bool_scalar`, `ws_bool_variable`, `ws_bool_init`), and
+  `True` is no default value of a `Scalar[DType.bool]` (`wo_bool_default*`).
+- A vector as the right operand of an operator that a struct declares (`wo_equal`, `wo_add`, `wo_plain_struct`,
+  `wo_several`). A method with a plain name takes it (`wo_named_method`).
 - `repr` of an integer type that has no name of its own, which `pack_bits` gives
   for two or four lanes (`pb_infer_2`, `pb_infer_w4`).
 - A list of vectors with a length that is no power of two, where no

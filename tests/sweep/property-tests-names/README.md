@@ -81,6 +81,15 @@ The third part of the feature of [property tests](../property-tests/README.md)
    only when it is used (`vm_unused_module_error`), and after the main file: the files in the order in which
    they are first read, and each from its top, not in the order of the calls (`vp_used_*`).
 
+   Methods come after functions, by point 3 of [modules-order](../modules-order/README.md), with one addition (`vo_*`).
+   That point says that a file read during a pass is part of it. That is so for what `main` imports itself.
+   A file that is first read through another one comes after the methods of the files before it, and then its
+   own functions and the methods needed by then follow, before the next such file. So with a suite of tests in
+   each of two files, called from a third, a method in the first gives `std.testing.prop` its extensions
+   before a function in the second needs them (`vo_suites_*`, `vo_method_gives`, `vo_imports_swapped`). Structs take their
+   turns in the order in which something first needs them, whatever their files (`vo_random_3`, `vo_random_6`).
+   This is not the whole rule: see the status below.
+
 10. **An extension of the program** (`__extension P:`) has a list of its own, by the rule of
    [extensions-files](../extensions-files/README.md). Its methods see the library's extensions as any body of
    the file does, a program may give its own struct a `strategy` in one (`vx_*`).
@@ -100,3 +109,21 @@ A real program meets points 3 and 4 at once. A file of property tests that anoth
 Points 4, 5 and 8 explain 137 programs written by hand. They predicted 147 of 150 random programs of two or three
 files, which mix these imports, paths, stars and uses. The other three, `vp_random_1` to
 `vp_random_3`, corrected what `PropTest` gives. The model then agreed on all of these and on 150 fresh ones.
+
+Those had no methods. The order of methods in point 9 agrees with 40 random programs of four or five files that have some, two of which
+corrected it, and with 77 of 80 fresh ones.
+
+## Status
+
+The model agrees on all probes of this folder but three, which [behind.json](behind.json) lists under #2501. The other
+three of those 80 programs, they show that the order in point 9 is not exact when files are read through others:
+
+- `vo_method_of_same_file`: a method needs another struct of its file and a function of a new file. The compiler
+  checks the method of that struct first, the model the function.
+- `vo_struct_before_method`: a body needs a function of one new file and a struct of a second. The compiler
+  checks the method of this struct before that of a struct that the function needs, the model after it.
+- `vo_second_struct_first`: `main` imports two structs and calls the second one first. The compiler checks
+  its method first, the model that of the struct named first in the import.
+
+To let the methods go on until none is needed, in the order of their uses, explains these three but not
+`vo_suites_gives_function_uses_method`.

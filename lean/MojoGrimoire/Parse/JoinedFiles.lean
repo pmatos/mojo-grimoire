@@ -83,29 +83,30 @@ def needsGiven (o : OtherFiles) (required : List Name) (m : ExtensionMember) : J
   return seen || special || !m.extension.parts.traits.isEmpty && required.contains m.name
 
 /-- The declarations of the other files that the program needs, in passes
-until nothing new is needed. -/
-def joinOthers : Nat → OtherFiles → Join OtherFiles
-  | 0, o => return o
-  | n + 1, o => do
+until nothing new is needed. A pass goes through the files that are read when it
+starts, and then through the members that are needed. After it comes each file that was read
+during it, `next`, and again the members needed by then. Of the files before it, such a step takes
+only structs. `new` says whether anything was new since the last pass through all files. -/
+def joinOthers : Nat → OtherFiles → (next : Nat := 0) → (new : Bool := false) → Join OtherFiles
+  | 0, o, _, _ => return o
+  | n + 1, o, next, new => do
     let mut o := o
-    let mut new := false
-    let mut k := 1
-    -- A file that is read during the pass is part of it.
-    for _ in List.range 100000 do
+    let mut new := new
+    let count := (← getThe LinkState).read.length
+    for k in (List.range (if next == 0 then count else next + 1)).drop 1 do
       let files := (← getThe LinkState).read
-      if k ≥ files.length then break
       if let some (r, _) := files[files.length - 1 - k]? then
         let already := o.names
         let mut e := extensionNumber k 0
         for i in r.items do
           match i.form with
-          | .declares _ x =>
-            if (← get).needed.contains (k, x) && !already.contains (k, x) then
+          | .declares kind x =>
+            if (k ≥ next || kind matches .struct) && (← get).needed.contains (k, x) && !already.contains (k, x) then
               let h ← inFile r (holdItem i)
               o ← { o with held := o.held.push h, names := (k, x) :: o.names }.using h.tokens
               new := true
           | .extends _ =>
-            if !o.extended.extensions.any (·.number == e) && (← o.sees e) then
+            if k ≥ next && !o.extended.extensions.any (·.number == e) && (← o.sees e) then
               if let some found ← inFile r (findExtension i (e - extensionNumber k 0)) then
                 let head ← inFile r (extensionHead found)
                 if !found.parts.traits.isEmpty then
@@ -117,10 +118,11 @@ def joinOthers : Nat → OtherFiles → Join OtherFiles
                 new := true
             e := e + 1
           | .imports _ => pure ()
-      k := k + 1
     let required := libraryRequired ++ (if (← get).library.contains "Strategy" then strategyMembers else []) ++ (← getThe LinkState).read.flatMap fun (r, _) => requiredMembers r.items
-    let mut held := #[]
-    for h in o.held do
+    let mut held := o.held
+    let order := (← get).needed.reverse.zipIdx.foldl (fun m (x, i) => m.insertIfNew x i) (∅ : Std.HashMap (Nat × Name) Nat)
+    let turn (h : Held) := (h.struct.bind fun x => order[(h.file.number, x)]?).getD 0
+    for (h, at_) in o.held.toList.zipIdx.mergeSort (fun a b => turn a.1 ≤ turn b.1) do
       let mut members := #[]
       for m in h.members do
         if m.joined.isNone && needsMember o.used.contains required h.conforms m then
@@ -129,7 +131,7 @@ def joinOthers : Nat → OtherFiles → Join OtherFiles
           o ← o.using ts
           new := true
         else members := members.push m
-      held := held.push { h with members := members.toList }
+      held := held.set! at_ { h with members := members.toList }
     o := { o with held }
     let mut given := #[]
     for m in o.extended.members do
@@ -140,7 +142,9 @@ def joinOthers : Nat → OtherFiles → Join OtherFiles
         new := true
       else given := given.push m
     o := { o with extended := { o.extended with members := given.toList } }
-    if new then joinOthers n o else return o
+    let after := if next == 0 then count else next + 1
+    if after < (← getThe LinkState).read.length then joinOthers n o after new
+    else if new then joinOthers n o else return o
 
 /-- The import of each name of `names` that a module of the library has. -/
 def libraryImports (names : List Name) : List Token :=
