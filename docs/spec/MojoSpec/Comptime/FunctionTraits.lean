@@ -34,7 +34,7 @@ As a type argument, the type of one function or of `None` fits where the bounds 
 values can be moved, copied and destroyed.
 :::
 
-:::readable MojoGrimoire.Comptime.calledAs? MojoGrimoire.Comptime.asBound MojoGrimoire.Comptime.calledPrefix MojoGrimoire.Comptime.calledBy MojoGrimoire.Comptime.calledEntries MojoGrimoire.Comptime.calledNames MojoGrimoire.Comptime.declarationsOf MojoGrimoire.Comptime.calledKey MojoGrimoire.Comptime.noteCalled MojoGrimoire.Comptime.calledAt? MojoGrimoire.Comptime.Scope.callsByBound MojoGrimoire.Comptime.ownArgs
+:::readable MojoGrimoire.Comptime.calledAs? MojoGrimoire.Comptime.asBound MojoGrimoire.Comptime.calledPrefix MojoGrimoire.Comptime.calledBy MojoGrimoire.Comptime.calledEntries MojoGrimoire.Comptime.calledNames MojoGrimoire.Comptime.declarationsOf MojoGrimoire.Comptime.calledKey MojoGrimoire.Comptime.noteCalled MojoGrimoire.Comptime.calledAt? MojoGrimoire.Comptime.Scope.callsByBound MojoGrimoire.Comptime.filledArgs? MojoGrimoire.Comptime.ownArgs
 *Rule: calls through a bound.* Where the type of `f` is a parameter
 `F: def(a: Int, b: Int = 3) -> Int`, a call of `f` follows that text, and not the
 declaration of the function given for it. The call may raise what the text says, also
@@ -49,9 +49,10 @@ and through the result of a call, `pick(g)(y=1)`. Two variables with one name in
 its own declaration gives.
 :::
 
-:::readable MojoGrimoire.Comptime.argumentsFor? MojoGrimoire.Comptime.typedArgs
+:::readable MojoGrimoire.Comptime.writtenArgs? MojoGrimoire.Comptime.argumentsFor? MojoGrimoire.Comptime.typedArgs
 *Rule: calls through a declared type.* A constant or a parameter in brackets that is declared with a function type, `comptime f: def(y: Int, x: Int = 1) thin -> Int = k`, is
-called by the names, the markers and the default values of this type, whatever those of `k` are.
+called by the names, the markers and the default values of this type, whatever those of `k` are. The arguments run
+in the order in which the call writes them: `f(x=a(), y=b())` runs `a` first.
 :::
 
 :::readable MojoGrimoire.Comptime.bodyNames
@@ -89,7 +90,7 @@ MojoGrimoire.Comptime.calledNames 15276442990407400766
 
 MojoGrimoire.Comptime.Scope.callsByBound 12188827149027972283
 
-MojoGrimoire.Comptime.ownArgs 12520484780294003374
+MojoGrimoire.Comptime.ownArgs 17948968851748998677
 
 MojoGrimoire.Comptime.traitParam 13309020182023050972
 
@@ -105,7 +106,11 @@ MojoGrimoire.Comptime.calledAt? 14151798180341697609
 
 MojoGrimoire.Comptime.declarationsOf 16094234828819414550
 
-MojoGrimoire.Comptime.argumentsFor? 807690782786741175
+MojoGrimoire.Comptime.argumentsFor? 17013060516496645075
 
-MojoGrimoire.Comptime.typedArgs 2924099684115194881
+MojoGrimoire.Comptime.typedArgs 7838056330664780459
+
+MojoGrimoire.Comptime.filledArgs? 6088043101795258259
+
+MojoGrimoire.Comptime.writtenArgs? 2655981910658821531
 ```

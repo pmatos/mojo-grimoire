@@ -77,6 +77,7 @@ This rule explains the recorded result of every probe in this folder.
    `f[2]` gives the first and takes the default values of the type for the others, one with none is `arityMismatch`, and
    `_`, `...` and the names of the type work. Given for another parameter, it has the type of that one (`fp_held_*`, `fp_part_*`).
    A `thin` type without brackets says the names, the markers and the default values of a call too (`fp_plain_*`).
+   The arguments run in the order in which the call writes them, whatever the order of the parameters (`fp_order_*`).
    A constant or a parameter of a struct that is a function is called through a value too, `s.g(3)` (`fp_member_*`, `fp_plain_member_*`).
 5. **`f[2]` with no call** is a value for a `thin` `f`, and `unsupportedBoundMethod` for a
    bound (`fp_thin_bound_value`, `fp_bound_value`).
@@ -179,6 +180,8 @@ The model follows the rule. `behind.json` lists what it still gets wrong:
   `fp_held_two_default_rest_empty`). Of plain function types: `var h = f` forgets the names and the default values of the type of `f`
   (`fp_plain_value_used`), a default value in it may only be a literal (`fp_plain_default_name`), and a parameter of a struct with such a type
   is not found through a value, `s.g(3)`, unless the program has a function type with brackets (`fp_plain_member_param`).
+- Arguments by name in another order than that of the parameters, for a function that takes them by position only, are
+  outside the subset when one of them is more than a literal or a variable (`fp_order_*positional_only`), as they are for a closure on `main`.
 - A constant of such a type that names an overloaded function is `ambiguousCall`, for the use of the name, where the compiler
   says `typeMismatch` (`fp_held_const_overloads_ty`).
 - The text after an `else` at the end of a line at file scope, `fw_line_else_text`.

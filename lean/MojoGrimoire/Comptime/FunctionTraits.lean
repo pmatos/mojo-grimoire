@@ -225,6 +225,21 @@ def bodyNames (fd : FunDecl) (names : List (Name × Meaning)) : List (Name × Me
 /-- Whether a function type bounds the type of some value in the scope `sc`. -/
 def Scope.callsByBound (sc : Scope) : Bool := sc.names.any (·.1.startsWith calledPrefix)
 
+/-- The arguments `args` of a call, each with the place of its parameter among `own` and whether it was given by
+name, as the text of a call: by position while that reaches the parameter, and then by name. -/
+def filledArgs? (own : List Formal) (args : List (Nat × Expr × Bool)) : Option (List Expr) := do
+  let mut out : List Expr := []
+  let mut named := false
+  for (j, e, byName) in args do
+    let f ← own[j]?
+    if f.kind != .keyword && (!byName && !named || f.kind == .positional) then
+      if named || out.length != j then none
+      out := out ++ [e]
+    else
+      named := true
+      out := out ++ [keywordArg f.name e]
+  some out
+
 /-- The arguments `args` of a call of the value of `c`, whose type `type` finds. Where it stands
 for a parameter that a function type bounds, they follow the names and the
 default values of that type, and here they become arguments for the
@@ -243,30 +258,36 @@ def ownArgs (sc : Scope) (c : Expr) (type : M (Option Ty)) (args : List Expr) : 
   let written := values.zipIdx.map fun (e, i) => (taken.idxOf (some i), e, (names[i]?).join.isSome)
   let left := (ps.formals.zip taken).zipIdx.filterMap fun ((f, i), j) =>
     if i.isSome then none else f.default.map (j, ·, true)
-  let mut out : List Expr := []
-  let mut named := false
-  for (j, e, byName) in written ++ left do
-    let some f := own[j]? | return args
-    if f.kind != .keyword && (!byName || f.kind == .positional) then
-      if named || out.length != j then outside "arguments by name, out of order, for parameters that take none"
-      out := out ++ [e]
-    else
-      named := true
-      out := out ++ [keywordArg f.name e]
-  pure out
+  if written.any (·.1 >= own.length) then return args
+  match filledArgs? own (written ++ left) with
+  | some args => pure args
+  | none => outside "arguments by name, out of order, for parameters that take none"
+
+/-- The arguments `values` of a call for the parameters `own` of the function that runs, where `taken` says which
+one fills each and `names` which were given by name. `defaults` fill the others. They run in the order in which the call writes them. -/
+def writtenArgs? (own : List Formal) (taken : List (Option Nat)) (names : List (Option Name)) (values : List Expr)
+    (defaults : List (Option Expr)) : Option (List Expr) := do
+  let written := values.zipIdx.map fun (e, i) => (taken.idxOf (some i), e, (names[i]?).join.isSome)
+  let left := (taken.zip defaults).zipIdx.filterMap fun ((i, e), j) => if i.isSome then none else e.map (j, ·, true)
+  let inOrder := (taken.zip defaults).zipIdx.filterMap fun ((i, e), j) => ((i.bind (values[·]?)) <|> e).map (j, ·, false)
+  let isPlain : Expr → Bool
+    | .int _ | .num _ | .bool _ | .str _ | .place (.var _) => true
+    | _ => false
+  let filled := taken.filterMap id
+  if (filled.zip (filled.drop 1)).all (fun (i, j) => i < j) then filledArgs? own inOrder <|> filledArgs? own (written ++ left) else
+  filledArgs? own (written ++ left) <|> if values.all isPlain then filledArgs? own inOrder else none
 
 /-- The arguments `args` of a call that follows the parameters `want` of a function type, for a
 function with the parameters `own`: a default value of the type stands where the call gives none.
 Gives none when they do not fit. -/
-def argumentsFor? (want own : List Formal) (args : List Expr) : Option (List Expr) := do
+def argumentsFor? (want own : List Formal) (args : List Expr) : M (Option (List Expr)) := do
   let (names, values) := (args.map splitKeyword).unzip
-  if want.any (·.takesMany) then return args
-  let taken ← (bindArgs want names).toOption
-  guard (own.length == taken.length)
-  let given := (own.zip (want.zip taken)).map fun (f, w, i) => (f, (i.bind (values[·]?)) <|> w.default)
-  let plain := given.takeWhile fun (f, e) => e.isSome && f.kind != .keyword
-  let named := (given.drop plain.length).filterMap fun (f, e) => e.map (keywordArg f.name ·)
-  some (plain.filterMap (·.2) ++ named)
+  if want.any (·.takesMany) then return some args
+  let .ok taken := bindArgs want names | return none
+  if own.length != taken.length then return none
+  match writtenArgs? own taken names values (want.map (·.default)) with
+  | some args => pure (some args)
+  | none => outside "arguments by name, out of order, for parameters that take none"
 
 /-- The arguments `args` of a call of the function `g` of `prog`, a constant of the function type `t`, for
 the parameters of `g`: the names and the default values are those of `t`. -/
@@ -276,6 +297,6 @@ def typedArgs (sc : Scope) (prog : Program) (g : Name) (t : Ty) (args : List Exp
   let names := args.map (splitKeyword · |>.1)
   if args.length == own.length && names.all (·.isNone) then return args
   if let .error (.unexpected x) := bindArgs ps.formals names then reject sc (.unexpectedKeyword x)
-  pure ((argumentsFor? ps.formals own args).getD args)
+  pure ((← argumentsFor? ps.formals own args).getD args)
 
 end MojoGrimoire.Comptime

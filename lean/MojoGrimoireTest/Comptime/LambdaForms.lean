@@ -259,6 +259,19 @@ def main():
 "
   ["135 274", "423"]
 
+-- Arguments by name run in the order of the call.
+#guard prints "def e(n: Int) -> Int:
+    print(n)
+    return n
+def k[n: Int](x: Int, y: Int): print(n, x, y)
+def main():
+    comptime f: def[n: Int](a: Int, b: Int) thin -> None = k
+    comptime g: def(a: Int, b: Int) thin -> None = k[7]
+    f[5](b=e(1), a=e(2))
+    g(b=e(3), a=e(4))
+"
+  ["1", "2", "5 2 1", "3", "4", "7 4 3"]
+
 -- Two variables of one name follow each the bound of its own value.
 #guard prints "def app[F: ImplicitlyCopyable & def(x: Int, y: Int) -> Int, G: ImplicitlyCopyable & def(y: Int, x: Int) -> Int](f: F, g: G):
     if True:

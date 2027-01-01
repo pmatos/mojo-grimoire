@@ -29,9 +29,9 @@ MojoGrimoire.Comptime.openArgument? 17963221700682392264
 
 MojoGrimoire.Comptime.openDefault 7363007326511621816
 
-MojoGrimoire.Comptime.throughType 6196425447472658751
+MojoGrimoire.Comptime.throughType 1557104204463918705
 
-MojoGrimoire.Comptime.throughFunction 14491564271259652820
+MojoGrimoire.Comptime.throughFunction 4639540261704348153
 
 MojoGrimoire.Comptime.throughValue 1538794661386988432
 

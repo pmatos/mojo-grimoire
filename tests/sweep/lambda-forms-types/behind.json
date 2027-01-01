@@ -10,6 +10,8 @@
     "lambda-forms-types/fp_held_two_rest_own_name": 2501,
     "lambda-forms-types/fp_list_type": 2504,
     "lambda-forms-types/fp_list_with_value": 2504,
+    "lambda-forms-types/fp_order_open_positional_only": 2501,
+    "lambda-forms-types/fp_order_positional_only": 2501,
     "lambda-forms-types/fp_origin_param": 2504,
     "lambda-forms-types/fp_part_untyped_default_empty": 2501,
     "lambda-forms-types/fp_part_untyped_rest_name": 2501,

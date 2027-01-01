@@ -97,7 +97,7 @@ def throughType (sc : Scope) (x : Name) (t : Option Ty) (own : List CtParam) (fo
     (brackets : List BracketArg) (args : List Expr) : M (List BracketArg × List Expr) := do
   let some (.struct k) := t | return (brackets, args)
   let some (sig, _, .fn ps .., _) := (← get).openTypes.lookup k | return (brackets, args)
-  match bracketsFor? sig.params (writtenFirst own) brackets, argumentsFor? (typeFormals ps) formals args with
+  match bracketsFor? sig.params (writtenFirst own) brackets, ← argumentsFor? (typeFormals ps) formals args with
   | some brackets, some args => pure (brackets, args)
   | _, _ => reject sc (.arityMismatch x sig.params.length brackets.length)
 
@@ -110,7 +110,7 @@ def throughFunction (sc : Scope) (x : Name) (m : Meaning) (held : Option HeldAs)
   let some (sig, _, .fn ps .., _) := st.openTypes.lookup h.type | return (m, brackets, args)
   let left := (heldPairs st m h).filter fun (p, _) => (h.given.lookup p.name).isNone
   match bracketsFor? (left.map (·.1)) (left.map (·.2)) brackets h.given,
-      argumentsFor? (typeFormals ps) ((formalParams st.source g fd.params).map (·.2)) args with
+      ← argumentsFor? (typeFormals ps) ((formalParams st.source g fd.params).map (·.2)) args with
   | some brackets, some args => pure (settledHeld st m h, brackets, args)
   | _, _ => reject sc (.arityMismatch x sig.params.length brackets.length)
 
