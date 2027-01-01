@@ -23,8 +23,6 @@ pointer to memory that no variable holds stays as it is.
 :::
 
 :::readable MojoGrimoire.Check.heldSlot MojoGrimoire.Check.slotNumber? MojoGrimoire.Check.isHeldSlot MojoGrimoire.Check.closedTypes MojoGrimoire.Check.sameUse MojoGrimoire.Check.useNumber MojoGrimoire.Check.closedText MojoGrimoire.Check.withUses MojoGrimoire.Check.holdingTy MojoGrimoire.Check.tupleOf MojoGrimoire.Check.optionalOf
-
-MojoGrimoire.Check.slotNumber? 11526188493718772594
 *Rule: the type of a tuple with pointers.* `(Pointer(to=a), 1)` has the type
 `Tuple[Pointer[Int, origin_of(a)], Int]`, and it is used as a value of a struct with an origin
 parameter that is given the origin of `a`:
@@ -72,6 +70,8 @@ type, which has a hidden list for each.
 :::
 
 ```pins
+
+MojoGrimoire.Check.slotNumber? 11526188493718772594
 
 MojoGrimoire.Check.originsIn 11814412437169452879
 
