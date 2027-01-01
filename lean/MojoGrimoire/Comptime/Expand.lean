@@ -304,6 +304,7 @@ def indexError? (prog : Program) : Option Rejection :=
 `uncovered` finds a construct outside the subset. -/
 def expand (uncovered : Program → Option String) (source : Program) : Except Stop Program := do
   let source := withEqualMarks (withNamedTraits (withLiteralTexts (withDefaultLambdas (numbered (withIteratorTrait source.withGiven)))))
+  if setsLibraryFields source then throw (.outside "an initializer of an extension that sets the fields of a struct of the library")
   let found ← checkDeclared uncovered source
   let (prog, st) ← (reached (reader readerFuel) indexError?).run
     { source := { (withAnyWriters (withOpened (withHasherMethods (withDefaults (withLibraryWitnesses source) false)))) with copied := found.out.copied }.indexed, checking := false, decided := found.decided, viaTrait := found.viaTrait

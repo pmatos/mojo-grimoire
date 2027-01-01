@@ -29,10 +29,12 @@ def mayAct : Expr → Bool
 
 /-- Whether the order of the arguments `args` may change when the constants
 among them are made last. A conversion makes a value of any argument when the
-program `p` declares one, and a default value is a constant too. -/
+program `p` declares one, and a default value is a constant too. Constants
+with names may stand in another order than the parameters. -/
 def movesConstants (p : Program) (args : List MadeArg) : Bool :=
   let after := args.dropWhile fun (_, made) => !made
-  after.any fun (e, made) => !made && (hasConversions p || mayAct (splitKeyword e).2) || p.defaults.any (·.2.any (madeConstant ·.2))
+  after.any (fun (e, made) => !made && (hasConversions p || mayAct (splitKeyword e).2) || p.defaults.any (·.2.any (madeConstant ·.2))) ||
+    after.countP (fun (e, _) => (splitKeyword e).1.isSome) > 1
 
 /-- The call of the declaration `c` with the arguments `args`, its constants
 last, or none when they do not fill its parameters. -/
@@ -72,11 +74,13 @@ def callRuns (sc : Scope) (p : Program) (f : Name) (args : List MadeArg) (out : 
     | none => funCallees (withOverloads p p.funs f) f
   chosenCallee sc p (·.cand.name) out (cs.filter fun c => tag.all fun x => c.params.any (·.1.name == x))
 
-/-- The method `m` of the struct `s` that the operation `out` runs (`chosenCallee`). -/
+/-- The method `m` of the struct `s` that the operation `out` runs (`chosenCallee`). A call through a trait names its
+arguments as the trait does (`viaMethod`). -/
 def methodRuns (sc : Scope) (p : Program) (s m : Name) (out : Expr) : M (Option Callee) := do
+  let (views, m) := viaParts m
   let methods := ((findStruct p s).map (·.methods)).getD []
   let named (c : Callee) := methodCallee s c.cand.name
-  let some c ← chosenCallee sc p named out (methodCallees (withOverloads p methods m) s m) | return none
+  let some c ← chosenCallee sc p named out (viewCallees (withOverloads p methods m) views s m) | return none
   pure (some { c with cand := { c.cand with name := named c } })
 
 /-- The call of the method `c` with the arguments `args`, its constants last (`constantsLast`). The first one is the receiver,
@@ -87,14 +91,23 @@ def methodLast (c : Callee) (args : List MadeArg) : Option Expr :=
   | (.place q, _) :: args => (constantsLast c args).map fun e => if foundFreely q then e else .call throughValueCall [.place q, e]
   | _ => none
 
-/-- The call of the function value `f` of the type `t` with the arguments `args`, its constants last, or none when one
-of them has a name. -/
-def valueLast (t : Ty) (f : Expr) (args : List MadeArg) : Option Expr := do
-  guard (args.all fun (e, _) => (splitKeyword e).1.isNone)
-  let (made, others) := args.zipIdx.partition (·.1.2)
-  let all := others ++ made
-  guard (all.map (·.2) != List.range args.length)
-  pure (turnedValueCall t f (all.map (·.2)) (all.map (·.1.1)))
+/-- The call of the function value `f` of the type `t` with the arguments `args`, its constants and the default values that it
+uses last, or none when they are last already or do not fill the parameters of `t` in the program `p`. A type that keeps a default
+value by its declaration (`keptDefault`) has no call in another order. -/
+def valueLast (p : Program) (t : Ty) (f : Expr) (args : List MadeArg) : Option Expr := do
+  let (names, values) := (args.map fun (e, _) => splitKeyword e).unzip
+  let .fn ps _ _ := t | none
+  guard (ps.formals.all fun q => (q.default.bind keptDefault?).isNone)
+  let formals := (valueFormals p ps).map (·.2)
+  let bound ← match bindArgs formals names with
+    | .ok slots => some slots
+    | .error _ => if names.any (·.isSome) then none else some ((List.range args.length).map some)
+  let params ← bound.zipIdx.mapM fun (i, j) => match i with
+    | some i => do pure (if (args[i]?).any (·.2) then args.length + j else i, some i, j, ← values[i]?)
+    | none => ((formals[j]?).bind (·.default)).map (args.length + j, none, j, ·)
+  let all := (params.mergeSort fun a b => a.1 ≤ b.1).map (·.2)
+  guard (all.filterMap (·.1) != List.range args.length)
+  pure (turnedValueCall t f (all.map (·.2.1)) (all.map (·.2.2)))
 
 /-- The value of the place `p`, as the receiver of a method. -/
 def receiverArg : Place → Expr
@@ -133,9 +146,9 @@ def madeLast (r : Reader) (sc : Scope) (e out : Expr) : M Expr := do
       -- A field holds the value that is called.
       | some (.struct t), (.place q, _) :: args =>
         pure ((← methodRuns sc p t "__call__" out).bind (methodLast · ((.place (.field q m), false) :: args)))
-      | some t@(.fn ..), (.place q, _) :: args => pure (valueLast t (.place (.field q m)) args)
+      | some t@(.fn ..), (.place q, _) :: args => pure (valueLast p t (.place (.field q m)) args)
       | _, _ => pure ((← methodRuns sc p s m out).bind (methodLast · args))
-    | some t@(.fn ..) => pure (if m == "__call__" then valueLast t recv (args.drop 1) else none)
+    | some t@(.fn ..) => pure (if m == "__call__" then valueLast p t recv (args.drop 1) else none)
     | _ => pure none
   let viaValue (c : Expr) (made : Bool) (src args : List Expr) : M (Option Expr) := do
     viaMethod c "__call__" ((c, made) :: (← flagged src args))

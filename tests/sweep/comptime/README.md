@@ -176,8 +176,8 @@ behaved alike. The `random_*` probes of `comptime-if/` and
    the constants first, the last one first, then the results of calls, the
    last one first: `f(N, g(5))` runs `g`, then `f`, then destroys `N`, then
    the result of `g` (`made_At`, `made_tA`, `made_AtBt`, `made_ABtt`). The
-   same holds for operators, methods, calls of values (`mc_*`), subscripts, keyword arguments and
-   nested calls (`made_add*`, `made_eq*`, `made_method_*`, `made_sub*`,
+   same holds for operators, methods, calls of values (`mc_*`, `kv_*`), through
+   traits (`vt_*`) and with names, subscripts and nested calls (`made_add*`, `made_eq*`, `made_method_*`, `made_sub*`,
    `made_kw*`, `made_nest*`). `materialize[N]()` and `N.copy()` are calls,
    and a conditional expression is evaluated at its own place (`made_mat`,
    `made_mat_second`, `made_cp`, `made_tern*`). The types first choose
@@ -303,13 +303,13 @@ generic code does not prove, and a function as a claim.
 
 ## Status
 
-The rule explains the result of each probe of the four folders. All are
-recorded at both of the suite's optimization levels, but for the six above.
-The model agrees on all but those in the folders' `behind.json`, nearly all of
+The rule explains each probe of the four folders. All but
+the six above are recorded at both optimization levels.
+The model agrees on all but those in the folders' `behind.json`, most of
 which use a feature that it lacks
-([decisions](../../../docs/decisions/semantics-compile-time.md)). A constant
+([decisions](../../../docs/decisions/semantics-compile-time.md)). A function
+value with a computed default has no call in another order
+(`kv_default_constant`). A constant
 declared with a type has that type as a key or an element of a comprehension in
-braces, where a literal is rejected (`comp_*`, found by generated programs,
-#2046). On 750 fresh
-random programs it differs from the compiler in nothing about compile-time
-code.
+braces, where a literal is rejected (`comp_*`, #2046). On 750
+random programs it differs in nothing about compile-time code.

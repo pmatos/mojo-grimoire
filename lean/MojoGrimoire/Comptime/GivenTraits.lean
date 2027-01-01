@@ -20,6 +20,14 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 def headErrors (source : Program) (e : Extension) : List Stmt :=
   (((source.funs.find? (·.name == e.head)).map (·.body)).getD []).filter (· != .pass)
 
+/-- The name by which an extension names the type `t`, if it is one of the library (`libraryName?`). A struct that the library
+declares in Mojo has a copy for each choice of its parameters. -/
+def State.libraryTarget? (st : State) (t : Ty) : Option Name :=
+  let declared : Option Name := match t with
+    | .struct s => (st.structs.lookup (heldStruct s)).map (·.1)
+    | _ => none
+  (declared.filter st.extended.contains).orElse fun _ => libraryName? t
+
 /-- The name by which an extension names the type `t`. -/
 def State.extendedName? (st : State) (t : Ty) : Option Name :=
   match t with

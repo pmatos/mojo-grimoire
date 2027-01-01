@@ -27,6 +27,8 @@ features that are settled, in ways that real programs do.
   `List`, `Optional`, `Tuple` and `Dict`.
 - `t9_*`: more structs of the library as targets, such as `Deque`, `Variant`,
   `ArcPointer`, `Codepoint` and `Path`.
+- `xc_*`: `ComplexSIMD` as the target. A struct that the library declares in Mojo
+  takes an extension as any other type of the library does.
 - `moved_*`: programs of the suite and the sweep with their plain methods and
   constants moved into one or two extensions, before the struct, after it or at
   the end of the file. Of 670 such programs 659 give the same outcome, output
@@ -40,8 +42,8 @@ features that are settled, in ways that real programs do.
 ## Status
 
 All probes are recorded and explained; see
-[extensions](../extensions/README.md#status). The model disagrees on 13, which
+[extensions](../extensions/README.md#status). The model disagrees on 10, which
 wait for other features (#2501): the eight `r9_*` import `downcast` of
-`std.builtin.rebind`, `t9_complex` and `xc_*` call what an extension gives to
-`ComplexSIMD`, which the model does not find, and `t9_intliteral` passes a `comptime` number to a parameter whose trait an extension gives to
+`std.builtin.rebind`, `xc_init` gives `ComplexSIMD` an initializer that sets the
+fields one by one, which is outside the subset, and `t9_intliteral` passes a `comptime` number to a parameter whose trait an extension gives to
 `IntLiteral`.

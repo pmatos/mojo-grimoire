@@ -126,7 +126,7 @@ def extendedOperator? (sc : Scope) (a : Expr) (m : Name) : M (Option Expr) := do
       return ← some <$> erroneous sc (.missingMethod (.struct x) m)
   let .error e := checkExtensionName { name := m, params := [], result := .noneType, body := [] } | return none
   let some t ← typeOf sc a | return none
-  let ofLibrary := (libraryName? t).any fun target => !(st.libraryDecls target m).isEmpty
+  let ofLibrary := (st.libraryTarget? t).any fun target => !(st.libraryDecls target m).isEmpty
   let ofStruct := match ← writtenStruct? (some t) with
     | some (_, sd) => (st.source.extensionsOf sd.name).any (·.constants.contains m)
     | none => false

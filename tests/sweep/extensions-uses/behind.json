@@ -9,10 +9,7 @@
     "extensions-uses/r9_show_struct": 2501,
     "extensions-uses/r9_show_struct_ext": 2501,
     "extensions-uses/r9_show_struct_ext_below": 2501,
-    "extensions-uses/t9_complex": 2501,
     "extensions-uses/t9_intliteral": 2501,
-    "extensions-uses/xc_inferred": 2501,
-    "extensions-uses/xc_method": 2501,
-    "extensions-uses/xc_static": 2501
+    "extensions-uses/xc_init": 2501
   }
 }

@@ -10,6 +10,11 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
+:::readable MojoGrimoire.Comptime.State.libraryTarget?
+*Convention.* An extension of a type of the library counts for each type that is made from it by a choice of its
+parameters, such as `ComplexSIMD[DType.float64, 1]` for `ComplexSIMD`.
+:::
+
 :::readable MojoGrimoire.Comptime.State.extendedName? MojoGrimoire.Comptime.State.gives MojoGrimoire.Comptime.State.meetsHere
 *Rule: where a struct has a trait from an extension.* `__extension P(T):` makes `P` conform to `T` in the
 bodies that see the extension, once its head has been checked. There a bound `A: T` accepts `P`. The struct
@@ -41,6 +46,8 @@ then the members of structs and extensions, and then the other files.
 :::
 
 ```pins
+
+MojoGrimoire.Comptime.State.libraryTarget? 17549521071430172068
 
 MojoGrimoire.Comptime.State.extendedName? 15032943109768653811
 

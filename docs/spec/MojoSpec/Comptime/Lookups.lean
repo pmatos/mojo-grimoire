@@ -47,7 +47,7 @@ MojoGrimoire.Comptime.refuseCopy 13009895560950292541
 
 MojoGrimoire.Comptime.refuseCopies 4588198515082552685
 
-MojoGrimoire.Comptime.refuseKeys 13905828464584525080
+MojoGrimoire.Comptime.refuseKeys 4418059612853624906
 
 MojoGrimoire.Comptime.refuseUnproven 5119187500995896986
 

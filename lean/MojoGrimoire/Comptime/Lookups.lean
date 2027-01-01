@@ -66,7 +66,7 @@ body does not see yet. -/
 def refuseKeys (sc : Scope) (t : Ty) : M Ty := do
   let st ← get
   if st.givers.isEmpty || !st.checking then return t
-  let some target := libraryName? t | return t
+  let some target := st.libraryTarget? t | return t
   unless ["Dict", "Set", "Counter"].contains target do return t
   for (_, m) in ((valuesOf st target t).getD []).take 1 do
     if let .type u@(.struct s) := m then
