@@ -196,6 +196,7 @@ def declared (r : Reader) : M Program := do
       setStruct i { done with
         init := inits.init, replacedInits := inits.replacedInits, implicitInits := inits.implicitInits, methods, statics }
       tellOpenInits sd.name sd
+      tellStarredInits sd.name
   setFun false
   -- The constants, the default values, the claims and the bodies.
   repeatedConstants

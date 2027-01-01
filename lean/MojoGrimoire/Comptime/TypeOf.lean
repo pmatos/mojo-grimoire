@@ -87,8 +87,7 @@ def literalPlace? (sc : Scope) (p : Place) : M (Option Ty) := do
 /-- The type of the standard output, error output or input that `x` names in the
 source, a value that a function of the library makes at each use (#1821). -/
 def outputTy? (x : Name) : M (Option Ty) := do
-  let t := Ty.struct (appliedName "BorrowedFileDescriptor" [])
-  pure (((findFun (← get).source ("$" ++ x)).map (·.result)).filter (· == t))
+  pure (((findFun (← get).source ("$" ++ x)).map (·.result)).filter (· == outputTy))
 
 /-- The type of the function that the name `g` alone stands for in the scope `sc`: one of
 the program, or of the library that is declared once. One that is declared several

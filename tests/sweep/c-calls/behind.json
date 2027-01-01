@@ -1,4 +1,15 @@
 {
   "note": "Probes of tests/sweep/c-calls/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
-  "behind": {}
+  "behind": {
+    "c-calls/ab_abort_close": 2501,
+    "c-calls/ab_text_of_number_close": 2501,
+    "c-calls/ab_text_of_text_close": 2501,
+    "c-calls/lc_pipe_dup_silent": 2501,
+    "c-calls/wr_generic_writer": 2501,
+    "c-calls/wr_generic_writer_stdout": 2501,
+    "c-calls/wr_generic_writer_text": 2501,
+    "c-calls/wr_own_writer_raw": 2501,
+    "c-calls/wr_raw_write_to": 2501,
+    "c-calls/wr_text_write_close": 2501
+  }
 }

@@ -1,4 +1,5 @@
 import MojoGrimoire.Core.LibraryExtension
+import MojoGrimoire.Parse.HeldStructs
 import MojoGrimoire.Parse.StaticSpans
 import MojoGrimoire.Parse.EllipsisValues
 import MojoGrimoire.Parse.StructMembers
@@ -331,7 +332,7 @@ def parseTokens (toks : List Token) :
     { toks := withUnknownTypes imports (withConstants imports (← vectorizeTokens imports (← suiteTokens imports (afterModuleDocstring toks)))), lines := [], bodies := [], imports
       structs := structNames imports toks, noTraits := namesNoTraits toks, originNames := originConstants (toks.map (·.tok))
       ownCast := (toks.zip (toks.drop 1)).any fun (a, b) => a.tok == .ident "def" && b.tok == .ident "cast"
-      heldStructs := heldStructsOf (toks.map (·.tok)) ++ lockSlots imports
+      heldStructs := heldStructsIn (toks.map (·.tok)) ++ lockSlots imports
       extended := (toks.zip (toks.drop 1)).filterMap fun (a, b) => match a.tok, b.tok with
         | .ident "def", .ident x | .ident "comptime", .ident x => extendedBy? x
         | _, _ => none }

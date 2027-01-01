@@ -1,0 +1,4 @@
+{"template": "whole.template", "cases": [
+{"name": "dv_default_static", "statements": ["struct S[o: ImmOrigin = ImmStaticOrigin](Copyable, Movable):\n    var n: Int\n\n    def __init__(out self, n: Int):\n        self.n = n\n\ndef main():\n    var s = S(3)\n    print(s.n)"], "outcome": "finished", "stdout": ["3"]},
+{"name": "dv_default_written", "statements": ["struct S[o: ImmOrigin = ImmStaticOrigin](Copyable, Movable):\n    var n: Int\n\n    def __init__(out self, n: Int):\n        self.n = n\n\ndef main():\n    var a = 1\n    var s = S[origin_of(a)](3)\n    print(s.n, a)"], "outcome": "finished", "stdout": ["3 1"]}
+]}

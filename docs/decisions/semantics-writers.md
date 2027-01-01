@@ -52,7 +52,7 @@ comes out more often. It is modelled because it is seen, and the probes
 no room. A program sees that only when a `write_to` prints and the line is long.
 The line is a writer of its own in the model, a struct with the text that it
 holds and the output, and its piece rule does the rest. A `write` on `stdout` has
-no line: another writer sends each piece at once.
+no line: a descriptor sends each piece at once, by its own `write_string`.
 
 The number is modelled because it is seen, as the 23 bytes are. The probes `ln_*` of
 [writing](../../tests/sweep/writing/README.md) fix it.

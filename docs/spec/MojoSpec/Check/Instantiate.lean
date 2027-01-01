@@ -111,6 +111,11 @@ of them may never run: they are compared once more in the bodies with the tests 
 variables make known (`settledTests`).
 :::
 
+:::readable MojoGrimoire.Check.writesSomeText
+*Definition: a writer that writes.* A body writes a text when it, or a body that it calls, directly or not,
+writes one to a writer. Only what is instantiated counts, so a write after `return` does not.
+:::
+
 :::readable MojoGrimoire.Check.quickCheckTiers MojoGrimoire.Check.checkTiers_eq_quick
 *Theorem: the type and the flow errors use the same answers.* What the callees
 of a program of one file resolve to is found once for both kinds of errors: it
@@ -142,15 +147,11 @@ MojoGrimoire.Check.instBody 7539725269249179753
 
 MojoGrimoire.Check.instReturnDrops 11357475521225222628
 
-
-
-
-
 MojoGrimoire.Check.synthesizedDestructors 11406849214701187321
 
-MojoGrimoire.Check.instantiate 3601190591031165905
+MojoGrimoire.Check.instantiate 14997443346588480855
 
-MojoGrimoire.Check.checkInstBodies 9497110816021269276
+MojoGrimoire.Check.checkInstBodies 9889840412184023217
 
 MojoGrimoire.Check.checkInst 958236323809724191
 
@@ -179,4 +180,6 @@ MojoGrimoire.Check.instLocals_eq 11966968125713637737
 MojoGrimoire.Check.instIndexed 17274789327371819181
 
 MojoGrimoire.Check.instBlock_eq_indexed 18001264214618080261
+
+MojoGrimoire.Check.writesSomeText 6193044868993918507
 ```

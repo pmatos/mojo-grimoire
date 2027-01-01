@@ -1,4 +1,5 @@
 import MojoGrimoire.Interp.Machine
+import MojoGrimoire.Interp.MissingValues
 import MojoGrimoire.Interp.PlacedValues
 import MojoGrimoire.Print.Type
 
@@ -258,11 +259,11 @@ def placeAt (t : Ty) (address : Nat) (vacant := false) : EvalM Ref := do
   let home ← if e.buffer then bufferHome i e else pure (some e.home)
   let some home := home | noValue address was
   let r : Ref := { home with path := home.path ++ path }
-  let some v := (← get).store[r.loc]? | stuck "no such location"
-  let some w := v.get r.path | if vacant && r.throughBytes then return r else noValue address was
+  if (← get).store[r.loc]?.isNone then stuck "no such location"
+  let some w ← partAt r | if vacant && r.throughBytes then return r else noValue address was
   -- Memory from `alloc` and `malloc` and the elements of a list may hold no value yet, and
-  -- some bytes belong to no number.
+  -- some bytes belong to no number. What stands for a missing value (`unsetOf`) has its place.
   let mayLack := vacant || e.block || e.buffer || r.path.getLast?.any (fun s => s matches .bytes { full := false, .. }) || (← inMemory r)
-  if w.empty && !mayLack then noValue address was else pure r
+  if w.empty && !w.settled && !mayLack then noValue address was else pure r
 
 end MojoGrimoire.Interp

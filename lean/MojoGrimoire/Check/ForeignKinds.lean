@@ -43,14 +43,18 @@ def recordPrint : CheckM Unit := do
 /-- Rejects the bodies `reached` of the program, given what the check of each
 of `bodies` records, when two calls in them of one C function do not agree on
 the kinds of what they pass and take, or when a function that the program
-exports, one of `exported`, has the symbol of a C function that they call. -/
-def checkForeign (bodies : List (Name × Thunk (Except CheckError (List InstEvent)))) (reached : List Name)
+exports, one of `exported`, has the symbol of a C function that they call. What
+writes to a descriptor calls C's `write` if `writes` says that it writes a text. -/
+def checkForeign (bodies : List (Name × Thunk (Except CheckError (List InstEvent)))) (writes : Name → Bool) (reached : List Name)
     (exported : List (Name × String)) : Except Rejection Unit := do
   let mut known : List (Name × List ForeignKind × List ForeignKind) := []
   for (w, check) in bodies do
     if reached.contains w then
       if let .ok events := check.get then
         for e in events do
+          let e := match e with
+            | .sends writer => if writes writer then sendingCall else e
+            | e => e
           if let .foreign f args result := e then
             if exported.any (·.2 == f) then throw ⟨w, .conflictingSignature f⟩
             match known.lookup f with

@@ -361,11 +361,12 @@ def valueParams : Ty → List Param
   | .fn ps _ _ => fnParamList ps
   | _ => []
 
-/-- Whether the callee and each argument of the call of a value of the
-function type `t` is passed by value: the callee always, as a function
-value is, and each argument as the parameters of `t` say. -/
-def valueModes (prog : Program) (t : Ty) : List Bool :=
-  true :: (valueParams t).map (readsOnce prog)
+/-- Whether the callee `c` and each argument of the call of `c`, a value of the
+function type `t`, is passed by value: the callee always, as a function
+value is, and each argument as the parameters of `t` say. `external_call` is generic, so it
+borrows each argument until the C function returns, a number too (#2509). -/
+def valueModes (prog : Program) (t : Ty) (c : Expr) : List Bool :=
+  true :: (valueParams t).map fun prm => (foreignCallee? c).isNone && readsOnce prog prm
 
 /-- The signature of the method `m` called with `n` arguments on the
 receiver `p`, in the variables `env`, if it has one. -/

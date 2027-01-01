@@ -26,25 +26,20 @@ namespace MojoGrimoire.Interp
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
-/-- The writers of the library: a `String`, one that only collects or counts
-what it is given, and one that writes each piece to the output `d` at once. -/
+/-- The writers of the library: a `String`, and one that only collects or counts
+what it is given. -/
 inductive Sink where
   | text
   | buffer
-  | output (d : Nat)
   deriving BEq
 
 /-- The name of the struct of a writer that is no `String` (`Sink.buffer`). -/
 def bufferName : Name := "$Buffer"
 
-/-- The name of the struct of a writer that is an output (`Sink.output`). -/
-def outputName : Name := "$Output"
-
 /-- A writer of the kind that has been given nothing yet. -/
 def Sink.start : Sink → Value
   | .text => .string ""
   | .buffer => .struct bufferName [("text", .string ""), ("open", .int 1)]
-  | .output d => .struct outputName [("to", .int d)]
 
 /-- The name of the struct of the line of a `print`. -/
 def lineName : Name := "$Line"
@@ -106,8 +101,7 @@ def putPieces (call : GetterCall) (w : Ref) (ps : List String) : EvalM Unit := d
     if s == bufferName then writeRef w (.struct s [(f, .string (text ++ String.join ps)), (g, .int n)])
     else if s == lineName then writeRef w (lineWriter n.toNat (← ps.foldlM (linePiece n.toNat) text))
     else own s
-  | .struct s fs =>
-    if let (true, [(_, .int d)]) := (s == outputName, fs) then writeText d.toNat (String.join ps) else own s
+  | .struct s _ => own s
   | _ => stuck "a write to no writer"
 
 /-- The pieces of the text of the value `v`, which holds no others. -/
@@ -158,14 +152,12 @@ def fileAt (w : Ref) : EvalM (Option Nat) := do
   | .struct s [("$file", .int d)] => pure (if ["FileHandle", "FileHandle[]"].contains s then some d.toNat else none)
   | _ => pure none
 
-/-- The text that `write` gives to a new writer of the kind `sink`, which keeps
-none if it is an output. -/
+/-- The text that `write` gives to a new writer of the kind `sink`. -/
 def collected (sink : Sink) (write : Ref → EvalM Unit) : EvalM String := do
   let w ← alloc sink.start
   write w
   match ← take w with
   | .string text | .struct _ [(_, .string text), _] => pure text
-  | .struct _ [(_, .int _)] => pure ""
   | _ => stuck "a writer that holds no text"
 
 /-- Writes the values `vs` to the descriptor `d` through a line (`lineWriter`), and at
@@ -180,7 +172,7 @@ def writeLine (call : GetterCall) (d : Nat) (vs : List Value) : EvalM Unit := do
 /-- The text that the value `v` writes to a writer of the kind `sink`. -/
 def writtenText (call : GetterCall) (sink : Sink) (v : Value) : EvalM String := do
   match v, sink with
-  | .struct .., _ | .list .., _ | .pointer _, _ | _, .output _ => collected sink fun w => writeValue call w v
+  | .struct .., _ | .list .., _ | .pointer _, _ => collected sink fun w => writeValue call w v
   | v, _ => pure v.show
 
 /-- The most bytes that a `String` holds in itself. A longer one has them in

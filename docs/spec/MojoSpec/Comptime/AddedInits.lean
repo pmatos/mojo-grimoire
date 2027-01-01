@@ -30,6 +30,11 @@ converts every type with the traits of this parameter, when the argument is of t
 and there is no `where` clause. What any other one converts, only a call of it tells.
 :::
 
+:::readable MojoGrimoire.Comptime.tellStarredInits
+*Rule: an initializer with a `*`, called from above its struct.* A declaration that stands before the struct sees
+which parameters of the initializer are given by name only, and so which one of several it calls.
+:::
+
 :::readable MojoGrimoire.Comptime.setStruct MojoGrimoire.Comptime.taggedKey MojoGrimoire.Comptime.declaredKeys MojoGrimoire.Comptime.addInit
 *Definition: adding an initializer.* An added initializer stands before the last one,
 so the others keep their places. The default values, markers and decorators of the
@@ -58,6 +63,8 @@ MojoGrimoire.Comptime.withPlainInits 9905533148131168160
 MojoGrimoire.Comptime.openInits 17222593866084506367
 
 MojoGrimoire.Comptime.tellOpenInits 3729267843330228701
+
+MojoGrimoire.Comptime.tellStarredInits 16754716260653032287
 
 MojoGrimoire.Comptime.setStruct 13829556814565452560
 

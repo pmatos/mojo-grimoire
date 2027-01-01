@@ -1,0 +1,9 @@
+{
+  "note": "Probes of tests/sweep/descriptor-owners/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
+  "behind": {
+    "descriptor-owners/bo_traits": 2501,
+    "descriptor-owners/xb_closure_captures_view": 2501,
+    "descriptor-owners/xb_ternary_static": 2501,
+    "descriptor-owners/xb_union_origin": 2501
+  }
+}

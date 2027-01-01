@@ -157,6 +157,15 @@ def calledFunction? (prog : Program) (n : Int) : Option Name :=
       if i == n && fd.name.startsWith (valueMaker "") then some (fd.name.drop (valueMaker "").length).toString else none
     | _ => none
 
+/-- The call `e` that makes a value of the type `t`, with its type before it as brackets give it, if all of its origins
+are the static one: no value of compile time refers to a place of the running program. -/
+def withStaticOrigins (t : Ty) (e : Expr) : Expr :=
+  match t, e with
+  | .struct x, .call s _ =>
+    let (b, os) := heldParts x
+    if b == s && !os.isEmpty && os.all (·.2 matches .static) then .list t [e] else e
+  | _, e => e
+
 /-- The expression that gives the value `v` of the type `t` where that type
 is expected, `fuel` levels deep. `make` gives a value of a struct of the
 program from its fields. -/
@@ -191,7 +200,7 @@ def reify (prog : Program) (make : Name → List (Name × Expr) → M Expr) : Na
         if sd.methods.any (·.name == wholeMethod) then return .call wholeCall (.list (writtenTy t) [] :: es)
         if genericOf? s == some "Atomic" then return .list (writtenTy t) es
         if isAppliedName s then outside "a constant of a type whose values no literal gives"
-        make s ((fs.map (·.1)).zip es)
+        withStaticOrigins t <$> make s ((fs.map (·.1)).zip es)
     | _, _ => outside "a constant of a type whose values no literal gives"
 
 /-- The fuel of a run at compile time. -/
@@ -228,7 +237,9 @@ def ledTo (prog : Program) : Nat → List Name → Std.HashSet Name → Std.Hash
 expression `e`, of the type `t`, leads to. Traits stay. -/
 def neededBy (prog : Program) (t : Ty) (e : Expr) : Program :=
   let traits := prog.structs.filter fun sd => sd.trait || sd.archetype
-  let found := ledTo prog 1000000 (reachedNames (Expr.reaches e (Ty.reaches [] t)) ++ traits.flatMap structLeads) {}
+  let inferred := inferredCalls ++ [outputName]
+  let found := ledTo prog 1000000 (reachedNames (Expr.reaches e (Ty.reaches [] t)) ++ traits.flatMap structLeads ++
+    inferred.filter fun f => prog.funs.any (·.name == f) || prog.structs.any (·.name == f)) {}
   { prog with
     funs := prog.funs.filter (found.contains ·.name)
     structs := prog.structs.filter fun sd =>

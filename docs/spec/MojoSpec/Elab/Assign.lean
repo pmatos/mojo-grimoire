@@ -150,7 +150,7 @@ variable that holds it dies in that variable, after the store.
 :::
 
 ```pins
-MojoGrimoire.Elab.topOperands 11369068568560482686
+MojoGrimoire.Elab.topOperands 15456270448796728557
 
 MojoGrimoire.Elab.topDirect 7311953869740628463
 
@@ -193,7 +193,6 @@ MojoGrimoire.Elab.topEarly 612204020059583656
 MojoGrimoire.Elab.clearEarly 7790957344425519749
 
 MojoGrimoire.Elab.readsPointee 15594823945673659468
-
 
 MojoGrimoire.Elab.mayRefer 4409813556330097546
 

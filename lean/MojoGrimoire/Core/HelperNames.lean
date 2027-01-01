@@ -76,7 +76,7 @@ it. Every file has `debug_assert`, `breakpoint`, `InlineLevel` and `CallingConve
 def smallNames : List (Name × String) :=
   [("debug_assert", "std.builtin.debug_assert"), ("breakpoint", "std.builtin.breakpoint"),
    ("InlineLevel", "std.builtin.inline_level"), ("CallingConvention", "std.builtin.calling_convention"),
-   ("AddressSpace", "std.memory"), ("OriginSet", "std.origin"), ("RawFileDescriptor", "std.io"),
+   ("AddressSpace", "std.memory"), ("OriginSet", "std.origin"),
    ("Ordering", "std.atomic"), ("PrefetchOptions", "std.sys.intrinsics"), ("time_function", "std.time"),
    ("platform_map", "std.sys.info"), ("StackTrace", "std.builtin.error"),
    ("get_defined_string", "std.sys"), ("get_defined_dtype", "std.sys"),

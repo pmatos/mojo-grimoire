@@ -12,7 +12,7 @@ open MojoSpecSite
 
 :::readable MojoGrimoire.Parse.heldIn MojoGrimoire.Parse.heldValue MojoGrimoire.Parse.construction MojoGrimoire.Parse.holding MojoGrimoire.Parse.emptiesAfter MojoGrimoire.Parse.emptyAfter MojoGrimoire.Parse.emptyFrom MojoGrimoire.Parse.holds
 *Definition: full and empty.* An optional value is full when its list has an
-element, and empty when it has none. Where the empty one comes from a call that gives `None` or a
+element, and empty when it has none. One that holds the number of a file is empty too when the number is -1 (`nicheOf?`). Where the empty one comes from a call that gives `None` or a
 `NoneType`, the call runs first.
 :::
 
@@ -39,7 +39,8 @@ value says what it is.
 :::readable MojoGrimoire.Parse.optionalMembers
 *Rule: the members.* `o.value()` and `o.unsafe_value()` return a reference to
 what $`o` holds, and `o.take()` and `o.unsafe_take()` move it out, so that $`o` is empty
-afterwards. All four fail when $`o` is empty. `o[]` gives the same reference
+afterwards. All four fail when $`o` is empty. Of an `Optional` that is empty because the number of a file is -1, the two
+unsafe ones give that number instead. `o[]` gives the same reference
 as `o.value()`, but raises an `EmptyOptionalError[T]`. A condition on $`o`
 holds when $`o` is full, whatever it holds. `o.or_else(d)` takes $`o` and
 $`d` as `var` parameters do, and gives what $`o` holds, which moves once, or $`d` when it is empty.
@@ -68,17 +69,17 @@ MojoGrimoire.Parse.heldValue 8964499353364526440
 
 MojoGrimoire.Parse.holding 3862683576097442548
 
-MojoGrimoire.Parse.holds 17412311238671048270
+MojoGrimoire.Parse.holds 6350400302334451138
 
 MojoGrimoire.Parse.wrapped 11137673368220960503
 
-MojoGrimoire.Parse.optionalMembers 1840268588421579042
+MojoGrimoire.Parse.optionalMembers 11384985462749274234
 
-MojoGrimoire.Parse.optionalEquality 77486347592978869
+MojoGrimoire.Parse.optionalEquality 13603067498667436125
 
-MojoGrimoire.Parse.optionalWriter 4816744800892868248
+MojoGrimoire.Parse.optionalWriter 9137815518165752812
 
-MojoGrimoire.Parse.optionalDecl 9726556622423546417
+MojoGrimoire.Parse.optionalDecl 4885447430526455872
 
 MojoGrimoire.Parse.construction 3532579878215618995
 

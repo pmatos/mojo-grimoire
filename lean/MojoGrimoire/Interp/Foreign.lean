@@ -1,3 +1,4 @@
+import MojoGrimoire.Interp.ForeignDescriptors
 import MojoGrimoire.Interp.ForeignValues
 import MojoGrimoire.Interp.ForeignFiles
 import MojoGrimoire.Interp.ForeignLocks
@@ -107,6 +108,13 @@ def runForeign (f : Name) (args : List Number) (fixed : Option Nat := none) : Ev
     let [path, mode] ← take [.uint64, .uint32] | return []
     return given .int32 (← settle (← openAt currentDirectory path.toNat 0x241 (some mode)))
   | "close" => return given .int32 (← settle (← closeDescriptor ((← take [.int32]).headD 0)))
+  | "dup" => return given .int32 (← settle (← copyDescriptor ((← take [.int32]).headD 0) 0 false))
+  | "dup2" =>
+    let [d, n] ← take [.int32, .int32] | return []
+    return given .int32 (← settle (← copyDescriptorTo d n))
+  | "fcntl" =>
+    let [d, what] ← take [.int32, .int32] | return []
+    return given .int32 (← settle (← controlDescriptor d what (words[2]?.bind (foreignInt .int32))))
   | "lseek" =>
     let [d, n, how] ← take [.int32, .int64, .int32] | return []
     return given .int64 (← settle (← seekIn d n how))

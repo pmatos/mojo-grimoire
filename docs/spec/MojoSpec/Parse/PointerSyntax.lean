@@ -73,13 +73,6 @@ stand before the arguments of an initializer, as in `Pointer[T](to=x)`, and
 nowhere else.
 :::
 
-:::readable MojoGrimoire.Parse.bracketParts MojoGrimoire.Parse.heldSlots MojoGrimoire.Parse.heldStructsOf (pin := MojoGrimoire.Parse.HeldSlot)
-*Definition: structs with origin parameters.* A struct takes origins in the same
-forms as a function, `struct V[o: Origin, q: MutOrigin]`, in any order with
-parameters that are types or values, `struct V[T: Copyable, o: Origin, n: Int]`. A type can name the
-struct before its declaration.
-:::
-
 :::readable MojoGrimoire.Parse.originName MojoGrimoire.Parse.paramOrigin
 *Definition: the origin parameter of a struct.* Inside the struct, its origin
 parameter $`o` is written `Self.o`. A lone `self.o`, as in `ref [self.o] Int`, means the same.

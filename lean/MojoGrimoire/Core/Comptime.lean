@@ -115,8 +115,9 @@ def constantMaker (i : Nat) : Name := "$constant " ++ toString i
 def isConstantMaker (f : Name) : Bool := f.startsWith "$constant "
 
 /-- Whether the expression `e` makes the value of a constant of a struct from
-its fields (`madeMark`), or of one that holds such values (`constantMaker`). -/
+its fields (`madeMark`), or of one that holds such values (`constantMaker`), also with its type before it. -/
 def madeConstant : Expr → Bool
+  | .list (.struct _) [e] => madeConstant e
   | .call _ (.call m [] :: _) => m == madeMark
   | .call f [] => isConstantMaker f
   | _ => false

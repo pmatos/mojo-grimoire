@@ -10,6 +10,16 @@
     "extensions-uses/r9_show_struct_ext": 2501,
     "extensions-uses/r9_show_struct_ext_below": 2501,
     "extensions-uses/t9_intliteral": 2501,
-    "extensions-uses/xc_init": 2501
+    "extensions-uses/xc_init": 2501,
+    "extensions-uses/xe_borrowed": 2501,
+    "extensions-uses/xe_owned": 2501,
+    "extensions-uses/xe_pipe": 2501,
+    "extensions-uses/xe_raw": 2501,
+    "extensions-uses/ye_file": 2501,
+    "extensions-uses/ye_layout": 2501,
+    "extensions-uses/ye_logger": 2501,
+    "extensions-uses/ye_range": 2501,
+    "extensions-uses/ye_time": 2501,
+    "extensions-uses/ye_unused": 2501
   }
 }

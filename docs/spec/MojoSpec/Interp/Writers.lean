@@ -10,12 +10,10 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Interp.Sink MojoGrimoire.Interp.bufferName MojoGrimoire.Interp.outputName MojoGrimoire.Interp.Sink.start
+:::readable MojoGrimoire.Interp.Sink MojoGrimoire.Interp.bufferName MojoGrimoire.Interp.Sink.start
 *Definition: the writers of the library.* A text is written to a `String`, to the
-line that `print` writes, to a counter, or to an output of the program. No program
-can name the line and the counter, and both are given each value once. An output takes
-each piece at once: in the `o.write(x)` of an output `o`, what the `write_to` of `x`
-itself prints comes out between the pieces that it writes.
+line that `print` writes, or to a counter. No program
+can name the line and the counter, and both are given each value once.
 :::
 
 :::readable MojoGrimoire.Interp.lineName MojoGrimoire.Interp.lineBytes MojoGrimoire.Interp.lineWriter MojoGrimoire.Interp.linePiece MojoGrimoire.Interp.writeLine
@@ -75,23 +73,23 @@ point calls `write`, and that of any other value of the library calls `write_str
 :::
 
 ```pins
-MojoGrimoire.Interp.Sink 1731056659350951576
+MojoGrimoire.Interp.Sink 4047355494102852837
 
 MojoGrimoire.Interp.bufferName 9212070315971252476
 
-MojoGrimoire.Interp.Sink.start 12946440342543911272
+MojoGrimoire.Interp.Sink.start 4503558691952430443
 
 MojoGrimoire.Interp.writerCall 8401996705318264442
 
 MojoGrimoire.Interp.pieceCall 4448523279057744836
 
-MojoGrimoire.Interp.putPieces 461620314142007932
+MojoGrimoire.Interp.putPieces 14114554156161242241
 
 MojoGrimoire.Interp.Value.pieces 11550763691400938117
 
 MojoGrimoire.Interp.writeValue 1379678991961883810
 
-MojoGrimoire.Interp.writtenText 8047975584380715073
+MojoGrimoire.Interp.writtenText 10640881564469144660
 
 MojoGrimoire.Interp.writeValues 1239470893605584217
 
@@ -101,7 +99,7 @@ MojoGrimoire.Interp.closeWriter 11633153125269545573
 
 MojoGrimoire.Interp.Value.reprPieces 9200303072957253572
 
-MojoGrimoire.Interp.collected 372861876791504
+MojoGrimoire.Interp.collected 15652742148209452010
 
 MojoGrimoire.Interp.heldBytes 11958115883115061751
 
@@ -116,8 +114,6 @@ MojoGrimoire.Interp.lineWriter 17919717232002776102
 MojoGrimoire.Interp.linePiece 14769958076764197267
 
 MojoGrimoire.Interp.writeLine 12310281062156862339
-
-MojoGrimoire.Interp.outputName 2641984524569164580
 
 MojoGrimoire.Interp.fileAt 3100880759530850909
 

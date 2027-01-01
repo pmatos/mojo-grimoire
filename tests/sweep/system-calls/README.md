@@ -125,6 +125,9 @@ the call fails.
       it started (-1), of which there are none, so all numbers are 0. Anything
       else is -22 (`u_errors`, `usage`).
 
+16. The end of the program, call 231, is behind (`en_syscall_exit`, #2501): it writes nothing that C
+    still holds, as `_exit`.
+
 ## Not recorded
 
 - Other text than `syscall`, constraints that leave out what the call changes,

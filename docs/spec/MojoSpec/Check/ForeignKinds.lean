@@ -35,12 +35,14 @@ earlier one is `conflictingSignature`. Two calls of `snprintf` with
 one that says another number, or none, differs from both. A call of a C function
 whose name is the symbol of a function that the program exports is also
 `conflictingSignature`, whatever the call passes.
+The writer of a struct that a program writes to a file descriptor calls `write` only when it,
+or what it calls, writes a text (`writesSomeText`).
 This is the last rule of all. A program
 that breaks another one too is rejected for that.
 :::
 
 ```pins
-MojoGrimoire.Check.checkForeign 220585852872904957
+MojoGrimoire.Check.checkForeign 6899725341719226167
 
 MojoGrimoire.Check.recordPrint 17800541153449297184
 

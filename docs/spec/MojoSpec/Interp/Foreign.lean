@@ -44,6 +44,7 @@ more, the rights to a new file, when it makes one.
   argument of the first two.
 - `close` closes an open file, and `lseek` moves its position from the start,
   from where it is, or from the end, and gives the new one.
+- `dup`, `dup2` and `fcntl` copy a descriptor (the section on C functions on file descriptors).
 - `mmap`, `munmap` and `madvise` reserve memory, give it back and clear it.
 
 Those from `syscall` on call the system, and give -1 for each of its errors, whose number
@@ -80,7 +81,7 @@ first, and above 0 when it comes last.
 :::
 
 ```pins
-MojoGrimoire.Interp.runForeign 16410376935138735558
+MojoGrimoire.Interp.runForeign 9396803439874176904
 
 MojoGrimoire.Interp.shiftLetter 7561470145507936239
 

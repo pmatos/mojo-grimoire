@@ -46,14 +46,15 @@ def TyEnv.templateParts (env : TyEnv) (args : List Expr) : List WrittenPart :=
 t-strings as their parts, which the layout `l` then joins. -/
 def TyEnv.writtenArgs (env : TyEnv) (l : TextLayout) (values : List Expr) : List Expr :=
   let groups := values.zipIdx.map fun (e, i) =>
-    if l.sep == some i || l.stop == some i then [(e, false)] else (env.templateArg e).getD [(e, false)]
+    if l.sep == some i || l.stop == some i || l.output == some i || l.flush == some i then [(e, false)] else (env.templateArg e).getD [(e, false)]
   let starts := groups.foldl (fun (at_, n) g => (at_ ++ [n], n + g.length)) (([] : List Nat), 0)
   let start (i : Nat) := (starts.1[i]?).getD i
   let parts := groups.flatten
   TextLayout.mark
     { sep := l.sep.map start, stop := l.stop.map start
       joined := (List.range parts.length).filter (!starts.1.contains ·)
-      holes := (parts.zipIdx.filter (·.1.2)).map (·.2) } :: parts.map (·.1)
+      holes := (parts.zipIdx.filter (·.1.2)).map (·.2)
+      output := l.output.map start, flush := l.flush.map start } :: parts.map (·.1)
 
 /-- The text that the values `values` write one after the other. -/
 def TyEnv.writtenText (env : TyEnv) (values : List Expr) : Expr :=

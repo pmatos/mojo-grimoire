@@ -1,4 +1,4 @@
-import MojoGrimoire.Core.System
+import MojoGrimoire.Core.OpenFiles
 import MojoGrimoire.Core.TextRepr
 
 /-!
@@ -10,10 +10,10 @@ namespace MojoGrimoire.Core
 
 /-- What the mode written `m` opens a file for, if it is a mode. -/
 def openMode? : String → Option OpenMode
-  | "r" => some { reads := true }
-  | "w" => some { writes := true, creates := true, truncates := true }
-  | "rw" => some { reads := true, writes := true, creates := true }
-  | "a" => some { writes := true, appends := true, creates := true }
+  | "r" => some { reads := true, closesOnExec := true }
+  | "w" => some { writes := true, creates := true, truncates := true, closesOnExec := true }
+  | "rw" => some { reads := true, writes := true, creates := true, closesOnExec := true }
+  | "a" => some { writes := true, appends := true, creates := true, closesOnExec := true }
   | _ => none
 
 /-- Why an operation failed, in words. -/
@@ -29,6 +29,7 @@ def FileError.reason : FileError → String
   | .tooManyLinks => "Too many levels of symbolic links"
   | .cannotSeek => "Illegal seek"
   | .noAccess => "Permission denied"
+  | .brokenPipe => "Broken pipe"
 
 /-- The text of the error `e` of the operation `what`, which names its path if
 it has one. -/

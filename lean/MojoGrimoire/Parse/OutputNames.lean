@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.DescriptorSource
 import MojoGrimoire.Parse.Generics
 import MojoGrimoire.Parse.SystemSource
 
@@ -14,7 +15,7 @@ open MojoGrimoire.Core
 /-- The call of the output `x` itself with the arguments `args`: that of a value
 which is no function. -/
 def outputCall (x : Name) (args : List Expr) : Expr :=
-  .callValue (.struct (appliedName "BorrowedFileDescriptor" [])) (.call ("$" ++ x) []) args
+  .callValue outputTy (.call ("$" ++ x) []) args
 
 /-- The place `p` with a new value at its root in place of one of `outputs`, which
 are the names of `descriptorSources` that no declaration hides. -/

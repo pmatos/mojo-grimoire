@@ -29,6 +29,8 @@ features that are settled, in ways that real programs do.
   `ArcPointer`, `Codepoint` and `Path`.
 - `xc_*`: `ComplexSIMD` as the target. A struct that the library declares in Mojo
   takes an extension as any other type of the library does.
+- `xe_*`, `ye_*`: extensions beside file descriptors (#2509), and of the library's structs that are
+  files, descriptors, pipes, loggers and others.
 - `moved_*`: programs of the suite and the sweep with their plain methods and
   constants moved into one or two extensions, before the struct, after it or at
   the end of the file. Of 670 such programs 659 give the same outcome, output
@@ -42,8 +44,13 @@ features that are settled, in ways that real programs do.
 ## Status
 
 All probes are recorded and explained; see
-[extensions](../extensions/README.md#status). The model disagrees on 10, which
-wait for other features (#2501): the eight `r9_*` import `downcast` of
-`std.builtin.rebind`, `xc_init` gives `ComplexSIMD` an initializer that sets the
-fields one by one, which is outside the subset, and `t9_intliteral` passes a `comptime` number to a parameter whose trait an extension gives to
-`IntLiteral`.
+[extensions](../extensions/README.md#status). The model disagrees on twenty, which
+wait for other features (#2501):
+
+- Ten are extensions of a struct of the library that is not in the model's list of targets, such as
+  `FileHandle`, `Logger`, `Layout` or `RawFileDescriptor`. The model does not find the struct or its
+  new member (`xe_raw`, `xe_borrowed`, `xe_owned`, `xe_pipe`, `ye_*`).
+- The eight `r9_*` import `downcast` of `std.builtin.rebind`.
+- `xc_init` gives `ComplexSIMD` an initializer that sets the fields one by one, which is outside the subset.
+- `t9_intliteral` passes a `comptime` number to a parameter whose trait an extension gives to
+  `IntLiteral`.

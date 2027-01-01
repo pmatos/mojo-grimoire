@@ -160,7 +160,7 @@ reference with incompatible address space" has none either (`ls_result_ref`).
 
 ## Status
 
-All 3334 probes of the six folders are recorded, and the model agrees on all but 86.
+All 3351 probes of the six folders are recorded, and the model agrees on all but 96.
 Those are listed in the folders' `behind.json`, and the other five folders say
 why they are there. In this one 20 wait (#2501):
 

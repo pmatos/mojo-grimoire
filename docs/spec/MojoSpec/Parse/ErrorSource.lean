@@ -31,8 +31,8 @@ The kind is an `IOErrorKind`, an enum whose cases compare, hash and are written 
 :::readable MojoGrimoire.Parse.ioOperations MojoGrimoire.Parse.ioOperation MojoGrimoire.Parse.ioOperationsIn
 *Definition: the operations on files.* These are the operations whose error is an
 `IOError`: opening, reading and moving in a file, removing one, making, listing and
-removing directories, `stat`, links, the change of the working directory, and the write of
-`write_all`. The library
+removing directories, `stat`, links, the change of the working directory, the write of
+`write_all`, and copying, closing and entering a descriptor. The library
 uses some of them too where it raises a plain `Error` with the same text, as for a
 temporary file.
 :::
@@ -56,10 +56,9 @@ A complex number is `std.complex.complex.ComplexSIMD` with its two parameters.
 :::
 
 ```pins
-
 MojoGrimoire.Parse.ioErrorSource 7904038895349578770
 
-MojoGrimoire.Parse.ioOperations 3974372557339377827
+MojoGrimoire.Parse.ioOperations 69698969135667168
 
 MojoGrimoire.Parse.ioOperation 3041446784020627927
 

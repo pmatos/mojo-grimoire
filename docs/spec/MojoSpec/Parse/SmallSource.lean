@@ -30,7 +30,7 @@ such as `AddressSpace.shared`, or as `AddressSpace(7)`. A
 `CallingConvention` is the type of what a function says in `abi("C")`. It has two members, `c` and
 `mojo`. Of the arguments that a program can write, only a text that names one of them makes one, also
 implicitly (`withConventionTexts`): with `var x: CallingConvention`, the value `"C"` converts and `1` is
-`typeMismatch`, and `CallingConvention()` is `noMatchingInit`. A `RawFileDescriptor` is made of an `Int`. An
+`typeMismatch`, and `CallingConvention()` is `noMatchingInit`. An
 `OriginSet` has no value that a program can write.
 `Ordering` has the five orderings of atomic operations as members. Two of them can be compared,
 hashed and printed, `print(Ordering.acquire)` as `acquire`. `PrefetchOptions()` says that a

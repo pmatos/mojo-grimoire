@@ -106,7 +106,9 @@ An error of the system has the text `OPERATION PATH: REASON (os error N)`.
      `return` or `raise` in it does not end the function (`tg_return`,
      `tg_raise2`).
 9. `isatty(n)` is whether the output is a terminal, which it is not here
-   (`fs_isatty`). `SEEK_SET`, `SEEK_CUR` and `SEEK_END` are 0, 1 and 2
+   (`fs_isatty`). Below 0 it asks nobody,
+   so it is `False` when compiling too (`c-calls/tt_isatty_high_half` for one whose low 32 bits are 0), where any other `n` is
+   `failedEvaluation` (`c-calls/tt_isatty_*`). `SEEK_SET`, `SEEK_CUR` and `SEEK_END` are 0, 1 and 2
    (`fs_seek_consts`).
 
 ## Not recorded

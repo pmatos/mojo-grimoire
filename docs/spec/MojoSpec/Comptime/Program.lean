@@ -47,7 +47,7 @@ that it calls last, with what that one calls, and so on.
 
 :::readable MojoGrimoire.Comptime.traitTypes MojoGrimoire.Comptime.plainTrait MojoGrimoire.Comptime.withAnyWriters MojoGrimoire.Comptime.requestExported MojoGrimoire.Comptime.reached MojoGrimoire.Comptime.withNamedTraits
 *Definition: the program that runs.* The program that runs holds `main` and
-the instances that are reached from it, by a conversion too, then each exported function and method
+the instances that are reached from it, by a conversion and by a `print` to a file too, then each exported function and method
 and the instances that are reached from those. The structs that the traits of the program name
 in their methods stay with the traits, and so does the type of the place that an assert is given. A struct has the methods that its traits
 give it, besides its own (`withDefaults`). A function that writes to a parameter whose type is a type

@@ -137,3 +137,5 @@ the value, by the rule of [destruction](../destruction/README.md).
 `behind.json` lists the probes on which the model is behind. The model does not lose a value
 that the function only borrows (`q_loop_infinite_borrowed`): that the compiler does is
 likely a mistake of its own (#177, `docs/conformance/compiler-bugs/issue-2051.json`).
+After `Pointer(to=o)` of an `Optional` that opts out, the model calls `o` lost, although `o^.deinit_with(f)`
+ends it (`ed_optional_pointer_*`, #2501). Passed to a function, `o` is right (`ed_optional_passed`).

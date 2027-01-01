@@ -114,12 +114,12 @@ def givenAway : Ty → Bool
   | _ => false
 
 /-- The types that `MojoGrimoire.Parse.inputLibrary` declares under a name that
-no program can write (#1821): that of `stdout`, and `ErrNo`, `FileHandle`, `Path`, `IOError`
-and `IOErrorKind` for a program that does not import the name or that declares a type of the same name
+no program can write (#1821): that of what `print` writes to, and `ErrNo`, `FileHandle`, `Path`, `IOError`,
+`IOErrorKind` and the types of file descriptors for a program that does not import the name or that declares a type of the same name
 itself; those that `MojoGrimoire.Parse.buildLibrary` declares for another
 name that the program imports; and the type of `...` as a value (#1600). -/
 def hiddenFileTypes : List Name :=
-  ["BorrowedFileDescriptor", "FileHandle", "Path", "Level", "SourceLocation", "stat_result", "NamedTemporaryFile",
+  ["Output", "BorrowedFileDescriptor", "RawFileDescriptor", "FileDescriptor", "FileHandle", "Path", "Level", "SourceLocation", "stat_result", "NamedTemporaryFile",
    "TemporaryDirectory", "ErrNo", "IOError", "IOErrorKind", "_CTimeSpec", "Ellipsis"].map (appliedName · [])
 
 /-- The name in the library of the type that `hiddenFileTypes` has as `x`, if it does. -/

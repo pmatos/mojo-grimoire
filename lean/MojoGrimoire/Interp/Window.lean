@@ -47,11 +47,13 @@ structure WindowPiece where
 
 /-- A step that makes a value of the bytes of a window: a number of the type
 `ty` of those from `at_`, a struct of the values made last, one for each of its
-fields, or an array of the last `count` values. -/
+fields, an array of the last `count` values, or what an optional value holds, the last value, which is
+missing where the number of 4 bytes from `niche` is -1 (#2509). -/
 inductive WindowPart where
   | number (at_ : Nat) (ty : Ty)
   | struct (name : Name) (fields : List Name)
   | array (count : Nat)
+  | held (niche : Nat)
   deriving DecidableEq, Repr
 
 /-- The bytes from `offset` in a value, read as a value of the type `ty`: the

@@ -82,7 +82,8 @@ def typeModules : List (Name × String) :=
    ("PrefetchOptions", "std.sys.intrinsics"), ("SourceLocation", "std.reflection.location"),
    ("Level", "std.logger.logger"), ("TestSuite", "std.testing.suite"), ("Bench", "std.benchmark.bencher"),
    ("BenchConfig", "std.benchmark.bencher"), ("BenchId", "std.benchmark.bencher"), ("BenchMetric", "std.benchmark.bencher"),
-   ("FileHandle", "std.io.file"), ("BorrowedFileDescriptor", "std.io.file_descriptor"), ("Path", "std.pathlib.path"),
+   ("FileHandle", "std.io.file"), ("BorrowedFileDescriptor", "std.io.file_descriptor"),
+   ("RawFileDescriptor", "std.io.file_descriptor"), ("FileDescriptor", "std.io.file_descriptor"), ("Pipe", "std.os.process"), ("Path", "std.pathlib.path"),
    ("NamedTemporaryFile", "std.tempfile.tempfile"), ("TemporaryDirectory", "std.tempfile.tempfile"),
    ("ComplexSIMD", "std.complex.complex")] ++
     spinLockNames.map (·, "std.utils.lock") ++ mutexNames.map (·, "std.experimental.sync.mutex")
@@ -94,7 +95,7 @@ def moduleType? (prog : Program) (s : Name) : Option Name :=
     let x := (s.splitOn "__v").headD s
     if s.startsWith "`" && x != s then x ++ "`" else x
   else s
-  (prog.shown.lookup declared <|> genericOf? s).filter fun x => (typeModules.lookup x).isSome
+  (prog.shown.lookup (heldStruct declared) <|> genericOf? s).filter fun x => (typeModules.lookup x).isSome
 
 /-- The module that declares the struct `s`, which writes itself as `name`, in the program `prog`. An instance `g__v…` of
 one of `typeModules` that the program has from the library is of its module; a struct of the program with that name
@@ -148,7 +149,10 @@ def ioOperations : List (String × List (String × String) × Option String) := 
   ("fileStatus", [("what", "String"), ("path", "String"), ("last", "Bool")], some "List[Int]"),
   ("linkMake", [("target", "String"), ("path", "String")], none),
   ("nameAdd", [("path", "String"), ("other", "String")], none),
-  ("directoryChange", [("path", "String")], none)]
+  ("directoryChange", [("path", "String")], none),
+  ("descriptorCopy", [("file", "Int")], some "Int"),
+  ("descriptorClose", [("file", "Int")], none),
+  ("descriptorEnter", [("file", "Int")], none)]
 
 /-- The two functions around the call `_f` of `ioOperations`: one that raises its
 error as an `Error`, and `_fTyped`, which raises it as an `IOError`. -/

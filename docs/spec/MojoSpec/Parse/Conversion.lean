@@ -63,7 +63,7 @@ which has one element or none. An iterator that a variable holds has a rule of i
 
 :::readable MojoGrimoire.Parse.listed
 *Definition: what a list is made of.* An optional value stands for the value
-that it holds, if any, and every other $`x` for itself.
+that it holds, if any (the number -1 of a file is none), and every other $`x` for itself.
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.typeMember MojoGrimoire.Parse.laneBound? MojoGrimoire.Parse.writtenLength (pin := MojoGrimoire.Parse.numberBound)
@@ -115,7 +115,7 @@ MojoGrimoire.Parse.TyEnv.typedSpanOf 4341107232265878647
 
 MojoGrimoire.Parse.writtenLength 6010075089592506747
 
-MojoGrimoire.Parse.listed 6873866025772149690
+MojoGrimoire.Parse.listed 6232385767612648028
 
 MojoGrimoire.Parse.TyEnv.valueConversion 14244099018001423205
 

@@ -1,0 +1,4 @@
+{"template": "whole.template", "cases": [
+{"name": "pv_flush_unknown_sep", "statements": ["def main():\n    print(\"a\", flush=1, sep=nothing)"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'nothing'"},
+{"name": "pv_flush_unknown_end", "statements": ["def main():\n    print(\"a\", flush=None, end=nothing)"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'nothing'"}
+]}

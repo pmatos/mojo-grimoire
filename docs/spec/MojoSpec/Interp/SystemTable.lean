@@ -32,7 +32,7 @@ It gets the arguments and the variables of two lists of addresses, each of which
 ends with the address 0. The files stay as they are, and what was printed stays
 too. Nothing else is left of the first run: no value is destroyed, no function that
 was left for the end is called, and output that C still held is lost. A program
-that starts again with open files or with several threads is outside the subset.
+that starts again with open files of its own or with several threads is outside the subset.
 :::
 
 :::readable MojoGrimoire.Interp.processNumber
@@ -48,7 +48,6 @@ that the machine of a run does not keep. Any other call is outside this semantic
 :::
 
 ```pins
-
 MojoGrimoire.Interp.startDate 16608006344594302730
 
 MojoGrimoire.Interp.dateClocks 17284114002981638477
@@ -65,7 +64,7 @@ MojoGrimoire.Interp.ownPath 1779134878718337534
 
 MojoGrimoire.Interp.textsAt 1284308709911165651
 
-MojoGrimoire.Interp.startAgain 15203097018014750013
+MojoGrimoire.Interp.startAgain 4988411176087315010
 
 MojoGrimoire.Interp.executePath 7286150556214192963
 

@@ -156,7 +156,7 @@ on each path without traversing that operand again.
 :::
 
 ```pins
-MojoGrimoire.Elab.elabExpr 3383964374963549070
+MojoGrimoire.Elab.elabExpr 8564150775076422953
 
 MojoGrimoire.Elab.elabOps 3566722819792174857
 

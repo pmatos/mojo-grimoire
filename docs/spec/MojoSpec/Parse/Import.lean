@@ -47,7 +47,8 @@ for tests and for values held back in `std.testing.suite` and
 `std.benchmark.compiler`, and those that measure a function in
 `std.benchmark.benchmark` and `std.benchmark.bencher`. It may name `ComplexSIMD`, `ComplexScalar`,
 `ComplexFloat32`, `ComplexFloat64` and `abs` of `std.complex` or `std.complex.complex`. For files
-and input it may name `IOError` and `IOErrorKind` of `std.io`,
+and input it may name `IOError`, `IOErrorKind` and `FileDescriptor` of `std.io`, the constants of `std.io.file`,
+`Pipe` of `std.os`,
 `Path` of `std.pathlib`, `stdout`, `stderr`, `stdin` and `argv` of `std.sys`, `argv` of
 `std.sys.arg`, the functions of `std.os` and `std.os.path` that the sections on
 changing files and on links list, `cwd` of `std.pathlib`, the names of `std.stat`
@@ -91,11 +92,13 @@ of the library, also under the new name that `import X as Y` gives.
 and of its constants whose value is a literal.
 :::
 
-:::readable MojoGrimoire.Parse.mathConstants MojoGrimoire.Parse.withConstants MojoGrimoire.Parse.boundConstants MojoGrimoire.Parse.bindsName
-*Rule: the constants of `std.math`.* `pi`, `tau` and `e` are floating-point
+:::readable MojoGrimoire.Parse.mathConstants MojoGrimoire.Parse.writtenConstants MojoGrimoire.Parse.withConstants MojoGrimoire.Parse.declaredOutside MojoGrimoire.Parse.boundConstants MojoGrimoire.Parse.bindsName
+*Rule: the constants of the library.* `pi`, `tau` and `e` are floating-point
 literals of $`\pi`, $`2\pi` and $`\mathrm{e}`, so they take the type that their
-place asks for. They cannot change. A file that also gives such a name to a variable, a parameter
-or a field declares the constant as one of its own, which the other name hides.
+place asks for. Those of `std.io.file` and `std.stat` stand for the values that the section on the constants of files
+gives. No constant can change. A file that also gives such a name to a variable, a parameter
+or a field declares the constant as one of its own, which the other name hides. A constant or a method of a struct hides it
+only as a member of that struct, and one inside a function only in that function, also when the function stands on one line. A declaration of the name for the whole file is a `duplicate`.
 :::
 
 :::readable MojoGrimoire.Parse.namesLevels MojoGrimoire.Parse.computesLevel MojoGrimoire.Parse.withBuildImports
@@ -108,8 +111,8 @@ of one of the two functions without a call has no effect.
 :::
 
 :::readable MojoGrimoire.Parse.namedTypes
-*Rule: small types that every file has.* `AddressSpace`, `CallingConvention`,
-`RawFileDescriptor` and `OriginSet` need no import.
+*Rule: small types that every file has.* `AddressSpace`, `CallingConvention`
+and `OriginSet` need no import.
 :::
 
 :::readable MojoGrimoire.Parse.importedTwice
@@ -129,7 +132,7 @@ import.
 :::
 
 ```pins
-MojoGrimoire.Parse.boundConstants 7285242119556592829
+MojoGrimoire.Parse.boundConstants 4992725321516621263
 
 MojoGrimoire.Parse.moduleName 545347457191048276
 
@@ -143,7 +146,7 @@ MojoGrimoire.Parse.importsOf 16672648240080267133
 
 MojoGrimoire.Parse.mathConstants 6100342056306381533
 
-MojoGrimoire.Parse.withConstants 17357727386909736669
+MojoGrimoire.Parse.withConstants 16777230541204142674
 
 MojoGrimoire.Parse.bindsName 17323688455235609094
 
@@ -161,7 +164,7 @@ MojoGrimoire.Parse.withUnknownTypes 2635651113912776581
 
 MojoGrimoire.Parse.structNames 18063647105917216252
 
-MojoGrimoire.Parse.namedTypes 1320754956086839094
+MojoGrimoire.Parse.namedTypes 13617616068694628683
 
 MojoGrimoire.Parse.computesLevel 4120895798242228585
 
@@ -174,4 +177,8 @@ MojoGrimoire.Parse.literalName? 15797598708261011805
 MojoGrimoire.Parse.namesNoTraits 7311443093159088134
 
 MojoGrimoire.Parse.opaqueImports 12333020448051110341
+
+MojoGrimoire.Parse.writtenConstants 9658960689757851842
+
+MojoGrimoire.Parse.declaredOutside 4788520424031379284
 ```

@@ -1,6 +1,8 @@
 import MojoGrimoire.Check.Printable
 import MojoGrimoire.Core.TextLayout
+import MojoGrimoire.Core.TypeLayout
 import MojoGrimoire.Parse.Callees
+import MojoGrimoire.Parse.DescriptorSource
 import MojoGrimoire.Parse.MethodReferences
 import MojoGrimoire.Parse.TemplateParts
 
@@ -14,23 +16,15 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
-/-- The type of `stdout` and `stderr`. -/
-def outputType : Name := appliedName "BorrowedFileDescriptor" []
-
 /-- Whether `s` is the type of an open file: the library's, not a type of the
 program's own by that name. -/
 def isFileHandle (prog : Program) (s : Name) : Bool :=
-  (["FileHandle", "FileHandle[]", "NamedTemporaryFile", "NamedTemporaryFile[]", outputType].contains s) && (findStruct prog s).any (·.fields.any (·.1 == "$file"))
-
-/-- The arguments of a call that writes `values` with the layout `l`, whose
-first one `mark` gives. The parts of a t-string are arguments of their own. -/
-def fileArgs (env : TyEnv) (mark : TextLayout → Expr) (values : List Expr) (l : TextLayout := {}) : List Expr :=
-  let (l', parts) := splitLayout (env.writtenArgs l values)
-  mark (l'.getD l) :: parts
+  ["FileHandle", "FileHandle[]", "NamedTemporaryFile", "NamedTemporaryFile[]"].contains s && (findStruct prog s).any (·.fields.any (·.1 == "$file"))
 
 /-- The text that the values `values` write to a file with the layout `l`. -/
 def fileText (env : TyEnv) (values : List Expr) (l : TextLayout := {}) : Expr :=
-  .call "String" (fileArgs env TextLayout.fileMark values l)
+  let (l', parts) := splitLayout (env.writtenArgs l values)
+  .call "String" ((l'.getD l).fileMark :: parts)
 
 /-- The call that stands for one that writes the values `values`, when one of
 them has no text: `print` reports it. -/
@@ -38,18 +32,9 @@ def unwritten (prog : Program) (env : TyEnv) (values : List Expr) : Option Expr 
   let textless := values.any fun e => (inferExpr prog env .unknown e).2.any fun t => !printable prog t
   if textless then some (.call "print" values) else none
 
-/-- The call that writes with the arguments `args` (`fileArgs`) to the output of the
-program that the place `p` holds. -/
-def printToOutput (p : Place) (args : List Expr) : Expr :=
-  .call "print" (args ++ [.place (.field p "$file")])
-
-/-- The call `p.write(values)` on an open file of the type `s`. What the
-program writes to one of its outputs stands there before the values die. -/
-def writeToFile (prog : Program) (env : TyEnv) (s : Name) (p : Place) (values : List Expr) : Expr :=
-  (unwritten prog env values).getD <|
-    if s == outputType && !p matches .deref .. then
-      printToOutput p (fileArgs env TextLayout.directMark values)
-    else .method p (boundCallee "write") [fileText env values]
+/-- The call `p.write(values)` on an open file. -/
+def writeToFile (prog : Program) (env : TyEnv) (p : Place) (values : List Expr) : Expr :=
+  (unwritten prog env values).getD (.method p (boundCallee "write") [fileText env values])
 
 /-- The method `m` of the library's type `s` of a file or of a path, called on
 `p` with `values` given by the names `names`, if it is one that stands for another
@@ -62,58 +47,66 @@ def fileMethod? (prog : Program) (env : TyEnv) (s : Name) (p : Place) (m : Name)
   | "parts", _, [] => if isLibraryPath prog s then some (.method (.field p "path") "split" [.str "/"]) else none
   | "parts", _, _ => if isLibraryPath prog s then some (.call (misboundCallee .extra) values) else none
   | "write", _, _ =>
-    if isFileHandle prog s && names.all (·.isNone) then some (writeToFile prog env s p values) else none
+    if isFileHandle prog s && names.all (·.isNone) then some (writeToFile prog env p values) else none
   | "write_text", [none], [e] | "write_text", [some "value"], [e] =>
     if isLibraryPath prog s && (unwritten prog env [e]).isNone then
       some (.method p (boundCallee "write_text") [fileText env [e]]) else none
   | _, _, _ => none
 
-/-- The call that stands for a `print` of the values `plain` in which a value of the type
-`t` is given for one of the type `u`. What is wrong with a value of `plain` comes first. -/
-def misfitPrint (prog : Program) (env : TyEnv) (plain : List Expr) (t u : Ty) : Expr :=
-  if plain.any fun e => (inferExpr prog env .unknown e).2.isNone then .call "print" plain
-  else (unwritten prog env plain).getD (.call misraisedCall [typeOperand t, typeOperand u])
+/-- Whether the value `e` is a function, a method of a value included, or another name that needs no import. -/
+def givesFunction (prog : Program) (env : TyEnv) (e : Expr) : Bool :=
+  match inferExpr prog env .unknown e, e with
+  | (.funRef _, _), _ => true
+  | (_, none), .place (.var x) => builtinName prog x
+  | _, _ => false
+
+/-- The calls that give what `print` writes to and whether it flushes it (`outputSource`), each with the place of the
+argument that it stands for, where the arguments `values`, given by the names `names`, have it as `file`, or flush the
+output of the program where that may be a file. `flush` is one of its own unless it is a literal. -/
+def printOutput? (prog : Program) (env : TyEnv) (names : List (Option Name)) (values : List Expr) : Option (List (Nat × Expr)) := do
+  let given (x : Name) := (names.zip values).findIdx? (·.1 == some x)
+  let flush := (given "flush").bind (values[·]?)
+  let flushes := flush.getD (.bool false)
+  match given "file" with
+  | some i =>
+    let e ← values[i]?
+    let views : Bool := match (inferExpr prog env .unknown e).2 with
+      | some (.struct s) => (findStruct prog (heldStruct s)).any lendsDescriptor
+      | some t => t == .unknown
+      | none => true
+    let known := flushes matches .bool _
+    let apart := if known then [] else (given "flush").toList.map (·, .call "$printed" [flushes])
+    if givesFunction prog env e then return (i, .call misraisedCall [typeOperand .unknown, typeOperand .unknown]) :: apart
+    return (i, .call (if views then outputName else "$outputOf") [e, if known then flushes else .bool false]) :: apart
+  | none =>
+    guard (prog.structs.any (·.name == outputName) && flush.any (· != .bool false))
+    return [(← given "flush", .call "$printed" [flushes])]
 
 /-- The call of `print` with the arguments `values`, given by the names
-`names`, one of which is `file`, when that is an open file and `sep` and `end`
-are literals. A value of a type that does not fit one of these is a mismatch; none
-otherwise, which is outside the subset. A new file, as in
-`file=open(p, "w")`, is opened after the values, so they must be simple. -/
+`names`, when it says where the text goes or flushes a file (`printOutput?`). Each of these is an
+argument of its own, evaluated in its place among the others. -/
 def printToFile (prog : Program) (env : TyEnv) (names : List (Option Name)) (values : List Expr) :
     Option Expr := do
-  let given := names.zip values
-  let plain := (given.filter (·.1.isNone)).map (·.2)
-  let file ← given.lookup (some "file")
-  let kind := (inferExpr prog env .unknown file).2
-  -- The name of a function, or of anything else that needs no import, is no file.
-  if let (none, .place (.var x)) := (kind, file) then
-    -- An unknown variable is reported as any other use of it.
-    return if builtinName prog x then misfitPrint prog env plain .unknown .unknown else .call "print" [file]
-  if kind.isNone && (inferExpr prog env .unknown file).1 matches .funRef _ then
-    return misfitPrint prog env plain .unknown .unknown
-  let kind ← kind.filter (· != .unknown)
-  -- The type of the outputs is declared only where a program names one.
-  let output := if (findStruct prog outputType).isSome then .struct outputType else .noneType
-  let .struct s := kind | return misfitPrint prog env plain kind output
-  if !isFileHandle prog s then return misfitPrint prog env plain kind output
-  let p ← match file with
-    | .place p => some p
-    | e => if e matches .call "$stdout" [] | .call "$stderr" [] | .call "$stdin" [] ||
-          plain.all (· matches .place (.var _) | .str _ | .int _ | .bool _) then
-        some (.deref "$refOutput" e) else none
-  let apart := ["sep", "end"].filterMap fun x => (given.lookup (some x)).bind fun e => (inferExpr prog env .unknown e).2
-  if let some t := apart.find? (· matches .num _ | .bool) then return misfitPrint prog env plain t .string
-  let layout (x : Name) (other : String) : Option Expr := match given.lookup (some x) with
-    | none => some (.str other)
-    | some (.str t) => some (.str t)
-    | _ => none
-  let (sep, stop) := (← layout "sep" " ", ← layout "end" "\n")
-  guard (given.all fun (n, e) => n.all (["file", "sep", "end"].contains ·) || (n == some "flush" && e matches .bool _))
-  -- A temporary file is no output of `print`: the file stands for the text.
-  if s.startsWith "NamedTemporaryFile" then return .method p "$print" [.place p]
-  let layout : TextLayout := { sep := some plain.length, stop := some (plain.length + 1) }
-  (unwritten prog env plain).getD <|
-    if s == outputType then printToOutput p (fileArgs env TextLayout.outputMark (plain ++ [sep, stop]) layout)
-    else .method p "$print" [fileText env (plain ++ [sep, stop]) layout]
+  let outputs ← printOutput? prog env names values
+  let first := (outputs.head?.map (·.1)).getD 0
+  let given := (names.zip values).zipIdx.filterMap fun ((n, e), i) =>
+    if let some output := outputs.lookup i then some (some (if i == first then "file" else "flush"), output)
+    else if n == some "flush" then none else some (n, e)
+  if let some x := given.findSome? fun (n, _) => n.filter (!["sep", "end", "file", "flush"].contains ·) then
+    return .call (misboundCallee (.unexpected x)) values
+  -- Every other error comes before that of a `file` or a `flush` of another type.
+  let (misfits, fitting) := given.partition fun (n, e) => (n == some "file" || n == some "flush") && misfit e
+  let written := (fitting.filter (·.1.isNone)).map (·.2)
+  let given := if !misfits.isEmpty && (unwritten prog env written).isSome then fitting else fitting ++ misfits
+  let place (x : Name) := given.findIdx? (·.1 == some x)
+  return .call "print" (env.writtenArgs { sep := place "sep", stop := place "end", output := place "file", flush := place "flush" } (given.map (·.2)))
+where
+  /-- Whether the call `e` of `printOutput?` is an error, since its argument has another type. -/
+  misfit : Expr → Bool
+    | .call "$printed" [e] => match (inferExpr prog env .bool e).2 with
+      | some t => !(t == .bool || t == .num .bool || t == .unknown || (t.lanes?).any (·.lane == .bool))
+      | none => false
+    | .call f _ => f != outputName
+    | _ => false
 
 end MojoGrimoire.Parse

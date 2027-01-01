@@ -15,10 +15,12 @@ open MojoSpecSite
 or an error.
 :::
 
-:::readable MojoGrimoire.Interp.putOutput MojoGrimoire.Interp.writeText
-*Rule: writing a text.* What is written to the standard output is printed, in order with
-what `print` prints. What is written to the standard error output is kept
-apart, and is lost at compile time. A text for a file goes to its position.
+:::readable MojoGrimoire.Interp.putOutput MojoGrimoire.Interp.outputOf MojoGrimoire.Interp.numberOf MojoGrimoire.Interp.sendBytes MojoGrimoire.Interp.writeText
+*Rule: writing to a descriptor.* What goes to the output of the program is printed, in order with
+what `print` prints. What goes to the standard error output is kept
+apart, and is lost at compile time. Which of the two a number stands for depends on what has the number at that moment. A text for a
+file goes to its position. A number below 0 names no open file. A write to a number that names none, or a file that is only read,
+is lost.
 :::
 
 :::readable MojoGrimoire.Interp.unfinishedBytes MojoGrimoire.Interp.putOutputBytes
@@ -33,9 +35,15 @@ MojoGrimoire.Interp.changing 7761689500286738548
 
 MojoGrimoire.Interp.putOutput 15648035665355413143
 
-MojoGrimoire.Interp.writeText 16587649129357057268
+MojoGrimoire.Interp.writeText 3059045333639168679
 
 MojoGrimoire.Interp.unfinishedBytes 13239172340062692327
 
 MojoGrimoire.Interp.putOutputBytes 1309417421763439281
+
+MojoGrimoire.Interp.outputOf 2258448357663301985
+
+MojoGrimoire.Interp.numberOf 1426275479655455098
+
+MojoGrimoire.Interp.sendBytes 15664477806283724191
 ```

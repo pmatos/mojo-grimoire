@@ -54,12 +54,10 @@ def addressLimit : Nat := 2 ^ 47 - pageSize
 /-- The descriptor that stands for the directory where the program runs. -/
 def currentDirectory : Int := -100
 
-/-- An operation on the open file `d`. The model does not say what a program
-does with its standard output and error. -/
+/-- An operation on the open file `d`. -/
 def onDescriptor (d : Int) (act : Nat → System → Answer (Int × System)) : EvalM Int := do
-  if d == 1 || d == 2 then throw (.outside "a call of the system about standard output or error")
   if d < 0 then return failing FileError.badDescriptor.number
-  match ← askSystem (act d.toNat) with
+  match ← signalled (act d.toNat) with
   | .ok n => pure n
   | .error e => pure (failing e.number)
 
@@ -76,12 +74,11 @@ def openAt (directory : Int) (path : Nat) (flags : Int) (rights : Option Int) : 
     return (d, { new with current := s.current })
   let r ← askSystem fun s =>
     if directory == currentDirectory || path == "" || path.startsWith "/" then opened s s.current else
-    -- Standard output and error are no directories, and are not among the open files.
     match if directory < 0 then none else some (s.opened.lookup directory.toNat) with
     | some (some { target := .directory p, .. }) =>
       if s.entry p == .directory then opened s p else .outside "a path from a directory that is removed"
     | some (some _) => .failed .notADirectory
-    | _ => .failed (if directory == 1 || directory == 2 then .notADirectory else .badDescriptor)
+    | _ => .failed .badDescriptor
   pure (match r with
     | .ok d => d
     | .error e => failing e.number)
@@ -105,11 +102,10 @@ def readDescriptor (d : Int) (to : Nat) (n : Int) : EvalM Int := do
   | .ok bytes => do writeMemory to bytes; pure bytes.size
   | .error e => pure (failing e.number)
 
-/-- Writes `bytes` to the open file `d`, to the standard output (1) or to the standard error
-output (2), at once: how many it wrote. -/
+/-- Writes `bytes` to the open file `d` at once: how many it wrote. -/
 def writeOutput (d : Int) (bytes : ByteArray) : EvalM Int := do
-  if d == 1 || d == 2 then
-    putOutputBytes d.toNat bytes
+  if d ≥ 0 then if let some k ← outputOf d.toNat then
+    putOutputBytes k bytes
     return bytes.size
   onDescriptor d fun d s => match s.write d bytes with
     | .done s => .done (bytes.size, s)
@@ -118,7 +114,7 @@ def writeOutput (d : Int) (bytes : ByteArray) : EvalM Int := do
 
 /-- `write(d, from, n)`: how many bytes it wrote. -/
 def writeDescriptor (d : Int) (from_ : Nat) (n : Int) : EvalM Int := do
-  let ready ← if d == 1 || d == 2 then pure 0 else writeOutput d .empty
+  let ready ← writeOutput d .empty
   if ready < 0 || n == 0 then return ready
   if n < 0 || from_ < lowestAddress then return badAddress
   if n > 2 ^ 32 then throw (.outside s!"{n} bytes of memory at once")
@@ -126,14 +122,7 @@ def writeDescriptor (d : Int) (from_ : Nat) (n : Int) : EvalM Int := do
 
 /-- `pipe(to)`: the two ends of a new pipe, the one to read from first. -/
 def makePipe (to : Nat) : EvalM Int := do
-  let r ← askSystem fun s =>
-    let k := s.pipes.size
-    let add (s : System) (reads : Bool) : Nat × System :=
-      let d := s.freeDescriptor
-      (d, { s with opened := (d, { target := .pipe k reads, access := { reads, writes := !reads } }) :: s.opened })
-    let (one, s) := add { s with pipes := s.pipes.push .empty } true
-    let (other, s) := add s false
-    .done ((one, other), s)
+  let r ← askSystem fun s => .done (s.makePipe false false)
   let .ok (one, other) := r | return badArgument
   writeMemory to ⟨((lowDigits 256 4 one ++ lowDigits 256 4 other).map UInt8.ofNat).toArray⟩
   pure 0
@@ -192,7 +181,7 @@ def mapMemory (at_ n protection flags d offset : Int) : EvalM Int := do
   if offset % pageSize != 0 then return badArgument
   let file? ← askSystem fun s => .done (s.opened.lookup d.toNat |>.map fun f => (f, s.contents f.target), s)
   let file? := if has 0x20 || d < 0 then none else file?.toOption.join
-  if !has 0x20 && (d == 1 || d == 2) then throw (.outside "a call of the system about standard output or error")
+  if file?.any (·.1.target matches .output _) then throw (.outside "a call of the system about standard output or error")
   if !has 0x20 && file?.isNone then return failing FileError.badDescriptor.number
   if n == 0 then return badArgument
   if n < 0 || n > addressLimit then return failing 12

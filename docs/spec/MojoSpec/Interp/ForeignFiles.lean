@@ -68,7 +68,7 @@ MojoGrimoire.Interp.changeStream 13348799802807577910
 
 MojoGrimoire.Interp.readStream 13214893246528466480
 
-MojoGrimoire.Interp.readLineTo 14382508949390267990
+MojoGrimoire.Interp.readLineTo 10233992293729246928
 
 MojoGrimoire.Interp.seekStream 18058163850158220007
 
@@ -76,7 +76,7 @@ MojoGrimoire.Interp.writeStream 11766574619509898008
 
 MojoGrimoire.Interp.fileFunctions 16084876983171433628
 
-MojoGrimoire.Interp.runOnFiles 1216467103678248215
+MojoGrimoire.Interp.runOnFiles 7035543748175647668
 
 MojoGrimoire.Interp.newText 10294912625466497122
 

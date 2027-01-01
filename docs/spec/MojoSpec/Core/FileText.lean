@@ -14,7 +14,7 @@ open MojoSpecSite
 *Definition: the modes of a file.* `"r"` reads. `"w"` writes, makes the file if
 it is missing and empties it if it is there. `"rw"` reads and writes, and makes
 a missing file. `"a"` writes at the end, and makes a missing file. Every other
-text is no mode.
+text is no mode. Another program that takes the place of this one does not get the file.
 :::
 
 :::readable MojoGrimoire.Core.FileError.reason MojoGrimoire.Core.FileError.text MojoGrimoire.Core.fileInTheWay MojoGrimoire.Core.noMode
@@ -52,9 +52,9 @@ but for a name right below the root, whose head is `/`.
 :::
 
 ```pins
-MojoGrimoire.Core.openMode? 15269234335466628019
+MojoGrimoire.Core.openMode? 5036512963701250601
 
-MojoGrimoire.Core.FileError.reason 18351713867063295829
+MojoGrimoire.Core.FileError.reason 11755145971609899032
 
 MojoGrimoire.Core.FileError.text 17622639310686433985
 

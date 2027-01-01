@@ -2,7 +2,9 @@ import VersoManual
 import MojoSpecSite.ReadableElab
 import MojoSpec.Core.Philox
 import MojoSpec.Core.SystemPlaces
+import MojoSpec.Core.Pipes
 import MojoSpec.Core.System
+import MojoSpec.Core.OpenFiles
 import MojoSpec.Core.ThreadOrder
 import MojoSpec.Core.Directories
 import MojoSpec.Core.Links
@@ -10,6 +12,7 @@ import MojoSpec.Core.FileText
 import MojoSpec.Core.PathText
 import MojoSpec.Interp.Value
 import MojoSpec.Interp.Machine
+import MojoSpec.Interp.Surroundings
 import MojoSpec.Interp.Pausing
 import MojoSpec.Interp.Turn
 import MojoSpec.Core.Marks
@@ -32,6 +35,7 @@ import MojoSpec.Interp.ForeignLocks
 import MojoSpec.Core.SystemCall
 import MojoSpec.Core.OpenFlags
 import MojoSpec.Interp.SystemCall
+import MojoSpec.Interp.ForeignDescriptors
 import MojoSpec.Interp.SystemTable
 import MojoSpec.Core.ForeignNumbers
 import MojoSpec.Core.ForeignState
@@ -72,6 +76,7 @@ import MojoSpec.Interp.ViewMethods
 import MojoSpec.Interp.Window
 import MojoSpec.Interp.AddressBook
 import MojoSpec.Interp.PlacedValues
+import MojoSpec.Interp.MissingValues
 import MojoSpec.Interp.Address
 import MojoSpec.Interp.PointerTarget
 import MojoSpec.Interp.HeldComparison
@@ -112,7 +117,11 @@ explicit, step by step: what it prints, and how the run ends.
 
 {includeReadable "." MojoGrimoire.Core.SystemPlaces "Places in the file system" MojoSpec.Core.SystemPlaces (level := 1)}
 
+{includeReadable "." MojoGrimoire.Core.Pipes "What a pipe holds" MojoSpec.Core.Pipes (level := 1)}
+
 {includeReadable "." MojoGrimoire.Core.System "What surrounds a run" MojoSpec.Core.System (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.OpenFiles "Open files" MojoSpec.Core.OpenFiles (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.ThreadOrder "The order of turns" MojoSpec.Core.ThreadOrder (level := 1)}
 
@@ -132,6 +141,8 @@ explicit, step by step: what it prints, and how the run ends.
 {includeReadable "." MojoGrimoire.Interp.InitReturns "The returns of an initializer" MojoSpec.Interp.InitReturns (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.Machine "Runtime structure" MojoSpec.Interp.Machine (level := 1)}
+
+{includeReadable "." MojoGrimoire.Interp.Surroundings "Using the surroundings" MojoSpec.Interp.Surroundings (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.Turn "Where a turn ends" MojoSpec.Interp.Turn (level := 1)}
 
@@ -166,6 +177,8 @@ explicit, step by step: what it prints, and how the run ends.
 {includeReadable "." MojoGrimoire.Core.OpenFlags "The flags of `open`" MojoSpec.Core.OpenFlags (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.SystemCall "What the system does" MojoSpec.Interp.SystemCall (level := 1)}
+
+{includeReadable "." MojoGrimoire.Interp.ForeignDescriptors "C functions on file descriptors" MojoSpec.Interp.ForeignDescriptors (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.SystemTable "The calls of the system by their numbers" MojoSpec.Interp.SystemTable (level := 1)}
 
@@ -242,6 +255,8 @@ explicit, step by step: what it prints, and how the run ends.
 {includeReadable "." MojoGrimoire.Interp.AddressBook "The address book" MojoSpec.Interp.AddressBook (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.PlacedValues "Values put into raw memory" MojoSpec.Interp.PlacedValues (level := 1)}
+
+{includeReadable "." MojoGrimoire.Interp.MissingValues "Memory without a value" MojoSpec.Interp.MissingValues (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.Address "From places to addresses and back" MojoSpec.Interp.Address (level := 1)}
 

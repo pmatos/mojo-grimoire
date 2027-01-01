@@ -43,12 +43,12 @@ stays the function that the expression names, and the type expected chooses one 
 :::readable MojoGrimoire.Comptime.reachedNames MojoGrimoire.Comptime.familyOf MojoGrimoire.Comptime.structLeads MojoGrimoire.Comptime.ledTo MojoGrimoire.Comptime.neededBy
 *Note: what a value needs.* A value depends only on the functions and structs
 that its expression leads to: those that it names, those that their bodies and
-signatures name, and so on. The rest of the program has no influence on it, so
+signatures name, and so on, and on what a `print` to a file calls. The rest of the program has no influence on it, so
 `evaluate` leaves the rest out. When that smaller program is wrong, the error
 is the one of the whole program.
 :::
 
-:::readable MojoGrimoire.Comptime.calledFunction? MojoGrimoire.Comptime.elementValues MojoGrimoire.Comptime.reifyAll MojoGrimoire.Comptime.reify MojoGrimoire.Comptime.typed
+:::readable MojoGrimoire.Comptime.calledFunction? MojoGrimoire.Comptime.elementValues MojoGrimoire.Comptime.reifyAll MojoGrimoire.Comptime.withStaticOrigins MojoGrimoire.Comptime.reify MojoGrimoire.Comptime.typed
 *Definition: a value as an expression.* A computed value stands in the
 program as an expression that gives it: a literal for a number, a `Bool` or a
 string, and a literal of its type for a list, an array, a tuple, an optional
@@ -57,6 +57,7 @@ value or an `Atomic`. A vector, a static tuple or a variant stands as a call of 
 (`wholeValue`), and an `Error` from its text. A function stands as its name.
 A value of a struct of the program stands as its fields. No initializer and no copy
 runs to make it, but its destructor runs when it dies.
+A struct with origins can be such a value when all of them are static, and keeps them.
 :::
 
 ```pins
@@ -98,7 +99,7 @@ MojoGrimoire.Comptime.structLeads 16270339036872272401
 
 MojoGrimoire.Comptime.ledTo 17010758269713207215
 
-MojoGrimoire.Comptime.neededBy 9182424501234067298
+MojoGrimoire.Comptime.neededBy 11661126122260996337
 
 MojoGrimoire.Comptime.withLaterDefaults 1899379510810819020
 
@@ -115,4 +116,6 @@ MojoGrimoire.Comptime.calledFunction? 14340088236750525751
 MojoGrimoire.Comptime.namedConstant 2445856277393380206
 
 MojoGrimoire.Comptime.finiteRoots 7257100085569139555
+
+MojoGrimoire.Comptime.withStaticOrigins 638594100911808367
 ```

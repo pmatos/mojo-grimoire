@@ -68,11 +68,11 @@ def logMethod (x : String) (k : Nat) : String := s!"
 /-- `Logger`: where it writes, and what it writes first. -/
 def loggerSource : String := "
 struct Logger[level: Level = Level.notset](ImplicitlyCopyable):
-    var _fd: BorrowedFileDescriptor
+    var _fd: BorrowedFileDescriptor[ImmStaticOrigin]
     var _prefix: String
     var _source_location: Bool
 
-    def __init__(out self, fd: BorrowedFileDescriptor = BorrowedFileDescriptor(1), *, prefix: String = \"\", source_location: Bool = False):
+    def __init__(out self, fd: BorrowedFileDescriptor[ImmStaticOrigin] = BorrowedFileDescriptor[ImmStaticOrigin](unsafe_from_raw=RawFileDescriptor(1)), *, prefix: String = \"\", source_location: Bool = False):
         self._fd = fd
         self._prefix = prefix
         self._source_location = source_location

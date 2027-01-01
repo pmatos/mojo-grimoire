@@ -69,10 +69,12 @@ def numberConversion (prog : Program) (t : NumTy) (e : Expr) (u : Option Ty) :
 
 /-- What the new list `List(x)` takes its elements from, for the inferred `x`:
 an optional value gives the one that it holds, or none, and anything else
-stands for itself. Copies that the program sees are more than the list makes. -/
+stands for itself. Copies that the program sees are more than the list makes, and an optional value whose element may
+stand for none has to be asked. -/
 def listed (prog : Program) (r : Expr × Option Ty) : Expr :=
   if unsettled r.1 then (unsettledElement r).1 else
   let sees := prog.structs.any fun sd => sd.copyInit.isSome || sd.moveInit.isSome
+  if let some (s, _) := declaredMethod prog r.2 heldList then .call (methodCallee s heldList) [borrowedTransfer r.1] else
   if sees || (r.2.bind (heldTy? prog)).isNone then r.1 else
   match borrowedTransfer r.1 with
   | .place p => .place (.field p heldField)

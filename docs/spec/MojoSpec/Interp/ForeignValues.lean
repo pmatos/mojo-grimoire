@@ -12,7 +12,8 @@ open MojoSpecSite
 
 :::readable MojoGrimoire.Interp.heldNumbers
 *Definition: the numbers in a value.* They are those of its parts, in order. A pointer is its
-address, a function has an address too, and an optional pointer that holds nothing is 0. Any other `Optional`
+address, a function has an address too, and an optional pointer that holds nothing is 0. An optional number of a file
+that holds nothing is -1. Any other `Optional`
 that holds nothing has a flag that is 0, and nothing defines the bytes before it.
 :::
 
@@ -29,15 +30,15 @@ register, so `labs((1, 2, 3), -5)` gives 5.
 floating-point numbers apart. The program takes the bytes that its type has there. So it takes the
 low bits of a result that is wider than the type it asks for, and for `Bool` the lowest bit. A pair
 of `Int32` takes both halves of one word, and an array or a struct takes a number for each of its parts. An
-`Optional` of a pointer holds nothing when the address is 0, and any other one when its flag is
-0. An integer that has more bytes than the function gives misses the others: a program may take it and
+`Optional` of a pointer holds nothing when the address is 0, one of the number of a file when that is -1, and any other
+one when its flag is 0. An integer that has more bytes than the function gives misses the others: a program may take it and
 leave it unused, but one that reads it is outside the subset. So is a program that takes such a byte
 as a part of any other value.
 :::
 
 ```pins
 
-MojoGrimoire.Interp.heldNumbers 4706755081346322912
+MojoGrimoire.Interp.heldNumbers 13374486280759526749
 
 MojoGrimoire.Interp.Number.size 11558758109338431241
 
@@ -49,7 +50,7 @@ MojoGrimoire.Interp.foreignNumbers 3490524406646840373
 
 MojoGrimoire.Interp.resultRegisters 15590622882504802589
 
-MojoGrimoire.Interp.foreignValue 13518053592393920347
+MojoGrimoire.Interp.foreignValue 9533400705236606482
 
 MojoGrimoire.Interp.foreignResult 5043517916778885992
 

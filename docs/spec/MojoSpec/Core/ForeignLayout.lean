@@ -13,7 +13,8 @@ open MojoSpecSite
 :::readable MojoGrimoire.Core.ForeignPart MojoGrimoire.Core.foreignDepth MojoGrimoire.Core.layoutsIn MojoGrimoire.Core.foreignParts
 *Definition: the parts of a value.* A value is made of numbers and addresses, and each
 lies at a byte of the value (`typeLayout`). An `Optional` has what it holds, and after it a
-`Bool` that says whether it holds something. A `StaticString` has the address of its text and
+`Bool` that says whether it holds something. An `Optional` of a `RawFileDescriptor`, or of another type for the number of
+a file, has only the number, which is -1 when it holds nothing. A `StaticString` has the address of its text and
 the number of its bytes. A variant, a vector, and what keeps its elements elsewhere have no
 parts here, so a call that passes one is outside the subset.
 :::
@@ -50,7 +51,7 @@ MojoGrimoire.Core.foreignDepth 14262368236175305799
 
 MojoGrimoire.Core.layoutsIn 9685101621909312559
 
-MojoGrimoire.Core.foreignParts 53365858398137625
+MojoGrimoire.Core.foreignParts 15055890588257734446
 
 MojoGrimoire.Core.passesWhole 12970967365836348621
 
