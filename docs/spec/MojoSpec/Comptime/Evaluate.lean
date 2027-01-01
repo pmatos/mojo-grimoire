@@ -87,7 +87,7 @@ MojoGrimoire.Comptime.elementValues 3808267197474360565
 
 MojoGrimoire.Comptime.reifyAll 9802743069756503353
 
-MojoGrimoire.Comptime.reify 11449026526612777471
+MojoGrimoire.Comptime.reify 8321784526491030350
 
 MojoGrimoire.Comptime.typed 8584177659825172468
 
@@ -105,7 +105,7 @@ MojoGrimoire.Comptime.withLaterDefaults 1899379510810819020
 
 MojoGrimoire.Comptime.inferWhere 3172598510687003191
 
-MojoGrimoire.Comptime.neverComputed 2736329405328062064
+MojoGrimoire.Comptime.neverComputed 17937502503402941527
 
 MojoGrimoire.Comptime.Stmt.unflushed 8402889055551549867
 

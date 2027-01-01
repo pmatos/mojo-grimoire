@@ -44,7 +44,7 @@ MojoGrimoire.Comptime.namesParameter 10985869411159153200
 
 MojoGrimoire.Comptime.toldByDefault 7780527036757895698
 
-MojoGrimoire.Comptime.inferDefaults 17441470011690148115
+MojoGrimoire.Comptime.inferDefaults 10245509909495386507
 
 MojoGrimoire.Comptime.inferCall 11995891616221884592
 ```

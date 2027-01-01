@@ -83,7 +83,6 @@ stand before it.
 :::
 
 ```pins
-MojoGrimoire.Comptime.boundedType 2809758917246950584
 MojoGrimoire.Comptime.Meaning 1568578513846632147
 
 MojoGrimoire.Comptime.Scope 16727253774945025411

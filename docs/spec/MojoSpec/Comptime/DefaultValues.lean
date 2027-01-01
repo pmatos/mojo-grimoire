@@ -66,7 +66,7 @@ MojoGrimoire.Comptime.markedOrigin 195387559773020874
 
 MojoGrimoire.Comptime.copyMarkers 14305778863628699540
 
-MojoGrimoire.Comptime.withSelf 7472261009514382392
+MojoGrimoire.Comptime.withSelf 12159366886742609444
 
 MojoGrimoire.Comptime.selfName 6851403333555694376
 

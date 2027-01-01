@@ -79,6 +79,7 @@ def cutParts : Nat → List WindowPart → List WindowPart × List WindowPart
       | .number .. => 0
       | .struct _ fields => fields.length
       | .array count => count
+      | .held _ => 1
     let (made, left) := cutParts (n + held) parts
     (part :: made, left)
   | _, parts => ([], parts)

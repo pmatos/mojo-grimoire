@@ -55,7 +55,7 @@ MojoGrimoire.Comptime.takesArguments 8848458489619282906
 
 MojoGrimoire.Comptime.ownTakes 5493527935576724458
 
-MojoGrimoire.Comptime.extendedCall? 12928561282187805166
+MojoGrimoire.Comptime.extendedCall? 5085494749390252101
 
 MojoGrimoire.Comptime.extendedConstant? 15242594043865018694
 

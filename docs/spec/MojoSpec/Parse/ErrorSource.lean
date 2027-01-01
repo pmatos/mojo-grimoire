@@ -70,9 +70,9 @@ MojoGrimoire.Parse.emptyErrors 16653773205210112802
 
 MojoGrimoire.Parse.emptyDictName 16186825977553367249
 
-MojoGrimoire.Parse.typeModules 1682963704615304568
+MojoGrimoire.Parse.typeModules 307734217768460766
 
-MojoGrimoire.Parse.moduleType? 14613425132444084086
+MojoGrimoire.Parse.moduleType? 6968318382688950903
 
 MojoGrimoire.Parse.hasModule 15327656952048942551
 

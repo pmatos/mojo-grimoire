@@ -47,13 +47,13 @@ holds for the braces too.
 :::
 
 ```pins
-MojoGrimoire.Comptime.matchConverted 9980300347514561762
+MojoGrimoire.Comptime.matchConverted 1916700896962298025
 
 MojoGrimoire.Comptime.matchOrConvert 17965780051111282240
 
 MojoGrimoire.Comptime.inferFrom 11753593587281974329
 
-MojoGrimoire.Comptime.severalNamed? 12344983346642222447
+MojoGrimoire.Comptime.severalNamed? 13150563740012141447
 
 MojoGrimoire.Comptime.holdsFunction 15721065333476300007
 
@@ -61,7 +61,7 @@ MojoGrimoire.Comptime.initParams 10998478855249267369
 
 MojoGrimoire.Comptime.heldInBraces? 2095123530075028586
 
-MojoGrimoire.Comptime.matchBraces 17175545575854635221
+MojoGrimoire.Comptime.matchBraces 16485369322454175668
 
 MojoGrimoire.Comptime.givenTy 1948781189016271621
 ```

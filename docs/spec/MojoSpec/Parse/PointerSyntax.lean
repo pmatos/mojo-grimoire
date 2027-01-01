@@ -165,11 +165,4 @@ MojoGrimoire.Parse.viewApplied 13923033560290463498
 
 MojoGrimoire.Parse.HeldArgs 17155694401469565018
 
-MojoGrimoire.Parse.bracketParts 8222248803132596275
-
-MojoGrimoire.Parse.heldSlots 15381476749665953923
-
-MojoGrimoire.Parse.heldStructsOf 9179219115819924576
-
-MojoGrimoire.Parse.HeldSlot 18408940516497586642
 ```

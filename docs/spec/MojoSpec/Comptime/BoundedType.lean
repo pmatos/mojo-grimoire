@@ -20,5 +20,5 @@ types of parameters, it has them all.
 :::
 
 ```pins
-MojoGrimoire.Comptime.boundedType 14125065862314160906
+MojoGrimoire.Comptime.boundedType 2809758917246950584
 ```
