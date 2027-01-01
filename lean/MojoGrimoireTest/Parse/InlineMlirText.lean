@@ -47,6 +47,17 @@ private def named : List Tok := [.ident "__mlir_type", .sym ".", .ident "index"]
   let member : List Tok := [.ident "x", .sym ".", .ident "__mlir_op", .sym "(", .ident "__mlir_attr", .sym "=", .int 3, .sym ")"]
   written member == member
 #guard written (typed named ++ named) == typed named ++ [.ident machineIndexName]
+-- A name holds in its block, so the word has its own meaning again after the loop; the targets of an assignment are names too.
+#guard
+  let loop : List Tok := [.ident "for", .ident "__mlir_type", .ident "in", .ident "xs", .sym ":", .newline, .indent 4] ++ named ++ [.newline, .dedent]
+  written (loop ++ named) == loop ++ [.ident machineIndexName]
+#guard
+  let line : List Tok := [.ident "var", .ident "a", .sym ",", .ident "__mlir_type", .sym "=", .ident "x", .newline] ++ named
+  written line == line
+-- `mlir_value` is a name like any other here, whatever stands before it.
+#guard
+  let call : List Tok := [.ident "Int", .sym "(", .ident "mlir_value", .sym "=", .int 3, .sym ")"]
+  written call == call
 -- The comparisons are outside the subset.
 #guard (withInlineMlir (tokens [.ident "__mlir_op", .sym ".", .ident "index.cmp", .sym "(", .sym ")"])).2.isSome
 

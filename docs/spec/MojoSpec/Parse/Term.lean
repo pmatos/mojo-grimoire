@@ -95,7 +95,7 @@ the dot.
 *Definition: making a value of a generic type of the library.* `Counter(xs)`,
 `Deque(1, 2)`, `LinkedList(1, 2)`, `BinaryHeap()` and `Index(i, j)` need no
 types in brackets. No initializer fits `StaticTuple(x)`, nor `Dict[K](x)`, which lacks a type (`lacksArguments`). None of `Set` and `Counter`
-has a name for an argument, but for `copy` and `move`, so `Set[Int](capacity=4)` is `noMatchingInit` too. With brackets, as in
+has a name for an argument, but for `copy` and `move`, so `Set[Int](capacity=4)` is `noMatchingInit` too. An `Optional` has one, `value`, and a `Tuple` none. With brackets, as in
 `Variant[Int, String](x)`, the call makes a value of that type. A type with
 no call after it stands for itself: in `v[List[Int]]` it is the
 index of a variant, and in `print(List[Int])` a value.
@@ -158,7 +158,7 @@ MojoGrimoire.Parse.collectionValue 13286511710954979711
 
 MojoGrimoire.Parse.openCollection? 9451016870854459132
 
-MojoGrimoire.Parse.appliedTerm 13851180115076556065
+MojoGrimoire.Parse.appliedTerm 2488640043360687114
 
 MojoGrimoire.Parse.misfitCall 17293650282564878296
 

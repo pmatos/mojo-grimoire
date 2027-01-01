@@ -273,17 +273,17 @@ def mlirStep (r : Reader) (sc : Scope) (f : Name) (args : List Expr) : M Expr :=
     | some (n, still) => .call mlirFolded [.int n, .bool still, made]
     | none => made
 
-/-- The call `p(mlir_value=e)` where `p` is another name of a number type, such as `Scalar[DType.int]` or `SIMD[DType.int, 1]`:
-only `Int` takes an index so. -/
+/-- The call `p(mlir_value=e)` where `p` is a type of the library: only `Int` takes an index so, by any of its names. What the
+program declares under such a name is none (`known`). -/
 def namedIndexValue? (r : Reader) (sc : Scope) (p : Place) (args : List Expr) : M (Option Expr) := do
   let [a] := args | return none
   let (some "mlir_value", e) := splitKeyword a | return none
-  let t := match ← r.known sc p, p with
-    | some (.type t), _ => t
-    | none, .var f => (((NumTy.ofName? f).map Ty.num) <|> (VectorTy.ofName? f).map VectorTy.ty).getD .unknown
-    | _, _ => .unknown
-  if t == .int || t == .num (.int .int) then return some (← mlirStep r sc mlirValueOf [e])
-  if t == .bool || t matches .num _ then return some (.call mlirNoValue [← r.expr sc e])
+  let (t, other) : Ty × Bool := match ← r.known sc p, p with
+    | some (.type t), _ => (t, t == .bool || isOptionalTy t || isTupleTy t)
+    | none, .var f => ((((NumTy.ofName? f).map Ty.num) <|> (VectorTy.ofName? f).map VectorTy.ty).getD .unknown, ["Bool", "Optional", "Tuple"].contains f)
+    | _, _ => (.unknown, false)
+  if t == .int then return some (← mlirStep r sc mlirValueOf [e])
+  if other || t matches .num _ then return some (.call mlirNoValue [← r.expr sc e])
   return none
 
 end MojoGrimoire.Comptime

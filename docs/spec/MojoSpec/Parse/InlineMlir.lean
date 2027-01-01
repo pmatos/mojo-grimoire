@@ -11,11 +11,12 @@ open MojoSpecSite
 :::
 
 
-:::readable MojoGrimoire.Parse.withInlineMlir MojoGrimoire.Parse.ownMlirWords MojoGrimoire.Parse.wordsWithin MojoGrimoire.Parse.wordsOfType MojoGrimoire.Parse.withoutFunctions MojoGrimoire.Parse.startsFunction MojoGrimoire.Parse.firstDeclaration MojoGrimoire.Parse.declarationsOf
+:::readable MojoGrimoire.Parse.withInlineMlir MojoGrimoire.Parse.mlirBlock MojoGrimoire.Parse.mlirLine MojoGrimoire.Parse.wordsAround MojoGrimoire.Parse.wordsUnder MojoGrimoire.Parse.wordsAfter MojoGrimoire.Parse.wordsTyped MojoGrimoire.Parse.lineStarts MojoGrimoire.Parse.firstDeclaration MojoGrimoire.Parse.declarationsOf
 *Rule: names of the program come first.* `__mlir_type`, `__mlir_attr` and `__mlir_op` are no reserved
-words. A program may give each to something else. A name that a file declares hides the word in the whole
-file. One that a function declares, or that is a parameter of it, hides it in this function and in those
-inside it. A parameter of a struct hides it in the struct, and a field or a method hides nothing.
+words. A program may give each to something else, which hides the word in the block that declares the name and in
+the blocks inside it. A name that a file declares does so in the whole file. A parameter hides the word in its function or
+its struct, and the variable of a `for`, a `with` or an `except` in the lines under it: after these, the word has its own
+meaning again. Each of several targets, as in `var a, __mlir_op = 3, 4`, is such a name. A field or a method hides nothing.
 :::
 
 :::readable MojoGrimoire.Parse.declaresWord MojoGrimoire.Parse.onlyNames
@@ -28,9 +29,7 @@ of these words is the name of a member, of a parameter or of what is declared: `
 *Rule: the forms.* A type is `__mlir_type.index`, with the name also between backticks, or as texts in
 brackets. A constant is `` __mlir_attr.`3:index` ``, or texts and constants in brackets that are
 joined. An operation is `` __mlir_op.`index.add` ``, then its attributes in brackets, if it has any, then its
-operands in parentheses. ``__mlir_op[`index.add %{x}, %{y}`]`` is one written as a text. `Int(mlir_value=i)` gives the
-number of an index. No other number type takes `mlir_value`, and neither does an `Optional` or a `Tuple`. Elsewhere it is a name like any other: a
-function may have a parameter `mlir_value`.
+operands in parentheses. ``__mlir_op[`index.add %{x}, %{y}`]`` is one written as a text.
 :::
 
 :::readable MojoGrimoire.Parse.namesInText MojoGrimoire.Parse.isPlainWord
@@ -38,22 +37,33 @@ function may have a parameter `mlir_value`.
 there is an error.
 :::
 
-:::readable MojoGrimoire.Parse.otherIndexOperations MojoGrimoire.Parse.outsideOperation MojoGrimoire.Parse.otherValue
+:::readable MojoGrimoire.Parse.otherIndexOperations MojoGrimoire.Parse.outsideOperation
 *Definition: what is outside the subset.* `cmp`, `bool.constant`, `casts` and `castu` have a result or an operand
-that is no index, so they are outside the subset, and so is every operation of another dialect and every
-truth value of MLIR.
+that is no index, so they are outside the subset, and so is every operation of another dialect.
 :::
 
 ```pins
-MojoGrimoire.Parse.withInlineMlir 14838762188217547383
+MojoGrimoire.Parse.mlirBlock 1370052663130194195
 
-MojoGrimoire.Parse.ownMlirWords 1391312243092927755
+MojoGrimoire.Parse.mlirLine 8954963046919343717
+
+MojoGrimoire.Parse.wordsAround 6268610173369572462
+
+MojoGrimoire.Parse.wordsUnder 16173063127730989334
+
+MojoGrimoire.Parse.wordsAfter 7478685067966973038
+
+MojoGrimoire.Parse.wordsTyped 3717237798096301
+
+MojoGrimoire.Parse.lineStarts 5890203475876579123
+
+MojoGrimoire.Parse.withInlineMlir 1922212508584736386
 
 MojoGrimoire.Parse.declarationsOf 9330436629378891151
 
-MojoGrimoire.Parse.mlirStep 10127032317453409057
+MojoGrimoire.Parse.mlirStep 5321396579197633566
 
-MojoGrimoire.Parse.MlirBracket 4457600011503303395
+MojoGrimoire.Parse.MlirBracket 12855635225447262621
 
 MojoGrimoire.Parse.callStart 14550594875557540192
 
@@ -77,19 +87,9 @@ MojoGrimoire.Parse.otherIndexOperations 8799949229592338642
 
 MojoGrimoire.Parse.outsideOperation 11679047547491932803
 
-MojoGrimoire.Parse.otherValue 13172500795945782631
-
-MojoGrimoire.Parse.wordsWithin 15406757113514124135
-
-MojoGrimoire.Parse.wordsOfType 16148791062741324427
-
-MojoGrimoire.Parse.withoutFunctions 8760653366195090906
-
-MojoGrimoire.Parse.startsFunction 2049028445884729095
-
 MojoGrimoire.Parse.firstDeclaration 9931921875757638040
 
-MojoGrimoire.Parse.declaresWord 1869133794984540402
+MojoGrimoire.Parse.declaresWord 523799024965203972
 
 MojoGrimoire.Parse.onlyNames 3415166605167578043
 ```

@@ -42,10 +42,10 @@ these:
 when the program runs.
 :::
 
-:::readable MojoGrimoire.Check.constantIndex MojoGrimoire.Check.holdsFolded
+:::readable MojoGrimoire.Check.constantIndex MojoGrimoire.Check.withIndexNumbers MojoGrimoire.Check.listWithIndexNumbers MojoGrimoire.Check.holdsFolded
 *Definition: constants of inline MLIR.* An index of `__mlir_type.index` that is a constant where it is written is
 one of these constants too: that of a constant number of any integer type, or an operation that is a constant.
-So is the `Int` of it, `Int(mlir_value=i)`. An array takes no
+So is the `Int` of it, `Int(mlir_value=i)`, by any name of `Int`. An array takes no
 operation on such indices in its subscript: that is $`\mathsf{valueAsType}`.
 :::
 
@@ -56,6 +56,10 @@ that of a member of a constant.
 :::
 
 ```pins
+MojoGrimoire.Check.withIndexNumbers 16979421907112020000
+
+MojoGrimoire.Check.listWithIndexNumbers 16011131707479776654
+
 MojoGrimoire.Check.ConstantKind 18424642790131394642
 
 MojoGrimoire.Check.numbersConstant 13561487491880609485

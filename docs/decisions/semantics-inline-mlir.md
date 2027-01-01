@@ -33,8 +33,13 @@ holds an `Int` (`Parse/IndexerSource.lean`), and an operation is a function of n
 - **The attribute `value`.** It is a constant only when its normal form is a number, with the bodies of the evaluated functions
   in place (`reducedNumber?`). The pass that checks the declarations decides it, so a parameter, or a call that runs, is an error
   there for all values.
-- **Other names of `Int`.** `SIMD[DType.int, 1](mlir_value=i)` is a call with a keyword until the type is known
-  (`namedIndexValue?`), so a function of the program may have a parameter `mlir_value`.
+- **What a name means decides.** `NAME(mlir_value=i)` is a call with a keyword where it is read, whatever `NAME` is. It is
+  the number of the index `i` when the name means `Int`, and `noMatchingInit` when it means another type of numbers, `Bool`, an
+  `Optional` or a `Tuple`. `namedIndexValue?` decides this with the scope of the name, so a struct, a function, a variable or a
+  member of the program with such a name wins, and a constant with parameters may give `Int`. `withIndexValues` decides it before, for
+  the names that mean `Int` in the whole file, since a function with `@always_inline("builtin")` is checked before the scopes are read.
+- **The words of MLIR have scopes.** `__mlir_type`, `__mlir_attr` and `__mlir_op` are hidden by a name of the program
+  in its block (`mlirBlock`). This is decided on the lines of the program, so a variable made by `:=` hides none.
 - **A run without a result.** A division by zero, or a shift by more than 63, has no defined result as the
   program runs. The model ends such a run outside the subset, as it does for a shift of an `Int` (ruled 2026-12-30). At compile time a division by zero is
   `failedEvaluation`.
@@ -54,6 +59,8 @@ These probes disagree, and `behind.json` of their folder lists each with #2501:
 - `ty_result_ref`: a result `ref T` without an origin is a syntax error for every `T`.
 - `us_enumlen`: a call of `len` whose result is no `Int` fails late where it is printed, for every struct.
 - `na_shadow_type`: a variable named `__mlir_type` does not hide the word in the type of another variable.
+- `wp_same_builtin`: a call `Same[Int](mlir_value=i)` of a constant with parameters, in a function with
+  `@always_inline("builtin")`, is not seen as an operation that is known.
 - `wi_u8` and `wi_u8and`: `ys[UInt8(7)]` past the end of an array is rejected, and `ys[Int(UInt8(7))]` fails as
   it runs. The model has one expression for both.
 

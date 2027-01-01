@@ -16,6 +16,7 @@ probes behind has a size limit. They use the template of `inline-mlir`.
 | `eo_`, `ep_`, `xb_` | two errors in one operation |
 | `na_`, `ob_` | the names `__mlir_*` as names of the program, and operations with no call |
 | `nm_` | these names as those of fields, methods, arguments and parameters |
+| `sc_` | the block in which a name of the program hides one of them |
 | `vi_` | `__mlir_index__()` of a vector of several lanes |
 | `tx_`, `at_`, `ty_`, `tk_` | texts of attributes, types and operations |
 | `lo_`, `ow_` | variables of loops over indices |
@@ -43,8 +44,9 @@ and `floordivs(2147483648, 3)` does not.
   bits are compared, unless the first is the smallest index: -1 by -2147483648 is an error.
 - The fourth way is rule 12: constants written there. It has the results of the second column, cut to 32 bits
   without signs for a name with `u`, and `ceildivs` wraps at 32 bits too. So -2147483648 by 3 is no constant (`dw_fold_*`).
-- A parameter in brackets of a plain function is an argument of the second way (`dw_par_*`). Where `-O0`
-  gives another `ceildivs` than `-O3`, no probe records it.
+- A parameter in brackets of a plain function is an argument of the second way (`dw_par_*`). There the levels of the
+  compiler disagree on `ceildivs` by a negative number: after `def q[a: Int, b: Int]()`, the constant `q[7, -2]()` is -3,
+  the exact result, at `-O0`, and -2 at `-O1`, `-O2` and `-O3`. The model gives -2, and no probe records it.
 
 ## Known arguments
 

@@ -319,6 +319,7 @@ def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
     if let some e ← lackedByValues r sc "List" es then return ← erroneous sc e
     pure (.listInit (← r.ty sc t) (← es.mapM (r.expr sc)))
   | .callValue t c args =>
+    if let .place p := c then if let some e ← namedIndexValue? r sc p args then return e
     if let some e ← inlinedCall? r sc e then return e
     if let .place (.index (.field q m) i) := c then
       if ← onVector r sc q m then return ← methodStep r sc q (Print.placeText (.index (.var m) i)) args

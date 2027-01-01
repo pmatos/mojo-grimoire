@@ -3,6 +3,7 @@
   "behind": {
     "type-arguments/m_asg_t": 2501,
     "type-arguments/m_swp_t": 2501,
+    "type-arguments/ob_getitem_param": 2501,
     "type-arguments/sz_c7": 2501,
     "type-arguments/sz_c8": 2501,
     "type-arguments/sz_c9": 2501

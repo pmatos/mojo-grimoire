@@ -1,0 +1,18 @@
+{"template": "names.template", "cases": [
+{"name": "lt_opt_bare", "statements": ["def main():\n    print(Optional(mlir_value=__mlir_attr.`5:index`))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "lt_tuple_bare", "statements": ["def main():\n    print(Tuple(mlir_value=__mlir_attr.`5:index`))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "lt_tuple", "statements": ["def main():\n    print(Tuple[Int](mlir_value=__mlir_attr.`5:index`))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "lt_array", "statements": ["def main():\n    print(Array[Int, 2](mlir_value=__mlir_attr.`5:index`))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "lt_bool_lit", "statements": ["def main():\n    print(Bool(mlir_value=True))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "lt_float", "statements": ["def main():\n    print(Float64(mlir_value=__mlir_attr.`5:index`))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "lt_opt_unknown", "statements": ["def main():\n    print(Optional[Int](mlir_value=zz))"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'zz'"},
+{"name": "lt_bool_unknown", "statements": ["def main():\n    print(Bool(mlir_value=zz))"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'zz'"},
+{"name": "lt_opt_second", "statements": ["def main():\n    print(Optional[Int](3, mlir_value=__mlir_attr.`3:index`))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "lt_opt_value2", "statements": ["def main():\n    print(Optional[Int](value=3, mlir_value=__mlir_attr.`3:index`))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "lt_tuple_second", "statements": ["def main():\n    print(Tuple[Int, Int](1, mlir_value=__mlir_attr.`3:index`))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "lt_dict", "statements": ["def main():\n    print(Dict[Int, Int](mlir_value=__mlir_attr.`3:index`))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "lt_moved", "statements": ["def main():\n    var x = -Int(mlir_value=__mlir_attr.`3:index`)^\n    print(x)"], "outcome": "rejected", "class": "transferFromConstant", "diagnostic": "cannot transfer from a parameter expression; did you want to introduce a local 'var'?"},
+{"name": "lt_nested_moved", "statements": ["def main():\n    var x = (Int(mlir_value=Int(mlir_value=__mlir_attr.`3:index`).__mlir_index__()) + 1)^\n    print(x)"], "outcome": "rejected", "class": "transferFromConstant", "diagnostic": "cannot transfer from a parameter expression; did you want to introduce a local 'var'?"},
+{"name": "lt_var_moved", "statements": ["def main():\n    var x = Int(4)\n    var y = (x + Int(mlir_value=__mlir_attr.`3:index`))^\n    print(y)"], "outcome": "finished", "stdout": ["7"]},
+{"name": "lt_index_moved", "statements": ["def main():\n    var i = __mlir_attr.`3:index`\n    var y = (Int(mlir_value=i) + 1)^\n    print(y)"], "outcome": "finished", "stdout": ["4"]}
+]}

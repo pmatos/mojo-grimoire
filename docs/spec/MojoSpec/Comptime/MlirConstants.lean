@@ -38,8 +38,11 @@ were made of, of such calls and of the operators that are no calls. So `half(m)`
 :::
 
 :::readable MojoGrimoire.Comptime.namedIndexValue?
-*Rule: `mlir_value`.* `Int` takes it by any of its names, such as `Scalar[DType.int]` or a constant that stands for the type.
-Any other number type and `Bool` have no such initializer: `noMatchingInit`.
+*Rule: `mlir_value`.* `Int(mlir_value=i)` gives the number of an index. `Int` takes it by any of its names, such as
+`Scalar[DType.int]`, a constant that stands for the type, or one with parameters that gives it, `Same[Int]`.
+Any other number type, `Bool`, an `Optional` and a `Tuple` have no such initializer: `noMatchingInit`. What the name means
+decides, not how it is spelled: a struct or a function of the program named `Int8`, a variable, and a member such as
+`x.Int` take `mlir_value` as they take any other name.
 :::
 
 :::readable MojoGrimoire.Comptime.indexMember? MojoGrimoire.Comptime.mlirStep
@@ -73,7 +76,7 @@ MojoGrimoire.Comptime.withKnownBrackets 413684969933810453
 
 MojoGrimoire.Comptime.inlinedMethod? 14413992426948243690
 
-MojoGrimoire.Comptime.namedIndexValue? 2071279322113776122
+MojoGrimoire.Comptime.namedIndexValue? 3332037824112426935
 
 MojoGrimoire.Comptime.valueAttribute 18116051560208677813
 

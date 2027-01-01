@@ -97,6 +97,27 @@ def constantKind : Expr → Option ConstantKind
     if f == literalOperatorCallee "__add__" && a == .text && b == .text then some .text else failure
   | e => if constantIndex e then some (.typed (.int .int)) else failure
 
+mutual
+
+/-- The expression `e` with each call `f(mlir_value=i)` as the number of the index `i`. It is one if `f` turns out to name
+`Int` (#2505), which the parser does not know where it reads the call. -/
+def withIndexNumbers : Expr → Expr
+  | .unary op a => .unary op (withIndexNumbers a)
+  | .binary op a b => .binary op (withIndexNumbers a) (withIndexNumbers b)
+  | .method (.deref x e) m [] => .method (.deref x (withIndexNumbers e)) m []
+  | .call f args => match args with
+    | [.call k [i]] =>
+      if keywordName? k == some "mlir_value" then .call mlirValueOf [withIndexNumbers i] else .call f [.call k [withIndexNumbers i]]
+    | args => .call f (listWithIndexNumbers args)
+  | e => e
+
+/-- The expressions `es`, each as `withIndexNumbers` gives it. -/
+def listWithIndexNumbers : List Expr → List Expr
+  | [] => []
+  | e :: es => withIndexNumbers e :: listWithIndexNumbers es
+
+end
+
 /-- Whether `e` is a constant (`constantKind`). -/
 def constantOperand (e : Expr) : Bool := (constantKind e).isSome
 

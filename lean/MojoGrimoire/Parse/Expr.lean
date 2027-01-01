@@ -260,7 +260,7 @@ def trailers (fuel : Nat) (t : Term) : P Term :=
       -- A binary XOR, whose level reads it.
       if (← peek2).any startsOperand then return t
       let _ ← next
-      if Check.constantOperand t.toExpr then return ← trailers n (.expr (.transfer (← callPlace t.toExpr)))
+      if Check.constantOperand (Check.withIndexNumbers t.toExpr) then return ← trailers n (.expr (.transfer (← callPlace t.toExpr)))
       match t with
       | .expr (.transfer _) | .expr (.binary ..) | .expr (.unary ..) => return ← trailers n t
       | _ => pure ()

@@ -1,0 +1,4 @@
+{"template": "walrus_names.template", "cases": [
+{"name": "wn_len", "statements": ["def main():\n    if (len := 5) > 3: print(len)"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable in assignment"},
+{"name": "wn_mlir_type", "statements": ["def main():\n    var f = 1.5\n    if (__mlir_type := 5) > 3: print(__mlir_type, f)"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable in assignment"}
+]}

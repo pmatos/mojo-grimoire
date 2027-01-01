@@ -28,7 +28,8 @@ They added rules 11 and 12 and corrected most others. A review then corrected 4,
    comment may follow `index` (`ty_tailspace`, `tx_typecomment`), but nothing else, and no
    space stands before it (`tx_typetrail`, `ty_lower`, `ty_headspace`). `__mlir_type`,
    `__mlir_op` and `__mlir_attr` are names that a program may give to something else, which
-   then hides them (`na_*`). A field, a method and the name of an argument hide nothing (`nm_*`).
+   then hides them in the block of its declaration, and in the lines under a `for`, a `with` or an `except`
+   (`na_*`, `sc_*`). A field, a method and the name of an argument hide nothing (`nm_*`).
 2. **Its values** are copied and moved as a number is: `x^` leaves `x` usable
    (`vl_transfer_use`), and a use before the first store is an error (`vl_uninit2`). It has
    no members, no operators and no initializer: `x.foo` and `x.copy()` are
@@ -49,8 +50,10 @@ They added rules 11 and 12 and corrected most others. A review then corrected 4,
    of a float it is `violatedConstraint`, and so of two lanes. When a vector of `Int`s is a constant (a name
    of one, one written number for every lane, or a sum of these), it is `typeMismatch` instead (`du_simd`,
    `vi_*`). The index of a constant vector may be dropped. `Bool` and a text have none (`du_*`). A struct may declare it, with any result unless it is an
-   `Indexer` (`ow_*`). Only `Int`, by any of its names such as `SIMD[DType.int, 1]`, takes `mlir_value`, alone, by
-   name, and only an index (`mv_*`, `vk_*`). Elsewhere `mlir_value` is a name like any other. A literal of an integer wraps to 64 bits
+   `Indexer` (`ow_*`). Only `Int` takes `mlir_value`, alone, by
+   name, and only an index (`mv_*`, `vk_*`, `lt_*`). **What a name means decides**, not its spelling: `SIMD[DType.int, 1]`, a constant
+   for `Int` and `Same[Int]`, a constant with parameters, are `Int` (`wp_*`). A type, a function or a variable of the program
+   named `Int8`, `Bool` or `Optional`, and a member `x.Int`, take `mlir_value` as any other name (`mn_*`, `mm_*`). A literal of an integer wraps to 64 bits
    (`mi_litbig`, `du_lit*`, `du_ctlit`).
 5. **Constants.** `` __mlir_attr.`N:index` `` is a value of the type (`is_attr`), at compile
    time too (`ct_global_ann`). `N` is decimal or `0x…`, with a `-` before it; spaces are
@@ -231,7 +234,7 @@ that these are outside: `ca_s_i*`
 `is_` basics, `op_` operations, `on_` names of operations, `wr_` wrong operands and
 attributes, `rt_` `_type`, `cn_` `index.constant`, `at_` attributes, `ty_` types, `fs_`
 texts, `mv_` `mlir_value`, `cv_` conversions, `du_` `__mlir_index__`, `ow_` that method in a
-struct, `va_`, `vs_` the attribute `value`, `vk_` names that take `mlir_value`, `kc_` known arguments, `dw_`
+struct, `va_`, `vs_` the attribute `value`, `vk_`, `wp_`, `lt_`, `mn_`, `mm_` names that take `mlir_value`, `kc_` known arguments, `dw_`
 divisions by when they are computed, `vl_` variables, `fd_` fields, `gn_` generics, `it_` loops, `us_` uses in other
 features, `ct_` compile time, `bi_` functions the compiler evaluates, `er_` order of
 errors, `cm_` comparisons, `ca_` casts, `mo_` modules. Those of mlir-edges are listed in
