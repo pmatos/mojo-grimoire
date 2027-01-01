@@ -29,7 +29,8 @@ ambiguous call. The same holds for `move` in a struct that is `Movable`.
 :::readable MojoGrimoire.Check.heldTy MojoGrimoire.Check.movesTwice MojoGrimoire.Check.anyMovesTwice MojoGrimoire.Check.checkMoves
 *Rule: moves that are ambiguous.* `var b = a^`, `b = a^` and `return a^` run the initializer that takes
 `move`. If two fit, the statement is an ambiguous call. In a function with a type parameter `T`,
-the trait of `T` names the initializer, so there a move of a `T` is none.
+the trait of `T` names the initializer, so there a move of a `T` is none. An initializer of an extension counts
+only where the body sees that extension.
 :::
 
 :::readable MojoGrimoire.Check.checkFieldInits

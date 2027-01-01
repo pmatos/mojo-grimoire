@@ -57,5 +57,8 @@ fails on 36 of those, among them the ones named in point 4.
 
 ## Status
 
-All probes are recorded and explained, and the model agrees on all of them; see
+All probes are recorded and explained. Six are in `behind.json` (#2501): of `eo_*`,
+programs with a wrong head in an imported extension that no lookup checks. By
+point 6 its error comes before those of the bodies of its file and of the files
+after it. The model reports the body's error first. It agrees on all others; see
 [extensions](../extensions/README.md#status).

@@ -36,6 +36,11 @@ the method, reading the name without a call is an error. A method that the body 
 `unknownAttribute`.
 :::
 
+:::readable MojoGrimoire.Comptime.unseenGetter?
+*Rule: a setter without its getter.* Where the body sees a `__setitem__` of the struct and no `__getitem__`, each use of
+`s[i]` is a `missingMethod`, though an extension that it does not see may have a getter.
+:::
+
 ```pins
 
 MojoGrimoire.Comptime.ownerName 13177405807092333551

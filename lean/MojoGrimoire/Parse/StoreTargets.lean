@@ -42,6 +42,22 @@ def lacksStore (prog : Program) (env : TyEnv) (q : Place) : Bool :=
   ((inferBase prog env q).ty.bind (unmetEntryMethod? prog · "__setitem__")).isSome || onlyStores prog env q ||
     storesInValue prog env q
 
+/-- The read of the subscript of the value `q` of the struct `s` with the indices `args` where none, or more than one, of its
+getters `gets` takes them: a store asks for the getter first, though it calls the setter alone. The check of the
+call finds that of a lone getter, unless the struct has one that the body does not see (`Program.hiding`). -/
+def misread? (prog : Program) (env : TyEnv) (s : Name) (gets : List Callee) (q : Place) (args : List Expr) : Option Expr := do
+  let read := bindMethod prog env q "__getitem__" args
+  if gets.length > 1 || gets.any (·.beside) then
+    match (inferExpr prog env .unknown read).1 with
+    | .call f _ | .method _ f _ => if isNoMatchName f || isAmbiguousName f then some read else none
+    | _ => none
+  else
+    let hidden (m : Name) : Bool := m.startsWith "__getitem__" && m.endsWith (unseenName prog.mark "")
+    guard (!prog.mark.isEmpty && (findStruct prog s).any (·.methods.any (hidden ·.name)) && args.all fun a => (splitKeyword a).1.isNone)
+    match pickOverload prog ((.place q :: args).map (env.knownArg prog)) (gets.map (·.cand)) true with
+    | .noneFit => some read
+    | _ => none
+
 /-- Whether the index `i` is a literal of a list that holds a struct of the program, where the one getter
 takes plain values. Its error is first (#1753). -/
 def listMisfits (prog : Program) (env : TyEnv) (gets : List Callee) (i : List Expr) : Bool :=

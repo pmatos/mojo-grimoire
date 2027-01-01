@@ -214,8 +214,12 @@ def requestStruct (r : Reader) (s : Name) (params : List (Name × Meaning)) : M 
     let own := x ++ (key.drop s.length).toString
     pure (key, ← if baseName key != s ++ ".__init__" then some own else
       (inits.idxOf? ((overloadIndex key).getD 0)).map (overloadName (x ++ ".__init__")))
-  -- A default value may call the methods, and of two that extensions give the decorators tell that they are none too many.
-  for (key, own) in keys do copyDecorators r key names false (countedKey · own)
+  -- A default value may call the methods: of two that extensions give the decorators tell that they are none too many,
+  -- and the markers and the default values of an initializer, which arguments it takes.
+  let keys := let (inits, others) := keys.partition fun (key, _) => baseName key == s ++ ".__init__"; inits ++ others
+  for (key, own) in keys do
+    copyDecorators r key names false (countedKey · own)
+    copyMarkers r key (defaultParams source key).1 names (countedKey · own)
   for (key, own) in keys do copyDefaults r key own (defaultParams source key).1 names (decorated := false)
   pure (heldName x origins)
 

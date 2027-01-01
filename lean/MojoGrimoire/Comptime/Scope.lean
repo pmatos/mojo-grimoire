@@ -271,6 +271,8 @@ structure State where
   brackets, by the bodies that they stand in and their texts, each with the
   place of the declaration that it runs (`chosenRival`). -/
   chosen : List (String × Nat) := []
+  /-- The methods that meet requirements with compile-time code, of several (`noteMet`). -/
+  met : List ((Name × Name × Nat) × Nat) := []
   /-- The extensions that give traits (`State.gives`), the numbers of those whose heads were
   checked, the lookups that checked one, each with the turn of its declaration (`bodyTurn`), that turn, and
   the declaration of `source` whose body is being read, with the numbers of the extensions that this does not see. -/

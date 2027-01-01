@@ -35,9 +35,14 @@ def extensionIn (ds : List Decorator) : Option Nat :=
     | some (.number n :: _) => some n.toNat
     | _ => none
 
+/-- The decorators of the declaration at `key`, which may be the key of its signature (`signatureKey`): that has another
+mark before the number of a second one of a name. -/
+def Program.decoratorsAt (prog : Program) (key : Name) : List Decorator :=
+  (prog.decorators.lookup (if key.contains '#' then key.replace "#" "$" else key)).getD []
+
 /-- The number of the extension in which the method at `key` stands. -/
 def Program.extensionOf (prog : Program) (key : Name) : Option Nat :=
-  if prog.mark.isEmpty || prog.decorators.isEmpty then none else (prog.decorators.lookup key).bind extensionIn
+  if prog.mark.isEmpty || prog.decorators.isEmpty then none else extensionIn (prog.decoratorsAt key)
 
 /-- An extension of the program: its number, its head, the struct that it extends, the traits
 that it gives and those that it lists in vain, the files that see it, each as `file:place` with its place among those
@@ -130,7 +135,7 @@ def Program.isWitness (prog : Program) (key : Name) : Bool :=
 /-- The place of the extension `e` among those that the body of the declaration `x` of the program sees, or `none` when it
 does not see it. What the imports in the function let it see comes first, then the order is that of its file. -/
 def Program.sightOf (prog : Program) (x : Name) (e : Extension) : Option Nat :=
-  let own := ((prog.decorators.lookup x).getD []).findSome? fun d => if d.name != seesDecorator then none else
+  let own := (prog.decoratorsAt x).findSome? fun d => if d.name != seesDecorator then none else
     (d.args.getD []).findIdx? (· == .number e.number)
   own <|> do
     let file := s!"{((prog.extensionOf x).map (· / 1000)).getD (fileOfName prog.mark x)}:"
@@ -146,9 +151,11 @@ def seesExtensions (es : List Nat) : Decorator := { name := seesDecorator, args 
 /-- Whether the body of the declaration `x` of the program sees the extension `e`. -/
 def Program.sees (prog : Program) (x : Name) (e : Extension) : Bool := (prog.sightOf x e).isSome
 
-/-- The extension of each method of the struct `sd`, or `none` for one of its own. -/
+/-- The extension of each method of the struct `sd`, or `none` for one of its own. An initializer before the last one that
+stands among the methods has the name of the next place (`StructDecl.variant`). -/
 def Program.methodOrigins (prog : Program) (sd : StructDecl) : List (Option Nat) :=
   sd.methods.zipIdx.map fun (fd, k) =>
+    if replacedInitName fd.name then prog.extensionOf (sd.name ++ "." ++ overloadName "__init__" (((overloadIndex fd.name).getD 0) - 1)) else
     let key := sd.name ++ "." ++ fd.name
     match (sd.methods.take k).countP (·.name == fd.name) with
     | 0 => prog.extensionOf key
@@ -173,10 +180,15 @@ def unseenMark : Name := "$unseen"
 def withUnseen (es : List Nat) (ss : List Stmt) : List Stmt :=
   if es.isEmpty then ss else .expr (.call unseenMark (es.map fun (n : Nat) => .int n)) :: ss
 
-/-- The extensions that the block `ss` does not see, and its statements (`withUnseen`). -/
-def unseenIn : List Stmt → List Nat × List Stmt
-  | .expr (.call "$unseen" es) :: ss => (es.filterMap fun | .int n => some n.toNat | _ => none, ss)
-  | ss => ([], ss)
+/-- The extensions that the block `ss` does not see, and its statements (`withUnseen`). The mark comes after what was
+put before the body, such as the array of a parameter `*xs`. -/
+def unseenIn (ss : List Stmt) : List Nat × List Stmt :=
+  let mark? : Stmt → Option (List Nat)
+    | .expr (.call "$unseen" es) => some (es.filterMap fun | .int n => some n.toNat | _ => none)
+    | _ => none
+  match ss.findSome? mark? with
+  | some es => (es, ss.filter (mark? · |>.isNone))
+  | none => ([], ss)
 
 /-- The name of a method that a body does not see. -/
 def unseenName (mark : String) (m : Name) : Name := m ++ mark ++ "u"
@@ -187,8 +199,9 @@ in its place, and no call fits it. -/
 def Program.hiding (prog : Program) (es : List Nat) : Program :=
   if es.isEmpty then prog else
   let hidden (o : Option Nat) : Bool := o.any es.contains
+  -- As many parameters as before, but under names that have no default value.
   let taken (fd : FunDecl) : FunDecl :=
-    let rest := (fd.params.drop 1).map ({ · with ty := .struct unseenMark })
+    let rest := (fd.params.drop 1).zipIdx.map fun (p, i) => { p with name := s!"{unseenMark}{i}", ty := .struct unseenMark }
     { fd with params := fd.params.take 1 ++ if rest.isEmpty then [⟨.read, unseenMark, .struct unseenMark⟩] else rest }
   let fits (origins : List (Option Nat)) (fds : List FunDecl) : List FunDecl := (fds.zip origins).map fun (fd, o) =>
     let seen := (fds.zip origins).filter fun (gd, p) => baseName gd.name == baseName fd.name && !hidden p

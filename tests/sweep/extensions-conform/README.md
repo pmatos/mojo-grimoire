@@ -117,7 +117,9 @@ The third part of the feature of [extensions](../extensions/README.md)
      `x_equatable_in`, `lt_copyable_list`).
    - *A call through a trait* runs the method that meets the requirement, with
      the names and the defaults of the trait's method, whatever other overloads
-     the struct has. A direct call uses the struct's (`kw_*`, and `tn_*` in
+     the struct has. So a parameter of the type `Self` may be given by its name,
+     also when its type makes the signature one that is known only for the struct
+     (`ts_*`, `t_self_*`, `u_kw_self_two`). A direct call uses the struct's (`kw_*`, and `tn_*` in
      [defaults](../defaults/README.md)). When the traits ask for several methods
      of the name, the arguments tell which one is meant, by number, name and
      type, and `X.f()` takes a static one before one of a value (`bt_*`).
@@ -142,7 +144,7 @@ default, and in one the struct needs the moved method for another trait.
 ## Status
 
 All probes are recorded and explained; see
-[extensions](../extensions/README.md#status). The model disagrees on five (#2501):
+[extensions](../extensions/README.md#status). The model disagrees on nine (#2501):
 
 - `lt_movable_full`: the model finds the call ambiguous before it finds that
   the struct cannot be moved. Three attempts at the order of the two failed.
@@ -152,3 +154,6 @@ All probes are recorded and explained; see
 - `q2_variadic_pack` and `l_pack_trait`: an element of a pack of several types as
   a value.
 - `q2_where_assert_in_generic`: `downcast` of `std.builtin.rebind`.
+- `bt_static_and_value_rev_*` and `bt_two_defaults_left_out_*`: which of two
+  requirements of one name a call means, also without an extension (`bt_*` in
+  `trait-inheritance`).

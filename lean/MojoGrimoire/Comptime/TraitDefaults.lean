@@ -196,9 +196,12 @@ def withTraitValues (r : Reader) (sc : Scope) (p : Place) (m : Name) (ty : M (Op
   let several := sd.any fun sd => sd.methods.countP (·.name == m) > 1
   -- The types of the arguments tell which of two requirements that take them is meant, when the call is bound.
   if several && asked.length > 1 && !(← isOpenMethod m) then return args
-  let witness := sd.bind fun sd => (if several then witnessAt? st.source tr sd k else none).or (sd.methods.findIdx? (·.name == m))
-  let method := if several && !(← isOpenMethod m) then req else ((sd.bind fun sd => witness.bind (sd.methods[·]?))).getD req
-  let owner := if several && !(← isOpenMethod m) then key else (sd.elim tr.name (·.name)) ++ "." ++
+  let met := sd.bind fun sd => if several then (st.met.lookup (sd.name, tr.name, k)).or (witnessAt? st.source tr sd k) else none
+  let witness := met.or (sd.bind (·.methods.findIdx? (·.name == m)))
+  -- The program that runs has no requirement with compile-time code, whose names would be lost.
+  let byTrait := several && !(← isOpenMethod m) && !(met.isSome && (openMethods st.source tr).any (·.2.1 == k))
+  let method := if byTrait then req else ((sd.bind fun sd => witness.bind (sd.methods[·]?))).getD req
+  let owner := if byTrait then key else (sd.elim tr.name (·.name)) ++ "." ++
     overloadName m ((sd.bind fun sd => witness.map fun j => (sd.methods.take j).countP (·.name == m)).getD 0)
   let own := if receiver then method.params.drop 1 else method.params
   let given ← filledFrom r key req [("Self", .type (.struct x))] (own.map (·.name)) receiver args

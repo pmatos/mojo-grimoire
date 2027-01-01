@@ -4,6 +4,7 @@ import MojoGrimoire.Parse.Shadows
 import MojoGrimoire.Parse.Loops
 import MojoGrimoire.Parse.WriteTargets
 import MojoGrimoire.Parse.StandingLiterals
+import MojoGrimoire.Parse.StoreTargets
 import MojoGrimoire.Parse.RefValues
 import MojoGrimoire.Parse.TextLoops
 import MojoGrimoire.Parse.UnkeptRefs
@@ -205,6 +206,12 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
     let given := ((indices? i).getD (indexValues i)) ++ [e]
     let several := if (declaredMethod prog qt (getterOf i)).isNone then none else
       env.setterCall prog q' qt i (Thunk.mk fun _ => inferList prog env [] given) (inferArgs prog env · given)
+    let bound := match i with | .call f _ => isBoundIndices f | _ => false
+    let misread := if bound || (attribute? i).isSome || (indices? i).isSome then none else match qt with
+      | some (.struct s) => misread? prog env s (indexCallees prog s "__getitem__") q [i]
+      | _ => none
+    if let some read := misread.filter fun _ => (declaredMethod prog qt "__setitem__").isSome then
+      (.expr (inferExpr prog env .unknown read).1, env) else
     -- The value must be one that the getter gives, before a setter takes it (#2047).
     let unread : Option Stmt := do
       let .call f _ ← several | none

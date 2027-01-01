@@ -146,9 +146,21 @@ def unseenMember? (r : Reader) (sc : Scope) (p : Place) (m : Name) (why : Name �
   | _ => pure ()
   return some (← erroneous sc (why x))
 
+/-- The error of a use of the subscript `p` of a value whose struct has a `__setitem__` that the body being read sees, and only
+such a `__getitem__` that it does not. -/
+def unseenGetter? (r : Reader) (sc : Scope) (p : Place) : M (Option Expr) := do
+  let st ← get
+  if st.unseen.isEmpty || !(st.source.structs.any fun sd => (freeMethods st.source sd "__getitem__").any (st.hides ·.1)) then return none
+  let .index q _ := p | return none
+  if (← r.known sc q) matches some (.type _) | some (.family ..) | some (.pack ..) then return none
+  let some (_, sd) ← writtenStruct? (← receiverTy r sc q) | return none
+  if (← seenMethods sd "__setitem__").isEmpty then return none
+  unseenMember? r sc q "__getitem__" fun x => .missingMethod (.struct x) "__getitem__"
+
 /-- The expression `e` where it uses a member that only an extension can declare. -/
 def freeMembers (r : Reader) (sc : Scope) (e : Expr) : M (Option Expr) := do
-  let source := (← get).source
+  let st ← get
+  let source := st.source
   if source.mark.isEmpty || source.decorators.isEmpty || source.extensions.isEmpty then return none
   match e with
   | .copy p => besideMade? r sc p "copy" []
@@ -160,11 +172,18 @@ def freeMembers (r : Reader) (sc : Scope) (e : Expr) : M (Option Expr) := do
   | .place (.field p m) =>
     if let some e ← hiddenMember? r sc p m false then return some e
     unseenMember? r sc p "__getattr__" (.unknownAttribute · m)
-  | .callValue _ (.place p) _ => unseenMember? r sc p "__call__" fun x => .missingMethod (.struct x) "__call__"
+  | .place p => unseenGetter? r sc p
+  | .callValue _ (.place p) _ =>
+    if st.unseen.isEmpty then return none
+    if let .index (.field q m) _ := p then
+      -- `q.m[4]()` calls the method `m`, which is no value.
+      if let some (_, sd) ← writtenStruct? (← receiverTy r sc q) then if sd.methods.any (·.name == m) then return none
+    unseenMember? r sc p "__call__" fun x => .missingMethod (.struct x) "__call__"
   | .binary op a _ => extendedOperator? sc a (binaryMethod op)
   | .unary op a => extendedOperator? sc a (unaryMethod op)
   | .call f args =>
     if let (some (_, op), .place p :: _) := (augOps.find? (·.1 == f), args) then
+      if let some e ← unseenGetter? r sc p then return some e
       return ← unseenMember? r sc p (inPlaceMethod op) fun x => .missingMethod (.struct x) (inPlaceMethod op)
     match ← r.known sc (.var f) with
     | some (.type t) => freeInit? r sc t args

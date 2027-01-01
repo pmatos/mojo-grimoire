@@ -14,7 +14,14 @@ open MojoSpecSite
 *Definition: the type of a constant.* The type of `e` in `comptime N = e` is
 the one that a variable declared `var N = e` in the same place has, and that of a view is
 the view's own. It depends on the signatures of the other declarations, not on their bodies, and on
-the extensions that the place sees. Those that come later in the file count as well (`withLaterDefaults`).
+the extensions that the place sees. Those that come later in the file count as well, with what they
+say of the number of their arguments (`withLaterDefaults`).
+:::
+
+:::readable MojoGrimoire.Comptime.isMadeInit MojoGrimoire.Comptime.isAddedInit MojoGrimoire.Comptime.countedKey
+*Convention: initializers that no source declares.* An initializer with values for its parameters in
+brackets is one of its own, and so is the one that makes a constant from the values of its fields. The number
+of the last initializer that the source declares then grows, with the key of its default values.
 :::
 
 :::readable MojoGrimoire.Comptime.Stmt.unflushed MojoGrimoire.Comptime.Stmt.blockUnflushed
@@ -52,6 +59,12 @@ runs to make it, but its destructor runs when it dies.
 :::
 
 ```pins
+MojoGrimoire.Comptime.isMadeInit 15987479498309897805
+
+MojoGrimoire.Comptime.isAddedInit 11110247702474598522
+
+MojoGrimoire.Comptime.countedKey 8834107671585819588
+
 MojoGrimoire.Comptime.Stmt.valueDecl 9756054434365813429
 
 MojoGrimoire.Comptime.Stmt.blockValueDecl 6034563001818044966

@@ -121,7 +121,7 @@ def checkBody (prog : Program) (_strict : Bool) (phase : Phase) (stage : Stage) 
       return none).run start
   let missing := missing <|> if phase == .flow && blockUnraised fd.body then some CheckError.raisingCall else none
   if phase == .type then
-    checkMoves prog fd
+    checkMoves prog place fd
     checkEvaluated prog place fd missing.isSome
   pure (missing, s.events)
 

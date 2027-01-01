@@ -26,12 +26,18 @@ struct writes itself is at least as strong. A struct where one of these fails is
 a value.
 :::
 
-:::readable MojoGrimoire.Comptime.pairedParams MojoGrimoire.Comptime.declaredRequirements
+:::readable MojoGrimoire.Comptime.pairedParams MojoGrimoire.Comptime.meetsOpen MojoGrimoire.Comptime.declaredRequirements MojoGrimoire.Comptime.noteMet
 *Rule: methods with open types.* A method meets a requirement when it fits it
 with the struct as `Self` and the struct's members as those of `Self`. If the
 requirement has parameters in brackets, the method has as many, in the same
 order: a type for a type, with the same bounds, and a value for a value of the
-same type. Their names do not matter. A method with a condition meets none.
+same type. Their names do not matter. A method with a condition meets none. When the struct has
+several methods of the name, a call through the trait runs the one that meets the requirement.
+:::
+
+:::readable MojoGrimoire.Comptime.startingDecorators
+*Convention: whose member it is.* The extension that a method or an initializer comes from is known
+before its declaration has its turn. So a constant above it finds the same members as one below it.
 :::
 
 :::readable MojoGrimoire.Comptime.memberKind MojoGrimoire.Comptime.clashingMembers MojoGrimoire.Comptime.timesNamed MojoGrimoire.Comptime.declaredBounds MojoGrimoire.Comptime.declaredNames

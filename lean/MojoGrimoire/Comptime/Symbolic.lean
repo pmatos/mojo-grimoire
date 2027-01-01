@@ -84,8 +84,7 @@ def declared (r : Reader) : M Program := do
   let givers := source.extensions.filter fun e => !e.traits.isEmpty || !(headErrors source e).isEmpty
   modify fun st => { st with givers, extended := source.extendedLibrary, out :=
     { structs := source.structs.map empty, funs := funs.map bare, mark := source.mark, shown := source.shown, imported := source.imported
-      cases := source.cases, decorators := source.decorators.filter fun (k, ds) =>
-        k.startsWith constantKeyStart || ds.any (·.name == extendsDecorator) || source.structs.any fun sd => sd.trait && sd.name == k } }
+      cases := source.cases, decorators := startingDecorators source funs } }
   -- The structs with no parameters, which those of an earlier one may name.
   for sd in source.structs do
     if !sd.trait && ((signature? source sd.name).getD {}).params.isEmpty then

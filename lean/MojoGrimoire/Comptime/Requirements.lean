@@ -124,22 +124,52 @@ def pairedParams (p : Program) (sig : CtSig) (o : Own) : Option (List (Name × M
   guard ((sig.params.zip o.sig.params).all fun (a, b) => same a b)
   pure ((sig.params.map (·.name)).zip (o.params.map (·.2)))
 
+/-- The decorators that the program that is checked starts with, where `funs` are its functions: all of the constants, the
+heads of extensions and the traits. Of a member of an extension they tell this one, which a constant above the turn of
+the member asks for. -/
+def startingDecorators (source : Program) (funs : List Own) : List (Name × List Decorator) :=
+  let made (k : Name) : Name := ((funs.zipIdx.find? (·.1.markerKey == k)).map fun (o, i) =>
+    overloadName o.name ((funs.take i).countP (·.name == o.name))).getD k
+  source.decorators.filterMap fun (k, ds) =>
+    if k.startsWith constantKeyStart || ds.any (·.name == extendsDecorator) || source.structs.any fun sd => sd.trait && sd.name == k then
+      some (k, ds)
+    else (ds.find? (·.name == extensionDecorator)).map fun d => (made k, [d])
+
+/-- Whether the method `o` at the place `j` of the struct `sd`, `fd` in the program, meets the requirement `req` of the
+trait `tr` with the signature `sig` in brackets, which holds compile-time code. -/
+def meetsOpen (r : Reader) (sd tr : StructDecl) (req : FunDecl) (static : Bool) (sig : CtSig) (o : Own) (fd : FunDecl) (j : Nat) : M Bool := do
+  if o.source.name != req.name || static != sd.staticAt j then return false
+  let some params := pairedParams (← get).source sig o | return false
+  caught (do
+    let want ← stub r (params ++ [("Self", .type (.struct sd.name))]) (FunDecl.renameStruct tr.name "Self" req)
+    pure (fitsRequirement (← get).out tr.name sd.name want { fd with name := req.name })) fun _ => pure true
+
+/-- Notes which of several methods of the struct `sd` of one name, `ms`, which are `made` in the program, meets each
+requirement with compile-time code of the traits `traits`: a call through the trait runs it. -/
+def noteMet (r : Reader) (sd made : StructDecl) (ms : List Own) (traits : List StructDecl) : M Unit := do
+  let source := (← get).source
+  for tr in traits do
+    for (req, k, sig) in openMethods source tr do
+      if sd.methods.countP (·.name == req.name) < 2 then continue
+      let around ← takeExtra
+      let fitting ← (ms.zip made.methods).zipIdx.filterM fun ((o, fd), j) => meetsOpen r sd tr req (tr.staticAt k) sig o fd j
+      let _ ← takeExtra
+      around.forM addExtra
+      if let some (_, j) := (fitting.find? (source.isWitness ·.1.1.markerKey)) <|> fitting.head? then
+        modify fun st => { st with met := ((sd.name, tr.name, k), j) :: st.met }
+
 /-- Checks the struct `sd`, whose methods are `ms`, against the requirements of
 the traits `traits` whose signatures hold compile-time code. -/
 def declaredRequirements (r : Reader) (sd : StructDecl) (ms : List Own) (traits : List StructDecl) : M Unit := do
   let source := (← get).source
   let some made := findStruct (← get).out sd.name | return
-  let self := [("Self", Meaning.type (.struct sd.name))]
   for tr in traits do
     for (req, _, sig) in openMethods source tr do
       unless tr.requires req do continue
-      let fits ← (ms.zip made.methods).zipIdx.anyM fun ((o, fd), j) => do
-        if o.source.name != req.name || tr.statics.contains req.name != sd.staticAt j then return false
-        let some params := pairedParams source sig o | return false
-        caught (do
-          let want ← stub r (params ++ self) (FunDecl.renameStruct tr.name "Self" req)
-          pure (fitsRequirement (← get).out tr.name sd.name want { fd with name := req.name })) fun _ => pure true
+      let fits ← (ms.zip made.methods).zipIdx.anyM fun ((o, fd), j) =>
+        meetsOpen r sd tr req (tr.statics.contains req.name) sig o fd j
       unless fits do addLate sd (.traitConformance sd.name tr.name)
+  noteMet r sd made ms (traits ++ (source.extensionsOf sd.name).flatMap (givenDecls source sd))
 
 /-- What the member `c` of the trait `tr` asks for: a type, a value of a type,
 or, when the type fixes the value, that value. -/

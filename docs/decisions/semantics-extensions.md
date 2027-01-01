@@ -49,7 +49,9 @@ A use that the program does not write by name, such as a subscript, a conversion
 `MojoGrimoire.Core.Program.hiding` renames the methods that it does not see
 (`MojoGrimoire.Core.unseenName`), so that every rule that looks a special method up by
 name passes over them. An expression at file scope is read with the sight of its
-file (`MojoGrimoire.Comptime.seeing`). Two constants of one name are told apart by the
+file (`MojoGrimoire.Comptime.seeing`). It may be computed above the turn of the members that it
+uses, so the number of the extension of each member is there from the start
+(`MojoGrimoire.Comptime.startingDecorators`). Two constants of one name are told apart by the
 extension's number (`MojoGrimoire.Core.usedConstant`,
 `MojoGrimoire.Core.libraryConstantName`), since each file reads the first that it
 sees.
@@ -81,9 +83,11 @@ struct can meet, such as `Movable`, still holds in the bodies, and the error
 comes after theirs (`MojoGrimoire.Comptime.withGivenValues`).
 
 A call through a type parameter runs the method that meets the requirement
-(`MojoGrimoire.Comptime.requirementOf?`), also in a program without extensions: a struct
+(`MojoGrimoire.Comptime.requirementsFor`), also in a program without extensions: a struct
 may have several methods of the name, and the names and default values are the
-trait's. A member type `X.E` that only an extension's trait promises stays opaque
+trait's. A requirement with `Self` or `Self.E` in its types is not in the program that
+runs, so the pass that checks every declaration notes which method meets it
+(`MojoGrimoire.Comptime.noteMet`). A member type `X.E` that only an extension's trait promises stays opaque
 while the program is checked (`MojoGrimoire.Comptime.givenMember?`).
 
 A struct that is `Copyable` or `Writable` has `copy`, `write_to` and

@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Core.extensionDecorator MojoGrimoire.Core.extendsDecorator MojoGrimoire.Core.extensionIn MojoGrimoire.Core.Program.extensionOf MojoGrimoire.Core.Extension MojoGrimoire.Core.Program.extensions MojoGrimoire.Core.Program.extensionsOf
+:::readable MojoGrimoire.Core.extensionDecorator MojoGrimoire.Core.extendsDecorator MojoGrimoire.Core.extensionIn MojoGrimoire.Core.Program.decoratorsAt MojoGrimoire.Core.Program.extensionOf MojoGrimoire.Core.Extension MojoGrimoire.Core.Program.extensions MojoGrimoire.Core.Program.extensionsOf
 *Definition: an extension.* `__extension P(T):` is a declaration of its own. It
 adds methods, static methods, initializers and constants to the struct `P`,
 which is declared elsewhere, and it lists traits that `P` gets by it. A struct
