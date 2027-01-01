@@ -332,7 +332,7 @@ def bindCalls (prog : Program) (env : TyEnv) (st : Stmt) : Stmt := match sliceTa
   | .decl x t init => .decl x t (init.map fun e => bindGiven prog env (if t matches .fn .. || calledTy t then env.asFunction prog e else e))
   | .refDecl x e => .refDecl x (bindExpr prog env e)
   | .assign p e => match p with
-    | .index q i => match indices? i, bindsIndex prog with
+    | .index q i => match storedIndices? prog env q i, bindsIndex prog with
       | some args, _ =>
         let args := storedSlices prog env q args e
         storeIndices prog env (memberBase prog env (bindPlace prog env q)) (bindList prog env args) (bindExpr prog env e)
@@ -345,7 +345,7 @@ def bindCalls (prog : Program) (env : TyEnv) (st : Stmt) : Stmt := match sliceTa
         storeIndices prog env base (bindList prog env args) (bindExpr prog env e)
     | p => .assign (bindPlace prog env p) (bindGiven prog env e)
   | .expr (.call f [.place (.index q i), e]) =>
-    if let (some op, some args) := (augOps.lookup f, indices? i) then
+    if let (some op, some args) := (augOps.lookup f, storedIndices? prog env q i) then
       augmentIndices prog env f op (memberBase prog env (bindPlace prog env q)) (bindList prog env args) (bindExpr prog env e)
     else
     let bound := memberBase prog env (bindPlace prog env (.index q i))

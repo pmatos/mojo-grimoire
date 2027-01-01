@@ -1,0 +1,3 @@
+{"template": "whole.template", "cases": [
+{"name": "ft_field_no_deinit", "statements": ["struct Reducer[T: Copyable]:\n    \"\"\"Folds a list.\"\"\"\n\n    var start: Self.T\n    var step: def(Self.T, Self.T) -> Self.T\n\n    def __init__(out self, start: Self.T):\n        self.start = start.copy()\n\n\ndef main():\n    print(1)"], "outcome": "rejected", "class": "invalidType", "diagnostic": "struct fields do not support trait types; 'def(T, T) -> T' is a trait, use a concrete type or compile-time generic"}
+]}

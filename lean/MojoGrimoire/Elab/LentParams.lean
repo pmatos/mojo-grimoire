@@ -1,4 +1,5 @@
 import MojoGrimoire.Core.Program
+import MojoGrimoire.Core.Turns
 
 /-!
 The parameters that a call lends its argument to, whatever the type of the argument (#1594, rule 4 of
@@ -33,8 +34,10 @@ def firstKey (f : Name) : Name := f ++ "$0"
 def seenIn (prog : Program) (f : Name) : Program :=
   { prog with copied := prog.copied.filter fun (g, _) => g == f || g == baseName f || g == firstKey f || isLentKey g }
 
-/-- Whether a call of `f` lends its argument to the parameter `prm`, of a type that is a type parameter in the declaration. -/
+/-- Whether a call of `f` lends its argument to the parameter `prm`, of a type that is a type parameter in the declaration,
+whatever the turns of its arguments. -/
 def isLent (prog : Program) (f : Name) (prm : Param) : Bool :=
+  let f := calleeName f
   prm.conv == .read && prog.copied.any fun (g, p) => p == .var prm.name && (g == lentKey f || g == lentKey (baseName f))
 
 end MojoGrimoire.Elab

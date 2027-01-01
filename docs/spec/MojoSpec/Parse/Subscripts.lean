@@ -87,7 +87,8 @@ then to the setter. It evaluates the indices and then `v`, and follows the rules
 
 :::readable MojoGrimoire.Parse.unstored
 *Rule: no setter.* When the getter gives a value and no reference, and the struct has no setter, nothing stores
-what is assigned to `s[i, j]`: `s[i, j] = v` and `s[i, j] += v` are `immutablePlace`. An error in the call of
+what is assigned to `s[i, j]`: `s[i, j] = v` and `s[i, j] += v` are `immutablePlace`, and so is an assignment to
+`s[i]`. This holds for any `s`: a variable, a field, an element or the result of a call. An error in the call of
 the getter comes first, and one in `v` does not count.
 :::
 
@@ -113,7 +114,7 @@ MojoGrimoire.Parse.bindIndices 7122303135433609664
 
 MojoGrimoire.Parse.readIndices 16921447366289043802
 
-MojoGrimoire.Parse.storeIndices 15705494193834150337
+MojoGrimoire.Parse.storeIndices 12814751029748623467
 
 MojoGrimoire.Parse.augmentIndices 4587422137654519684
 

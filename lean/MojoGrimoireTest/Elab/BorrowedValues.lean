@@ -21,6 +21,7 @@ private def decls : List String :=
    "    def __bool__(self) -> Bool: return self.n > 2",
    "def ownr(var w: T, v: T): print(\"ownr\", w.n, v.n)",
    "def lend[S: Intable](x: S): print(\"lend\", Int(x))",
+   "def lends[S: Intable](x: S, w: T): print(\"lends\", Int(x), w.n)",
    "def read(x: Int): print(\"read\", x)",
    "def pick(ref b: T) -> ref[b] T: return b",
    "@fieldwise_init", "struct H:", "    var a: T", "    var b: T"]
@@ -31,6 +32,7 @@ private def prints (out body : List String) : Bool :=
   | .error _ => false
 
 #guard prints ["del 4", "read 4", "lend 5", "del 5"] ["read(T(4).n)", "lend(T(5).n)"]
+#guard prints ["lends 5 4", "del 5", "del 4"] ["lends(w=T(4), x=T(5).n)"]
 #guard prints ["lend 5", "del 5"] ["var t = T(5)", "lend(t.n)"]
 #guard prints ["move 1", "ownr 1 8", "del 1", "del 8"]
   ["var w = T(8)", "def f() {imm w}:", "    var y = T(1)", "    ownr(y, w)", "f()"]

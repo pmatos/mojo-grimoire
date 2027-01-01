@@ -176,7 +176,7 @@ behaved alike. The `random_*` probes of `comptime-if/` and
    the constants first, the last one first, then the results of calls, the
    last one first: `f(N, g(5))` runs `g`, then `f`, then destroys `N`, then
    the result of `g` (`made_At`, `made_tA`, `made_AtBt`, `made_ABtt`). The
-   same holds for operators, methods, subscripts, keyword arguments and
+   same holds for operators, methods, calls of values (`mc_*`), subscripts, keyword arguments and
    nested calls (`made_add*`, `made_eq*`, `made_method_*`, `made_sub*`,
    `made_kw*`, `made_nest*`). `materialize[N]()` and `N.copy()` are calls,
    and a conditional expression is evaluated at its own place (`made_mat`,

@@ -27,7 +27,7 @@ and added the order of several deaths at one point and the assignments.
      operation is done (`c_xy_use2`).
    - giving it to a call. An `Int` and any other value that passes in registers is read before the call runs, so in `f(v.n)`
      the value `v` dies before `f`. But a parameter whose declared type is a type parameter, as in `def f[S: Intable](x: S)`
-     or the method of a generic struct, takes a reference, and `v` dies after the call (`borrowed_generic*`).
+     or the method of a generic struct, takes a reference, and `v` dies after the call (`borrowed_generic*`), in whatever order the call gives its arguments (`lt_*`).
    - a reference to the value or into it: the value stays alive until the
      last use of the reference, whether a `ref` binding, an element, or
      a call that returns a reference with the value in its origin (`k_`,

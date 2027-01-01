@@ -98,7 +98,9 @@ a setter.
    `*i` where the other takes `i, j`.
 4. **Augmented.** `s[i] op= v` converts the result of the operator, as an
    assignment converts its value. With a getter that gives a value and no setter, `s[i, j] = v` and
-   `s[i, j] op= v` are `immutablePlace`, after any error in the call of the getter and before one in `v` (`na_*`).
+   `s[i, j] op= v` are `immutablePlace`, after any error in the call of the getter and before one in `v` (`na_*`),
+   and so are those of `s[i]`. This holds for any `s`: a variable, a field, an element or the result of a call (`nr_*`).
+   Of several getters, the one that the index chooses decides: where it gives a reference, `s[i] = v` is stored (`ng_*`).
 
 5. **A setter called by its name**, `s.__setitem__(i, v)`, is a call like any other: it
    has no getter, and `v` converts once, to the setter's type (`wc_*`).

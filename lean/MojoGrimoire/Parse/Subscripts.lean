@@ -291,7 +291,7 @@ def storeIndices (prog : Program) (env : TyEnv) (q : Place) (args : List Expr) (
         .expr (bindMethod prog env q "__setitem__" (args ++ [keywordArg value e]))
       | none, [], i :: _ =>
         -- With no setter, only a reference that the getter returns is assigned to.
-        if gets.all (·.cand.fd.origin.isNone) then if values.length > 1 then unstored prog env q args else .assign (.index q i) e
+        if gets.all (·.cand.fd.origin.isNone) then if (storedIndices? prog env q i).isSome || values.length > 1 then unstored prog env q args else .assign (.index q i) e
         else .assign (memberBase prog env (bindIndices prog env q args)) e
       | none, _, _ => (storedFirst? prog env q args sets e).getD <|
         match names.any (·.isSome) || sets.any (·.params.getLast?.any (·.2.kind == .keyword)), (sets.map fun c => (c.params.getLast?.map (·.2.name)).getD "").eraseDups with

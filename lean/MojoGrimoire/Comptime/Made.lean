@@ -1,5 +1,6 @@
 import MojoGrimoire.Comptime.Names
 import MojoGrimoire.Parse.Keywords
+import MojoGrimoire.Core.Conditional
 import MojoGrimoire.Parse.ConversionOrder
 
 /-!
@@ -71,12 +72,29 @@ def callRuns (sc : Scope) (p : Program) (f : Name) (args : List MadeArg) (out : 
     | none => funCallees (withOverloads p p.funs f) f
   chosenCallee sc p (·.cand.name) out (cs.filter fun c => tag.all fun x => c.params.any (·.1.name == x))
 
-/-- The method `m` of the struct `s` that the operation `out` runs (`chosenCallee`), when it returns a value. -/
+/-- The method `m` of the struct `s` that the operation `out` runs (`chosenCallee`). -/
 def methodRuns (sc : Scope) (p : Program) (s m : Name) (out : Expr) : M (Option Callee) := do
   let methods := ((findStruct p s).map (·.methods)).getD []
   let named (c : Callee) := methodCallee s c.cand.name
   let some c ← chosenCallee sc p named out (methodCallees (withOverloads p methods m) s m) | return none
-  pure (if c.cand.fd.origin.isSome then none else some { c with cand := { c.cand with name := named c } })
+  pure (some { c with cand := { c.cand with name := named c } })
+
+/-- The call of the method `c` with the arguments `args`, its constants last (`constantsLast`). The first one is the receiver,
+which a static method does not take. -/
+def methodLast (c : Callee) (args : List MadeArg) : Option Expr :=
+  if !c.cand.static then constantsLast c args else
+  match args with
+  | (.place q, _) :: args => (constantsLast c args).map fun e => if foundFreely q then e else .call throughValueCall [.place q, e]
+  | _ => none
+
+/-- The call of the function value `f` of the type `t` with the arguments `args`, its constants last, or none when one
+of them has a name. -/
+def valueLast (t : Ty) (f : Expr) (args : List MadeArg) : Option Expr := do
+  guard (args.all fun (e, _) => (splitKeyword e).1.isNone)
+  let (made, others) := args.zipIdx.partition (·.1.2)
+  let all := others ++ made
+  guard (all.map (·.2) != List.range args.length)
+  pure (turnedValueCall t f (all.map (·.2)) (all.map (·.1.1)))
 
 /-- The value of the place `p`, as the receiver of a method. -/
 def receiverArg : Place → Expr
@@ -111,8 +129,21 @@ def madeLast (r : Reader) (sc : Scope) (e out : Expr) : M Expr := do
     -- No order of the operands of a number of lanes shows, and they may still convert.
     | some (.struct s) =>
       if (findStruct p s).any isLibraryLength then return none
-      pure ((← methodRuns sc p s m out).bind (constantsLast · args))
+      match (findStruct p s).bind (·.fields.lookup m), args with
+      -- A field holds the value that is called.
+      | some (.struct t), (.place q, _) :: args =>
+        pure ((← methodRuns sc p t "__call__" out).bind (methodLast · ((.place (.field q m), false) :: args)))
+      | some t@(.fn ..), (.place q, _) :: args => pure (valueLast t (.place (.field q m)) args)
+      | _, _ => pure ((← methodRuns sc p s m out).bind (methodLast · args))
+    | some t@(.fn ..) => pure (if m == "__call__" then valueLast t recv (args.drop 1) else none)
     | _ => pure none
+  let viaValue (c : Expr) (made : Bool) (src args : List Expr) : M (Option Expr) := do
+    viaMethod c "__call__" ((c, made) :: (← flagged src args))
+  if let .call f src := e then if sc.names.lookup f matches some .dynamic then
+    match out with
+    | .call g args => return (← viaValue (.place (.var g)) false src args).getD out
+    | .method q m args => return (← viaMethod (.place q) m ((.place q, false) :: (← flagged src args))).getD out
+    | _ => pure ()
   let other ← match e, out with
     | .call _ src, .call f args | .callValue _ _ src, .call f args =>
       let args ← flagged src args
@@ -122,7 +153,10 @@ def madeLast (r : Reader) (sc : Scope) (e out : Expr) : M Expr := do
       if (findStruct p f).isSome && c.any (fun c => c.params.any (·.2.kind == .variadic) && c.params.any (·.1.name.startsWith "$o")) then
         outside "a constant before other arguments of an initializer with `*xs` and parameters in brackets"
       pure (c.bind (constantsLast · args))
-    | .method q _ src, .method q' m args | .callValue _ (.place (.field q _)) src, .method q' m args =>
+    | .call f src, .callValue _ c args => viaValue c (← makesConstant r sc (.place (.var f))) src args
+    | .callValue _ f src, .callValue _ c args => viaValue c (← makesConstant r sc f) src args
+    | .method q _ src, .method q' m args | .callValue _ (.place (.field q _)) src, .method q' m args
+    | .callValue _ (.place (.index (.field q _) _)) src, .method q' m args =>
       let args ← flagged src args
       -- `S.m(x, …)` gives the receiver as an argument.
       if let .var s := q' then

@@ -90,7 +90,7 @@ lifetimes.
    - In such a type a parameter may be a generic type without its brackets, at any depth: it is not what
      is wrong with `def(List) -> Int`. A result may not, `invalidType`, and neither may a parameter without a
      name follow one with a name, which is found before all else (`ft_*`). As the type of a field it is
-     `invalidType` too, after what is wrong with a type in it (`gf_*`).
+     `invalidType` too, after what is wrong with a type in it (`gf_*`), and before the error of a field that cannot be destroyed (`ft_field_no_deinit`, #2501).
      A closure, a plain function and a struct that declares it conform, and
      a struct that only has the right `__call__` does not (`ge_struct_*`,
      `pa_p6`, `pa_p8`). Neither does a variable that holds a function, nor two
