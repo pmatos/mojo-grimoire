@@ -238,7 +238,7 @@ def openMember (r : Reader) (sc : Scope) (m : Meaning) (k : Name) : M (Option Me
     let some e := q.default.filter fun _ => closed.contains k | reject sc (.arityMismatch g sig.params.length given.length)
     let own : Scope := { sc with names := given ++ [("Self", m)], static := true }
     if (openFrom sig (given, closed)).any fun q => Expr.names q.name e then reject sc (.arityMismatch g sig.params.length given.length)
-    return some (← argumentFor r own own q e)
+    return some (← seeing g (argumentFor r own own q e))
   if !p.structs.any (·.name == g) then return none
   match ← constantOf (some g) (meaningText (← get).table m ++ ".") [("Self", m)] k with
   | some m => some <$> force r sc m

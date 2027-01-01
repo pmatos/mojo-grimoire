@@ -109,7 +109,8 @@ same place; that is `duplicate`, at the second. Other names, and
 the results, make no difference. So `(out self, n: Int)` and
 `(out self, *, n: Int)` are two initializers, and `(out self, m: Int)`
 repeats the first. The decorators of an initializer are checked last
-(`allDecorators`), before the next initializer.
+(`allDecorators`), before the next initializer. One of an extension repeats only those of the same
+extension.
 :::
 
 :::readable MojoGrimoire.Check.checkDelCount MojoGrimoire.Check.checkFieldDecls MojoGrimoire.Check.checkCopyField
@@ -148,7 +149,7 @@ MojoGrimoire.Check.initSignature 12504770562704062118
 
 MojoGrimoire.Check.initParams 12780984065725115411
 
-MojoGrimoire.Check.checkInits 167249273026201980
+MojoGrimoire.Check.checkInits 1661211000878010274
 
 MojoGrimoire.Check.checkInitDecls 746658408930019382
 

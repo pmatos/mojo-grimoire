@@ -258,7 +258,7 @@ def resolveStruct (prog : Program) :
         for (_, t) in sd.fields do
           if let some v ← fieldwiseCycle prog s pending t then
             r ← resolveStruct prog fuel chain true r v
-      if repeatedFieldwise sd then throw ⟨s, .duplicate "__init__"⟩
+      if repeatedFieldwise (prog.withOwnInits sd) then throw ⟨s, .duplicate "__init__"⟩
       (checkCopyField sd).mapError (⟨s, ·⟩)
       (allDecorators prog (if sd.trait then .trait else if prog.cases.any (·.name == s) then .caseType else .struct) s).mapError (⟨s, ·⟩)
       let mut held : List (List Name) := []

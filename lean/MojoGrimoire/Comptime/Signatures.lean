@@ -19,6 +19,23 @@ def ofSelf (s : Name) (fd : FunDecl) : FunDecl :=
   { fd with params := fd.params.map fun p =>
       if p.name == "self" && p.ty == .struct s then { p with ty := .struct "Self" } else p }
 
+/-- Gives the declaration `o` of the struct `sd`, whose parameters in brackets are
+`outer`, after the ones `earlier` in the source, the values of its own. `ident`
+tells it from the others of the struct, and `name` is what a call of it names. -/
+def declareOwn (r : Reader) (sd : StructDecl) (outer : List (Name × Meaning)) (earlier : List Own) (o : Own)
+    (ident name : Name) : M Own := do
+  let source := (← get).source
+  let params ← unknownParams r o.key o.sig [("Self", Meaning.type (.struct sd.name))] [o.source]
+  if o.repeats source (some sd.name) earlier then addError (.duplicate o.source.name)
+  let outer := if (source.extensionOf o.markerKey).isSome then [] else outer
+  if let some x := (params.map (·.1) ++ o.source.params.map (·.name)).find? (outer.lookup · |>.isSome) then
+    addError (.duplicate x)
+  if let some a := o.source.params.find? (params.lookup ·.name |>.isSome) then addError (.duplicate a.name)
+  if o.sig != {} then
+    let key ← instanceKey s!"{sd.name}.{o.source.name}#{ident}" params
+    modify fun st => { st with instances := (key, name) :: st.instances }
+  pure { o with params, name }
+
 /-- The declaration `o` of the index `index` of the struct `owner`, or of the file, as one that waits. -/
 def Own.unread (o : Own) (owner : Option Name) (index : Nat) : Unread :=
   { owner, index, source := o.source, key := o.key, name := o.name, sig := o.sig, params := o.params }
@@ -34,17 +51,27 @@ def wait (u : Unread) : M Unit := do
   endWait u.key
   modify fun st => { st with unread := st.unread ++ [u] }
 
+/-- Runs `x` with the extensions that are known at the turn of `d`, and goes back to the turn that asked for it. -/
+def atTurn {α : Type} (d : Decl) (x : M α) : M α := do
+  let st ← get
+  headsAbove d
+  let a ← x
+  modify fun after => { after with place := st.place, turn := st.turn, headed := st.headed }
+  pure a
+
 /-- The signature of `u`, with a stub for its body. -/
 def signatureOf (r : Reader) (u : Unread) : M FunDecl := do
-  let some s := u.owner | do
+  let some s := u.owner | atTurn (.func u.index) do
     let facts ← signatureFacts r u.key u.params u.sig
     noteWhole facts
     stub r u.params { u.source with name := u.name } (.func u.index) facts
   let st ← get
-  let facts ← signatureFacts r s (((st.structs.lookup s).map (·.2)).getD []) ((signature? st.source s).getD {})
-  let names := u.params ++ [("Self", Meaning.type (.struct s))]
-  let facts ← signatureFacts r u.key names u.sig facts
-  stub r names { ofSelf s u.source with name := u.name } (.method s u.index) facts
+  atTurn (.struct (st.source.structs.findIdx (·.name == s)) []) do
+    let ofStruct ← signatureFacts r s (((st.structs.lookup s).map (·.2)).getD []) ((signature? st.source s).getD {})
+    -- A method of an extension does not know the condition of the struct.
+    let names := u.params ++ [("Self", Meaning.type (.struct s))]
+    let facts ← signatureFacts r u.key names u.sig (if (st.source.extensionOf u.key).isSome then [] else ofStruct)
+    stub r names { ofSelf s u.source with name := u.name } (.method s u.index) facts
 
 /-- Puts the signature `fd` of `u` in the program. A method that is not there yet comes last. -/
 def placeSignature (u : Unread) (fd : FunDecl) : M Unit := do

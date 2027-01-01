@@ -109,6 +109,25 @@ def besideDecorator (line depth : Nat) : List Token → Bool
     | u => t.line == line && u != .newline &&
         ((depth == 0 && decoratedKeywords.any (u == .ident ·)) || besideDecorator line depth ts)
 
+/-- What follows the list in brackets whose opening one stands before `ts`, inside `depth` more. -/
+def afterList (depth : Nat) : List Token → List Token
+  | [] => []
+  | t :: ts => match t.tok with
+    | .sym "(" | .sym "[" | .sym "{" => afterList (depth + 1) ts
+    | .sym ")" | .sym "]" | .sym "}" => if depth == 0 then ts else afterList (depth - 1) ts
+    | _ => afterList depth ts
+
+/-- The error of the name or of the missing `:` of the extension whose `__extension` stands on the
+line `line` before `ts` (#2503). -/
+def extensionError (line : Nat) (ts : List Token) : Option SyntaxError :=
+  if let some e := nameError line ts then some e else
+  let lists := ["[", "("].foldl (init := ts.drop 1) fun rest opening => match rest with
+    | t :: more => if t.tok == .sym opening then afterList 0 more else rest
+    | [] => []
+  -- The name before a `.` is looked up first, and is that of no struct.
+  if lists.head?.any fun t => t.tok == .sym ":" || t.tok == .sym "." then none else
+    some ⟨(lists.head?.map (·.line)).getD line, "expected ':' in extension definition"⟩
+
 /-- The first error of the line at file scope that starts with `t`, before
 the tokens `ts`, or of a part of it after a `;`, if it is one that precedes
 the errors of the signatures and of the bodies. `first` tells the first part
@@ -120,7 +139,8 @@ def fileLineError (t : Token) (ts : List Token) (first decorated : Bool) : Optio
   match t.tok with
   | .ident "def" | .ident "struct" | .ident "trait" | .ident "enum" | .ident "union" =>
     if first then nameError t.line ts else error
-  | .ident "fn" | .ident "__extension" | .ident "__enum" => none
+  | .ident "__extension" => if first then extensionError t.line ts else error
+  | .ident "fn" | .ident "__enum" => none
   | .sym "@" => if besideDecorator t.line 0 ts then some ⟨t.line, "a decorator stands on a line of its own"⟩ else none
   | .ident "from" | .ident "import" => if decorated then error else importLineError (t :: ts)
   | .ident "async" => if after == some (.ident "def") then nameError t.line (ts.drop 1) else error

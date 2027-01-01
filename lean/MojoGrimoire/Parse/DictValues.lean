@@ -208,7 +208,7 @@ def containsCall (prog : Program) (env : TyEnv) (elements : List Ty → List (Ex
     if isMethodRef a.1 then (.call chainMisfit [], none) else if isSeveralRef a.1 then severalAsText a.1 else
     (.call "$textIn" [borrowedTransfer (ownText a).1, borrowedTransfer (ownText b).1], some .bool)
   let search (row t : Ty) : Option (Expr × Option Ty) :=
-    if !equatable prog t then
+    if !heldEquatable prog t then
       if (materialized a.1 a.2).any (· != t) && (heldTy? prog t).isNone && !(findStruct prog (typeName t)).any (!·.implicitInits.isEmpty) then some (.call chainMisfit [], none) else
       some (.call (unmetCallee (unprovenMethod prog row "__contains__") "__contains__") [borrowedTransfer b.1, borrowedTransfer a.1], some .bool) else do
       let [a, b] := elements [t, row] | none
@@ -225,7 +225,7 @@ def containsCall (prog : Program) (env : TyEnv) (elements : List Ty → List (Ex
   | row@(.listIter t (.view _)) =>
     if isTextSpan row then return textIn a b
     let [a, _] := elements [t, row] | none
-    if equatable prog t && a.2 == some t then search (.listIter t (.view .inferred)) t else
+    if heldEquatable prog t && a.2 == some t then search (.listIter t (.view .inferred)) t else
     let p := match b.1 with | .place p => p | e => .deref "$refView" e
     some (.method p (noMatchName "__contains__") [borrowedTransfer a.1], none)
   | .string => pure (textIn a b)

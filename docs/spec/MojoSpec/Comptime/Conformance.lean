@@ -42,7 +42,7 @@ comes after the errors of the types in all bodies.
 *Rule: requirements where the condition holds.* A struct is checked once against
 each of its traits, with the condition of the trait known, whether or not the
 program uses it. Of its methods with the signature of a requirement, those whose
-`where` is false there do not count. One must be left, whose `where` is proved.
+`where` is false there do not count, nor does one of an extension, unless an extension gives the trait. One must be left, whose `where` is proved.
 If none is left the trait must give the method, and no other trait of the struct
 may give the same one where both conditions can hold. Otherwise the struct is
 `traitConformance`. If the struct writes no copy of its own, each field must be
@@ -65,7 +65,7 @@ MojoGrimoire.Comptime.headAgrees 1862478446932262253
 
 MojoGrimoire.Comptime.addLate 16408523626414732111
 
-MojoGrimoire.Comptime.declaredConformances 10950685873566376056
+MojoGrimoire.Comptime.declaredConformances 3868911875951065827
 
 MojoGrimoire.Comptime.declaredFields 13652879446763456145
 

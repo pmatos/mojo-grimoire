@@ -14,6 +14,17 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
+/-- The method that reads the last part of the place `p`: of several getters, the one that takes the index. -/
+def TyEnv.readingGetter (prog : Program) (env : TyEnv) (p : Place) : Name :=
+  let m := match p with
+    | .index _ i => getterOf i
+    | _ => "__getitem__"
+  match (inferExpr prog env .unknown (.place p)).1 with
+  | .call f _ => match calleeMethod (f.dropPrefix changingMark).toString with
+    | some (_, g, _) => if isAmbiguousName g || (overloadIndex g).isSome && baseName g == m then g else m
+    | none => m
+  | _ => m
+
 /-- Whether inference made `made` from the index `i` by a conversion. -/
 def convertedFrom (prog : Program) (env : TyEnv) (i made : Expr) : Bool :=
   match made with

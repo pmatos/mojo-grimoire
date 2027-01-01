@@ -79,3 +79,12 @@ rules of the patterns.
   it gives `consumingManager` (#1821).
 - `Dict` and `Set` (#1770): braces with no type to build give
   `invalidType`, and an unfit element or key `typeMismatch`.
+
+## Extensions of a struct
+
+`diagnostics-extensions.json` holds three messages of an extension's head
+(#2503). `can't find a struct named 'N'` gives `unknownVariable`, also when
+`N` names something else than a struct, since the search is for structs only.
+`conformance messages are only supported on structs` and `a struct must be
+register passable in order to inherit from a register passable trait` give
+`traitConformance`, as the other messages about a list of traits do.

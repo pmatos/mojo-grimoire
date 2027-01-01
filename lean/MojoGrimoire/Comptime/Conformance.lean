@@ -131,7 +131,8 @@ def declareDoubles (sd : StructDecl) : M Unit := do
 /-- Checks the struct `sd` against the traits of its head, those with a
 condition where it holds: a copy that the language writes needs every field to be
 copyable, and each method that a trait has must be met by one method of the
-struct whose `where` is proved, or by none, if the trait gives it. -/
+struct whose `where` is proved, or by none, if the trait gives it. A method of an extension counts for a trait that
+an extension gives alone. -/
 def declaredConformances (r : Reader) (sd : StructDecl) : M Unit := do
   let source := (← get).source
   let conditions := (((signature? source sd.name).getD {}).conditions).eraseDups
@@ -147,6 +148,7 @@ def declaredConformances (r : Reader) (sd : StructDecl) : M Unit := do
   unless headAgrees (← get) sd.conformances claims do addLate sd (.traitConformance sd.name (conditions.head?.elim "" (·.1)))
   let some made := findStruct (← get).out sd.name | return
   let mut given : List (Name × FunDecl × Claim) := []
+  let origins := source.methodOrigins sd
   for (k, c) in sd.conformances.map (·, none) ++ whole.map fun (k, c) => (k, some c) do
     let (holds, claim) ← match c with
       | some c => do let (b, claim, _) ← conditionHolds r sd c; pure (b, claim)
@@ -163,7 +165,8 @@ def declaredConformances (r : Reader) (sd : StructDecl) : M Unit := do
       for req in tr.methods do
         let mut left : List Bool := []
         for ((fd, own), i) in (made.methods.zip (← asDeclared sd).methods).zipIdx do
-          if fitsRequirement out tr.name sd.name req { fd with name := own.name } &&
+          if (origins[i]?.join.isNone || source.isGiven sd.name k) &&
+              fitsRequirement out tr.name sd.name req { fd with name := own.name } &&
               tr.statics.contains req.name == sd.statics.contains own.name then
             match whereOf source sd i with
             | none => left := left ++ [true]

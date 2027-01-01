@@ -43,7 +43,7 @@ MojoGrimoire.Parse.copiedOwnerSource 11906374261328103320
 
 MojoGrimoire.Parse.writtenSingleSource 3646670476720539809
 
-MojoGrimoire.Parse.singleOwnerDecl 2422944554086862137
+MojoGrimoire.Parse.singleOwnerDecl 4829884649972234953
 
 MojoGrimoire.Parse.endedSingleSource 11819180993030275022
 ```

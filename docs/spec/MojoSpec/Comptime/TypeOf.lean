@@ -70,7 +70,7 @@ MojoGrimoire.Comptime.typeOfMeaning 18387911032366803933
 
 MojoGrimoire.Comptime.boundMethod? 17599802744758107291
 
-MojoGrimoire.Comptime.errorOf 17943268754671052743
+MojoGrimoire.Comptime.errorOf 14351862470751719003
 
 MojoGrimoire.Comptime.unreadResult 374481001952810698
 

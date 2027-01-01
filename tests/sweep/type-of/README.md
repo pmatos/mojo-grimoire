@@ -132,6 +132,8 @@ In one sentence: `type_of(e)` is a type, the one `e` has as an expression;
     - A struct that conforms to `Comparable` may have a `__lt__` whose signature asks for the type of an expression on
       `self`: `-> type_of(self.by < o.by)` (`im_lt_*`). It may even use `max(self, o)` or `self > o` (`im_max_recursive_lt`,
       `im_gt_recursive_lt`), but `self < o` is `recursiveStruct` (`im_self_recursive_lt`).
+    - The methods of an [extension](../extensions/README.md) follow the same rule (`ex_*`). A signature that is needed early
+      still sees only the extensions that are known where it stands (`ex_writable_above`).
 
 Points 3 to 5 were tested on random expressions: for 150 of them,
 `var y: type_of(e) = e` and `var y = e` behaved alike in all, 20 of which are
@@ -157,7 +159,8 @@ without types are errors of syntax (`ta_noparen`, `ta_star`, `ta_walrus`,
 happen; `lit_*`, `lv_*`, `ta_*`: literals and forms; `ty_*`: which type;
 `lt_*`: parameters of the types of literals; `tn_*`: the name; `od_*`: signatures
 that need others, `_first` and `_later` for where the other stands; `oc_*`: constants, fields and
-signatures that need such signatures; `im_*`: methods that are called without their names.
+signatures that need such signatures; `im_*`: methods that are called without their names; `ex_*`: the same with
+extensions.
 Most name their types with [reflection](../reflection/README.md).
 
 ## Status
@@ -165,7 +168,7 @@ Most name their types with [reflection](../reflection/README.md).
 `behind.json` has what the model still gets wrong, among it (#2501):
 
 - `type_of` of a call in a constant of the file (`od_alias`), where the call's own result is a `type_of`;
-- a result that is the type of a literal (`od_fun_none`);
+- a result that is the type of a literal (`od_fun_none`, `ex_writable`);
 - the type of a pointer to a variable of the function around, for a parameter of a nested
   function (`od_vari_ptr`, `od_one_ptr`);
 - `type_of(3 if V(3) == V(3) else 4)`, whose condition is known: the model takes it for the type of a literal (`im_eq_ask`),

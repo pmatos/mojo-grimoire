@@ -108,6 +108,8 @@ constant or a parameter, or the arm of a conditional between two of these that
 its test picks. While the test is not known, the value is not either. -/
 def dtypeOf? (r : Reader) (sc : Scope) (e : Expr) : M (Option Expr) := do
   if let .place p := e then if let some e ← numberDType? sc p then return some e
+  -- What stands for an open parameter is a value as it is.
+  if let .place (.var x) := e then if x.startsWith "DType.$" then return some e
   if let some k := dtypeName? e then return some (← dtypeMember sc k)
   match e with
   | .call "$if" [c, a, b] => do

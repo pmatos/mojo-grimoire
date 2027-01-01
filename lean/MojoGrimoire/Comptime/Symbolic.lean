@@ -3,6 +3,7 @@ import MojoGrimoire.Comptime.Signatures
 import MojoGrimoire.Comptime.ClaimedEnds
 import MojoGrimoire.Comptime.Requirements
 import MojoGrimoire.Comptime.HeldMembers
+import MojoGrimoire.Comptime.GivenMembers
 
 /-!
 A program with compile-time code as a program without it that is valid, up
@@ -25,22 +26,6 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 def ordered (x : M Unit) : M (List Decl) := do
   x
   modifyGet fun st => (st.out.order, { st with out := { st.out with order := [] } })
-
-/-- Gives the declaration `o` of the struct `sd`, whose parameters in brackets are
-`outer`, after the ones `earlier` in the source, the values of its own. `ident`
-tells it from the others of the struct, and `name` is what a call of it names. -/
-def declareOwn (r : Reader) (sd : StructDecl) (outer : List (Name × Meaning)) (earlier : List Own) (o : Own)
-    (ident name : Name) : M Own := do
-  let source := (← get).source
-  let params ← unknownParams r o.key o.sig [("Self", Meaning.type (.struct sd.name))] [o.source]
-  if o.repeats source (some sd.name) earlier then addError (.duplicate o.source.name)
-  if let some x := (params.map (·.1) ++ o.source.params.map (·.name)).find? (outer.lookup · |>.isSome) then
-    addError (.duplicate x)
-  if let some a := o.source.params.find? (params.lookup ·.name |>.isSome) then addError (.duplicate a.name)
-  if o.sig != {} then
-    let key ← instanceKey s!"{sd.name}.{o.source.name}#{ident}" params
-    modify fun st => { st with instances := (key, name) :: st.instances }
-  pure { o with params, name }
 
 /-- The struct `done` of the program with the signatures of the initializers `inits`
 of the struct `sd` of the source. Those with parameters in brackets can be told
@@ -77,12 +62,14 @@ def declared (r : Reader) : M Program := do
     let fd := { o.source with name := o.name, params := [], result := .noneType, body := stubBody }
     if asksInSignature o.source then unreadSignature o.key fd else fd
   let funs := ownSignatures source none source.funs
+  let givers := source.extensions.filter fun e => !e.traits.isEmpty || !(headErrors source e).isEmpty
   modify fun st => { st with
+    givers, extended := source.extendedLibrary
     unread := (funs.zipIdx.filter fun (o, _) => !o.isPlain && o.sig == {}).map fun (o, i) => o.unread none i
     out :=
     { structs := source.structs.map empty, funs := funs.map bare, mark := source.mark, shown := source.shown, imported := source.imported
-      cases := source.cases, decorators := source.decorators.filter fun (k, _) =>
-        k.startsWith constantKeyStart || source.structs.any fun sd => sd.trait && sd.name == k } }
+      cases := source.cases, decorators := source.decorators.filter fun (k, ds) =>
+        k.startsWith constantKeyStart || ds.any (·.name == extendsDecorator) || source.structs.any fun sd => sd.trait && sd.name == k } }
   -- The structs with no parameters, which those of an earlier one may name.
   for sd in source.structs do
     if !sd.trait && ((signature? source sd.name).getD {}).params.isEmpty then
@@ -132,7 +119,7 @@ def declared (r : Reader) : M Program := do
     if o.repeats source none funs' then addError (.duplicate o.source.name)
     if let some a := o.source.params.find? (params.lookup ·.name |>.isSome) then addError (.duplicate a.name)
     else if let some shape ← signatureShape r o.source o.sig then
-      let earlier := (funs.take i).filter fun q => q.source.name == o.source.name && (q.sig != {} || o.sig != {})
+      let earlier := (funs.take i).filter fun q => q.source.name == o.source.name && q.giver source == o.giver source && (q.sig != {} || o.sig != {})
       if ← earlier.anyM fun q => return (← signatureShape r q.source q.sig) == some shape then addError (.duplicate o.source.name)
     let key ← instanceKey s!"{o.source.name}#{i}" params
     modify fun st => { st with instances := (key, o.name) :: st.instances }
@@ -145,6 +132,7 @@ def declared (r : Reader) : M Program := do
   let setFuns (plain : Bool) : M Unit := do
     for (o, i) in funs'.zipIdx do
       if plainSignature o.source == plain && !asksInSignature o.source then
+        headsAbove (.func i)
         let facts ← if plain then pure [] else signatureFacts r o.key o.params o.sig
         noteWhole facts
         endWait o.key
@@ -159,6 +147,7 @@ def declared (r : Reader) : M Program := do
       if o.isPlain || all && !asksInSignature o.source then
         endWait o.key
         let names := o.params ++ [("Self", Meaning.type (.struct sd.name))]
+        let facts := if (source.extensionOf o.key).isSome then [] else facts
         let facts ← if all then signatureFacts r o.key names o.sig facts else pure []
         some <$> stub r names { ofSelf sd.name o.source with name := o.name } (.method sd.name j) facts
       else
@@ -168,15 +157,16 @@ def declared (r : Reader) : M Program := do
     unless sd.trait do setStruct i { sd with methods := ← methodStubs sd i false }
   for (sd, i) in source.structs.zipIdx do
     unless sd.trait do
+      headsAbove (.struct i [])
       let names := [("Self", Meaning.type (.struct sd.name))]
       let sc : Scope := { names, within := declScope sd.name, static := true, facts := ← structFacts sd i }
       let fields ← sd.fields.mapM fun (f, t) => do
-        pure (f, ← noting (.fields sd.name) f do storedField sd.name sd f (← readFieldTy (r.ty sc) f t))
+        pure (f, ← noting (.fields sd.name) f <| seeing sd.name do storedField sd.name sd f (← readFieldTy (r.ty sc) f t))
       let outer := (((← get).structs.lookup sd.name).map (·.2)).getD []
       let twice ← repeatedFields ((source.structs[i]?).getD sd) (outer.map (·.1))
       -- The conditions of its head have their errors at the turn of the struct.
       let around ← takeExtra
-      let sd ← conditioned r sd.name sd outer
+      let sd := withGivenValues source (← conditioned r sd.name sd outer)
       let checks ← ordered (declareChecks sd.name)
       around.forM addExtra
       before := before.set i ((before[i]?).getD [] ++ checks)
@@ -186,6 +176,7 @@ def declared (r : Reader) : M Program := do
         fields := fields ++ twice, methods := ← methodStubs sd i false, init := none, deinit := sd.deinit.map fun _ => stubBody, replacedInits := [] }
   for (sd, i) in source.structs.zipIdx do
     unless sd.trait do
+      headsAbove (.struct i [])
       let ms := (structs[i]?).getD []
       let facts ← structFacts sd i
       let inits ← withInits r sd ((← get).out.structs.getD i sd) (((owns[i]?).map (·.2.2)).getD []) facts
@@ -216,7 +207,11 @@ def declared (r : Reader) : M Program := do
     refuseKept r slot names fd
     readTask r { slot, source := fd, names := bodyNames fd names, facts }
     refuseClaimed r slot names facts fd
-  for (d, at_) in decls.zipIdx do
+  modify fun st => { st with headed := [] }
+  let mut starts : List (Nat × Nat) := []
+  for (d, at_) in checkedOrder source givers decls do
+    starts := starts ++ [(at_, order.length)]
+    bodyTurn d at_
     order := order ++ (← ordered (declaredConstants r none [] (·.before == at_)))
     match d with
     | .struct i _ =>
@@ -271,6 +266,7 @@ def declared (r : Reader) : M Program := do
           declaredIteration sd traits
           declaredRequirements r sd ms conformed
           declaredConformances r sd
+          declaredGiven r sd
           declareChecks sd.name (.promised sd.name)
           declaredFields r sd
           declareChecks sd.name
@@ -287,15 +283,18 @@ def declared (r : Reader) : M Program := do
           let facts ← declaredClaims r key ((signature? source key).getD {}) [] names facts
           order := order ++ (← body (.deinit i) (deinitDecl sd.name b) names facts [])
         for (o, k) in ms.zipIdx do
+          let facts := if ← besideCondition sd.name sig o.sig o.key then [] else facts
           let facts ← declaredClaims r o.key o.sig o.params names facts o.source.params
           declaredBounds r sd.name o.sig fun _ => true
           if ← refuseSplit [("Self.", sig), ("", o.sig)] o.source then order := order ++ (← ordered declareChecks)
           order := order ++ (← body (.method i k) o.source (o.params ++ calledNames o.sig o.params ++ names) facts (o.params.map (·.1)))
         order := order ++ (← ordered declareChecks)
+        modify fun st => { st with unproven := "" }
       order := order ++ [d]
     | .func i =>
       order := order ++ (beforeFuns[i]?).getD []
       let some o := funs'[i]? | pure ()
+      noteTurn o.source.name
       let facts ← declaredClaims r o.key o.sig o.params [] [] o.source.params
       noteWhole facts
       declaredBounds r o.source.name o.sig fun x =>
@@ -307,7 +306,7 @@ def declared (r : Reader) : M Program := do
       order := order ++ (← ordered declareChecks)
       order := order ++ (← body (.func i) o.source (o.params ++ calledNames o.sig o.params) facts (o.params.map (·.1)))
       order := order ++ [d]
-  order := order ++ (← ordered (declaredConstants r none [] (·.before ≥ decls.length)))
+  order := textOrder givers starts order ++ (← ordered (declaredConstants r none [] (·.before ≥ decls.length)))
   settleConversions r [] (pure ()) roundLimit
   let out := (← get).out
   let hasStruct (i : Nat) := order.any fun | .struct j _ => i == j | _ => false

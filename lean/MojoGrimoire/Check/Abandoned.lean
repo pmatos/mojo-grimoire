@@ -348,17 +348,18 @@ def abandonedValue (edged : Program) (resolved : Resolutions) (fd : FunDecl) : O
   | .error (.missingExplicitDestruction x) => some x
   | _ => abandonedBlock edged env ((fd.params.filter (·.conv != .owned)).map (·.name)) fd.body
 
-/-- The methods of the structs of `prog` whose ends are checked elsewhere or
+/-- The bodies of the program `prog` whose ends are checked elsewhere or
 nowhere: the defaults that a struct takes from its traits (#1333), which the
 order of the declarations leaves out and which are checked where the trait
-stands, and the requirements of a trait, which have no body in which their
-parameters could die. -/
+stands, and the requirements of a trait and what stands for the signature of an imported function
+(`importedCheck`), which have no body in which their parameters could die. -/
 def takenBodies (prog : Program) : List Name :=
-  (prog.order.flatMap fun
+  ((prog.order.flatMap fun
     | .func _ => []
     | .struct i ms => match prog.structs[i]? with
       | some sd => (sd.methods.zipIdx.filter fun (_, j) => !ms.contains (.method j)).map (sd.name ++ "." ++ ·.1.name)
-      | none => []) ++ prog.structs.flatMap fun sd => sd.required.map (methodCallee sd.name ·)
+      | none => []) ++ prog.structs.flatMap fun sd => sd.required.map (methodCallee sd.name ·)) ++
+    (prog.funs.map (·.name)).filter (isImportedCheck prog.mark)
 
 /-- Whether what dies in the body named `w` needs no check. The library's own
 functions and methods end each value that must be destroyed by a call, or a

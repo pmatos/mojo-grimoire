@@ -126,9 +126,9 @@ def sharedOwnerDecl (prog : Program) (s : Name) (t : Ty) : Option StructDecl := 
   let read := fromSource [("T", t), ("Owner", .struct s), ("Self", .struct s), ("Hasher", .struct anyHasherName),
     ("Cell", .struct (appliedName sharedCell [Print.tyText t])),
     ("Enter", .struct (numberCallee "enter" (.int .uint64))), ("Leave", .struct (numberCallee "leave" (.int .uint64)))] []
-  let equal := t != .noneType && equatable prog t
-  let hashes := hashable prog t
-  let writes := printable prog t
+  let equal := t != .noneType && heldEquatable prog t
+  let hashes := heldHashable prog t
+  let writes := heldPrintable prog t
   let moves := !lacksBound prog t "Movable"
   let sd ← joined ((read sharedOwnerSource).toList ++ (if moves then (read endedOwnerSource).toList else []) ++
     (if equal then (read equalOwnerSource).toList else []) ++

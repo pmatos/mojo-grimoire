@@ -10,6 +10,15 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
+:::readable MojoGrimoire.Comptime.boundedType
+*Definition: archetypes.* A type parameter `T: K & L` stands as a type of
+which only the bounds are known: it has the members that `K` and `L` promise. A
+value of it is copied, moved or destroyed only when a bound says so. It is made
+as the initializers say that `K` and `L` ask for, and with no argument when a
+bound is `Defaultable`. Where `K` and `L` ask for methods of one name with other
+types of parameters, it has them all.
+:::
+
 :::readable MojoGrimoire.Comptime.Offered MojoGrimoire.Comptime.ownedType MojoGrimoire.Comptime.Offered.agree
 *Definition: methods that agree.* Two traits that ask for a method with the same
 parameters ask for one method when the results are written alike too. There,
@@ -44,6 +53,8 @@ to pass `x.f()` for a parameter of the type `Y: Writable` is `typeMismatch`.
 :::
 
 ```pins
+MojoGrimoire.Comptime.boundedType 14125065862314160906
+
 MojoGrimoire.Comptime.Offered 14389334942349401103
 
 MojoGrimoire.Comptime.ownedType 4537321205611033968

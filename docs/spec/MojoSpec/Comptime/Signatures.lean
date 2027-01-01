@@ -10,9 +10,16 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.ofSelf MojoGrimoire.Comptime.signatureOf MojoGrimoire.Comptime.placeSignature MojoGrimoire.Comptime.Own.unread
+:::readable MojoGrimoire.Comptime.declareOwn
+*Rule: the members of a struct.* A method or an initializer that repeats an earlier one of its struct is `duplicate`, and so is a
+parameter in brackets with the name of one of the struct. One of an extension repeats only those of the same extension,
+and may name its parameters as it likes.
+:::
+
+:::readable MojoGrimoire.Comptime.ofSelf MojoGrimoire.Comptime.signatureOf MojoGrimoire.Comptime.atTurn MojoGrimoire.Comptime.placeSignature MojoGrimoire.Comptime.Own.unread
 *Definition: the signature of a declaration.* The types in it are read in the scope of the parameters in brackets, where
-the claims of the declaration and of its struct hold, and `Self` is the struct.
+the claims of the declaration and of its struct hold, and `Self` is the struct. A method of an extension does not know the
+claims of the struct. A signature sees the extensions that are known where it stands, also when something above it needs it.
 :::
 
 :::readable MojoGrimoire.Comptime.Own.isPlain MojoGrimoire.Comptime.wait MojoGrimoire.Comptime.endWait MojoGrimoire.Comptime.State.withUnread MojoGrimoire.Comptime.readUnread MojoGrimoire.Comptime.retryUnread MojoGrimoire.Comptime.readImplied MojoGrimoire.Comptime.readNeeded MojoGrimoire.Comptime.readRest
@@ -47,6 +54,10 @@ one that needs itself, are `recursiveStruct`.
 :::
 
 ```pins
+MojoGrimoire.Comptime.declareOwn 3819998979845559866
+
+MojoGrimoire.Comptime.atTurn 892651727304730939
+
 MojoGrimoire.Comptime.ofSelf 15603950377487511782
 
 MojoGrimoire.Comptime.Own.unread 6608048731296493757
@@ -57,7 +68,7 @@ MojoGrimoire.Comptime.endWait 14400753521464106272
 
 MojoGrimoire.Comptime.wait 7455825258243814517
 
-MojoGrimoire.Comptime.signatureOf 5317571842640590332
+MojoGrimoire.Comptime.signatureOf 16814432073798846541
 
 MojoGrimoire.Comptime.placeSignature 12637403781646254826
 

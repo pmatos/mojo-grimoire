@@ -12,11 +12,12 @@ open MojoSpecSite
 
 Which types `print` and `String` can write, nested lists and arrays included.
 
-:::readable MojoGrimoire.Check.printable
+:::readable MojoGrimoire.Check.printable MojoGrimoire.Check.heldPrintable
 *Definition: printable types.* A value that `print` or `String` can write is a
 number but a `Float4_e2m1fn`, a $`\mathsf{Bool}`, a `String`, an `Error`, the value of a type
 parameter bound by `Writable`, or a list or an array of values that
-`print` can write, nested ones and structs included. A quoted literal is written as
+`print` can write, nested ones and structs included. An element that
+is `Writable` only by an extension does not count (`heldPrintable`). A quoted literal is written as
 its text. A user declaration named `Error` does not acquire the built-in
 type's ability to print. A handler still receives the built-in type.
 A value of a struct can be written when the struct declares `Writable`,
@@ -73,7 +74,7 @@ MojoGrimoire.Check.writeParts 13014391118409234583
 
 MojoGrimoire.Check.unresolvedPrint 13855472730127885571
 
-MojoGrimoire.Check.printable 16998723516152850837
+MojoGrimoire.Check.printable 11959962396629291049
 
 MojoGrimoire.Check.writesItself 8404530393257109918
 
@@ -86,4 +87,7 @@ MojoGrimoire.Check.writesUncopyable 12494931878482322875
 MojoGrimoire.Check.ownWriter? 3366014636403671712
 
 MojoGrimoire.Check.suppliedRepr 15509243409238464980
+
+MojoGrimoire.Check.heldPrintable 11469604300104609024
+
 ```

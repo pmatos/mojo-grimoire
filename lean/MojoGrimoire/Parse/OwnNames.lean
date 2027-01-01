@@ -77,7 +77,7 @@ def needsOwnNames (text : FileItems) : Bool :=
     | _ => none
   -- `comptime _ = 3` names nothing.
   let types := text.items.filterMap fun i => match i.form with
-    | .declares .function _ | .imports _ | .declares .constant "_" => none
+    | .declares .function _ | .imports _ | .extends _ | .declares .constant "_" => none
     | .declares _ x => some x
   let repeated := types.any fun x => x == "std" || file.count x > 1
   file.any inPrelude || text.error.isSome && repeated || text.items.any (declaresAgain types)

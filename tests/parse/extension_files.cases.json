@@ -1,0 +1,5 @@
+{"page": "conformance-parse-extensions.md", "rows": {
+"r21": "A field in the body of an extension, in a file that the program imports a name of"
+}, "cases": [
+{"name": "extension_r21_m_err_field_imported", "files": {"main.mojo": "from a import P\ndef main():\n    print(P(1).x)\n", "a.mojo": "@fieldwise_init\nstruct P(Copyable):\n    var x: Int\n__extension P:\n    var y: Int\n"}, "file": "a.mojo", "line": 5, "diagnostic": "global variables are not supported; move this into a function body or use 'comptime' to declare a constant"}
+]}

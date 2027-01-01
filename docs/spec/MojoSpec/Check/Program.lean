@@ -142,7 +142,7 @@ archetype of a type parameter, all of them requirements.
 initializer of its own gets a copy
 initializer synthesized from its fields, so each field's type must be
 copyable; one that declares `ImplicitlyCopyable` needs each field's type
-implicitly copyable. Otherwise the struct is rejected with
+implicitly copyable. A type that only an extension makes `Copyable` counts here. Otherwise the struct is rejected with
 `uncopyableField`, naming its first such field, as Mojo does at
 the declaration, even when nothing copies the struct. A struct that declares its
 own copy initializer has none synthesized, so its fields may be of any type. Where `Copyable`
@@ -189,7 +189,7 @@ MojoGrimoire.Check.resolvesBefore 7162634945645058829
 
 MojoGrimoire.Check.resolvedBefore 5966507619971520559
 
-MojoGrimoire.Check.checkFun 16849837694180415064
+MojoGrimoire.Check.checkFun 16933017291382026978
 
 MojoGrimoire.Check.checkMethod 7681785142823078703
 
@@ -203,7 +203,7 @@ MojoGrimoire.Check.memberCheck 11355793474920159978
 
 MojoGrimoire.Check.checkStruct 6029481746774272781
 
-MojoGrimoire.Check.checkCopying 2402409001395937461
+MojoGrimoire.Check.checkCopying 8364274064473649916
 
 MojoGrimoire.Check.located 16796575033288478659
 
