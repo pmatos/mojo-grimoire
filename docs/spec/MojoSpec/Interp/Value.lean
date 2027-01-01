@@ -109,7 +109,7 @@ UTF-8, and a zero byte follows the last one.
 *Definition: parts read as another type.* The last step of a path may read bytes
 at another type (`MojoGrimoire.Interp.Window`). The value is made of the bits of
 the numbers that the bytes belong to. A write changes only the bytes that it
-covers, in one number or in several. An empty `Optional` of a tuple writes only the number that says that it is empty. Taking such a value away changes no byte. A byte that is neither 0 nor 1 is no
+covers, in one number or in several. An empty `Optional` of a tuple writes the number that says that it is empty, and its other bytes then hold no value. An `Optional` of a tuple can be read once that number is there. Taking such a value away changes no byte. A byte that is neither 0 nor 1 is no
 `Bool`. Bytes that belong to no number can be written, with no effect, but not
 read. In new memory a number may be written byte by byte, and it can be read once
 each of its bytes is there.
@@ -232,11 +232,11 @@ MojoGrimoire.Interp.Value.heldBytes? 5151865221427771115
 
 MojoGrimoire.Interp.Value.ofBytes 4216811123032251673
 
-MojoGrimoire.Interp.Value.throughWindow 6349184241413337401
+MojoGrimoire.Interp.Value.throughWindow 8452340137040216129
 
 MojoGrimoire.Interp.Window.written 12539488055070171302
 
-MojoGrimoire.Interp.Value.writeWindow 7503973995713333877
+MojoGrimoire.Interp.Value.writeWindow 15363864113804966155
 
 MojoGrimoire.Interp.textByte 6377134388614874206
 

@@ -37,6 +37,12 @@ private def failedOutput (body before : List String) : List String :=
     | _ => []
   | .error _ => []
 
+/-- Whether such a program is outside the subset. -/
+private def leaves (body : List String) : Bool :=
+  match parseSubset ("\n".intercalate (["def main() raises:"] ++ body.map ("    " ++ ·)) ++ "\n") with
+  | .ok prog => ((runIn prog {} 100000).1 matches .outside ..)
+  | .error _ => false
+
 private def io : List String := ["from std.io import FileDescriptor", "from std.os import Pipe", "from std.sys import stdout"]
 
 -- What goes to the number 1 stands among what `print` prints, unless another file has this number.
@@ -83,10 +89,13 @@ private def io : List String := ["from std.io import FileDescriptor", "from std.
 #guard prints ["-1", "True 6"] ["var o = Optional[RawFileDescriptor]()", "var p = Pointer(to=o).unsafe_bitcast[Int32]()", "print(p[])",
   "p[] = 6", "print(o.__bool__(), o.value()._value)"]
 
--- Memory of numbers can be seen as optional pairs, and an empty pair writes only its number.
-#guard prints ["True", "[3, 4]", "[-1, 4] False"] ["var raw = List[Int32](length=2, fill=9)",
+-- Memory of numbers can be seen as optional pairs, and what an empty pair writes beside its number has no value.
+#guard prints ["True", "[3, 4]", "-1 False", "[-1, 6]"] ["var raw = List[Int32](length=2, fill=9)",
   "var o = raw.unsafe_ptr().unsafe_bitcast[Optional[Tuple[RawFileDescriptor, Int32]]]()", "print(o[].__bool__())",
-  "o[] = (RawFileDescriptor(3), Int32(4))", "print(raw)", "o[] = None", "print(raw, o[].__bool__())"]
+  "o[] = (RawFileDescriptor(3), Int32(4))", "print(raw)", "o[] = None", "print(raw[0], o[].__bool__())",
+  "raw[1] = 6", "print(raw)"]
+#guard leaves ["var raw = List[Int32](length=2, fill=9)", "var o = raw.unsafe_ptr().unsafe_bitcast[Optional[Tuple[RawFileDescriptor, Int32]]]()",
+  "o[] = None", "print(raw[1])"]
 
 -- C has the number of a pipe at its last use while the pipe is open, and a new value ends the pipe first.
 #guard prints ["21", "-1"] ["var p = Pipe()", "print(external_call[\"dup2\", c_int](p.fd_out.value()._value, c_int(21)))",
@@ -95,6 +104,12 @@ private def io : List String := ["from std.io import FileDescriptor", "from std.
 
 -- The library calls `fcntl` with two fixed arguments to make a pipe.
 #guard rejected "conflictingSignature" ["var p = Pipe()", "print(external_call[\"fcntl\", c_int](c_int(1), c_int(1)))"]
+  (io ++ ["from std.ffi import external_call, c_int"])
+
+-- `write` of a descriptor calls C's `write`, as `print` does, and nothing else. Only a checked number also calls what ends a run.
+#guard rejected "conflictingSignature" ["var out = stdout", "out.write(\"a\")", "print(external_call[\"write\", Int](1, 0, 0))"]
+  (io ++ ["from std.ffi import external_call, c_int"])
+#guard rejected "conflictingSignature" ["var raw = RawFileDescriptor(1)", "_ = external_call[\"close\", c_int](Int(raw._value))"]
   (io ++ ["from std.ffi import external_call, c_int"])
 
 -- An empty pair never ends what its other element holds.

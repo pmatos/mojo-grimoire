@@ -67,7 +67,7 @@ a `BorrowedFileDescriptor`, or of what converts to one. A `RawFileDescriptor` do
 :::
 
 ```pins
-MojoGrimoire.Parse.rawSource 4524366471483428951
+MojoGrimoire.Parse.rawSource 4005460335365514062
 
 MojoGrimoire.Parse.borrowedSource 6749204386712876851
 
@@ -75,7 +75,7 @@ MojoGrimoire.Parse.ownedSource 1475725090032394669
 
 MojoGrimoire.Parse.pipeSource 970334948107405241
 
-MojoGrimoire.Parse.descriptorSources 7907018017071944707
+MojoGrimoire.Parse.descriptorSources 11335280698039925081
 
 MojoGrimoire.Parse.outputTy 4235747062874057229
 

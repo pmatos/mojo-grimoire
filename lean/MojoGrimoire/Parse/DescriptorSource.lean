@@ -40,7 +40,7 @@ struct RawFileDescriptor(TrivialRegisterPassable, Writer):
         return _fileIsTerminal(self._number())
 
     def write_string(mut self, string: StringSpan[_]):
-        _fileWrite(self._number(), String(string))
+        _descriptorText(self._number(), String(string))
 
     def write_bytes(mut self, bytes: Span[UInt8, _]):
         _fileSend(self._number(), List(bytes))
@@ -188,7 +188,7 @@ struct Pipe(Movable):
 def descriptorSources : List (Name × String) :=
   [("stdout", 1), ("stderr", 2), ("stdin", 0)].map fun (x, (n : Nat)) => (x, s!"
 def _{x}() -> BorrowedFileDescriptor[ImmStaticOrigin]:
-    return BorrowedFileDescriptor[ImmStaticOrigin](unsafe_from_raw=RawFileDescriptor({n}))
+    return BorrowedFileDescriptor[ImmStaticOrigin](unsafe_from_raw=RawFileDescriptor(unsafe_unchecked_value={n}))
 ")
 
 /-- The type of `stdout`, `stderr` and `stdin`: a view of an open file that nothing owns. -/

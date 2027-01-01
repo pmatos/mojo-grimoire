@@ -153,11 +153,18 @@ of `read` arguments, as `print` has, copies, deaths
      | `exists`, `isdir`, `getsize` | `__xstat` |
      | `Pipe` | `pipe(address) -> c_int`, `fcntl(c_int, c_int) -> c_int` with `num_fixed_args=2`, `close` |
      | a copy of a descriptor | `fcntl` as above, `strerror` and those of `print` |
-     | other methods of a descriptor | `write`; `read` and `close` with `strerror`; `isatty(c_int) -> c_int`, `fchdir(c_int) -> c_int` |
+     | the methods of a descriptor that write, `stdout`'s and `stderr`'s too | `write` alone (`wr_*`) |
+     | other methods of a descriptor | `read` and `close` with `strerror` and those of `print`; `isatty(c_int) -> c_int`, `fchdir(c_int) -> c_int` |
+     | `RawFileDescriptor(n)`, which checks `n`, and `isatty(n)` of `std.os` | those of `print`, the second `isatty` too (`ck_*`, `tt_*`) |
 
-     A program that raises, or that uses a list or an index, calls those of
-     `print` too, for the message that ends a run. The model does not have
-     that yet (`lc_pipe_dup_silent`, `lc_raw_close_silent`, #2501).
+     A program that raises, that uses a list or an index, or that writes to a
+     `String`, calls those of `print` too, for the message that ends a run. The
+     model does not have that yet (`lc_pipe_dup_silent`, `wr_text_write_close`,
+     `wr_generic_writer_text`, #2501). It also has one body for all the types of a
+     `Some[Writer]` or `W: Writer`, and does not look into the `write_string` of the
+     program's own writer, so a descriptor that is written to only there does not
+     count (`wr_generic_writer`, `wr_generic_writer_stdout`, `wr_raw_write_to`,
+     `wr_own_writer_raw`, #2501).
    - This is the last error to be found: any error of names, types, flow or
      of a constraint comes first (`ord_*`).
 5. **What crosses over.** The C function gets the bits of each argument. When
@@ -259,4 +266,4 @@ Steps 1 to 4 of the loop are done for functions declared `abi("C")` and for
 calls that pass and take numbers and small tuples and structs of them. The
 model has a definition for each C function that it knows
 ([MojoGrimoire/Interp/Foreign.lean](../../../lean/MojoGrimoire/Interp/Foreign.lean)),
-and a program that calls another one is outside its subset. What it does not agree on is in `behind.json` under #1907.
+and a program that calls another one is outside its subset. What it does not agree on is in `behind.json` under #2501.

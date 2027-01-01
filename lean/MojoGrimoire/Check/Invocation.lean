@@ -223,6 +223,8 @@ def checkWriter (prog : Program) (f : Name) (w : Expr) (args : List Expr) (typin
     checkExclusive (← locationArgs prog params (w :: args))
     pure ks
   let r ← checkWriting prog f args typing check
+  if (← get).phase == .inst then
+    if (← operandTy.argumentTy prog w).any (isDescriptorTy prog) then instRecord sendingCall
   match w with
   | .place p | .withDrops (.place p) .. => changePlace prog p
   | _ => pure ()

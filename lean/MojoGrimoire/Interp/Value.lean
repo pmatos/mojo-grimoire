@@ -264,18 +264,26 @@ def Value.ofBytes (t : Ty) (bytes : List (Option Nat)) : Option Value :=
 
 /-- The value that the bytes in the window `w` of the value `v` make. There is
 none when a byte belongs to no number, and nothing is written there yet when a
-number lacks one of the bytes. -/
+number lacks one of the bytes. An optional value is there once the number is that says
+whether it is empty. -/
 def Value.throughWindow (v : Value) (w : Window) : Option Value := do
   if !w.full then return .uninit
   let held ← w.pieces.mapM fun p => do
     let bytes ← (← v.follow (fun _ _ => Option.none) p.steps).heldBytes? p.ty
-    pure (((bytes.drop p.skip).take p.count).mapM id, p.at_)
-  let some held := held.mapM fun (bytes, at_) => bytes.map (·, at_) | return .uninit
+    pure ((bytes.drop p.skip).take p.count, p.at_)
+  let whole := held.all (·.1.all (·.isSome))
+  let missing := if whole then [] else held.flatMap fun (bytes, at_) =>
+    bytes.zipIdx.filterMap fun (b, i) => if b.isNone then some (at_ + i) else Option.none
+  let lacks (k size : Nat) : Bool := missing.any fun i => k ≤ i && i < k + size
+  let niches := w.parts.filterMap fun | .held k => some k | _ => Option.none
+  if !whole && (niches.isEmpty || niches.any (lacks · 4)) then return .uninit
   let bytes := held.foldl (init := 0) fun sum (bytes, at_) =>
-    sum + bytes.foldr (fun b n => n * 256 + b) 0 <<< (8 * at_)
+    sum + bytes.foldr (fun b n => n * 256 + b.getD 0) 0 <<< (8 * at_)
   let made ← w.parts.foldlM (init := ([] : List Value)) fun done part => match part with
     | .number k t => do
-      pure ((← Value.ofBits t (bytesAt bytes k (numberLayout (numberType t)).size)) :: done)
+      let size := (numberLayout (numberType t)).size
+      if lacks k size then pure ((← Value.ofBytes t (List.replicate size Option.none)) :: done) else
+      pure ((← Value.ofBits t (bytesAt bytes k size)) :: done)
     | .struct s fs => some (.struct s (fs.zip (done.take fs.length).reverse) :: done.drop fs.length)
     | .array n => some (.packed (done.take n).reverse :: done.drop n)
     | .held _ => some (.packed (done.take 1) :: done.drop 1)
@@ -350,8 +358,8 @@ def Value.replace (through : Value → Window → List Step → Value → Option
     | _ => Option.none
   | .bytes window :: rest => through v window rest w
 
-/-- The bytes that the value `new` writes to the window `w`, and where the numbers start that it does not write. An
-optional value that holds nothing writes only the number -1 that says so. -/
+/-- The bytes that the value `new` writes to the window `w`, and where the numbers start that it has no value for. An
+optional value that holds nothing has only the number -1 that says so, and what it writes to the rest is not defined. -/
 def Window.written (w : Window) (new : Value) : Option (Nat × List Nat) := do
   let (bytes, _, missing, _) ← w.parts.foldrM (init := (0, [], [], [new])) fun part (sum, empty, missing, left) =>
     match part, left with
@@ -377,12 +385,12 @@ def Value.writeWindow (v : Value) (w : Window) (new : Value) : Option Value := d
   w.pieces.foldlM (init := v) fun v p => do
     -- The number of the window that the piece is a part of is the last one that starts before it.
     let number := (w.parts.filterMap fun | .number k _ => if k ≤ p.at_ then some k else Option.none | _ => Option.none).foldl max 0
-    if missing.contains number then return v
+    let lost := missing.contains number
     let part := bytesAt bytes p.at_ p.count
-    let made ← if p.count == numberSize p.ty then Value.ofBits p.ty part else do
+    let made ← if !lost && p.count == numberSize p.ty then Value.ofBits p.ty part else do
       let old ← (← v.follow (fun _ _ => Option.none) p.steps).heldBytes? p.ty
       Value.ofBytes p.ty (old.zipIdx.map fun (b, i) =>
-        if p.skip ≤ i && i < p.skip + p.count then some (bytesAt part (i - p.skip) 1) else b)
+        if p.skip ≤ i && i < p.skip + p.count then (if lost then Option.none else some (bytesAt part (i - p.skip) 1)) else b)
     v.replace (fun _ _ _ _ => Option.none) p.steps made
 
 /-- The value `v` with the part that `path` names replaced by `w`, if there

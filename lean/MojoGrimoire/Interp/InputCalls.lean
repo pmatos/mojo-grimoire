@@ -144,7 +144,7 @@ def inputResult (f : Name) (args : List Value) : EvalM Value := do
   | "$fileSeek", _, [d, offset, whence] => do
     let n ← onFile "lseek" (seekFrom (numberOf d) offset whence)
     pure (.num (.ofInt (.int .uint64) n))
-  | "$fileWrite", [_, .string text], [d] => do
+  | "$fileWrite", [_, .string text], [d] | "$descriptorText", [_, .string text], [d] => do
     writeText (numberOf d) text
     pure .none
   | "$fileWriteString", [_, .string text], [d] => do
@@ -173,7 +173,7 @@ def inputResult (f : Name) (args : List Value) : EvalM Value := do
     -- At compile time there are no surroundings, and this fails.
     onFile "" (looking fun _ => .done ())
     throw (.outside s!"{crashReport}a file with a number below 0")
-  | "$fileIsTerminal", _, _ => .bool <$> onFile "" (looking fun _ => .done false)
+  | "$fileIsTerminal", _, _ | "$numberIsTerminal", _, _ => .bool <$> onFile "" (looking fun _ => .done false)
   | "$pipeMake", [.bool first, .bool second], _ => do
     let (one, other) ← onFile "pipe" fun s => .done (s.makePipe first second)
     pure (.list (.ofList [.int one, .int other]) 2)

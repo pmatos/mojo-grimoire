@@ -122,7 +122,9 @@ def chdir(path: Path) raises IOError:
 "),
   ("isatty", "
 def isatty(fd: Int) -> Bool:
-    return False
+    if fd < 0:
+        return False
+    return _numberIsTerminal(fd)
 "),
   ("islink", "
 def islink(path: Path) -> Bool:

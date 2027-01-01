@@ -84,7 +84,7 @@ MojoGrimoire.Interp.seekFrom 13532178605413533755
 
 MojoGrimoire.Interp.inputLine 16834845397933931187
 
-MojoGrimoire.Interp.inputResult 11255149773533391064
+MojoGrimoire.Interp.inputResult 12223693138730104832
 
 MojoGrimoire.Interp.Value.whole? 3388346631579614053
 

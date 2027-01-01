@@ -127,8 +127,10 @@ precise which values become one without being asked.
      whenever this number is -1 (`file-descriptors`, point 10). Then what its other elements hold
      is neither copied nor moved nor destroyed (`np_minus_*`, `np_set_minus`), but what `unsafe_take()` gives
      is destroyed (`np_minus_take`). If the number changes through its memory, the value is there
-     again (`np_minus_set_later`). Memory of numbers can be seen as such pairs, and a
-     missing one writes only its -1 (`np_view_*`, `np_bytes`, `np_word`).
+     again (`np_minus_set_later`). Memory of numbers can be seen as such pairs (`np_view_*`,
+     `np_bytes`, `np_word`). Of a missing one only the -1 is defined: what the other bytes are
+     after it is written depends on the level of optimization, so the model stops where they are
+     read, until they are written again (`np_view_again`, `np_view_gap`).
 7. **Printing.** `print` writes the value alone, or `None`, inside a list
    or a tuple too (`a_ctor*`, `a_list`, `f_print_*`), when `T` can be
    printed (`f_print_M`, `notPrintable`).

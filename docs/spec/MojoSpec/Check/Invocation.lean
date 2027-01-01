@@ -76,7 +76,8 @@ a part of it, else `argumentExclusivity`: `s.write(s)` and `b.write(b.n)` are
 rejected. In `b.n.write_to(b)` the value is the receiver, and a number is
 passed by value there. An argument that cannot be written is `notPrintable`.
 `write` of a `String` has two overloads, so there each of `immutablePlace` and
-`notPrintable` is `noMatchingMethod`.
+`notPrintable` is `noMatchingMethod`. A write to a file descriptor calls the C
+function `write` (`sendingCall`), which then has one signature in the program.
 :::
 
 :::readable MojoGrimoire.Check.stringIndexError MojoGrimoire.Check.checkSubscriptType MojoGrimoire.Check.rejectStringMethod (pin := MojoGrimoire.Check.sliceMisfit) (pin := MojoGrimoire.Check.operandTy.argumentTy)
@@ -124,7 +125,7 @@ the argument.
 :::
 
 ```pins
-MojoGrimoire.Check.checkWriter 9869519657410772012
+MojoGrimoire.Check.checkWriter 16436434034611373852
 
 MojoGrimoire.Check.requireMutableArg 5768506084584153655
 

@@ -11,10 +11,16 @@ namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
 
+/-- What `isatty` calls. -/
+def terminalCall : InstEvent := .foreign "isatty" [.half] [.half]
+
+/-- What a descriptor calls to write. -/
+def sendingCall : InstEvent := .foreign "write" [.half, .address, .word] [.word]
+
 /-- What the library calls to write a line, or the message with which it ends a
 run. -/
 def writingCalls : List InstEvent := [
-  .foreign "write" [.half, .address, .word] [.word], .foreign "close" [.half] [.half],
+  sendingCall, .foreign "close" [.half] [.half],
   .foreign "dup" [.half] [.half], .foreign "fdopen" [.half, .address] [.word],
   .foreign "fflush" [.word] [.half], .foreign "fclose" [.word] [.half]]
 
@@ -39,10 +45,12 @@ def libraryCalls (f : Name) : List InstEvent :=
   | "$fileRead" | "$fileReadBytes" => .foreign "read" [.half, .address, .word] [.word] :: refusalCalls
   | "$fileSeek" => .foreign "lseek" [.half, .word, .word] [.word] :: refusalCalls
   | "$fileWrite" | "$descriptorClose" => refusalCalls
-  | "$fileSend" => [.foreign "write" [.half, .address, .word] [.word]]
+  | "$fileSend" | "$descriptorText" => [sendingCall]
+  | "$descriptorRefused" => writingCalls
   | "$fileClose" => [.foreign "close" [.half] [.half]]
   | "$pipeMake" => [.foreign "pipe" [.address] [.half], .foreign "fcntl" [.half, .half, .rest] [.half]]
-  | "$fileIsTerminal" => [.foreign "isatty" [.half] [.half]]
+  | "$fileIsTerminal" => [terminalCall]
+  | "$numberIsTerminal" => terminalCall :: writingCalls
   | "$descriptorEnter" => [.foreign "fchdir" [.half] [.half]]
   | "$descriptorCopy" => .foreign "fcntl" [.half, .half, .rest] [.half] :: refusalCalls
   | "$fileRemove" => .foreign "unlink" [.address] [.half] :: refusalCalls
