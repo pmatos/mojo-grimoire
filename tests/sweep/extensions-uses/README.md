@@ -40,8 +40,8 @@ features that are settled, in ways that real programs do.
 ## Status
 
 All probes are recorded and explained; see
-[extensions](../extensions/README.md#status). The model disagrees on ten, which
+[extensions](../extensions/README.md#status). The model disagrees on 13, which
 wait for other features (#2501): the eight `r9_*` import `downcast` of
-`std.builtin.rebind`, `t9_complex` imports `ComplexSIMD`, and `t9_intliteral`
-passes a `comptime` number to a parameter whose trait an extension gives to
+`std.builtin.rebind`, `t9_complex` and `xc_*` call what an extension gives to
+`ComplexSIMD`, which the model does not find, and `t9_intliteral` passes a `comptime` number to a parameter whose trait an extension gives to
 `IntLiteral`.

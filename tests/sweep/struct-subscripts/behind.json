@@ -2,7 +2,6 @@
   "note": "Probes of tests/sweep/struct-subscripts/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
     "struct-subscripts/na_set_tuple": 2501,
-    "struct-subscripts/ng_ref_both": 2501,
     "struct-subscripts/ng_ref_value": 2501,
     "struct-subscripts/ng_ref_value_aug": 2501,
     "struct-subscripts/ng_slice_keyword_field": 2501,

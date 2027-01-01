@@ -1,0 +1,5 @@
+{"cases": [
+{"name": "xc_method", "files": {"main.mojo": "from std.complex import ComplexSIMD\n__extension ComplexSIMD:\n    def t(self) -> Int: return 5\ndef main():\n    var v = ComplexSIMD[DType.float64, 1](1, 2)\n    print(v.t())\n"}, "outcome": "finished", "stdout": ["5"]},
+{"name": "xc_inferred", "files": {"main.mojo": "from std.complex import ComplexSIMD\n__extension ComplexSIMD:\n    def t(self) -> Int: return 5\ndef main():\n    var v = ComplexSIMD(1.0, 2.0)\n    print(v.t())\n"}, "outcome": "finished", "stdout": ["5"]},
+{"name": "xc_static", "files": {"main.mojo": "from std.complex import ComplexSIMD\n__extension ComplexSIMD:\n    @staticmethod\n    def t() -> Int: return 5\ndef main():\n    print(ComplexSIMD[DType.float64, 1].t())\n"}, "outcome": "finished", "stdout": ["5"]}
+]}
