@@ -88,7 +88,8 @@ these methods.
 
 :::readable MojoGrimoire.Parse.TyEnv.isElement MojoGrimoire.Parse.TyEnv.asFunction
 *Rule: functions out of a list.* The name `f` in `for f in fs`, where `fs` is a list of functions, stands for a
-reference to an element. It can be called, but it converts to no other function type.
+reference to an element. It can be called, but it converts to no other function type. The variable of a loop
+over indices of `__mlir_type.index` is such a reference too, and has no copy but itself.
 :::
 
 ```pins
@@ -96,7 +97,7 @@ MojoGrimoire.Parse.staticGetter 17627782405605117534
 
 MojoGrimoire.Parse.bindBinary 11372162086403697548
 
-MojoGrimoire.Parse.bindExpr 9766259689475826819
+MojoGrimoire.Parse.bindExpr 7359611429293628204
 
 MojoGrimoire.Parse.bindPlace 284472651994265171
 
@@ -132,7 +133,7 @@ MojoGrimoire.Parse.calledField 7421387775655761971
 
 MojoGrimoire.Parse.bindPrefetch 15377882233093800185
 
-MojoGrimoire.Parse.TyEnv.isElement 6304483716556555525
+MojoGrimoire.Parse.TyEnv.isElement 8849997025313532703
 
 MojoGrimoire.Parse.TyEnv.asFunction 13201977873064949788
 ```

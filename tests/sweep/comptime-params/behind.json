@@ -4,6 +4,7 @@
     "comptime-params/da_converted_optional": 2501,
     "comptime-params/da_dict": 2501,
     "comptime-params/dk_function_constant_untyped": 2501,
+    "comptime-params/hc_type": 2501,
     "comptime-params/type_tuple_idx_ctfor_het": 2501
   }
 }

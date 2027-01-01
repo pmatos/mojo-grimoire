@@ -2,6 +2,8 @@ import MojoGrimoire.Core.BitFunctions
 import MojoGrimoire.Core.Library
 import MojoGrimoire.Core.NumberFunctions
 import MojoGrimoire.Core.ExactMath
+import MojoGrimoire.Core.FoldedIndices
+import MojoGrimoire.Check.MlirErrors
 import MojoGrimoire.Check.SystemCalls
 
 /-!
@@ -49,10 +51,18 @@ def numberFunctions : List Name :=
     ["hassin", "hascos", "next", "fma", "scale", "root", "digits", "powmod", "haspowmod", "turn", "stop",
       "enter", "leave", "fence"]
 
+/-- The start of the name of the function of numbers that an operation on indices is (#2505). -/
+def indexMark : String := "index."
+
+/-- The operation on indices that the function of numbers `g` is, if it is one. -/
+def indexFunction? (g : Name) : Option Name := (g.dropPrefix? indexMark).map (·.toString)
+
 /-- The signature of the callee `f` when it is a function of numbers. -/
 def numberSig (f : Name) : Option Signature := do
   let (g, t) ← numberCall? f
   if let some sig := codepointSig g (.num t) then return sig
+  if let some op := indexFunction? g then
+    return readingSig (List.replicate (← if op == foldedOperation || op == keptOperation then some 1 else indexOperands? op) .int) .int
   guard (numberFunctions.contains g)
   let t := Ty.num t
   match g with
@@ -90,10 +100,11 @@ def numbersOfKind (f : Name) : Option Bool :=
   | "align_up" | "align_down" => some false
   | f => if knownMath.contains f then some true else if bitFunctions.contains f then some false else none
 
-/-- The error of the callee `f` when its name starts with `unmetMark` or `unprovenMark`. -/
+/-- The error of the callee `f` when its name starts with `unmetMark` or `unprovenMark`, or is that of
+an operation of MLIR (`mlirError?`). -/
 def unmetError? (f : Name) : Option CheckError :=
   if f.startsWith unmetMark then some (.violatedConstraint .unknown (f.drop unmetMark.length).toString)
-  else if f.startsWith unprovenMark then some (.unprovenConstraint (f.drop unprovenMark.length).toString) else none
+  else if f.startsWith unprovenMark then some (.unprovenConstraint (f.drop unprovenMark.length).toString) else mlirError? f
 
 /-- The signature of the function `f` that a program imports that a call
 which does not fit is held against; none when `f` has several declarations.

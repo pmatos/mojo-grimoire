@@ -50,7 +50,6 @@ with what is declared of `C` at that place.
 
 ```pins
 MojoGrimoire.Comptime.lackedType 9729508475088059922
-
 MojoGrimoire.Comptime.chosenCall 10802977233541945070
 
 MojoGrimoire.Comptime.chosenCalls 12683474861354878628

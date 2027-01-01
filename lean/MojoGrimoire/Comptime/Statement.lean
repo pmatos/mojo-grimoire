@@ -213,6 +213,7 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
   | .expr e => do
     if ← isNoValue r sc e then return { out := [], scope := sc }
     let made ← r.expr sc e
+    if made == .call mlirFailed [] then return { out := [], scope := sc }
     pure (simple (if ← copiesBounded e then .discard made else .expr made))
   -- What nothing uses is not computed.
   | .discard (.call "$ct" _) => pure { out := [], scope := sc }
@@ -228,7 +229,10 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
         unless v matches .place _ do
           if ← isCheck v then addExtra (.expr v)
           return { out := (← askedFunction? r sc e).toList.map .discard, scope := sc }
-    pure (simple (.discard (← r.expr sc e)))
+    let made ← r.expr sc e
+    -- A value that a known call does not have is an error only where something uses it.
+    if made == .call mlirFailed [] then return { out := [], scope := sc }
+    pure (simple (.discard made))
   | .print es => do
     let es ← writtenArgs r sc es
     for e in es do
@@ -292,6 +296,10 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
     let k ← freshName "round"
     let inner := { sc.inside fun rest => .ifElse (.bool true) rest [] with next := s :: sc.next }
     let rounds ← values.mapM fun m => do
+      -- An index is of the type that every loop over indices gives (#2505).
+      let m := match m with
+        | .value v t => if t == indexTy then .value (.call heldIndexName [v]) heldIndexTy else m
+        | m => m
       let ss ← r.block { inner with names := (x, m) :: inner.names } body
       pure (if ss.isEmpty then [Stmt.pass] else ss)
     let out := roundsLoop k rounds (← usesOf r sc body)

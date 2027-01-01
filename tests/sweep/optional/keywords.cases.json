@@ -1,0 +1,6 @@
+{"template": "keywords.template", "cases": [
+{"name": "ok_other", "statements": ["def main():\n    print(Optional[Int](foo=3))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "ok_value", "statements": ["def main():\n    print(Optional[Int](value=3).value())"], "outcome": "finished", "stdout": ["3"]},
+{"name": "ok_values", "statements": ["def main():\n    print(Optional[Int](value=Int(mlir_value=__mlir_attr.`3:index`)).value(), Optional[String](value=\"a\").value())"], "outcome": "finished", "stdout": ["3 a"]},
+{"name": "ok_unknown", "statements": ["def main():\n    print(Optional[Int](zz=zz))"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'zz'"}
+]}

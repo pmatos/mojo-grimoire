@@ -2,7 +2,6 @@ import MojoGrimoire.Comptime.EvaluatedCalls
 import MojoGrimoire.Comptime.Calls
 import MojoGrimoire.Comptime.Conversions
 import MojoGrimoire.Comptime.FunctionTypes
-import MojoGrimoire.Comptime.TypeOf
 import MojoGrimoire.Comptime.AppliedLibrary
 import MojoGrimoire.Comptime.MethodConstants
 import MojoGrimoire.Comptime.TypeExpressions
@@ -241,10 +240,11 @@ def knownStep (r : Reader) (sc : Scope) (p : Place) : M (Option Meaning) := do
 def meaningStep (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
   let sc := { sc with static := true }
   let st ← get
+  let sight ← sightOf sc
   let e := match e with
     -- The type of an expression or a parameter stays one until inference finds it.
     | .call "$type" [.list (.struct s) []] => if s.startsWith "type_of(" || isArchetype st.out s then e else .place (.var s)
-    | e => evaluatedCalls st.source e
+    | e => evaluatedCalls sight e
   if t == lengthTy then
     let .value e _ ← r.meaning sc .int e | reject sc (.typeMismatch t .unknown)
     return .value e t
@@ -265,7 +265,7 @@ def meaningStep (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
   -- `None` is a value where one is expected.
   if t == .unknown || e != .place (.var "None") then
     if let some m ← typeOrTraits? r sc e then return m
-  if let some m ← fieldTypes? r sc e then return m
+  if let some m ← knownForm? r sc t e then return m
   match e with
   | .method q "__getitem__" [] =>
     -- `P[]` gives no argument, and is no element of a value.

@@ -192,6 +192,12 @@ that prints `wdel`, and `Q` holds a `P` and a `T`. `use` borrows,
 `take` takes a `var` parameter, `mk` and `r` return a new `T`, and `idt`
 returns a reference to its argument.
 
+- `af_KIND`: a field that an assignment replaced is the argument of a call beside other fields. The rule
+  gives each result, but the model stops on some: after `p.a = 4`, `print(f(p.a), p.b)` prints both fields, and
+  the model destroys a partly built `P` (#2501). No probe
+  can record that yet: the elaboration recheck fails for each program that the model accepts and then stops on.
+  [A comment on #2501](https://github.com/pmatos/mojo-grimoire/issues/2501#issuecomment-8267929866) has the text and the
+  results of the eight programs.
 - `b_KIND`: one value, `x`, last used in one way: unused, borrowed,
   copied, moved, a field read or stored, a method, `_ = x`, a reference,
   a condition, a loop's range. `b_m_KIND` are the same with `M`.

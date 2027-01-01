@@ -1,0 +1,9 @@
+{"template": "assigned_fields.template", "cases": [
+{"name": "af_noassign", "statements": ["def main():\n    var p = P()\n    print(id2(p.a), p.b)"], "outcome": "finished", "stdout": ["3 x", "end 1"]},
+{"name": "af_samefield", "statements": ["def main():\n    var p = P()\n    p.a = 4\n    print(id2(p.a), p.a)"], "outcome": "finished", "stdout": ["4 4", "end 1"]},
+{"name": "af_assignb", "statements": ["def main():\n    var p = P()\n    p.b = \"y\"\n    print(id2(p.a), p.b)"], "outcome": "finished", "stdout": ["3 y", "end 1"]},
+{"name": "af_twofields", "statements": ["def main():\n    var p = Q()\n    p.a = 4\n    print(id3(p.a, p.b))"], "outcome": "finished", "stdout": ["4"]},
+{"name": "af_nocall", "statements": ["def main():\n    var p = P()\n    p.a = 4\n    print(p.a, p.b)"], "outcome": "finished", "stdout": ["4 x", "end 1"]},
+{"name": "af_later", "statements": ["def main():\n    var p = P()\n    p.a = 4\n    print(id2(p.a), p.b)\n    print(p.a)"], "outcome": "finished", "stdout": ["4 x", "4", "end 1"]},
+{"name": "af_call2", "statements": ["def main():\n    var p = Q()\n    p.a = 4\n    print(id3(id2(p.a), p.b))"], "outcome": "finished", "stdout": ["4"]}
+]}

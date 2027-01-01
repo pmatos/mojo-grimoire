@@ -37,11 +37,10 @@ one gives is outside the subset.
 *Definition: the tokens of a file.* The tokens of a file are the layout of its
 lines, without those that mean nothing and without the decorators before imports. The first error in the
 characters or in such a decorator is kept with them, and a file that has none is the sequence of its
-tokens.
+tokens. The forms of inline MLIR stand there as calls.
 :::
 
 ```pins
-
 MojoGrimoire.Parse.decoratorsBeforePass 14084081691147538127
 
 MojoGrimoire.Parse.endsConstant 11091897869492378398
@@ -54,7 +53,7 @@ MojoGrimoire.Parse.PlainLine.step 10350513978464561641
 
 MojoGrimoire.Parse.plainLines 9852311139361260346
 
-MojoGrimoire.Parse.lexAll 4819868898055271479
+MojoGrimoire.Parse.lexAll 4058945323448416967
 
 MojoGrimoire.Parse.lex 7842317872575579965
 ```

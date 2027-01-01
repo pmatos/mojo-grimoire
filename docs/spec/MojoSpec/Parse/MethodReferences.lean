@@ -15,7 +15,8 @@ open MojoSpecSite
 its type, `v.m` alone is an error, and the place where it stands says which. As an
 argument it is one that does not fit. Elsewhere it is an `unsupportedBoundMethod` when `v`
 has one method $`m`, and an `ambiguousCall` when it has several. An error in $`v` itself
-comes first. A path of the library has one method `parts`.
+comes first. A path of the library has one method `parts`. An index that is the value of a dictionary's entry, where a
+loop gives the entry, has the type of the variable of a loop over indices.
 :::
 
 ```pins
@@ -25,5 +26,5 @@ MojoGrimoire.Parse.isLibraryPath 2898717270674640010
 
 MojoGrimoire.Parse.methodsOf 13347307031234967481
 
-MojoGrimoire.Parse.InferredPlace.value 12315819896979646680
+MojoGrimoire.Parse.InferredPlace.value 7651065529065067235
 ```

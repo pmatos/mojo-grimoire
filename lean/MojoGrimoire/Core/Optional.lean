@@ -31,6 +31,13 @@ def isOptionalTy : Ty → Bool
   | .struct s => isOptionalName s
   | _ => false
 
+/-- Whether `t` is a type of optional values, by its name or as the application that stands for it
+before the program declares it. -/
+def namesOptional (t : Ty) : Bool :=
+  isOptionalTy t || match t with
+    | .fn _ r _ => appliedGeneric? r == some "Optional"
+    | _ => false
+
 /-- Whether `s` names a type of the prelude applied to its arguments that
 the program declares as a struct: one of tuples, of optional values, of
 dictionaries, of their pairs, of sets or of hashers, or `Slice`. -/

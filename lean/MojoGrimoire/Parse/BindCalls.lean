@@ -165,9 +165,8 @@ def calledField (prog : Program) (env : TyEnv) (p : Place) (m : Name) : Place ×
 one, or what `next` gives. -/
 def TyEnv.isElement (prog : Program) (env : TyEnv) (e : Expr) : Bool :=
   match e with
-  | .place (.var x) => env.elements.contains x
-  | .method _ m _ => (m == "$next" || m == "__next__") &&
-    (inferExpr prog env .unknown e).2.any fun t => t matches .fn .. || calledTy t
+  | .place (.var x) | .transfer (.var x) => env.elements.contains x
+  | .method _ m _ => (m == "$next" || m == "__next__") && (inferExpr prog env .unknown e).2.any standsApart
   | _ => false
 
 /-- The call of the value `c`, whose own calls are bound, as are those of its
@@ -199,6 +198,7 @@ def TyEnv.asFunction (prog : Program) (env : TyEnv) (e : Expr) : Expr :=
 def bindMade (prog : Program) (env : TyEnv) : Expr → Expr
   | .call "len" [e] => bindCall prog env "len" [e.given]
   | .call f args =>
+    if f.startsWith "`mlir" then .call f args else
     -- An element that is a function has no `__call__`, whatever its arguments are.
     if env.elements.contains f then .callValue .int (.int 0) [] else
     let declared := (findFun prog f).isSome && (prog.generics.lookup f).isNone && !isMadeInstance f
@@ -266,6 +266,7 @@ def bindExpr (prog : Program) (env : TyEnv) : Expr → Expr
     let p := memberBase prog env (bindPlace prog env p)
     (env.wholeValue? prog p).getD (.transfer p)
   | .copy p =>
+    if (p matches .var _) && env.holdsIndex (splitPlace p).1 then .place p else
     let p := memberBase prog env (bindPlace prog env p)
     if lacksCopy prog (inferBase prog env p).ty then bindCalled prog env (readIndices prog env (.index p (attributeIndex "copy"))) []
     else if declaresSeveral prog (inferBase prog env p).ty "copy" then bindMethod prog env p "copy" []

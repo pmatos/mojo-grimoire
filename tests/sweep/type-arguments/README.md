@@ -61,9 +61,11 @@ the caller, which the generic function cannot name.
   target of the other must still have a value.
 - `lt_*`, `sz_*`: arguments of a wrong kind or number in the brackets of the library's types
   ([fixed-arrays](../fixed-arrays/README.md), rule 12b).
+- `ob_`: brackets after a struct of the program that takes no parameters.
 
 Behind are `B[_]` as the type of a parameter,
 `f[Span[Int, origin_of(a)]](…)`, a variable with a view for `mut x: T`, a list of texts for
 `xs: List[T]`, one argument too many after `StaticTuple[Int, 2]` or `IndexList[DType.int32]` and an
-unknown name before one (`sz_c7` to `sz_c9`, #2501), and `type_of(…)` in brackets, which is the
+unknown name before one (`sz_c7` to `sz_c9`, #2501), `Optional[3]()` of a struct `Optional` of the program with a method
+`__getitem_param__` (`ob_getitem_param`, #2501, found in #2505), and `type_of(…)` in brackets, which is the
 feature of #1946.

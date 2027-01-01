@@ -1,0 +1,17 @@
+{"template": "index.template", "cases": [
+{"name": "on_unknown", "statements": ["def main():\n    var x = Int(3).__mlir_index__()\n    print(Int(mlir_value=__mlir_op.`index.foo`(x,x)))"], "outcome": "rejected", "diagnostic": "unable to infer result type from MLIR operation 'index.foo'"},
+{"name": "on_bare", "statements": ["def main():\n    var x = __mlir_op.`index.add`"], "outcome": "finished"},
+{"name": "on_index", "statements": ["def main():\n    var x = __mlir_op.index"], "outcome": "finished"},
+{"name": "on_notick", "statements": ["def main():\n    var x = Int(3).__mlir_index__()\n    print(I(__mlir_op.index.add(x, x)))"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'__mlir_type.none' has no attributes"},
+{"name": "on_empty", "statements": ["def main():\n    var x = Int(3).__mlir_index__()\n    print(I(__mlir_op.`add`(x, x)))"], "outcome": "rejected", "diagnostic": "unable to infer result type from MLIR operation 'add'"},
+{"name": "on_floordivu", "statements": ["def main():\n    var x = Int(3).__mlir_index__()\n    print(I(__mlir_op.`index.floordivu`(x, x)))"], "outcome": "rejected", "diagnostic": "unable to infer result type from MLIR operation 'index.floordivu'"},
+{"name": "on_div", "statements": ["def main():\n    var x = Int(3).__mlir_index__()\n    print(I(__mlir_op.`index.div`(x, x)))"], "outcome": "rejected", "diagnostic": "unable to infer result type from MLIR operation 'index.div'"},
+{"name": "on_neg", "statements": ["def main():\n    var x = Int(3).__mlir_index__()\n    print(I(__mlir_op.`index.neg`(x, x)))"], "outcome": "rejected", "diagnostic": "unable to infer result type from MLIR operation 'index.neg'"},
+{"name": "on_neg_t", "statements": ["def main():\n    var x = Int(3).__mlir_index__()\n    print(I(__mlir_op.`index.neg`[_type=__mlir_type.index](x)))"], "outcome": "rejected", "diagnostic": "MLIR verification error: unregistered operation 'index.neg' found in dialect ('index') that does not allow unknown operations"},
+{"name": "on_max", "statements": ["def main():\n    var x = Int(3).__mlir_index__()\n    print(I(__mlir_op.`index.max`(x, x)))"], "outcome": "rejected", "diagnostic": "unable to infer result type from MLIR operation 'index.max'"},
+{"name": "on_var", "statements": ["def main():\n    var f = __mlir_op.`index.add`\n    print(I(f(__mlir_attr.`3:index`, __mlir_attr.`4:index`)))"], "outcome": "rejected", "class": "missingMethod", "diagnostic": "'__mlir_type.none' does not implement the '__call__' method"},
+{"name": "on_alias", "statements": ["def main():\n    comptime f = __mlir_op.`index.add`\n    print(I(f(__mlir_attr.`3:index`, __mlir_attr.`4:index`)))"], "outcome": "rejected", "class": "missingMethod", "diagnostic": "'__mlir_type.none' does not implement the '__call__' method"},
+{"name": "on_name_sp", "statements": ["def main():\n    print(I(__mlir_op.` index.add`(__mlir_attr.`3:index`, __mlir_attr.`4:index`)))"], "outcome": "rejected", "diagnostic": "unable to infer result type from MLIR operation ' index.add'"},
+{"name": "on_name_case", "statements": ["def main():\n    print(I(__mlir_op.`index.Add`(__mlir_attr.`3:index`, __mlir_attr.`4:index`)))"], "outcome": "rejected", "diagnostic": "unable to infer result type from MLIR operation 'index.Add'"},
+{"name": "on_exists", "statements": ["def main():\n    print(I(__mlir_op.`index.`(__mlir_attr.`3:index`, __mlir_attr.`4:index`)))"], "outcome": "rejected", "diagnostic": "unable to infer result type from MLIR operation 'index.'"}
+]}

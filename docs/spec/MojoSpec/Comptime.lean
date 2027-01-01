@@ -8,6 +8,7 @@ import MojoSpec.Comptime.Slots
 import MojoSpec.Comptime.Bind
 import MojoSpec.Comptime.Origins
 import MojoSpec.Comptime.EvaluatedCalls
+import MojoSpec.Comptime.ReducedConstants
 import MojoSpec.Comptime.MemberValues
 import MojoSpec.Comptime.Turns
 import MojoSpec.Comptime.Names
@@ -156,6 +157,8 @@ struct of the program, as the next chapter says.
 {includeReadable "." MojoGrimoire.Comptime.Origins "Types that name places" MojoSpec.Comptime.Origins (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.EvaluatedCalls "Evaluated calls in types" MojoSpec.Comptime.EvaluatedCalls (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.ReducedConstants "Constants where nothing is computed" MojoSpec.Comptime.ReducedConstants (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.MemberValues "Members where the struct is known" MojoSpec.Comptime.MemberValues (level := 1)}
 

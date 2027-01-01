@@ -1,0 +1,32 @@
+{
+  "issue": 2505,
+  "title": "Unsigned division of `index` in an `@always_inline(\"builtin\")` function is signed when the operands are known while building",
+  "ruled": "2026-12-30",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "@always_inline(\"builtin\")\ndef half(x: __mlir_type.index) -> __mlir_type.index:\n    return __mlir_op.`index.divu`(x, __mlir_attr.`2:index`)\n\ndef main():\n    comptime k = half(__mlir_attr.`-7:index`)\n    var x = __mlir_attr.`-7:index`\n    print(Int(mlir_value=k))\n    print(Int(mlir_value=half(x)))\n",
+  "compiler": "prints -3 and then 9223372036854775804, at every level. `index.remu` and `index.ceildivu` do the same, and `ceildivu` of the smallest index by 3 cannot be built (`could not simplify operator ceil_div_u`). The call `half(__mlir_attr.`-7:index`)` outside `comptime`, and one on a parameter in brackets, give the signed result as well. Without the decorator both lines are 9223372036854775804",
+  "fixed": "prints 9223372036854775804 twice, as the operation does everywhere else: these divisions are always unsigned; the human ruled it a bug on 2026-12-30",
+  "model": "does the same as the compiler until the decision-log entry is on `main`, and the model departs in a pull request of its own (`bo_divu`, `bo_remu`, `bo_ceildivu`, `bs_*` and `cu_*` in tests/sweep/mlir-edges)",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] `index.divu`, `index.remu` and `index.ceildivu` are evaluated as signed in `@always_inline(\"builtin\")` functions\n\n### Bug description\n\nThe unsigned divisions of the `index` dialect read their operands as unsigned numbers. In a function with `@always_inline(\"builtin\")` whose arguments are known while the program is built, they divide as signed numbers instead. The same call with an argument known only at run time gives the unsigned result, so one function returns two different values for the same argument. `-O0` and `-O3` agree.\n\n### Steps to reproduce\n\n```mojo\n@always_inline(\"builtin\")\ndef half(x: __mlir_type.index) -> __mlir_type.index:\n    return __mlir_op.`index.divu`(x, __mlir_attr.`2:index`)\n\ndef main():\n    comptime k = half(__mlir_attr.`-7:index`)\n    var x = __mlir_attr.`-7:index`\n    print(Int(mlir_value=k))\n    print(Int(mlir_value=half(x)))\n```\n\nRun `mojo build repro.mojo && ./repro`.\n\n### Expected behavior\n\nBoth lines are `9223372036854775804`, the unsigned quotient. Without the decorator, they are.\n\n### Actual behavior\n\n```\n-3\n9223372036854775804\n```\n\n`index.remu(-7, 10)` gives `-7` in place of `9`, and `index.ceildivu(-7, 2)` gives `-3` in place of `9223372036854775805`. `index.ceildivu` of `-9223372036854775808` by `3` does not build at all: `could not simplify operator ceil_div_u(-9223372036854775808, 3)`.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [],
+    "notes": "2026-12-30: the draft is proposed, not yet reviewed by the human, who files it or decides not to. Searches of modular/modular that day for `index.divu`, `ceildivu` and unsigned division in `always_inline` functions find nothing."
+  },
+  "notes": [
+    "2026-12-30: found by comparing the result of every operation in an `@always_inline(\"builtin\")` function on constants and on a variable (#2505).",
+    "2026-12-30: the human ruled it a compiler bug, as recommended (the comment `Rulings of 2026-12-30` on #2505)."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "provisional ruling, until the human has discussed it with Modular"
+  }
+}

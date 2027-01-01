@@ -106,6 +106,10 @@ exception of point 3, which they found. 24 of them are recorded, `c1_*`
 and `c2_*`. `w_with` has comprehensions in the head and in the body of a
 `with`.
 
+The element of a list literal of functions has no `__call__`, in a comprehension as in a loop, so
+`[g(x="a") for g in [f]]` is `missingMethod` (`ck_*`). The model says `noMatchingInit` when the target has the name of a type and the
+argument a name (`ck_string`, `ck_int`, `ck_mlir`).
+
 ## Not recorded
 
 - Syntax errors: `[x, x for …]`, `(x for …)`, `else` after a condition, a

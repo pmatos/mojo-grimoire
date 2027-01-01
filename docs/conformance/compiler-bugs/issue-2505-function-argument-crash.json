@@ -1,0 +1,31 @@
+{
+  "issue": 2505,
+  "title": "a call of an argument that is a function, in the length of an array or a constant, crashes the compiler",
+  "ruled": null,
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "def f(g: def(Int) thin -> Int):\n    var xs: Array[Int, g(2)] = [1, 2]\n    print(len(xs))\n\n\ndef same(n: Int) -> Int:\n    return n\n\n\ndef main():\n    f(same)\n",
+  "compiler": "segfaults with a stack dump that says `Crash resolving decl body` and `Crash parsing statement`, at the default level and at -O0",
+  "fixed": "rejects the length with an error, as it does when a variable holds the function: a value that is known only as the program runs is no parameter of a type",
+  "model": "rejects it (`valueAsType`), as for a variable; the probes leave the case out (tests/sweep/mlir-edges/README.md)",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] Compiler crashes when a type parameter calls a function that is an argument\n\n### Bug description\n\nA function takes another function as an argument, and calls it in the length of an array type. The length is not known while compiling, so the program is wrong, but `mojo build` crashes with a segmentation fault where it should report an error.\n\n### Steps to reproduce\n\n```mojo\ndef f(g: def(Int) thin -> Int):\n    var xs: Array[Int, g(2)] = [1, 2]\n    print(len(xs))\n\n\ndef same(n: Int) -> Int:\n    return n\n\n\ndef main():\n    f(same)\n```\n\nRun `mojo build repro.mojo`.\n\n### Expected behavior\n\nThe error that a variable holding the same function gives: with `var g = same` in `main` and the same array, it is \"cannot use a dynamic value in type parameter\".\n\n### Actual behavior\n\n`Please submit a bug report to https://github.com/modular/modular/issues and include the crash backtrace along with all the relevant source codes.`, then a stack dump that says `Crash resolving decl body` at the declaration of `f` and `Crash parsing statement` at the array; also with `-O0`.\n\n- `comptime k = g(2)` followed by `print(k)` crashes too.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`.\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [],
+    "notes": "2027-01-01: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. Modular's issues are not searched yet."
+  },
+  "notes": [
+    "2027-01-01: found by a program about names that hide a function with `@always_inline(\"builtin\")`. The variants in the draft were run on the pin, the first also at -O0."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "not ruled yet; none needed for the semantics"
+  }
+}

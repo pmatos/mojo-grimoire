@@ -69,15 +69,27 @@ def builtinCall (prog : Program) (f : Name) (args : List Expr) (err : CheckError
   | rangeMore, [.place (.var x)], .unknownVariable _
   | rangeNext, [.place (.var x)], .unknownVariable _ =>
     checkCursor prog x (f == rangeNext)
+  | g, [e], .unknownVariable _ => do
+    if g == vectorIndex || g == knownVectorIndex then
+      typing
+      let t := (← operandTy prog e).getD .unknown
+      operation (check [⟨.read, "self", t⟩]) fun _ => pure ()
+      instThrow (vectorIndexError g t e)
+      pure .int
+    else if lacksBrackets prog g 1 then rejectAfter typing (.noMatchingInit .unknown)
+    else rejectStringMethod prog f args typing err
   | g, _, .unknownVariable _ =>
     if lacksBrackets prog g args.length then rejectAfter typing (.noMatchingInit .unknown)
     else rejectStringMethod prog f args typing err
-  | _, _, .arityMismatch .. | _, _, .unexpectedKeyword .. | _, _, .missingMethod ..
+  | _, _, .unexpectedKeyword _ =>
+    if mlirLate f then do instRecord (.fail err); pure .noneType else rejectAfter typing err
+  | _, _, .arityMismatch .. | _, _, .missingMethod ..
   | _, _, .noMatchingInit .. | _, _, .ambiguousCall .. | _, _, .badUnpack | _, _, .invalidType .. | "$chainmisfit", _ :: _, _ =>
     rejectAfter typing err
   | "$elements", _, .typeMismatch .. => rejectAfter typing err
-  | _, _, .noMatchingMethod _ => if (failedOperator f).isSome then rejectAfter typing err else rejectStringMethod prog f args typing err
-  | _, _, _ => rejectStringMethod prog f args typing err
+  | _, _, .noMatchingMethod _ =>
+    if (failedOperator f).isSome || (mlirError? f).isSome then rejectAfter typing err else rejectStringMethod prog f args typing err
+  | _, _, _ => if (mlirError? f).isSome then rejectAfter typing err else rejectStringMethod prog f args typing err
 
 /-- The type of the elements that the method `m` of the type `t` searches, if it is a search. -/
 def searchedElem? (prog : Program) (t : Ty) (m : Name) : Option Ty :=

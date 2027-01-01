@@ -1,0 +1,15 @@
+{"template": "index.template", "cases": [
+{"name": "vl_copy1", "statements": ["def main():\n    var x = Int(3).__mlir_index__()\n    var y = x\n    x = Int(4).__mlir_index__()\n    print(I(x), I(y))"], "outcome": "finished", "stdout": ["4 3"]},
+{"name": "vl_transfer", "statements": ["def main():\n    var x = Int(3).__mlir_index__()\n    var y = x^\n    print(I(y))"], "outcome": "finished", "stdout": ["3"]},
+{"name": "vl_transfer_use", "statements": ["def main():\n    var x = Int(3).__mlir_index__()\n    var y = x^\n    print(I(y), I(x))"], "outcome": "finished", "stdout": ["3 3"]},
+{"name": "vl_dotcopy", "statements": ["def main():\n    var x = Int(3).__mlir_index__()\n    print(I(x.copy()))"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'__mlir_type.index' has no attributes"},
+{"name": "vl_uninit", "statements": ["def main():\n    var x: __mlir_type.index\n    x = Int(3).__mlir_index__()\n    print(I(x))"], "outcome": "finished", "stdout": ["3"]},
+{"name": "vl_uninit2", "statements": ["def main():\n    var x: __mlir_type.index\n    print(I(x))"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 'x'"},
+{"name": "vl_mutarg", "statements": ["def inc(mut x: __mlir_type.index):\n    x = __mlir_op.`index.add`(x, __mlir_attr.`1:index`)\ndef main():\n    var x = Int(3).__mlir_index__()\n    inc(x)\n    print(I(x))"], "outcome": "finished", "stdout": ["4"]},
+{"name": "vl_vararg", "statements": ["def inc(var x: __mlir_type.index) -> Int:\n    x = __mlir_op.`index.add`(x, __mlir_attr.`1:index`)\n    return I(x)\ndef main():\n    var x = Int(3).__mlir_index__()\n    print(inc(x), I(x))"], "outcome": "finished", "stdout": ["4 3"]},
+{"name": "vl_readassign", "statements": ["def inc(x: __mlir_type.index) -> Int:\n    x = __mlir_op.`index.add`(x, __mlir_attr.`1:index`)\n    return I(x)\ndef main():\n    print(inc(Int(3).__mlir_index__()))"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable in assignment"},
+{"name": "vl_outarg", "statements": ["def f(out x: __mlir_type.index):\n    x = __mlir_attr.`1:index`\ndef main():\n    print(I(f()))"], "outcome": "finished", "stdout": ["1"]},
+{"name": "vl_refarg", "statements": ["def f(ref x: __mlir_type.index) -> Int:\n    return I(x)\ndef main():\n    var x = Int(3).__mlir_index__()\n    print(f(x))"], "outcome": "finished", "stdout": ["3"]},
+{"name": "vl_refbind", "statements": ["def main():\n    var x = Int(3).__mlir_index__()\n    ref y = x\n    y = Int(5).__mlir_index__()\n    print(I(x))"], "outcome": "finished", "stdout": ["5"]},
+{"name": "vl_retref", "statements": ["def f(ref x: __mlir_type.index) -> ref [x] __mlir_type.index:\n    return x\ndef main():\n    var x = Int(3).__mlir_index__()\n    f(x) = Int(5).__mlir_index__()\n    print(I(x))"], "outcome": "finished", "stdout": ["5"]}
+]}

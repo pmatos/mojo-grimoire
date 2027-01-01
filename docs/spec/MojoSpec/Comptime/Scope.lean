@@ -62,10 +62,11 @@ name. To move it by a name that refers to it is an error, unless its type is
 trivial.
 :::
 
-:::readable MojoGrimoire.Comptime.State.table MojoGrimoire.Comptime.unknownNorm MojoGrimoire.Comptime.symbolFor MojoGrimoire.Comptime.staticString
+:::readable MojoGrimoire.Comptime.State.table MojoGrimoire.Comptime.unknownNorm MojoGrimoire.Comptime.symbolOf MojoGrimoire.Comptime.symbolFor MojoGrimoire.Comptime.staticString
 *Definition: unknown values.* A parameter whose value is not known stands as
 a call of a function of its own, `value()`, which gives a value of the
-parameter's type. Two unknown values with one normal form are the same call. A
+parameter's type. Two unknown values with one normal form are the same call. An unknown
+index of `__mlir_type.index` is the index of an unknown number. A
 string literal known at compile time is a `StaticString`.
 :::
 
@@ -73,15 +74,6 @@ string literal known at compile time is a `StaticString`.
 *A literal of a declared type.* A constant or a parameter of the type `StaticString` is
 known by its literal. One whose value is not known has the type of any other
 `StaticString`.
-:::
-
-:::readable MojoGrimoire.Comptime.boundedType
-*Definition: archetypes.* A type parameter `T: K & L` stands as a type of
-which only the bounds are known: it has the members that `K` and `L` promise. A
-value of it is copied, moved or destroyed only when a bound says so. It is made
-as the initializers say that `K` and `L` ask for, and with no argument when a
-bound is `Defaultable`. Where `K` and `L` ask for methods of one name with other
-types of parameters, it has them all.
 :::
 
 :::readable MojoGrimoire.Comptime.addExtra MojoGrimoire.Comptime.takeExtra
@@ -92,7 +84,6 @@ stand before it.
 
 ```pins
 MojoGrimoire.Comptime.boundedType 2809758917246950584
-
 MojoGrimoire.Comptime.Meaning 1568578513846632147
 
 MojoGrimoire.Comptime.Scope 16727253774945025411
@@ -131,9 +122,9 @@ MojoGrimoire.Comptime.markIn? 931305280952561744
 
 MojoGrimoire.Comptime.State.table 17338511939829355688
 
-MojoGrimoire.Comptime.unknownNorm 326316939614879340
+MojoGrimoire.Comptime.unknownNorm 5948132816415634614
 
-MojoGrimoire.Comptime.symbolFor 14457192702061958090
+MojoGrimoire.Comptime.symbolFor 16129001424372036487
 
 MojoGrimoire.Comptime.staticString 987384480723446131
 
@@ -155,6 +146,7 @@ MojoGrimoire.Comptime.addMove 334508306560860616
 
 MojoGrimoire.Comptime.isStaticString 2492927559524165354
 
-MojoGrimoire.Comptime.State.hides 6469187120017149074
+MojoGrimoire.Comptime.symbolOf 18014510191174519128
 
+MojoGrimoire.Comptime.State.hides 6469187120017149074
 ```

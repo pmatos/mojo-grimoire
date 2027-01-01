@@ -22,18 +22,27 @@ calls the initializer of the type instead, with what is in them (#1770). -/
 def inferWrapped (prog : Program) (exp : Ty) (infer : Ty → Expr × Option Ty) (braces := false) :
     Expr × Option Ty :=
   match if braces then none else heldTy? prog exp with
-  | some u => (wrapped exp u (infer .unknown)).getD (infer exp)
+  | some u =>
+    let r := infer .unknown
+    -- An argument by name keeps the name around the value that it becomes.
+    if (splitKeyword r.1).1.isSome then infer exp else (wrapped exp u r).getD (infer exp)
   | none => infer exp
 
 /-- The construction `Optional[T](e₁, …, eₙ)` of the type `t`, whose values
 hold a `u`: `infer` gives the arguments where the type it takes is expected
-of them. -/
+of them. One given by the name `value` is what the new value holds, so an optional value of
+the type `t` is none. -/
 def optionalCreation (t u : Ty) (n : Nat) (infer : Ty → List (Expr × Option Ty)) : Expr × Option Ty :=
   let empty := (holding t u [], some t)
   if n == 0 then empty else
-  match infer .unknown with
+  let given := infer .unknown
+  let named := given.any fun r => (splitKeyword r.1).1 == some "value"
+  let plain (rs : List (Expr × Option Ty)) := if named then rs.map fun r => ((splitKeyword r.1).2, r.2) else rs
+  let infer := fun t => plain (infer t)
+  match plain given with
   | [(e, some s)] =>
     if (s == .noneType && u != .noneType) || s == noneTy then (emptyFrom t u e s, some t)
+    else if named && heldStruct (typeName s) == heldStruct (typeName t) then (.call (noMatchName (typeName t)) [e], none)
     else if s == t then (e, some t)
     else if heldStruct (typeName s) == typeName t then (.list t [e], some t)
     else (holding t u ((infer u).map Prod.fst), some t)

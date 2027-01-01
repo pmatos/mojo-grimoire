@@ -1,0 +1,3 @@
+{"template": "own_brackets.template", "cases": [
+{"name": "ob_getitem_param", "statements": ["struct Optional:\n    @staticmethod\n    def __getitem_param__[n: Int]() -> Int: return n\ndef main():\n    print(Optional[3]())"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "'Optional' has no free parameters; remove the extra binding"}
+]}

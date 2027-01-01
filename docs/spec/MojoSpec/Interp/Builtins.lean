@@ -109,7 +109,7 @@ MojoGrimoire.Interp.readingResult 8337430720738119578
 
 MojoGrimoire.Interp.computedResult 1067385663069257696
 
-MojoGrimoire.Interp.numberValue 3097071564593211194
+MojoGrimoire.Interp.numberValue 17502824488635054073
 
 MojoGrimoire.Interp.outputNumber 10318675294920926459
 

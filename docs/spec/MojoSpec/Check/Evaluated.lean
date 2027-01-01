@@ -55,6 +55,8 @@ says when the checks of compile-time code are due does nothing in a run (`holdsC
   bit operators and shifts; `/` unless both sides are of type $`\mathsf{Int}`; and
   `//`, `%` and `**` between two integer literals;
 - a call of a function, a method or an initializer that is evaluated too;
+- an index of `__mlir_type.index`, its number, and an operation on indices but `maxs`, `maxu`, `mins`, `minu`, `shru`
+  and `sizeof`;
 - a conditional expression, and what stands for `None`.
 :::
 
@@ -98,7 +100,7 @@ MojoGrimoire.Check.steadyVectorOp 3410273665297946674
 
 MojoGrimoire.Check.Evaluated.place 2565229761241084623
 
-MojoGrimoire.Check.Evaluated.expr 18090429415509559657
+MojoGrimoire.Check.Evaluated.expr 12634425736937856119
 
 MojoGrimoire.Check.Evaluated.exprs 15190497765244807172
 

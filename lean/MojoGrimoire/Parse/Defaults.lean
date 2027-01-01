@@ -1,6 +1,7 @@
 import MojoGrimoire.Check.Traits
 import MojoGrimoire.Parse.OverloadCalls
 import MojoGrimoire.Parse.Implicit
+import MojoGrimoire.Parse.MlirCalls
 
 /-!
 Comparison methods supplied by a struct's traits (#194). Put each default
@@ -131,12 +132,12 @@ def TyEnv.operandCall (prog : Program) (env : TyEnv) (s m : Name) (a b : Expr ×
 gives, if it is `is` or `is not`: the method of the left one's struct (#2047),
 or the test of an optional value (`identity`). A chain of comparisons gives
 what the first of them does (`chainCall`), or a static method called through a value,
-which gives what the method does (`throughValueCall`). -/
+which gives what the method does (`throughValueCall`). A call that inline MLIR is comes here too (`mlirCall?`). -/
 def TyEnv.identity (prog : Program) (env : TyEnv) (f : Name)
     (args : Thunk (List (Expr × Option Ty))) : Option (Expr × Option Ty) :=
   if f == chainCall then some (.call chainCall (args.get.map (·.1)), args.get.head?.bind (·.2)) else
   if f == throughValueCall then some (.call throughValueCall (args.get.map (·.1)), args.get.getLast?.bind (·.2)) else
-  if f != isCall && f != isNotCall then none else
+  if f != isCall && f != isNotCall then mlirCall? prog f args else
   match args.get with
   | [a, b] =>
     let m := if f == isCall then "__is__" else "__isnot__"

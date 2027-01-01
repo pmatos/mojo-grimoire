@@ -35,13 +35,13 @@ finds the declaration that fits best where several have the name.
 ```pins
 MojoGrimoire.Comptime.writesValue 8011538979604478181
 
-MojoGrimoire.Comptime.reachable 4105472276717046827
+MojoGrimoire.Comptime.reachable 1759736553580533057
 
 MojoGrimoire.Comptime.calledByLanguage 13852820636237649599
 
 MojoGrimoire.Comptime.namesFunction 10184343448069579539
 
-MojoGrimoire.Comptime.mayCall 16578335090134196090
+MojoGrimoire.Comptime.mayCall 12727103036584458198
 
 MojoGrimoire.Comptime.Slot.mayRun 8025726998401458142
 

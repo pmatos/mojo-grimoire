@@ -301,7 +301,7 @@ def bindParams (r : Reader) (sc : Scope) (g : Name) (sig : CtSig) (outer : List 
     let sc' := (own all).dynamics (ps.map (·.name))
     let claim ← seeing key <| r.expr { sc' with within := { sc'.within with params := ps ++ sc'.within.params } } c
     let st ← get
-    match proved? sc.facts (claimOf st.table (joinChains (evaluatedCalls st.source claim))) with
+    match proved? sc.facts (claimOf st.table (joinChains (← evaluatedOutside claim))) with
     | some true => pure ()
     | some false => reject sc (.violatedConstraint (.struct g) "where")
     | none => if st.checking then reject sc (.unprovenConstraint g)

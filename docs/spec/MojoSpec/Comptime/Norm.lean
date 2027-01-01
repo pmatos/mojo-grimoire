@@ -59,8 +59,12 @@ expression are never known.
 method of the struct runs, whatever the other operand is.
 :::
 
-```pins
+:::readable MojoGrimoire.Comptime.turnsIndex MojoGrimoire.Comptime.indexNorm
+*Definition: the normal form of an index.* An index of `__mlir_type.index` and the `Int` that it is have
+the same normal form, so two types with an index in brackets are one when their numbers are equal.
+:::
 
+```pins
 MojoGrimoire.Comptime.Poly 7464321883041087968
 
 MojoGrimoire.Comptime.Norm 11946446243642640714
@@ -107,7 +111,7 @@ MojoGrimoire.Comptime.convertedNorm 1587506330610889177
 
 MojoGrimoire.Comptime.sameNorm? 12835591868148040827
 
-MojoGrimoire.Comptime.norm 16660940112849736806
+MojoGrimoire.Comptime.norm 2527881055243636933
 
 MojoGrimoire.Comptime.normKeys 3605983930924899472
 
@@ -116,4 +120,8 @@ MojoGrimoire.Comptime.placeKey 10743009398503215801
 MojoGrimoire.Comptime.plainNorm 16193316977415424294
 
 MojoGrimoire.Comptime.runsMethod 17119219991438713823
+
+MojoGrimoire.Comptime.turnsIndex 9848765532673635072
+
+MojoGrimoire.Comptime.indexNorm 17037835517674964010
 ```

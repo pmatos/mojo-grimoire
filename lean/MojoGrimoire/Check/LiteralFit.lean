@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.ConstantOperand
 import MojoGrimoire.Check.Fit
 
 /-!
@@ -115,10 +116,13 @@ def RangeArgs.append (r s : RangeArgs) : RangeArgs :=
 /-- The bounds of a constant index are checked at instantiation. An
 array or integer has a fixed length. A negative list index fails as a
 call does. A range computes an element without accessing storage, so
-even a negative index is valid (#239). -/
+even a negative index is valid (#239). An array takes no operation on indices of constants. A constant index is
+a number that is written (`writtenSum?`), so `//` on two of `Int` is computed as the program runs (#2505). -/
 def checkConstantIndex (prog : Program) (p : Place) (i : Expr) (base : Option Ty) : CheckM Unit := do
   if (base.bind rangeType?).isSome then return
-  let some k := (constInt i).map wrap | return
+  if holdsFolded i && constantOperand i then
+    if (← base.elim (placeTy prog p) pure) matches .array .. then throw (CheckError.valueAsType "__mlir_op")
+  let some k := (writtenSum? i).map wrap | return
   let t ← base.elim (placeTy prog p) pure
   let n := fixedLength t
   if k < 0 then

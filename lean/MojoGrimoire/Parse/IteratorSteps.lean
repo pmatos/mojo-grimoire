@@ -17,11 +17,15 @@ namespace MojoGrimoire.Parse
 open MojoGrimoire.Core MojoGrimoire.Check
 
 /-- The loop `l` over a value of the type `t` whose name `x` stands for an element that is a function
-(`TyEnv.elements`), or for a tuple with one that an iterator makes, if it does. -/
+or an index (`TyEnv.elements`), or for a tuple with one that an iterator makes, if it does. -/
 def ForLoop.functions (l : ForLoop) (prog : Program) (t : Ty) (x : Name) : ForLoop :=
-  let isFunction (u : Ty) := u matches .fn .. || calledTy u
-  let held (u : Ty) := (iteratorElement? prog t).isSome && ((tupleTypes? prog u).getD []).any isFunction
-  if (l.inner.lookup x).any fun u => isFunction u || held u then
+  -- What `reversed` gives is an index, and an entry of a dictionary has no name for its value.
+  let isEntry (u : Ty) := match u with
+    | .struct s => s.startsWith "DictEntry[" && (s.splitOn machineIndexName).length > 1
+    | _ => false
+  let apart (u : Ty) := standsApart u && !(u == indexTy && t matches .listIter _ .backward)
+  let held (u : Ty) := (iteratorElement? prog t).isSome && ((tupleTypes? prog u).getD []).any standsApart
+  if (l.inner.lookup x).any fun u => apart u || held u || isEntry u then
     { l with inner := { l.inner with elements := x :: l.inner.elements } }
   else l
 

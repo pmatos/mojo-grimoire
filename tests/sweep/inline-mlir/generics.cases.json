@@ -1,0 +1,14 @@
+{"template": "index.template", "cases": [
+{"name": "gn_T", "statements": ["def f[T: AnyType](x: T): print(1)\ndef main():\n    f(Int(3).__mlir_index__())"], "outcome": "finished", "stdout": ["1"]},
+{"name": "gn_copyable", "statements": ["def f[T: Copyable](x: T) -> T: return x.copy()\ndef main():\n    print(I(f(Int(3).__mlir_index__())))"], "outcome": "finished", "stdout": ["3"]},
+{"name": "gn_impcopyable", "statements": ["def f[T: ImplicitlyCopyable](x: T) -> T: return x\ndef main():\n    print(I(f(Int(3).__mlir_index__())))"], "outcome": "finished", "stdout": ["3"]},
+{"name": "gn_trp", "statements": ["def f[T: TrivialRegisterPassable](x: T) -> T: return x\ndef main():\n    print(I(f(Int(3).__mlir_index__())))"], "outcome": "finished", "stdout": ["3"]},
+{"name": "gn_movable", "statements": ["def f[T: Movable](var x: T) -> T: return x^\ndef main():\n    print(I(f(Int(3).__mlir_index__())))"], "outcome": "finished", "stdout": ["3"]},
+{"name": "gn_explicit", "statements": ["def f[T: Copyable](x: T) -> T: return x.copy()\ndef main():\n    print(I(f[__mlir_type.index](__mlir_attr.`3:index`)))"], "outcome": "finished", "stdout": ["3"]},
+{"name": "gn_explicit_impl", "statements": ["def f[T: ImplicitlyCopyable & Movable](x: T) -> List[T]: return [x, x]\ndef main():\n    var xs = f[__mlir_type.index](__mlir_attr.`3:index`)\n    print(I(xs[1]), len(xs))"], "outcome": "finished", "stdout": ["3 2"]},
+{"name": "gn_writable", "statements": ["def f[T: Writable](x: T): print(x)\ndef main(): f(__mlir_attr.`3:index`)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'f': value passed to 'x' cannot be converted from '__mlir_type.index' to 'T'"},
+{"name": "gn_comptime_eq", "statements": ["def f[T: AnyType]():\n    comptime if conforms_to(T, Copyable): print(\"c\")\n    else: print(\"n\")\ndef main():\n    f[__mlir_type.index]()\n    f[Int]()"], "outcome": "finished", "stdout": ["c", "c"]},
+{"name": "gn_struct", "statements": ["@fieldwise_init\nstruct B[T: ImplicitlyCopyable & Deinitable](ImplicitlyCopyable):\n    var v: Self.T\ndef main():\n    var b = B[__mlir_type.index](__mlir_attr.`3:index`)\n    var c = b\n    b.v = __mlir_attr.`4:index`\n    print(I(b.v), I(c.v))"], "outcome": "finished", "stdout": ["4 3"]},
+{"name": "gn_struct_inferred", "statements": ["@fieldwise_init\nstruct B[T: ImplicitlyCopyable & Deinitable](ImplicitlyCopyable):\n    var v: Self.T\ndef main():\n    var b = B(__mlir_attr.`3:index`)\n    print(I(__mlir_op.`index.add`(b.v, b.v)))"], "outcome": "finished", "stdout": ["6"]},
+{"name": "gn_deinit", "statements": ["struct B[T: Copyable & Deinitable]:\n    var v: Self.T\n    def __init__(out self, v: Self.T): self.v = v.copy()\n    def __deinit__(deinit self): print(\"del\")\ndef main():\n    var b = B(__mlir_attr.`3:index`)\n    print(I(b.v))\n    print(\"end\")"], "outcome": "finished", "stdout": ["del", "3", "end"]}
+]}

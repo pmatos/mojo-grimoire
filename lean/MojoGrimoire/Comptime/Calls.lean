@@ -1,127 +1,14 @@
-import MojoGrimoire.Comptime.StructBrackets
-import MojoGrimoire.Comptime.ByteOrder
-import MojoGrimoire.Comptime.ValueBrackets
-import MojoGrimoire.Comptime.OrderingValues
-import MojoGrimoire.Comptime.Clauses
-import MojoGrimoire.Comptime.Rebind
-import MojoGrimoire.Comptime.LambdaTypes
-import MojoGrimoire.Comptime.PackValues
-import MojoGrimoire.Comptime.RefusedCalls
-import MojoGrimoire.Comptime.Globals
-import MojoGrimoire.Comptime.HeldArguments
-import MojoGrimoire.Comptime.OpenCalls
-import MojoGrimoire.Comptime.ValueCalls
-import MojoGrimoire.Comptime.CasePatterns
-import MojoGrimoire.Comptime.PatternValues
-import MojoGrimoire.Comptime.LibraryBrackets
-import MojoGrimoire.Comptime.LibraryExtensions
+import MojoGrimoire.Comptime.NamedCalls
 
 /-!
-The calls of a program, and its other expressions, with every name of
-compile-time code replaced by what it stands for (`exprStep`).
+The method calls of a program, and its other expressions, with every name of
+compile-time code replaced by what it stands for (`exprStep`). The calls of a name are in
+`NamedCalls`.
 -/
 
 namespace MojoGrimoire.Comptime
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
-
-/-- One step of the reading of a call of the name `f`. -/
-def callStep (r : Reader) (sc : Scope) (f : Name) (args : List Expr) : M Expr := do
-  if f == unpackCall then return .call f (← args.mapM (r.expr sc))
-  if let some e ← patternAnswer? r sc f args then return e
-  if let ([.place q], true) := (args, ["len", "repr", "String"].contains f && (sc.names.lookup f).isNone) then
-    if let some m@(.pack p n _) ← r.known sc q then
-      if f == "String" then return ← (← writtenArgs r sc args).headD (.int 0) |> r.expr sc
-      if f == "repr" then
-        if let some q ← unwritable sc (packPlaces p n) then return .call f [.place q]
-        let ts ← (packPlaces p n).mapM fun q => do pure ((← typeOf sc (.place q)).getD .unknown)
-        return packRepr p ts !(← get).checking
-      if sc.static then return ← erroneous sc (dynamicError (placeRoot q))
-      return (← packSize? m).getD (.int n)
-    if let some e := ((← r.known sc q).bind heldValues?).bind fun (t, es) => callOnValues f t es then return ← r.expr sc e
-    if f == "len" then
-      if let some m@(.types ..) ← r.known sc q then return (← packSize? m).getD (.int 0)
-  if let some e ← lackedByValues r sc f args then return ← erroneous sc e
-  let args ← packArgs r sc f (← spreadArgs r sc f args)
-  if f == ctValueCall then
-    let [e] := args | outside "`comptime` with no value"
-    return ← use r sc "" (← r.meaning { sc with static := true } .unknown e)
-  if f == "conforms_to" then
-    if let [a, b] := args then
-      match ← r.meaning sc .unknown a, ← r.meaning sc .unknown b with
-      | .type t, .traits ks => return ← conforms t ks sc.within.name
-      | .type _, .type (.struct k) | .type _, .family k .. => return ← erroneous sc (.traitConformance k k)
-      | _, _ => pure ()
-  if f == "len" then
-    if let [a] := args then
-      let list := match a with
-        | .place _ | .method _ "field_types" [] => true
-        | _ => false
-      if list then if let .ok (.fieldTypes t, st) := (r.meaning sc .unknown a).run (← get) then
-        set st
-        return ← fieldCount sc t
-  if let some k := (dtypeName? (.call f args)).filter fun k => (dtypeCodes.lookup k).isSome then
-    -- Where it stands tells its type, once inference knows it.
-    if (← sourceStruct? "DType").any isLibraryDType then
-      let _ ← runningDType r (dtypeValue k)
-  if (loopBinding? f).isSome then
-    if let [bound, source, rest] := args then return ← clauseStep r sc f bound source rest
-  let f := sc.real f
-  let (called, given) := match bracketed? (.var f) with
-    | some (g, given) => (sc.real g, given)
-    | none => (f, [])
-  let args ← withLambdas r sc (calleesOf called given) args
-  let args' := args.mapM (r.expr sc)
-  if let some g ← tableMaker? r sc f then return .call g (← args')
-  if f != "Self" && baseName f == "Self" then
-    -- An initializer that a case of the type calls (#1810).
-    if let some (.type (.struct x)) ← r.known sc (.var "Self") then
-      return .call (x ++ (f.drop 4).toString) (← args')
-  if let some e ← casePattern? r sc f args then return e
-  let e : Expr := .call f args
-  if f.startsWith "$" && (sc.names.lookup f).isNone then
-    -- A function of the library under a name that no program can write (#1821).
-    requestPlain r f
-    return knownChain f (← args')
-  match sc.names.lookup f with
-  | some .dynamic =>
-    if sc.static then return ← erroneous sc (dynamicError f)
-    return ← callValueAt r sc (.var f) [] args
-  | some (.held p) =>
-    if sc.static then return ← erroneous sc (dynamicError f)
-    return ← callValueAt r sc p [] args
-  | some .uncaptured => return ← use r sc f .uncaptured
-  | _ => pure ()
-  let open_ : M (Option Expr) := do
-    let some (m, brackets) ← openCallee r sc (.var f) | return none
-    let args ← args'
-    return some (← (markIn? args).elim (callFamily r sc (Print.exprText 0 e) 100 m brackets args) pure)
-  match bracketed? (.var f) with
-  | some (g, brackets) =>
-    if ← callsForeign sc g then return ← foreignCall r sc brackets args
-    if ← callsGlobal sc g then return ← globalCall r sc brackets args
-    if let some e ← rebindCall? r sc g brackets args then return e
-    if let some e ← libraryCall? r sc f g brackets args then return e
-    if let some e ← bracketCall? r sc g brackets args then return e
-    let g := sc.real g
-    match sc.names.lookup g with
-    | some .dynamic => if ← isOpenClosure sc (.var g) then return ← callValueAt r sc (.var g) brackets args
-    | some (.held p) => if ← isOpenClosure sc p then return ← callValueAt r sc p brackets args
-    | _ => pure ()
-    if let some g ← anyLengthCallee? r sc f then return .call g (← args')
-    if let some e ← open_ then return e
-    if let some e ← refusedBrackets sc g brackets then return ← erroneous sc e
-  | none =>
-    if ← callsForeign sc f then return ← foreignCall r sc [] args
-    if ← callsGlobal sc f then return ← globalCall r sc [] args
-    if ← needsDictionary sc f then return ← erroneous sc (dynamicError f)
-    if let some e ← open_ then return e
-  match ← r.known sc (.var f) with
-  | some (.value (.place (.var g)) t) => do
-    requestPlain r g
-    callOf r sc f (Print.exprText 0 e) (.value (.place (.var g)) t) (← args')
-  | some m => callOf r sc f (Print.exprText 0 e) m (← args')
-  | none => pure (.call (← vectorCallee r sc f) (← args'))
 
 /-- Reads a call of the method `m` of `p` with `brackets` after its name. A
 member of a type that is a type itself creates a value: `Self.T()`. A constant
@@ -133,12 +20,15 @@ def methodCall (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List
     if pack matches .types .. | .pack .. then
       if m == "__len__" && args.isEmpty then return (← packSize? pack).getD (.int 0)
       return ← erroneous sc (.unknownAttribute (placeRoot p) m)
+  if brackets.isEmpty then if let some e ← namedIndexValue? r sc (if m == "__init__" then p else .field p m) args then return e
+  if let some e ← inlinedMethod? r sc p m brackets args then return e
   let args ← match ← methodTargets m with
     | none => writtenArgs r sc args
     | targets => spreadPacks r sc targets args
   if m == "deinit_with" then if ← endsByConstant r sc p args then return ← erroneous sc (.typeMismatch .bool .unknown)
   let args ← if m == "deinit_with" then endingLambda r sc p args else pure args
   let args ← (← withLambdas r sc (methodsOf r sc p m brackets) args).mapM (r.expr sc)
+  if let some e ← indexMember? r sc p m args then return e
   let brackets ← withTraitBrackets r sc p m brackets
   let brackets ← match ← withStructBrackets r sc p m brackets with
     | .ok all => pure all
@@ -269,6 +159,7 @@ def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
     | some _ => erroneous sc (.transferFromConstant p)
   | .copy p => do
     refuseHeld r sc p "copy" []
+    if let some e ← indexMember? r sc p "copy" [] then return e
     let q ← r.place sc p
     if let some e ← neverCopied? sc q then return e
     let st ← get
@@ -319,6 +210,7 @@ def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
     if let some e ← lackedByValues r sc "List" es then return ← erroneous sc e
     pure (.listInit (← r.ty sc t) (← es.mapM (r.expr sc)))
   | .callValue t c args =>
+    if let some e ← indexCall? r sc e then return e
     if let .place (.index (.field q m) i) := c then
       if ← onVector r sc q m then return ← methodStep r sc q (Print.placeText (.index (.var m) i)) args
       if (← isOpenMethod m) || (← r.known sc q) matches some (.handle _) | some (.fieldTypes _) then

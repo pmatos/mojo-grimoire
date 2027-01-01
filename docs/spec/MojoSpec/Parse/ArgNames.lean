@@ -21,7 +21,7 @@ An argument of a call may start with the name of a parameter and `=`.
 
 :::readable MojoGrimoire.Parse.argName MojoGrimoire.Parse.valuesMark MojoGrimoire.Parse.argument
 *Rule: the name of an argument.* The name is an identifier that is not a
-keyword of the language. It is a syntax error to give one name twice in a call,
+keyword of the language. It is a syntax error to give one name twice in a call, but for `mlir_value`, which no call takes twice,
 or to write a positional argument after one given by keyword or after `**e`. `*e` and
 `**e` stand for several arguments.
 :::
@@ -39,7 +39,7 @@ its step. Each may be left out, and a `,` after them starts the next index.
 ```pins
 MojoGrimoire.Parse.sliceRest 342726265207773145
 
-MojoGrimoire.Parse.argName 9666110757628276141
+MojoGrimoire.Parse.argName 14058948016587389610
 
 MojoGrimoire.Parse.atIndexName 3287584396877897601
 

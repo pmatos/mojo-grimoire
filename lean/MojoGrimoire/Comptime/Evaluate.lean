@@ -200,8 +200,8 @@ def evalFuel : Nat := 1000000
 method stands there as `S.m`. -/
 def reachedNames (rs : List Reached) : List Name :=
   rs.flatMap fun
-    | .callee f | .value f => if f.contains '.' then [f, (f.splitOn ".").headD f] else [f]
-    | .method _ => []
+    | .callee f | .value f => if f.contains '.' then [f, (f.splitOn ".").headD f] else f :: mlirReaches f
+    | .method m => if m == "__mlir_index__" then [machineIndexName] else []
 
 /-- The name of a struct or a function without the arguments in brackets. -/
 def familyOf (f : Name) : Name := (f.splitOn "[").headD f
@@ -268,10 +268,12 @@ def namedConstant (prog : Program) (sc : Scope) (t : Ty) (e e' : Expr) (u : Ty) 
   pure (e, u)
 
 /-- Whether a run at compile time that stops outside the subset with the report `what`
-is one that the compiler cannot do either: one that ends the program, a division by zero, or a shift by
-a negative count or by one that is not less than the width of the type. -/
+is one that the compiler cannot do either: one that ends the program, a division by zero, a shift by
+a negative count or by one that is not less than the width of the type, or an operation on
+indices without a result. -/
 def neverComputed (what : String) : Bool :=
-  what.startsWith crashReport || what == zeroDivision || what == "a shift by a count outside the width of its type"
+  what.startsWith crashReport || what.startsWith noIndexReport || what == zeroDivision ||
+    what == "a shift by a count outside the width of its type"
 
 mutual
 /-- The statement `s` as it runs at compile time, where no output can be flushed: a
