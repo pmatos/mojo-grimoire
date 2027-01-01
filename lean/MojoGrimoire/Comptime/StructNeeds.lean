@@ -15,7 +15,7 @@ parameter `p` name. A function type names those that it uses, and not its own pa
 def structsOf (source : Program) (p : CtParam) : List Name :=
   let isOpen (s : Name) : Bool := (signature? source s).any (!·.params.isEmpty)
   (p.bounds ++ Ty.structNames p.ty).flatMap fun s =>
-    let words := (s.splitToList fun c => !(c.isAlphanum || c == '_')).filter isOpen
+    let words := (nameWords s).filter isOpen
     if words.isEmpty || !(isFunctionTrait s || isOpenFunction s) then words else
       (usedNames s (((openFunction? s).map fun (sig, _) => sig.params.map (·.name)).getD [])).filter isOpen
 

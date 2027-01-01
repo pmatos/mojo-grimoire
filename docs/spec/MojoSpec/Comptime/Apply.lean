@@ -72,6 +72,12 @@ of a function that is declared several times is `ambiguousCall` where no type is
 of that name. Where a number, a truth value or a text is expected, the name of any function is `typeMismatch`.
 :::
 
+:::readable MojoGrimoire.Comptime.rejectLeftPack
+*Rule: brackets that leave out `*Ts`.* A function or a method may stand with brackets and without a call. When
+one of its parameters before `*Ts` has a default value and the brackets give nothing for `*Ts`, that is a `typeMismatch`:
+with `def g[Q: AnyType = Int, *Ts: AnyType](…)`, `g[Int]` is an error, and `g[Int](x)` a call.
+:::
+
 ```pins
 MojoGrimoire.Comptime.boundTo 12014441116373052052
 
@@ -81,7 +87,7 @@ MojoGrimoire.Comptime.libraryWith 16576372341824613887
 
 MojoGrimoire.Comptime.functionValue 16542964625928093914
 
-MojoGrimoire.Comptime.applied 14508340406999815777
+MojoGrimoire.Comptime.applied 8269331985347222914
 
 MojoGrimoire.Comptime.firstOf 70696862025112287
 
@@ -104,6 +110,7 @@ MojoGrimoire.Comptime.noMember 8781508317868036910
 MojoGrimoire.Comptime.rejectFunction 8875684260810673661
 
 MojoGrimoire.Comptime.unnamedType 1405945018403139135
-
 MojoGrimoire.Comptime.appliedAs 13342209727995628873
+
+MojoGrimoire.Comptime.rejectLeftPack 487036287718122655
 ```

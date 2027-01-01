@@ -51,7 +51,8 @@ points below are what the written-out form does not show.
    left without a value, it is `noMatchingInit` (`fieldwise_mix`, `uncop`,
    `value_missing`). The type of the variable infers nothing, so
    `var c: Box[UInt8] = Box(3)` is a `Box[Int]`, which does not convert
-   (`ann`).
+   (`ann`). Brackets after a struct without parameters are `arityMismatch`, also when an initializer
+   would take the arguments (`brackets_of_plain_struct`).
 5. **Two instances are two types**, with no conversion between them
    (`ann_mismatch`, `value_distinct_bad`). They are one type when the
    parameters are the same, by point 12 of

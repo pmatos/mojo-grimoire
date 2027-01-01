@@ -70,7 +70,7 @@ def defaultValue (r : Reader) (sc : Scope) (p : Param) (e : Expr) (own : Bool :=
     | .value e' u => if u == dtypeTy then r.expr sc e else if u == lengthTy then pure (.call "SIMDLength" [e']) else settledConstant e' u
     | .type _ | .traits _ => reject sc (.typeMismatch p.ty .unknown)
     | _ => reject sc (.arityMismatch p.name 0 0)
-  let words := (Print.tyText p.ty).splitToList fun c => !(c.isAlphanum || c == '_')
+  let words := nameWords (Print.tyText p.ty)
   let isOpen := words.any fun x => x.startsWith "_" && (sc.names.lookup x).isSome
   let opens ← match e.lambda? with
     | some (h, _) => pure ((← openedHead sc h).sig != {})

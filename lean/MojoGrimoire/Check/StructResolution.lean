@@ -98,7 +98,8 @@ order, each first for parameter order, then from left to right
 (`checkTyNames`): the conformances of the
 structs it names, its unknown names and its repeated parameter names, in
 the order they are written, an origin that is no parameter of the struct
-(`unknownOrigin?`), and then any other type that no field may
+(`unknownOrigin?`) or that it may not change where the type needs one it may
+(`narrowedError?`), and then any other type that no field may
 have (#1394), but the type of `None` for an element of a tuple, a trait among them: "struct fields do not support trait
 types" (#1333). Resolve a struct under two or more lists or arrays here,
 before the next field, with the current chain of waiting structs (#1406),
@@ -111,6 +112,7 @@ def checkFieldTypes (prog : Program) (sd : StructDecl)
     if badParamOrder t || leavesOrigin t then throw ⟨sd.name, .invalidType t⟩
     checkTyNames prog sd t false t
     if let some x := unknownOrigin? prog sd t then throw ⟨sd.name, .unknownVariable x⟩
+    if let some e := narrowedError? prog [] t then throw ⟨sd.name, e⟩
     unless validTy prog t (isAppliedName sd.name) || (t == .noneType && isTupleName sd.name) do throw ⟨sd.name, typeError prog t⟩
     if isTraitTy prog t then throw ⟨sd.name, .invalidType t⟩
     if !isAppliedName sd.name && (unprovenType? prog t).isSome then throw ⟨sd.name, typeArgumentMismatch⟩

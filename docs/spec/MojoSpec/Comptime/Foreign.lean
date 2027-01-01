@@ -44,6 +44,11 @@ is a name that stands for nothing.
 hold it, but no call of the variable may give it an argument (`arityMismatch`).
 :::
 
+:::readable MojoGrimoire.Comptime.addressCallee MojoGrimoire.Comptime.addressCall
+*Rule: a call of the function at an address.* A handle of a library calls its functions by their addresses
+(`MojoGrimoire.Parse.dynamicSource`). The arguments and the result pass as those of `external_call` do.
+:::
+
 ```pins
 MojoGrimoire.Comptime.foreignCall 2781862430299143629
 
@@ -56,4 +61,8 @@ MojoGrimoire.Comptime.foreignCallee 15041613855062641744
 MojoGrimoire.Comptime.callsForeign 15140194807474662389
 
 MojoGrimoire.Comptime.foreignFunction 9681331646507090046
+
+MojoGrimoire.Comptime.addressCallee 10795993559884822574
+
+MojoGrimoire.Comptime.addressCall 14317095458149843767
 ```

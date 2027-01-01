@@ -25,10 +25,11 @@ whether a pointer with the origin can change its target. Two values of the
 struct have the same type only when these agree.
 :::
 
-:::readable MojoGrimoire.Core.heldMark MojoGrimoire.Core.heldText MojoGrimoire.Core.heldPart MojoGrimoire.Core.heldStep MojoGrimoire.Core.heldEscapes MojoGrimoire.Core.escapeHeld
+:::readable MojoGrimoire.Core.heldMark MojoGrimoire.Core.heldSlotStart MojoGrimoire.Core.heldText MojoGrimoire.Core.heldPart MojoGrimoire.Core.heldStep MojoGrimoire.Core.heldEscapes MojoGrimoire.Core.escapeHeld
 *Definition: the name of such a type.* The name of the type is that of the
 struct with a text for the origins after it, which no name in a program can
-have.
+have. The origin parameter that a type of the library has for an origin in what it holds
+has a name that no program can write either.
 :::
 
 :::readable MojoGrimoire.Core.heldText? MojoGrimoire.Core.heldPart? MojoGrimoire.Core.heldStep? MojoGrimoire.Core.unescapeHeld
@@ -47,6 +48,8 @@ belong to its values with any origins.
 :::
 
 ```pins
+MojoGrimoire.Core.heldSlotStart 13554096326716220815
+
 MojoGrimoire.Core.HeldOrigin 16184487145152009613
 
 MojoGrimoire.Core.heldName 4838399666787362335

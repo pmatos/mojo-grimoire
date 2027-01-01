@@ -72,8 +72,10 @@ def heldArgument? (r : Reader) (sc : Scope) (e : Expr) : M (Option Meaning) := d
     | some true => .changing
     | some false => .reading
     | none => .inferred
+  let st ← get
   let origins := own.map fun (o, ps) =>
-    (kind ps, ((named.lookup (paramName o)) <|> ((places.zip plain).lookup o)).getD .open)
+    let given := ((named.lookup (paramName o)) <|> ((places.zip plain).lookup o)).getD .open
+    (st.givenKind sc (kind ps) given, given)
   let others := (read.filter (·.2.isNone)).map (·.1)
   let text : BracketArg → String := fun (x, a) => (x.elim "" (· ++ "=")) ++ match a with
     | .call "$type" [.list t []] => Print.tyText t

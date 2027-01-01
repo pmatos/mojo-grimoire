@@ -72,7 +72,8 @@ and does not declare it is read with the declarations of the library after its
 own. One that imports `Logger` has the type of `stdout`, which a logger holds, and so has one with a `print` that names a file.
 `Path` stays unknown in a program that does not import it. The library's
 functions then use the type by a name that no program can write, and so for `IOError` and
-`IOErrorKind`. A program that calls `next` has `StopIteration` too. The names mean the
+`IOErrorKind`. With `OwnedDLHandle` comes the trait `PathLike` of what names a library, which a program
+that does not import it cannot name either. A program that calls `next` has `StopIteration` too. The names mean the
 same in the value of a constant and in a default value.
 :::
 
@@ -109,7 +110,7 @@ MojoGrimoire.Parse.callsName 12615211201118067544
 
 MojoGrimoire.Parse.withDeclarations 10395390793109570839
 
-MojoGrimoire.Parse.inputLibrary 6848246714920910233
+MojoGrimoire.Parse.inputLibrary 129918324202363228
 
 MojoGrimoire.Parse.withInput 8986558155349384469
 

@@ -1,0 +1,5 @@
+{"template": "programs.template", "cases": [
+{"name": "mo_i_dict_any", "statements": ["struct K[o: Origin](Copyable):\n    var p: Pointer[Int, Self.o]\n    def __init__(out self, p: Pointer[Int, Self.o]):\n        self.p = p\ndef main() raises:\n    var a = 3\n    var k = K(Pointer(to=a))\n    var d = {1: k.copy()}\n    print(d[1].p[])"], "outcome": "finished", "stdout": ["3"]},
+{"name": "mo_i_dictset_any", "statements": ["struct K[o: Origin](Copyable):\n    var p: Pointer[Int, Self.o]\n    def __init__(out self, p: Pointer[Int, Self.o]):\n        self.p = p\ndef main() raises:\n    var a = 3\n    var k = K(Pointer(to=a))\n    var d = Dict[Int, K[origin_of(a)]]()\n    d[1] = k.copy()\n    print(d[1].p[])"], "outcome": "finished", "stdout": ["3"]},
+{"name": "mo_i_dict_param", "statements": ["struct K[o: MutOrigin](Copyable):\n    var p: Pointer[Int, Self.o]\n    def __init__(out self, p: Pointer[Int, Self.o]):\n        self.p = p\ndef f[o: MutOrigin](z: Dict[Int, K[o]]) raises:\n    print(z[1].p[])\ndef main() raises:\n    var a = 3\n    var d = Dict[Int, K[origin_of(a)]]()\n    d[1] = K(Pointer(to=a))\n    f(d)"], "outcome": "finished", "stdout": ["3"]}
+]}

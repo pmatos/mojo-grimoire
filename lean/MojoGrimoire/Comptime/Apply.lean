@@ -73,6 +73,15 @@ def boundTo (r : Reader) (sc : Scope) (g : Name) (sig : CtSig) (start : Start) (
   if rest.any (·.default.isNone) then reject sc (.arityMismatch g left.length args.length)
   return .family g (bound ++ namesAround sig start) (rest.map (·.name) ++ start.2)
 
+/-- Rejects a function or a method with the parameters `sig` that has the arguments `args` in brackets and no
+call, when these leave out `*Ts` while a parameter before it has a default value: Mojo gives `*Ts` a value of
+its own then, which has no type. -/
+def rejectLeftPack (sc : Scope) (sig : CtSig) (args : List BracketArg) : M Unit := do
+  let before := sig.params.takeWhile (·.kind != .variadic)
+  if before.length < sig.params.length && before.any (·.default.isSome) &&
+      (args.filter (·.1.isNone)).length ≤ before.length then
+    reject sc (.typeMismatch .unknown .unknown)
+
 /-- What the constant `c` is with the values `params` of its parameters, where
 `start` has the names around it. -/
 def constantWith (r : Reader) (sc : Scope) (c : CtConst) (start : Start) (params : List (Name × Meaning)) :
@@ -191,8 +200,9 @@ def applied (r : Reader) (sc : Scope) (m : Meaning) (args : List BracketArg) : M
   match constantAt? p g with
   | some c => boundTo r sc g c.sig start args (constantWith r sc c start)
   | none =>
-    let one (c : Nat × FunDecl × CtSig) : M Meaning := boundTo r sc g c.2.2 start args fun params => do
-      pure (.value (.place (.var (← requestFun r c.1 params))) .unknown)
+    let one (c : Nat × FunDecl × CtSig) : M Meaning := do
+      rejectLeftPack sc c.2.2 args
+      boundTo r sc g c.2.2 start args fun params => do pure (.value (.place (.var (← requestFun r c.1 params))) .unknown)
     let all ← candidates g
     -- Brackets that fit none of several functions leave the name of all of them.
     let others := if all.length > 1 then [none] else []

@@ -10,9 +10,9 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Interp.heldNumbers
+:::readable MojoGrimoire.Interp.heldNumbers MojoGrimoire.Interp.shownAddress
 *Definition: the numbers in a value.* They are those of its parts, in order. A pointer is its
-address, a function has an address too, and an optional pointer that holds nothing is 0. An optional number of a file
+address, a function has an address too, a view is the address of what it shows and its length, and an optional pointer that holds nothing is 0. An optional number of a file
 that holds nothing is -1. Any other `Optional`
 that holds nothing has a flag that is 0, and nothing defines the bytes before it.
 :::
@@ -37,8 +37,7 @@ as a part of any other value.
 :::
 
 ```pins
-
-MojoGrimoire.Interp.heldNumbers 13374486280759526749
+MojoGrimoire.Interp.heldNumbers 13401886225523111813
 
 MojoGrimoire.Interp.Number.size 11558758109338431241
 
@@ -55,4 +54,6 @@ MojoGrimoire.Interp.foreignValue 9533400705236606482
 MojoGrimoire.Interp.foreignResult 5043517916778885992
 
 MojoGrimoire.Interp.widerResult 1814155530931599994
+
+MojoGrimoire.Interp.shownAddress 15400965222621789224
 ```

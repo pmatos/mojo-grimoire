@@ -26,7 +26,7 @@ library gives a type, such as `Int8.strategy`, stands for a function (`extension
 :::readable MojoGrimoire.Comptime.exprStep
 *Definition: reading an expression.* Each name of compile-time code in an
 expression is replaced by what it stands for, and each call by one of the
-declaration, or of the C function, that it runs. `external_call` with no
+declaration, of the C function or of the function at an address (`addressCall`), that it runs. `external_call` with no
 arguments after it is outside the subset. The rest of the expression stays as it is.
 A call of a value whose `__call__` has parameters in brackets is read as the
 call of that method. A function of the library that stands behind a name, such as the one that gives
@@ -42,5 +42,5 @@ MojoGrimoire.Comptime.methodCall 17956136118967577559
 
 MojoGrimoire.Comptime.methodStep 17501123116461254695
 
-MojoGrimoire.Comptime.exprStep 12036704510161825451
+MojoGrimoire.Comptime.exprStep 1646216823192445036
 ```

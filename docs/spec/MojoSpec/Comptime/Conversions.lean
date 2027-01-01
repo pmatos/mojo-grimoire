@@ -25,6 +25,10 @@ initializer of its own. Its body may convert other values, which need more of th
 is left to add. A constant that is computed at compile time needs those of its expression first.
 :::
 
+:::readable MojoGrimoire.Comptime.evaluatedAt
+*Rule: a text known at compile time.* Where a `StaticString` is expected, a constant of the type `String` converts to one.
+:::
+
 ```pins
 MojoGrimoire.Comptime.convertedName 13205368927893442627
 
@@ -35,4 +39,6 @@ MojoGrimoire.Comptime.settleConversions 1720719172653145797
 MojoGrimoire.Comptime.settleConversionsOf 5955695029079183450
 
 MojoGrimoire.Comptime.convertedValue 9016196423798666097
+
+MojoGrimoire.Comptime.evaluatedAt 11937487386567613271
 ```

@@ -208,6 +208,11 @@ that do everything of rules 1 to 4 (`random2_*`), and all agree.
     signature, in its place among those of the other types, and before all errors in bodies,
     also for a later `self`, `*a`, `var **k` and `a=1` (`nt_*`). In `lambda` see
     [closures](../closures/README.md).
+18. **Brackets without a call.** `g[Int]` and `x.m[Int]` are `typeMismatch` when they give nothing for
+    `*Ts` and a parameter before it has a default value (`function_default_left`, `method_default_*`,
+    `static_default_left`).
+19. **Overlap.** An argument for `*a: *Ts` is borrowed whatever its type is, a number too: `g(x, Pointer(to=x))`
+    is `argumentExclusivity` (`pack_*`). It is not for `*a: Int` (`list_same_twice`).
 
 ## Errors
 
@@ -278,6 +283,7 @@ Steps 1 to 3 of #1917 are done, and rules 1 to 17 are modelled
 lists the probes on which the model disagrees, by cause:
 
 - the class of an error (`fu_i`, `pv_ad`, #2501);
+- the overlap of rule 19 for `a: A` with a type parameter `A` (`parameters_int_and_pointer`, #2501);
 - writing all of `*a: Int` in a function with a type parameter (`pw_f`, #2501), and the name of
   the type of a pack (`pw_c`, #2501).
 

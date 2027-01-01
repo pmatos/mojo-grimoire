@@ -33,7 +33,7 @@ that declares a destructor, has this method.
 
 :::readable MojoGrimoire.Parse.methodCaller
 *Rule: a method as a function.* `S.m` takes the receiver first, with the convention of `self`, and then the
-arguments of `m`, those after `*` by their names.
+arguments of `m`, those after `*` by their names. What its result borrows from `self` it borrows from that first argument.
 :::
 
 ```pins
@@ -51,5 +51,5 @@ MojoGrimoire.Parse.withDestructor 11350683208442676520
 
 MojoGrimoire.Parse.withDestructors 4480785776947849403
 
-MojoGrimoire.Parse.methodCaller 10596656692488425022
+MojoGrimoire.Parse.methodCaller 7182348469341191759
 ```

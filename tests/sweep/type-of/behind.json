@@ -1,11 +1,27 @@
 {
   "note": "Probes of tests/sweep/type-of/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
+    "type-of/ex_writable": 2501,
+    "type-of/im_eq_ask": 2501,
+    "type-of/im_index": 2501,
+    "type-of/im_two_errors": 2501,
     "type-of/lt_i11": 2501,
     "type-of/lt_j2": 2501,
     "type-of/lt_j3": 2501,
     "type-of/lt_j4": 2501,
     "type-of/lt_k16": 2501,
+    "type-of/od_alias": 2501,
+    "type-of/od_fun_none": 2501,
+    "type-of/od_one_ptr": 2501,
+    "type-of/od_vari_ptr": 2501,
+    "type-of/st_bool_of_self": 2501,
+    "type-of/st_eq_of_method": 2501,
+    "type-of/st_int_of_self": 2501,
+    "type-of/st_len_and_int": 2501,
+    "type-of/st_len_of_self": 2501,
+    "type-of/st_pair_in_body": 2501,
+    "type-of/st_pair_local": 2501,
+    "type-of/st_pair_signature": 2501,
     "type-of/ta_closure_ty": 2501
   }
 }

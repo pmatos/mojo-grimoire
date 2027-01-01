@@ -2,6 +2,7 @@ import MojoGrimoire.Core.AtomicRules
 import MojoGrimoire.Core.Library
 import MojoGrimoire.Core.HelperNames
 import MojoGrimoire.Parse.Lexer
+import MojoGrimoire.Parse.DynamicSource
 import MojoGrimoire.Parse.NumericSource
 import MojoGrimoire.Parse.ComplexSource
 
@@ -89,8 +90,8 @@ def source_location(line: Int, column: Int) -> SourceLocation:
     return SourceLocation(line, column, \"?.mojo\")
 "
 
-/-- The text of the name `x` of `smallNames`. -/
-def smallSource (x : Name) : String :=
+/-- The text of the name `x` of `smallNames`, for a program that `names` some words. -/
+def smallSource (names : Name → Bool) (x : Name) : String :=
   if let some text := numericSources.lookup x <|> complexShortNames.lookup x then text else
   if x == complexAbs then complexAbsSource else match x with
   | "debug_assert" => debugAssertSource
@@ -287,11 +288,11 @@ comptime {x} = Level.notset
   | "sep" | "dir_separator" => s!"
 comptime {x}: StaticString = \"/\"
 "
-  | _ => ""
+  | _ => if dynamicNames.contains x then dynamicSource names x else ""
 
 /-- The types that a text of the library declares beside a name that a program
 asks for. -/
-def besideTypes : List Name := ["SourceLocation", "Level"]
+def besideTypes : List Name := ["SourceLocation", "Level", "OwnedDLHandle"]
 
 /-- The name `x` of a text of the library as one that no program writes: between backquotes, with
 words that say where it is from. -/
@@ -305,7 +306,7 @@ between backticks ends before the end of its line. -/
 def hiddenLock (x : Name) : Name := s!"`{x}{Name.hidden '\n'}`"
 
 /-- The tokens of a text of `smallSource`, for a program that asks for the names
-`asked`, with the names that no program can write: those of `besideTypes` that
+`asked`, with the names that no program can write: those of `besideTypes` and `besideDynamic` that
 it does not ask for, `source_location`, and others that start with `_`. Those of `propertyNames` that
 still end in `_` (`propertySources`) have an `unwrittenName`, and so do the functions beside them. A call of `_outside` stops the program, since
 what it does then is outside the subset. -/
@@ -316,8 +317,9 @@ def smallTokens (asked : List Name) (toks : List Token) : List Token :=
       if hidden then { t with tok := .ident (appliedName x []) }
       else if x == "ComplexSIMD" then { t with tok := .ident (complexStruct asked) }
       else if lockTypes.contains x && !asked.contains x then { t with tok := .ident (hiddenLock x) }
+      else if besideDynamic.contains x && !asked.contains x then { t with tok := .ident (Name.ofLibrary x) }
       else if x == "source_location" && after.tok == .sym "(" && !asked.contains x then { t with tok := .ident ("$" ++ x) }
-      else if ["_outside", "_globalConstant", "_move_at", "_swap_at"].contains x || ["_log", "_random", "_philox", "_complex"].any (x.startsWith ·) then
+      else if ["_outside", "_globalConstant", "_move_at", "_swap_at"].contains x || ["_log", "_random", "_philox", "_complex", "_library"].any (x.startsWith ·) then
         { t with tok := .ident ("$" ++ (x.drop 1).toString) }
       -- A trait is declared as a struct is, which no `$` starts (`StructDecl.sourceSyntax`).
       else if x.startsWith "_trivially" then { t with tok := .ident ("`" ++ (x.drop 1).toString) }

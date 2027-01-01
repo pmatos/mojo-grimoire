@@ -17,9 +17,11 @@ it runs a method that the struct declares. A closure is none: its call passes
 the variables that it refers to as well (`callValueAt`). -/
 def calledStruct? (r : Reader) (sc : Scope) (p : Place) : M (Option StructDecl) := do
   if let some m ← r.known sc p then
-    if !(m matches .dynamic) then return none
+    if !m.isVariable then return none
   let some (.struct s) ← typeOf sc (.place (← r.place sc p)) | return none
   if ((← get).closures.lookup s).isSome then return none
+  -- The declaration is one for all the places that its origins name.
+  let s := heldStruct s
   let some sd ← instanceDecl? s (((← get).structs.lookup s).elim s (·.1)) | return none
   pure (if sd.methods.any (baseName ·.name == "__call__") then some sd else none)
 
@@ -31,7 +33,12 @@ def onVector (r : Reader) (sc : Scope) (p : Place) (m : Name) : M Bool := do
   if !(← isOpenMethod m) then return true
   let some t ← typeOf sc (.place (← r.place sc p)) | return false
   let .struct s := t | return true
+  let s := heldStruct s
   pure ((← instanceDecl? s (((← get).structs.lookup s).elim s (·.1))).isNone)
+
+/-- The fields of a type of the library whose values have a type that the program chose: those of an entry
+of a dictionary. -/
+def entryFields : List Name := ["key", "value"]
 
 /-- The place, the brackets and the arguments of the method call that the call
 `e` of a value stands for, when some `__call__` of the program has parameters
@@ -52,7 +59,7 @@ def calledValue? (r : Reader) (sc : Scope) (e : Expr) :
     pure (if sd.methods.any (baseName ·.name == "__getitem__") then none else some (q, brackets, args))
   let whole (p : Place) (args : List Expr) := do
     pure ((← calledStruct? r sc p).map fun _ => (p, [], args))
-  let isVar (x : Name) : Bool := (sc.names.lookup x) matches some .dynamic
+  let isVar (x : Name) : Bool := (sc.names.lookup x).any (·.isVariable)
   match e with
   | .call f args => match bracketed? (.var f) with
     | some (g, brackets) => if isVar g then given (.var g) brackets args else pure none
@@ -61,12 +68,24 @@ def calledValue? (r : Reader) (sc : Scope) (e : Expr) :
     | .var x => if isVar x then whole p args else pure none
     | .index q i =>
       if let .var x := q then if !isVar x then return none
-      match ← given q (indexArgs i) args with
-      | some call => pure (some call)
-      | none => whole p args
+      -- `v.m[T](x)` is a call of a method, whose brackets are no index: what is wrong with this
+      -- reading is no error of the program.
+      let read := do
+        match ← given q (indexArgs i) args with
+        | some call => pure (some call)
+        | none => whole p args
+      match read.run (← get) with
+      | .ok (call, st) => set st; pure call
+      | .error _ => pure none
     | .field .. => pure none
     | p => whole p args
   | .callValue _ c args => whole (.deref "$refCalled" c) args
+  -- `v.f(x)` calls the value in the field `f`, if the type of `v` has one: a method `f` has no such type.
+  | .method p f args =>
+    if !entryFields.contains f && !(← get).source.structs.any (·.fields.any (·.1 == f)) then return none
+    match (whole (.field p f) args).run (← get) with
+    | .ok (some call, st) => set st; pure (some call)
+    | _ => pure none
   | _ => pure none
 
 end MojoGrimoire.Comptime

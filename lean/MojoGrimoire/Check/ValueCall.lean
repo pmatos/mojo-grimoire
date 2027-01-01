@@ -77,8 +77,9 @@ def checkValueCall (prog : Program) (asRef late : Bool) (t : Ty) (c : Expr) (arg
   | .fn ps r effect =>
     let sig := { fnSig ps r with params := ⟨.read, valueCallee, t⟩ :: fnParamList ps }
     let n := sig.params.length
-    -- A C function takes each argument by reference, whatever its type.
-    let taken ← if effect == .abiC then args.flatMapM (fillLoc prog) else pure []
+    -- A C function takes each argument by reference, whatever its type, and a view counts by what it shows.
+    let shown := (fnParamList ps).map takesView
+    let taken ← if effect == .abiC then ((args.zip shown).filter (!·.2)).flatMapM (fillLoc prog ·.1) else pure []
     let locs := (← locationArgs prog sig.params (c :: args)) ++ taken
     callOrder own (arityMisfit .call valueCallee n (args.length + 1)) locs
       (check sig.params n (args.length + 1)) fun ks => do

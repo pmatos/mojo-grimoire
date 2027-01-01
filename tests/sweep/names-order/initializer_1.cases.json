@@ -1,0 +1,3 @@
+{"template": "whole.template", "cases": [
+{"name": "cond_init_plain_name", "statements": ["struct V[n: Int](Copyable):\n    var by: Int\n    def __init__(out self, by: Int) where n > 1:\n        self.by = by\ndef main():\n    print(V[3](4).by)"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "unqualified access to struct parameter 'n'; use 'Self.n' instead"}
+]}

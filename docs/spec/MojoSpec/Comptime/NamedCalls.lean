@@ -20,5 +20,5 @@ The values in brackets of a function of `std.bit` and of `prefetch` are computed
 :::
 
 ```pins
-MojoGrimoire.Comptime.callStep 1708157462877343341
+MojoGrimoire.Comptime.callStep 7674816124817415271
 ```

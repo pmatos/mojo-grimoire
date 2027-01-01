@@ -60,6 +60,21 @@ inductive Stop where
 
 instance : Inhabited Scope := ⟨{ within := ⟨"", [], .noneType, [], none, false⟩ }⟩
 
+/-- A function of the file, or a method of the struct `owner`, of the index `index` there, whose
+signature is not read yet. `key`, `name`, `sig` and `params` are those of its declaration in the program
+that is checked. `why` is the error that its signature is known to have, and `isOpen` tells one that is
+being read. -/
+structure Unread where
+  owner : Option Name
+  index : Nat
+  source : FunDecl
+  key : Name
+  name : Name
+  sig : CtSig
+  params : List (Name × Meaning)
+  why : Option CheckError := none
+  isOpen : Bool := false
+
 /-- The state of the pass.
 
 `source` is the program as written and `out` what it becomes, in which a
@@ -206,6 +221,10 @@ structure State where
   closureKinds : List (Nat × Bool) := []
   /-- The claims that hold in the whole body that is read. -/
   bodyFacts : List Claim := []
+  /-- The signatures that wait until something needs them. -/
+  unread : List Unread := []
+  /-- Whether methods are being read that an expression may call without naming them. -/
+  implying : Bool := false
   /-- The extensions that give traits (`State.gives`), the numbers of those whose heads were
   checked, the lookups that checked one, each with the turn of its declaration (`bodyTurn`), that turn, and
   the declaration of `source` whose body is being read, with the numbers of the extensions that this does not see,

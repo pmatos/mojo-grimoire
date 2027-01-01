@@ -20,10 +20,12 @@ declares each of them in a program that imports it. A function that holds a valu
 calls another one, `heldInstruction`, that stands for its instruction of the machine.
 :::
 
-:::readable MojoGrimoire.Core.smallNames MojoGrimoire.Core.complexNames MojoGrimoire.Core.complexAbs MojoGrimoire.Core.complexStruct MojoGrimoire.Core.randomNames MojoGrimoire.Core.spinLockNames MojoGrimoire.Core.mutexNames
+:::readable MojoGrimoire.Core.smallNames MojoGrimoire.Core.complexNames MojoGrimoire.Core.complexAbs MojoGrimoire.Core.complexStruct MojoGrimoire.Core.randomNames MojoGrimoire.Core.dynamicNames MojoGrimoire.Core.besideDynamic MojoGrimoire.Core.spinLockNames MojoGrimoire.Core.mutexNames
 *Definition: the small names of the library.* These are functions, types and
 constants of the library that a file must import, each with the module that has
-it. The exceptions are `debug_assert`, `breakpoint`, `InlineLevel` and `CallingConvention`, which every file has. `Ordering`, `PrefetchOptions`, `StackTrace`, `time_function` and the types of locks are among them.
+it. The exceptions are `debug_assert`, `breakpoint`, `InlineLevel` and `CallingConvention`, which every file has. `Ordering`, `PrefetchOptions`, `StackTrace`, `time_function` and the types of locks are among them, and so are `OwnedDLHandle`, `RTLD` and `default_rtld` of `std.ffi`.
+What `OwnedDLHandle` is made of has names too, such as `_DLCallable` and `PathLike`. A program that does not import
+one may declare it.
 The names of `std.complex` are `ComplexSIMD`, `ComplexScalar`, `ComplexFloat32`, `ComplexFloat64`
 and an `abs` of its own. A file that imports only some of them has the type under a name that no
 program needs (`Name.unwritten`).
@@ -48,10 +50,9 @@ MojoGrimoire.Core.benchmarkNames 5860060219854556419
 
 MojoGrimoire.Core.helperNames 2894340956065135839
 
-MojoGrimoire.Core.smallNames 12008993637019056771
+MojoGrimoire.Core.smallNames 14162663214037050899
 
 MojoGrimoire.Core.randomNames 15760067022717212552
-
 MojoGrimoire.Core.complexNames 3011048659555635945
 
 MojoGrimoire.Core.complexAbs 16055341150585916594
@@ -61,4 +62,8 @@ MojoGrimoire.Core.complexStruct 8753569935861287856
 MojoGrimoire.Core.spinLockNames 17779219384219612060
 
 MojoGrimoire.Core.mutexNames 14282604903923684181
+
+MojoGrimoire.Core.dynamicNames 18037159886103881102
+
+MojoGrimoire.Core.besideDynamic 11821791462013873981
 ```

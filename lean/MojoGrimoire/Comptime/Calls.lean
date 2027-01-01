@@ -241,7 +241,8 @@ def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
       if let some (g, brackets) := bracketed? p then
         let g := sc.real g
         if (sc.names.lookup g).isNone then
-          if ← callsForeign sc g then return ← foreignCall r sc brackets args
+          if ← callsForeign sc g then return ← foreignCall r sc brackets (← spreadArgs r sc g args)
+          if g == addressCallee then return ← addressCall r sc brackets (← spreadArgs r sc g args)
           if ← callsGlobal sc g then return ← globalCall r sc brackets args
           if let some e ← rebindCall? r sc g brackets args then return e
           if let some e ← bracketCall? r sc g brackets args then return e

@@ -34,6 +34,7 @@ A subscript read late may instead supply a temporary
 that its setter stores back. Later arguments retain their order, including
 for errors that wait until their own expressions have been typed.
 The targets of a pointer that is passed are locations of the call.
+So is each argument for a parameter `*a: *Ts` that is only read, a number too.
 Two immutable borrows may overlap. Where all borrows are immutable,
 their shapes cannot cause an exclusivity error. Restrictions on the
 origin of a parameter still apply.
@@ -89,7 +90,7 @@ MojoGrimoire.Check.Probe.Node.pass 5078016162793663088
 
 MojoGrimoire.Check.Probe.Node.pass_eq 12089077525284404682
 
-MojoGrimoire.Check.Probe.Node.cons 2091458708432469706
+MojoGrimoire.Check.Probe.Node.cons 11211643805041129830
 
 MojoGrimoire.Check.Probe.Args.finish 16163431298570570341
 

@@ -9,7 +9,7 @@ A type of tuples or of optional values is a struct named by the text of the
 types that it holds. When one of these is the type of a pointer or of a view,
 the text cannot name its origin, since `(Pointer(to=a), 1)` and
 `(Pointer(to=b), 1)` would be of two structs. So the struct has an origin
-parameter for each origin, `Tuple[Pointer[Int, Self.held0], Int]`, and the type of
+parameter for each origin, `Tuple[Pointer[Int, Self.o0], Int]`, and the type of
 a value names the origins after it, as that of any struct with origin
 parameters does (`MojoGrimoire.Core.heldName`).
 
@@ -57,11 +57,23 @@ def closedTy (name : Nat → Name) (k : Nat) : Ty → Ty
 
 /-- The name of the origin parameter of number `k` of a struct of the library that
 holds values whose types name origins. -/
-def heldSlot (k : Nat) : Name := s!"Self.held{k}"
+def heldSlot (k : Nat) : Name := s!"{heldSlotStart}{k}`"
+
+/-- The number `k` of the name `heldSlot k`. -/
+def slotNumber? (x : Name) : Option Nat :=
+  if x.startsWith heldSlotStart then ((x.drop heldSlotStart.length).dropEnd 1).toNat? else none
 
 /-- Whether the origin `x` is one that `heldSlot` names, which only the library's
 own methods have. -/
-def isHeldSlot (x : Name) : Bool := x.startsWith "$Self.held" && isOpenRoot x
+def isHeldSlot (x : Name) : Bool := ((originName? x).bind slotNumber?).isSome
+
+/-- The name of the origin parameter of number `k` that the type parameter `x`
+brings. No program can write it, since a declaration may have a parameter `T_origin0` of its own. -/
+def broughtName (x : Name) (k : Nat) : Name := Name.ofLibrary s!"{x}_origin{k}"
+
+/-- Whether the origin `x` is one that the type for a type parameter brings (`broughtName`, `heldSlot`). -/
+def isBrought (x : Name) : Bool := (originName? x).any fun y =>
+  (if y.startsWith "Self." then (y.drop 5).toString else y).startsWith Name.libraryMark
 
 /-- The types `ts` of what a tuple or an optional value holds, each with the
 origin parameters of the struct in the place of its origins (`heldSlot`). -/

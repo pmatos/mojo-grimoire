@@ -88,7 +88,7 @@ def callStep (r : Reader) (sc : Scope) (f : Name) (args : List Expr) : M Expr :=
       return .call (x ++ (f.drop 4).toString) (← args')
   if let some e ← casePattern? r sc f args then return e
   let e : Expr := .call f args
-  if f.startsWith "$" && (sc.names.lookup f).isNone then
+  if f.startsWith "$" && called != addressCallee && (sc.names.lookup f).isNone then
     -- A function of the library under a name that no program can write (#1821).
     requestPlain r f
     return knownChain f (← args')
@@ -107,6 +107,7 @@ def callStep (r : Reader) (sc : Scope) (f : Name) (args : List Expr) : M Expr :=
   match bracketed? (.var f) with
   | some (g, brackets) =>
     if ← callsForeign sc g then return ← foreignCall r sc brackets args
+    if g == addressCallee then return ← addressCall r sc brackets args
     if ← callsGlobal sc g then return ← globalCall r sc brackets args
     if let some e ← rebindCall? r sc g brackets args then return e
     if let some e ← libraryCall? r sc f g brackets args then return e

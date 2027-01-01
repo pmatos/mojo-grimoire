@@ -101,4 +101,9 @@ private def rejectsIn (d : Name) (pre body : List String) (e : CheckError) : Boo
   | .ok prog => run prog 1000 == .rejected ⟨"use", .raisingCall⟩
   | _ => false
 
+-- An origin inside a type of the library names the variable of the loop (#2506).
+#guard prints [] ["var x = 10", "var xs = [1, 2]", "for ref x in xs:",
+  "    var p: Optional[Pointer[Int, origin_of(x)]] = Pointer(to=x)", "    p.value()[] += 1", "print(xs, x)"]
+  ["[2, 3] 10"]
+
 end MojoGrimoireTest.Parse.Shadows

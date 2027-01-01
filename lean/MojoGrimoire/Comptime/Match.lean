@@ -72,7 +72,7 @@ def Found.addFunctionPack (f : Found) (ps us : List Ty) : Found :=
 
 /-- Whether the text `s` of a type names the parameter `x`. -/
 def mentions (x s : Name) : Bool :=
-  (s.splitToList fun c => !(c.isAlphanum || c == '_')).contains x
+  (nameWords s).contains x
 
 /-- The name of a constant with parameters as an open type (`Meaning.family`). -/
 def constantKey (c : CtConst) : Name := c.owner.elim c.name (· ++ "." ++ c.name)
@@ -348,7 +348,7 @@ def signatureShape (r : Reader) (fd : FunDecl) (sig : CtSig) : M (Option (List S
           | some m, _ => meaningText table m
           | none, some e => Print.exprText 0 e
           | none, none => q.name)
-    for x in text.splitToList fun c => !(c.isAlphanum || c == '_') do
+    for x in nameWords text do
       if own.contains x && !seen.contains x then seen := seen ++ [x]
     let order := seen
     let form := renamedWords (fun x => if order.contains x then s!"#{order.idxOf x}" else x) text

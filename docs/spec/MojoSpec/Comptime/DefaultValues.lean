@@ -56,7 +56,7 @@ for each variable that they refer to.
 :::
 
 ```pins
-MojoGrimoire.Comptime.defaultValue 12357676711832356411
+MojoGrimoire.Comptime.defaultValue 2534962135128651069
 
 MojoGrimoire.Comptime.copyDefaults 887843685073061790
 

@@ -85,7 +85,7 @@ MojoGrimoire.Comptime.writtenType? 13966419977740893723
 
 MojoGrimoire.Comptime.constantNamed? 1127281589417245817
 
-MojoGrimoire.Comptime.renamedWords 9584472629053889744
+MojoGrimoire.Comptime.renamedWords 10569843069074362291
 
 MojoGrimoire.Comptime.renamedTy 6493705099756607928
 

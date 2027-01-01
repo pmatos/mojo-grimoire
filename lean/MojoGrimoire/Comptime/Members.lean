@@ -107,11 +107,18 @@ def methodKey (sd : StructDecl) (k : Nat) : Name :=
   let m := (sd.methods[k]?).elim "" (·.name)
   signatureKey (some sd.name) m ((sd.methods.take k).countP (·.name == m))
 
+/-- Whether `c` is a part of a word in the text of a type or an expression. A name between backticks, of
+whatever characters `Name.hidden` leaves there, is one word. -/
+def isWordPart (c : Char) : Bool := Name.isContinue c || c == '`' || c.toNat ≥ 128
+
+/-- The words of the text `s` of a type or an expression. -/
+def nameWords (s : String) : List Name := s.splitToList (!isWordPart ·)
+
 /-- Whether a type in the signature of `fd` names a constant of the file. -/
 def namesConstant (p : Program) (fd : FunDecl) : Bool :=
   let names := (p.constants.filter (·.owner.isNone)).map (·.name)
   !names.isEmpty && (fd.result :: fd.params.map (·.ty)).any fun t => (Ty.structNames t).any fun s =>
-    (s.splitToList fun c => !(c.isAlphanum || c == '_')).any names.contains
+    (nameWords s).any names.contains
 
 /-- The methods of the trait `tr` whose signatures hold compile-time code: a
 type such as `Self.E`, one that names a constant of the file, or parameters in brackets. Each comes with its index and

@@ -40,6 +40,8 @@ def conformsTrivially (t : Ty) (base m : Name) : M Expr := do
 /-- `conforms_to(t, K)` for the traits `ks`, joined by `&`. For a type parameter
 whose bounds do not give the trait it is not known. The question stands in the declaration `inside`. -/
 def conforms (t : Ty) (ks : List Name) (inside : Name := "") : M Expr := do
+  if ks == ["`triviallyForC"] then
+    if t matches .fn .. then return .bool (t matches .fn _ _ .abiC)
   -- The type of one function has no declaration to name a trait.
   if isFunctionType t then return .bool false
   let parts ← (ks.flatMap namedTraits).mapM fun k => do
@@ -99,14 +101,20 @@ def askedDType? (r : Reader) (sc : Scope) (p : Place) (m : Name) : M (Option Exp
 
 /-- The place `p` of the question `m` about a type, as `size_of` and `align_of` ask
 it, for the type of numbers that a value of `DType` in its brackets names:
-`size_of[dt]()`. A type that has no numbers takes one byte. -/
+`size_of[dt]()`. A type that has no numbers takes one byte. No answer depends on an origin in the type,
+whose variable may have moved. -/
 def dtypeLayout (r : Reader) (sc : Scope) (p : Place) (m : Name) : M Place := do
   unless layoutMethods.any (·.2 == m) do return p
   let .deref x (.list (.listIter (.struct k) o) es) := p | pure p
   let named := match k.splitOn "." with
     | y :: ks => ks.foldl Place.field (.var y)
     | [] => .var k
-  let some e ← dtypeOf? r sc (.place named) | pure p
+  let some e ← dtypeOf? r sc (.place named)
+    | match (r.ty sc (.struct k)).run (← get) with
+      | .ok (t, st) => if (originParts t).isEmpty then return p else
+        set st
+        return .deref x (.list (.listIter (mapOrigins (fun k _ => (k, .any)) t) o) es)
+      | .error _ => return p
   let t ← match knownMember? e with
     -- One of fewer than eight bits takes a whole byte.
     | some (k, _) => pure (((NumTy.ofDType? k).filter (·.bits?.isSome)).getD (.int .int8))

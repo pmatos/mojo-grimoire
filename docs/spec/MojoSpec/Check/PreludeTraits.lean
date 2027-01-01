@@ -65,11 +65,11 @@ MojoGrimoire.Check.intTraits 5235157619583718673
 
 MojoGrimoire.Check.boolTraits 5628433282628884940
 
-MojoGrimoire.Check.stringTraits 10006091665278737585
+MojoGrimoire.Check.stringTraits 6673635371405501804
 
 MojoGrimoire.Check.errorTraits 18312651608359429847
 
-MojoGrimoire.Check.staticStringTraits 16949199107134551892
+MojoGrimoire.Check.staticStringTraits 12445196213066689259
 
 MojoGrimoire.Check.neverTraits 4571406003567661497
 

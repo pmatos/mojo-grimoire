@@ -34,7 +34,7 @@ they read can tell that.
 :::readable MojoGrimoire.Elab.endAt
 *Definition: ending after an operation.* The values die once the operation has
 its result, and those of them that hold nothing by then are passed over. If it
-raises, they all stay. A value that the result refers into stays as well, and
+raises, they all stay. A value that the result refers into, or that a pointer in it leads to, stays as well, and
 so does every one of them when the operation gives a reference by a getter.
 :::
 
@@ -130,7 +130,7 @@ MojoGrimoire.Elab.apartFrom 12223154722469182180
 
 MojoGrimoire.Elab.reachUses 10242481363483957888
 
-MojoGrimoire.Elab.endAt 9077586050526840044
+MojoGrimoire.Elab.endAt 11798058319451985415
 
 MojoGrimoire.Elab.valueRaises 4736662029137510196
 
@@ -166,7 +166,7 @@ MojoGrimoire.Elab.replacesNeeded 3960244768340940520
 
 MojoGrimoire.Elab.endBlock 18181852921801930309
 
-MojoGrimoire.Elab.withEdges 9107498966313815812
+MojoGrimoire.Elab.withEdges 12043649692061667242
 
 MojoGrimoire.Elab.sparingOld 1590673812516324106
 

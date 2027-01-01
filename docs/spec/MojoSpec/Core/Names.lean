@@ -19,18 +19,22 @@ pins their fingerprint; the build fails when the Lean changes under it.
 The names of the core calculus: those that a program writes, and those that this
 specification makes from them for the declarations of an overloaded name.
 
-:::readable MojoGrimoire.Core.Name MojoGrimoire.Core.Name.hidden MojoGrimoire.Core.Name.shown
+:::readable MojoGrimoire.Core.Name MojoGrimoire.Core.Name.hidden MojoGrimoire.Core.Name.shown MojoGrimoire.Core.Name.libraryMark MojoGrimoire.Core.Name.ofLibrary
 *Definition: names.* A name $`x` is a string. Variables, fields, functions,
 methods and structs are all named by names, and the context says which. In a name
 that a program writes in backticks, an ASCII character that no plain name can have, such as a space or
 `*`, stands as a character of its own, so that it is never taken for a part of a
 name that this specification makes up. The text of a value shows it as written.
+A type that only the library names, in a declaration of its own, has a name that no program can write: it
+begins with a mark that no text has. So a
+program may declare another one with the name that the library shows.
 :::
 
-:::readable MojoGrimoire.Core.Name.unwritten MojoGrimoire.Core.Name.extended
+:::readable MojoGrimoire.Core.Name.unwritten MojoGrimoire.Core.Name.joined
 *Definition: a name that no program needs.* It stands between backticks and holds the character that stands
 for a line break. No name goes past the end of its line, so a program has one that is equal to it only if it
-writes that character, which is private to this specification. A name made from one in backticks has its addition between them.
+writes that character, which is private to this specification. A name made from one between backticks stands between
+backticks as a whole, so that it is one name inside the name of a type.
 :::
 
 :::readable MojoGrimoire.Core.Name.isStart MojoGrimoire.Core.Name.isContinue MojoGrimoire.Core.Name.isIdentifier MojoGrimoire.Core.Name.scanned_isIdentifier
@@ -83,10 +87,13 @@ MojoGrimoire.Core.Name.scanned_isIdentifier 14910468100224229618
 
 MojoGrimoire.Core.Name.shown 17334040007328276788
 
-MojoGrimoire.Core.Name.extended 13922692857258110182
+MojoGrimoire.Core.Name.joined 9670750632257791778
 
 MojoGrimoire.Core.Name.unwritten 8322712088025453766
 
+MojoGrimoire.Core.Name.ofLibrary 57204498338937364
+
+MojoGrimoire.Core.Name.libraryMark 7681441502461006302
 MojoGrimoire.Core.ambiguousName 18103193993341619931
 
 MojoGrimoire.Core.baseName 12391134362860773503

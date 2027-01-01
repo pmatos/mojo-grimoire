@@ -1,4 +1,5 @@
 import MojoGrimoire.Comptime.SignatureClaims
+import MojoGrimoire.Comptime.Signatures
 import MojoGrimoire.Comptime.ClaimedEnds
 import MojoGrimoire.Comptime.Requirements
 import MojoGrimoire.Comptime.HeldMembers
@@ -25,23 +26,6 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 def ordered (x : M Unit) : M (List Decl) := do
   x
   modifyGet fun st => (st.out.order, { st with out := { st.out with order := [] } })
-
-/-- Gives the declaration `o` of the struct `sd`, whose parameters in brackets are
-`outer`, after the ones `earlier` in the source, the values of its own. `ident`
-tells it from the others of the struct, and `name` is what a call of it names. -/
-def declareOwn (r : Reader) (sd : StructDecl) (outer : List (Name × Meaning)) (earlier : List Own) (o : Own)
-    (ident name : Name) : M Own := do
-  let source := (← get).source
-  let params ← unknownParams r o.key o.sig [("Self", Meaning.type (.struct sd.name))] [o.source]
-  if o.repeats source (some sd.name) earlier then addError (.duplicate o.source.name)
-  let outer := if (source.extensionOf o.markerKey).isSome then [] else outer
-  if let some x := (params.map (·.1) ++ o.source.params.map (·.name)).find? (outer.lookup · |>.isSome) then
-    addError (.duplicate x)
-  if let some a := o.source.params.find? (params.lookup ·.name |>.isSome) then addError (.duplicate a.name)
-  if o.sig != {} then
-    let key ← instanceKey s!"{sd.name}.{o.source.name}#{ident}" params
-    modify fun st => { st with instances := (key, name) :: st.instances }
-  pure { o with params, name }
 
 /-- The struct `done` of the program with the signatures of the initializers `inits`
 of the struct `sd` of the source. Those with parameters in brackets can be told
@@ -74,10 +58,15 @@ def declared (r : Reader) : M Program := do
   let source := (← get).source
   let empty (sd : StructDecl) : StructDecl := if sd.trait then plainTrait source sd else
     { sd with fields := [], methods := [], init := none, deinit := none, replacedInits := [] }
-  let bare (o : Own) : FunDecl := { o.source with name := o.name, params := [], result := .noneType, body := stubBody }
+  let bare (o : Own) : FunDecl :=
+    let fd := { o.source with name := o.name, params := [], result := .noneType, body := stubBody }
+    if asksInSignature o.source then unreadSignature o.key fd else fd
   let funs := ownSignatures source none source.funs
   let givers := source.extensions.filter fun e => !e.traits.isEmpty || !(headErrors source e).isEmpty
-  modify fun st => { st with givers, extended := source.extendedLibrary, out :=
+  modify fun st => { st with
+    givers, extended := source.extendedLibrary
+    unread := (funs.zipIdx.filter fun (o, _) => !o.isPlain && o.sig == {}).map fun (o, i) => o.unread none i
+    out :=
     { structs := source.structs.map empty, funs := funs.map bare, mark := source.mark, shown := source.shown, imported := source.imported
       cases := source.cases, decorators := startingDecorators source funs } }
   -- The structs with no parameters, which those of an earlier one may name.
@@ -135,28 +124,41 @@ def declared (r : Reader) : M Program := do
     modify fun st => { st with instances := (key, o.name) :: st.instances }
     beforeFuns := beforeFuns ++ [← ordered declareChecks]
     funs' := funs' ++ [{ o with params }]
+    if !o.isPlain && o.sig != {} then wait (({ o with params } : Own).unread none i)
   -- The signatures: first those that need no value.
   let putFun (i : Nat) (fd : FunDecl) : M Unit :=
     modify fun st => { st with out := { st.out with funs := st.out.funs.set i fd } }
-  let setFun (plain : Bool) : M Unit := do
+  let setFuns (plain : Bool) : M Unit := do
     for (o, i) in funs'.zipIdx do
-      if plainSignature o.source == plain then
+      if plainSignature o.source == plain && !asksInSignature o.source then
         headsAbove (.func i)
         let facts ← if plain then pure [] else signatureFacts r o.key o.params o.sig
         noteWhole facts
+        endWait o.key
         putFun i (← stub r o.params { o.source with name := o.name } (.func i) facts)
   let structFacts (sd : StructDecl) (i : Nat) : M (List Claim) := do
     let facts ← signatureFacts r sd.name ((owns[i]?).elim [] (·.1)) ((signature? source sd.name).getD {})
     noteWhole facts
     pure facts
-  setFun true
+  setFuns true
   let methodStubs (sd : StructDecl) (i : Nat) (all : Bool) (facts : List Claim := []) : M (List FunDecl) := do
-    let ms := ((structs[i]?).getD []).zipIdx.filter fun (o, _) => all || plainSignature o.source
-    ms.mapM fun (o, j) => do
-      let names := o.params ++ [("Self", Meaning.type (.struct sd.name))]
-      let facts := if (source.extensionOf o.key).isSome then [] else facts
-      let facts ← if all then signatureFacts r o.key names o.sig facts else pure []
-      stub r names { ofSelf sd.name o.source with name := o.name } (.method sd.name j) facts
+    let mut waiting : List Unread := []
+    let mut fds : List FunDecl := []
+    for (o, j) in ((structs[i]?).getD []).zipIdx do
+      let u := o.unread (some sd.name) j
+      if o.isPlain || all && !asksInSignature o.source then
+        let names := o.params ++ [("Self", Meaning.type (.struct sd.name))]
+        let facts := if (source.extensionOf o.key).isSome then [] else facts
+        let facts ← if all then signatureFacts r o.key names o.sig facts else pure []
+        let fd ← stub r names { ofSelf sd.name o.source with name := o.name } (.method sd.name j) facts
+        if (← get).unread.any (·.key == o.key) then placeSignature u fd
+        fds := fds ++ [fd]
+      else
+        waiting := waiting ++ [u]
+        if asksInSignature o.source then fds := fds ++ [{ unreadSignature o.key o.source with name := o.name }]
+    -- One that the others needed meanwhile waits again, since its place in `fds` is not filled.
+    waiting.forM wait
+    pure fds
   for (sd, i) in source.structs.zipIdx do
     unless sd.trait do setStruct i { sd with methods := ← methodStubs sd i false }
   for (sd, i) in source.structs.zipIdx do
@@ -192,7 +194,8 @@ def declared (r : Reader) : M Program := do
         init := inits.init, replacedInits := inits.replacedInits, implicitInits := inits.implicitInits, methods, statics }
       tellOpenInits sd.name sd
       tellStarredInits sd.name
-  setFun false
+  setFuns false
+  readRest r ((← get).unread.length + 1)
   -- The constants, the default values, the claims and the bodies.
   repeatedConstants
   for sd in source.structs do

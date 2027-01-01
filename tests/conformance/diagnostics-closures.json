@@ -18,6 +18,7 @@
     {"pattern": "^invalid call to '.*': value passed to '.*' cannot be converted from lambda expression to '[^']*'(, (expected (at most )?\\d+ compile-time parameters?, found \\d+|function must declare compile-time parameter '.*'))?$", "class": "typeMismatch"},
     {"pattern": "^invalid (call to '.*'|indirect call): value passed to '.*' cannot be converted from lambda expression to 'def[^']*', expected \\d+ arguments?, found \\d+$", "class": "typeMismatch"},
     {"pattern": "^cannot implicitly convert 'def .*' value to 'def\\[.*' in comptime initializer$", "class": "typeMismatch"},
+    {"pattern": "^value passed to '.*' cannot be converted from '.*' to 'TypeList\\[.*\\]', it depends on an unresolved parameter '.*'$", "class": "typeMismatch"},
     {"pattern": "^cannot use a capturing lambda in (comptime initializer|type specification)$", "class": "valueAsType"},
     {"pattern": "^invalid call to '.*': parameter '.*' has '.*' type, but value has type '.*'$", "class": "typeMismatch"},
     {"pattern": "^invalid indirect call: violated constraint$", "class": "violatedConstraint"},

@@ -1,0 +1,34 @@
+{
+  "issue": 2506,
+  "title": "a function taken from an `OwnedDLHandle` is still callable after an assignment to the handle has closed its library",
+  "ruled": "2026-12-30",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "from std.ffi import OwnedDLHandle, c_int, external_call\n\n\ndef main() raises:\n    with open(\"answer.c\", \"w\") as f:\n        f.write(\"int answer(void) { return 42; }\\n\")\n    _ = external_call[\"system\", c_int](\n        \"cc -shared -fPIC -o libanswer.so answer.c\".as_c_string_span()\n    )\n    var lib = OwnedDLHandle(\"./libanswer.so\")\n    var answer = lib.get_function[c_int](\"answer\")\n    print(answer())\n    lib = OwnedDLHandle(\"libm.so.6\")\n    print(\"reopened\")\n    print(answer())\n",
+  "compiler": "accepts it; the program prints `42` and `reopened`, and ends with a segmentation fault, at the default level and with -O0",
+  "fixed": "not known, which the report asks Modular: rejects the second `answer()`, as it does after a move of the handle, or keeps the old library loaded until the last use of `answer`",
+  "model": "a library of the user's own is outside the subset (#2506). The model has only the C and math libraries, which the program keeps loaded itself, and there the compiler's result is defined: the function goes on working (bw_assign, lf_assign_used in tests/sweep/)",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] [stdlib] The callable of `OwnedDLHandle.get_function` is still usable after an assignment to the handle has closed the library, and calls unloaded code\n\n### Bug description\n\nThe documentation of `get_function` says that the callable holds an immutable borrow of the handle, so that the library cannot be unloaded before the call. That holds when the handle dies or is moved. It does not hold when the handle gets a new library: `lib = OwnedDLHandle(...)` runs `dlclose` on the old one, and the callable that was taken from it is still accepted. It keeps the address that `dlsym` gave, which now points into unmapped memory. The program uses nothing unsafe and ends with a segmentation fault.\n\nFor `Pointer(to=x)` an assignment to `x` is harmless, since the pointer then sees the new value. The callable is different, because it caches an address that belongs to the old value.\n\n### Steps to reproduce\n\nThis program builds its own small library with `cc`.\n\n```mojo\nfrom std.ffi import OwnedDLHandle, c_int, external_call\n\n\ndef main() raises:\n    with open(\"answer.c\", \"w\") as f:\n        f.write(\"int answer(void) { return 42; }\\n\")\n    _ = external_call[\"system\", c_int](\n        \"cc -shared -fPIC -o libanswer.so answer.c\".as_c_string_span()\n    )\n    var lib = OwnedDLHandle(\"./libanswer.so\")\n    var answer = lib.get_function[c_int](\"answer\")\n    print(answer())\n    lib = OwnedDLHandle(\"libm.so.6\")\n    print(\"reopened\")\n    print(answer())\n```\n\nRun `mojo build repro.mojo && ./repro`.\n\n### Expected behavior\n\nEither the compiler rejects the second `answer()`, as it does when the handle is moved away before it (`use of uninitialized value 'lib'`), or the old library stays loaded until the last use of `answer`.\n\n### Actual behavior\n\n```\n42\nreopened\nSegmentation fault\n```\n\nThe same happens at `-O0`.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [
+      "https://github.com/modular/modular/issues/6555"
+    ],
+    "notes": "2026-12-30: the human ruled that the draft stays, which asks Modular which fix they want. It waits for the human to file it, adding the `Assisted-by: AI` label. Checked read-only that day: modular/modular#6555, closed, reports the same crash when the handle dies before the call; the borrow that the callable now has mends that and not this. A search for `OwnedDLHandle` and `_DLCallable` finds no report of this."
+  },
+  "notes": [
+    "2026-12-30: found by the probes of #2506. The borrow follows the rule that every pointer to a variable has, but the documentation promises more.",
+    "2026-12-30: the human ruled: follow the compiler and keep the draft. The model accepts the second call. Rejecting it was the alternative."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "the ruling is provisional until Modular has answered; if they say that this is meant, it is not a bug"
+  }
+}

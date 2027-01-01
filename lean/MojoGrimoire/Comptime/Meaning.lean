@@ -53,9 +53,10 @@ def valueOf (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
     | none => match e with
       | .call f [] => if ((← get).table f).isSome then return .value e .string
       | _ => pure ()
-  -- A call that gives one runs, as that of any function does.
-  let t := if isStaticString t then staticText else t
-  if (← get).checking then return ← unknownValue r sc t e
+  let t ← evaluatedAt sc t e
+  if (← get).checking then
+    if let some why ← unreadValue? sc e then reject sc why
+    return ← unknownValue r sc t e
   drainFor r e 1000000
   settleConversionsOf r t e (drainFor r e 1000000)
   let (e, u) ← evaluate (← get).out makeStruct sc t e
@@ -245,6 +246,7 @@ def knownStep (r : Reader) (sc : Scope) (p : Place) : M (Option Meaning) := do
 `t` is expected of it. A wrong constant has no value, whatever is expected. -/
 def meaningStep (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
   let sc := { sc with static := true }
+  r.needed e
   let st ← get
   let sight ← sightOf sc
   let e := match e with

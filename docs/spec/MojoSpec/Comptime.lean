@@ -93,9 +93,9 @@ import MojoSpec.Comptime.Parameters
 import MojoSpec.Comptime.Declared
 import MojoSpec.Comptime.RepeatedNames
 import MojoSpec.Comptime.Declaration
+import MojoSpec.Comptime.Signatures
 import MojoSpec.Comptime.Symbolic
 import MojoSpec.Comptime.Expand
-import MojoSpec.Comptime.NamedMethods
 import MojoSpec.Comptime.Program
 import MojoSpec.Comptime.Conformance
 import MojoSpec.Comptime.Requirements
@@ -333,9 +333,9 @@ struct of the program, as the next chapter says.
 
 {includeReadable "." MojoGrimoire.Comptime.Requirements "What a struct gives its traits" MojoSpec.Comptime.Requirements (level := 1)}
 
-{includeReadable "." MojoGrimoire.Comptime.Symbolic "Checking every declaration" MojoSpec.Comptime.Symbolic (level := 1)}
+{includeReadable "." MojoGrimoire.Comptime.Signatures "Signatures that need others" MojoSpec.Comptime.Signatures (level := 1)}
 
-{includeReadable "." MojoGrimoire.Comptime.NamedMethods "Methods named without a call" MojoSpec.Comptime.NamedMethods (level := 1)}
+{includeReadable "." MojoGrimoire.Comptime.Symbolic "Checking every declaration" MojoSpec.Comptime.Symbolic (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Expand "The program without compile-time code" MojoSpec.Comptime.Expand (level := 1)}
 

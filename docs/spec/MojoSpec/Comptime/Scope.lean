@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.Slot MojoGrimoire.Comptime.Task MojoGrimoire.Comptime.Env MojoGrimoire.Comptime.Hidden MojoGrimoire.Comptime.Referred MojoGrimoire.Comptime.State MojoGrimoire.Comptime.State.hides MojoGrimoire.Comptime.M MojoGrimoire.Comptime.stubBody
+:::readable MojoGrimoire.Comptime.Slot MojoGrimoire.Comptime.Task MojoGrimoire.Comptime.Env MojoGrimoire.Comptime.Hidden MojoGrimoire.Comptime.Referred MojoGrimoire.Comptime.Unread MojoGrimoire.Comptime.State MojoGrimoire.Comptime.State.hides MojoGrimoire.Comptime.M MojoGrimoire.Comptime.stubBody
 *Definition: the state of the expansion.* Expansion turns a program with
 compile-time code into one without. It keeps the program as written, the
 program that it becomes, the bodies that are still to be read, and what each
@@ -21,6 +21,7 @@ The branches that a `comptime if` does not choose are kept too, since what they
 call counts as reached (`flowPart`). For each closure it keeps the variables
 that the closure refers to, and for each function type with parameters in brackets what its text says. It knows whether a call is choosing among several declarations.
 It notes what only a claim gives a type, and in which blocks which claims hold.
+It keeps the signatures that wait until something needs them, each with its error when it has one.
 A member of an extension that the body being read does not see is hidden from it.
 :::
 
@@ -64,11 +65,13 @@ stand before it.
 :::
 
 ```pins
+MojoGrimoire.Comptime.Unread 12739911420557885590
+
 MojoGrimoire.Comptime.Slot 2406046419497958735
 
 MojoGrimoire.Comptime.Task 1493211045005418146
 
-MojoGrimoire.Comptime.State 5091295127047935923
+MojoGrimoire.Comptime.State 17623104020194775352
 
 MojoGrimoire.Comptime.M 10323409292544954956
 

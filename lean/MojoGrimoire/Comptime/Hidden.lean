@@ -1,5 +1,6 @@
 import MojoGrimoire.Comptime.Captures
 import MojoGrimoire.Comptime.Names
+import MojoGrimoire.Parse.LibraryOrigins
 
 /-!
 The variables that a call passes for the closures among its arguments (#937).
@@ -59,7 +60,8 @@ def withHidden (key written : Name) (fd : FunDecl) : M FunDecl := do
       for ((x, conv, t), index) in ((st.closures.lookup c).getD []).zipIdx do
         let param := s!"{x}__of{hidden.length}"
         hidden := hidden ++ [{ param, closure := c, index }]
-        params := params ++ [⟨conv, param, t⟩]
+        -- The function cannot name the places of the caller that a pointer leads to.
+        params := params ++ [⟨conv, param, withParameters param (originsIn t).eraseDups t⟩]
   if hidden.isEmpty then return fd
   modify fun st => { st with passes := (key, hidden) :: st.passes }
   pure { fd with params := fd.params ++ params }

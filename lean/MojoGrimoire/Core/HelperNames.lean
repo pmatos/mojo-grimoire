@@ -70,6 +70,13 @@ def spinLockNames : List Name := ["SpinWaiter", "BlockingSpinLock", "BlockingSco
 /-- The names of `std.experimental.sync.mutex` (#2510), which a text declares too. -/
 def mutexNames : List Name := ["Mutex", "LockGuard"]
 
+/-- The names of `std.ffi` for libraries that a program opens while it runs (`MojoGrimoire.Parse.dynamicSource`, #2506). -/
+def dynamicNames : List Name := ["OwnedDLHandle", "_DLCallable", "RTLD", "default_rtld", "DEFAULT_RTLD"]
+
+/-- What the texts of `dynamicNames` name besides these. A program that does not import such a name may
+declare it itself, so the texts have it as `Name.ofLibrary` gives it then. -/
+def besideDynamic : List Name := ["_DLCallable", "_DLHandle", "PathLike"]
+
 /-- The small functions and constants of the library that a text of the library
 declares (`MojoGrimoire.Parse.smallSource`, #2079), each with a module that has
 it. Every file has `debug_assert`, `breakpoint`, `InlineLevel` and `CallingConvention` without an import. -/
@@ -90,7 +97,7 @@ def smallNames : List (Name × String) :=
     ["max_finite", "min_finite", "max_or_inf", "min_or_neg_inf", "inf", "neg_inf", "nan", "get_accum_type", "FPUtils"].map
       (·, "std.utils.numerics") ++
     [("Endian", "std.sys"), ("abort", "std.os"), ("getuid", "std.os"), ("PathLike", "std.os"), ("sep", "std.os"), ("dir_separator", "std.pathlib.path")] ++ randomNames.map (·, "std.random") ++
-    complexNames.map (·, "std.complex") ++
+    complexNames.map (·, "std.complex") ++ dynamicNames.map (·, "std.ffi") ++
     spinLockNames.map (·, "std.utils.lock") ++ mutexNames.map (·, "std.experimental.sync.mutex")
 
 end MojoGrimoire.Core

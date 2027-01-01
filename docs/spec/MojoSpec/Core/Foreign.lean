@@ -14,13 +14,15 @@ A program can call a function that is written in C and that no file of the
 program declares. It names the function by a text and says which type the
 result has. The arguments say the rest.
 
-:::readable MojoGrimoire.Core.externalCall MojoGrimoire.Core.foreignPrefix MojoGrimoire.Core.foreignName MojoGrimoire.Core.foreignFunction? MojoGrimoire.Core.foreignFixed? MojoGrimoire.Core.foreignCallee?
+:::readable MojoGrimoire.Core.externalCall MojoGrimoire.Core.foreignPrefix MojoGrimoire.Core.foreignName MojoGrimoire.Core.foreignFunction? MojoGrimoire.Core.foreignFixed? MojoGrimoire.Core.foreignCallee? MojoGrimoire.Core.addressedFunction MojoGrimoire.Core.openedFunction MojoGrimoire.Core.isOpenedFunction
 *Definition: a C function.* `external_call["labs", Int](n)` calls the C
 function `labs`. In the program that runs, a C function is a function value
 like any other. Its name starts with a mark, so that no name of the program is
 the same. A call of a function such as `printf`, which takes any number of
 arguments, may say with `num_fixed_args` how many come before those. That number
-is a part of the name.
+is a part of the name. A function that the program finds while it runs has no name here: the call has its address as
+the first argument. `OwnedDLHandle` gives such functions, of the type `_DLCallable[R, o]`,
+also in a program that has a `_DLCallable` of its own.
 :::
 
 :::readable MojoGrimoire.Core.foreignTypes MojoGrimoire.Core.foreignImport? MojoGrimoire.Core.CtConst.isForeign
@@ -106,4 +108,10 @@ MojoGrimoire.Core.heldPointer? 15777374515041235628
 MojoGrimoire.Core.opaqueNames 981878534595254412
 
 MojoGrimoire.Core.holdsAddress 7209340838870418249
+
+MojoGrimoire.Core.addressedFunction 3119633051523629746
+
+MojoGrimoire.Core.openedFunction 13758868545644172774
+
+MojoGrimoire.Core.isOpenedFunction 4363251115731468197
 ```

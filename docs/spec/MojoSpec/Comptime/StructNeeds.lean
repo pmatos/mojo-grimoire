@@ -18,7 +18,7 @@ parameters name each other, are `recursiveStruct`. The parameters of a function 
 :::
 
 ```pins
-MojoGrimoire.Comptime.structsOf 382310934624036154
+MojoGrimoire.Comptime.structsOf 9300097744235389166
 
 MojoGrimoire.Comptime.neededStructs 18140255692799183329
 

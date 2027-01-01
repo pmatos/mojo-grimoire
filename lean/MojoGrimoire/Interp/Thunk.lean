@@ -1,5 +1,5 @@
 import MojoGrimoire.Interp.String
-import MojoGrimoire.Interp.Foreign
+import MojoGrimoire.Interp.DynamicCalls
 import MojoGrimoire.Check.FnTypes
 
 /-!
@@ -60,7 +60,7 @@ def callValueWith (prog : Program)
   if let some g := foreignFunction? f then
     let vs ← as.mapM (·.read)
     release
-    let v ← callForeign prog (call · · fun _ _ => pure ()) g (foreignFixed? f) result (params.map (·.ty)) vs
+    let v ← callLibrary prog (call · · fun _ _ => pure ()) g (foreignFixed? f) result (params.map (·.ty)) vs
     fin ps.tail (pure v) as
     return .value v
   let some fd := findCallee prog f | stuck s!"unknown function {f}"

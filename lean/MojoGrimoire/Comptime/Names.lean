@@ -36,6 +36,8 @@ structure Reader where
   wrong : Scope → Expr → M (Option CheckError) := fun _ _ => pure none
   /-- The error of a function type with parameters in brackets, once. -/
   typeError : Name → M (Option CheckError) := fun _ => pure none
+  /-- Reads the signatures that the type of an expression needs, if they wait for that. -/
+  needed : Expr → M Unit := fun _ => pure ()
 
 /-- The struct or trait `s` of the program as written. -/
 def sourceStruct? (s : Name) : M (Option StructDecl) := do
@@ -168,7 +170,8 @@ def checkerOf (r : Reader) (sc : Scope) (m : Meaning) : M Name := do
       | .type t =>
         let ss := Ty.structNames t
         if !ss.isEmpty && !ss.any (fun s => isTypeOf s || ["Never", neverName].contains s || isLiteralType (.struct s) || isOpenFunction s) then
-          addExtra (.decl "check__type" t none)
+          -- The variables that its origins name are not in scope there.
+          addExtra (.decl "check__type" (mapOrigins (fun k o => (k, if o matches .parts _ then .any else o)) t) none)
         if let .struct k := t then if let some e ← r.typeError k then addExtra (.expr (.call (← marked e) []))
       | .traits ks =>
         for k in ks do if isOpenFunction k then

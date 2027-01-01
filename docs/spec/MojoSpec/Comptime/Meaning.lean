@@ -15,7 +15,7 @@ open MojoSpecSite
 is expected is what evaluation gives, converted to `t` as an initializer of a
 variable is, also by an initializer with brackets. Where the values of parameters
 are not known, the value is one of which only the normal form is known. A
-function is a value too.
+function is a value too. A value that a declaration gives whose signature has an error has that error.
 :::
 
 :::readable MojoGrimoire.Comptime.headOf MojoGrimoire.Comptime.memberMeaning MojoGrimoire.Comptime.knownStep
@@ -62,13 +62,13 @@ parameter has none: `x.E` and `x.k` are `unknownAttribute` where `x` has the typ
 :::
 
 ```pins
-MojoGrimoire.Comptime.valueOf 16659690231150790252
+MojoGrimoire.Comptime.valueOf 6755069324284207447
 
 MojoGrimoire.Comptime.headOf 5985947019758891640
 
 MojoGrimoire.Comptime.knownStep 7736659216731295821
 
-MojoGrimoire.Comptime.meaningStep 15129450369126697415
+MojoGrimoire.Comptime.meaningStep 1096439457879338889
 
 MojoGrimoire.Comptime.memberMeaning 2032329391581662995
 

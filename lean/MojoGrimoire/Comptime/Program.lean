@@ -3,7 +3,7 @@ import MojoGrimoire.Comptime.Block
 import MojoGrimoire.Comptime.SeenMembers
 import MojoGrimoire.Comptime.FreeMembers
 import MojoGrimoire.Comptime.IteratorTrait
-import MojoGrimoire.Comptime.Declared
+import MojoGrimoire.Comptime.Signatures
 import MojoGrimoire.Comptime.ExpectedConstants
 import MojoGrimoire.Comptime.Made
 import MojoGrimoire.Comptime.TypeStep
@@ -40,6 +40,7 @@ def reader : Nat → Reader
       ty := fun sc t => caught (do noteTypes (reader n) sc t; refuseKeys sc (← tyStep (reader n) sc t)) fun e => return .struct (← marked e)
       wrong := errorOf
       typeError := fun k => openTypeError? (reader n) k
+      needed := fun e => readNeeded (reader n) e
       meaning := fun sc t e => do
         let e ← libraryMembers (reader n) sc (← seenMembers (reader n) sc e)
         noteLookups (reader n) sc e

@@ -257,6 +257,7 @@ function runs with `c` true, then false.
   `t`, `ft` tuple literals; `C` a struct that an `Int` and a `D` convert to.
   `tr_*` are random nestings of these. `lt_*` have two literals of one
   kind, in `ternary-types/`.
+- `held_`: a struct with an origin parameter in both arms, in `type_of`, a comprehension and `swap`, where its pointer only reads.
 - `tn_`, `tc_`: types with nothing expected, and what each context expects.
 - `pu_AB`: `use`, a `var` and `take` of a conditional with arms of kinds A
   and B; `pc_AB` passes it `mut`. The kinds: `x` a variable, `f` a field,
@@ -294,7 +295,7 @@ probes alone.
 
 ## The model
 
-The model follows this rule. Of the 919 probes here and in
+The model follows this rule. Of the 924 probes here and in
 `ternary-types/`, it misses those that `behind.json` lists:
 
 - `Int("1")` in the branch of a `comptime if` that is not chosen is `ambiguousCall` too (`kn_j9`, #2501).

@@ -223,8 +223,7 @@ pattern binds, `var a, b = …` (`sw_pattern*`).
 
 It rejects two fields or tuple elements behind two calls or one pointer
 (`sp_getter_fields`, `sp_method_fields`, `sp_pointer_fields`, `sp_getter_tuple`,
-`sp_getter_own_two`), and gives `swap` of two values that hold pointers the class
-`unknownVariable` (`sp_other_origins`, `sp_same_origin`). They are in `behind.json` and name #2501.
+`sp_getter_own_two`). They are in `behind.json` and name #2501.
 
 ## Not recorded
 
