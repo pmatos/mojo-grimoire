@@ -201,7 +201,9 @@ def extendedCall? (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets arg
   let declared := st.textMethods t m
   let own := (libraryKind? t m <|> memberKind? st.out t m).isSome || !(ownForms st target t m).isEmpty || !declared.isEmpty
   if own && fitting.isEmpty then return none
-  if own && (ownTakes st target t m args types || declared.any (takesArguments st m · 1 args types)) then return some (← erroneous sc (.ambiguousCall m))
+  -- A struct that the library declares in Mojo says by the types of its parameters whether it takes them.
+  let takes := if declared.isEmpty then ownTakes st target t m args types else declared.any (takesArguments st m · 1 args types)
+  if own && takes then return some (← erroneous sc (.ambiguousCall m))
   let some (key, fd) := fitting.head? <|> decls.head? | return none
   let receiver := if isMethod key fd then [placeArgument p] else []
   let given := if t matches .struct "List" | .struct "Array" | .struct "SIMD" then [] else typeArguments st target t

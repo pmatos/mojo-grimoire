@@ -182,8 +182,6 @@ names #2501:
   [functions](../functions/README.md)). The model rejects them.
 - `sort(g[])`: the model rejects what a call or a pointer gives (`pa_sort_ints`; `rf_*` of [sort](../sort/README.md)).
   `ref v = g[]` and `sort(v)` work.
-- `{1}` for a type whose initializer has a `where`, as `var m: Mutex[Int] = {1}` (`ty_braces_*`; `br_*` of
-  [conditional-conformance](../conditional-conformance/README.md)).
 - `swap(g, h)` of two types that differ in their origins has another class (`pa_swap_guards_two_mutexes`;
   `sp_other_origins` of [functions](../functions/README.md)).
 - Three errors: `Mutex[T]()` for a `T` that may not be `Defaultable`
