@@ -15,8 +15,7 @@ operation and what two references into one mutex may do.
 
 This rule explains the recorded result of every probe in this folder. Each of
 the five types is an ordinary struct, and a guard lets go when the usual rules
-end its life. The surprises were point 7, a guard with no name gives its value for reading only,
-and point 14, `g[]` counts as a change of the whole mutex.
+end its life. Points 7 and 14 were surprises.
 
 **The spin lock.**
 
@@ -143,8 +142,8 @@ and point 14, `g[]` counts as a change of the whole mutex.
    - `for x in m.lock()[]` holds it until no iteration can follow and `x` is not
      used any more (`st_for_lock_inside`, `ex_loop_break_in_body`), and
      `with m.lock()[]` until `__exit__` has run (`ex_with_value`).
-   - The `ow_guard_*` probes have a guard written in the program, with the same
-     members, that prints when it ends. They show each of these ends directly.
+   - The `ow_guard_*` probes show each of these ends directly: their guard is a
+     struct of the program that prints when it ends.
 
 **All five.**
 
@@ -153,7 +152,8 @@ and point 14, `g[]` counts as a change of the whole mutex.
    have no `print`, `==`, `hash`, `Bool` or other operator. Only
    `BlockingScopedLock` works with `with` (`gu_with`, `mu_with_mutex`,
    `sp_with_direct`). `ms_conforms` and `mm_conforms` list their traits.
-   An [extension](../extensions/README.md) adds to one what it adds to any struct (`ext_*`).
+   An [extension](../extensions/README.md) adds to one what it adds to any struct (`ext_*`),
+   overloads by another number type included (`ext_overload_*`).
 10. `std.utils` has the three names of `std.utils.lock` too. `Mutex` is in
     `std.experimental.sync` and in its module `mutex`, `LockGuard` only in the
     module (`na_*`). No name is there without an import.
@@ -253,20 +253,19 @@ and point 14, `g[]` counts as a change of the whole mutex.
 
 A script that applies points 1, 2, 5, 6 and 8 gave the output of 80 of 80 random
 programs with one thread, two mutexes, two spin locks and guards in branches,
-loops and `with` blocks. 48 of them wait for ever, each where the script said.
-The `random_*` probes are 24 of the 80.
+loops and `with`. 48 wait for ever, each where the script said. The `random_*`
+probes are 24 of them.
 [lock-guards](../lock-guards/README.md#predictions) has two more kinds: guards inside
 operations, and several threads.
 
 ## Not recorded
 
-- **A program in which every thread waits for a lock** does not end, so it has
-  no result. The `st_*` probes show such cases with a thread beside them that ends
-  the program.
+- **A program in which every thread waits for a lock** has no result. The `st_*`
+  probes add a thread that ends the program.
 - **Memory used too late.** `_ = l` after the last join does not keep a
   `BlockingSpinLock` or an `Atomic` in its place at `-O0`, so a thread that still
-  waits for it finds other data there. The probes read the lock after the join
-  instead (`th_spin_same_owner`).
+  waits finds other data there. The probes read the lock instead
+  (`th_spin_same_owner`).
 - **Memory that is gone.** When the mutex is a `var` parameter, the compiler destroys it
   before a guard whose last use is in the same statement, so the guard lets go of a mutex
   that is gone, a compiler bug
@@ -286,6 +285,8 @@ operations, and several threads.
 
 All name #2501. Each but the special kind also fails without a lock, so it breaks a rule of another feature:
 
+- An extension's overload of a method of the type by another number type (`ext_overload_*`), and its `__enter__`
+  (`ext_with`), as for a `List` (`lv_list_*` of [extensions](../extensions/README.md#status)).
 - An origin in the brackets of a type that stands as a value, `conforms_to(V[origin_of(m)], Movable)`
   (`mm_guard_conforms`; `ty_conforms` and `ty_trivial` of lock-guards).
 - `sort(g[])`, `swap(g[].x, g[].y)`, `swap(g, h)` and `{1}` for a `Mutex[Int]`, all in

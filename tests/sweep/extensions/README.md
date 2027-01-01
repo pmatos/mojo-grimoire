@@ -108,6 +108,15 @@ A probe that a README cites and its folder lacks is in another of these.
      over an own one that is generic or takes any number of arguments, as in
      `String(True)`, while `Int(3)` keeps its own. Two that fit equally well are
      ambiguous. A literal such as `[1, 2]` does not use it.
+   - A method joins the overloads of the type too, as in a struct: another number
+     type or another number of arguments makes it a different one, and the same
+     parameters are `ambiguousCall` (`lv_*`). `with` uses an `__enter__` of an
+     extension (`lv_list_with`, `lv_struct_with`).
+   - In an extension of `Span`, `Self.mut` works, and a trait may ask for a static
+     method (`ls_self_mut`, `ls_static_of_trait`). Its elements are in an address
+     space that the extension leaves open, so a result `ref[Self.origin] Self.T`
+     and a call of a method with `self: Span[Self.T, _]` are rejected
+     (`ls_result_ref`, `ls_self_open`).
    - `Dict`, `Set` and `Counter` ask more of their keys than an extension can
      prove (`li3_*`). `Self()` in one is `unprovenConstraint`, also where the
      method repeats the condition or is not used, and so is a method such as
@@ -146,13 +155,14 @@ are not taken (`modular/modular#5607`), and point 5's `where`
 in implicit copy", "invalid implicit move", "functions must not declare both an
 'out' argument and a return type", and "ambiguous use of 'f' as type". Only the
 second and the third are new here: no other probe has them
-(`c_implicitly_copyable`, `c_movable` in `extensions-conform`).
+(`c_implicitly_copyable`, `c_movable` in `extensions-conform`). "Cannot return
+reference with incompatible address space" has none either (`ls_result_ref`).
 
 ## Status
 
-All 2562 probes of the six folders are recorded, and the model agrees on all but 41.
+All 2610 probes of the six folders are recorded, and the model agrees on all but 59.
 Those are listed in the folders' `behind.json`, and the other five folders say
-why they are there. In this one nine wait for other features (#2501):
+why they are there. In this one 23 wait (#2501):
 
 - `u_generic_self_in_struct` has no extension: two methods of a struct, the
   second with `self: Box[Int]`. The model finds the repeated name first.
@@ -161,5 +171,18 @@ why they are there. In this one nine wait for other features (#2501):
   `ComplexSIMD`, which the model does not cover.
 - `la_atomic_method` adds a method to `Atomic`. The model has no such extension, and says
   that there is no such method.
+- Nine `lv_*` add a method with the name of one that the type has, or an
+  `__enter__`. The model's table of the library's own methods does not give the types
+  of their parameters, so it cannot tell which of the two a call means:
+  - another number type, or an `Int` beside a text (`lv_list_float64`,
+    `lv_string_count`), is `ambiguousCall`;
+  - a method of `Deque` is not seen as the type's own, so the one of the extension
+    always runs (`lv_deque_*`), and `lv_deque_rotate` and `lv_deque_append` give a
+    wrong result;
+  - the methods of an `ArcPointer` are left out in the same way (`lv_arc_*`);
+  - `with` looks for `__enter__` only among the type's own (`lv_list_with`).
+- Five `ls_*` are about `Span`: a static method called with an origin in the
+  brackets, `Self.mut`, a static method that a trait asks for, and the open address
+  space, which the model does not follow.
 - `li3_set_literal` and `li3_set_union` make or join a set whose type of elements
   is open. The model rejects them with another class.
