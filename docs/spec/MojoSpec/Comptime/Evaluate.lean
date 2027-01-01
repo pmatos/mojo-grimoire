@@ -22,10 +22,11 @@ the extensions that the place sees. Those that come later in the file count as w
 compile-time code runs it.
 :::
 
-:::readable MojoGrimoire.Comptime.evalFuel MojoGrimoire.Comptime.withoutHeld MojoGrimoire.Comptime.neverComputed MojoGrimoire.Comptime.namedConstant MojoGrimoire.Comptime.evaluate
+:::readable MojoGrimoire.Comptime.evalFuel MojoGrimoire.Comptime.withoutHeld MojoGrimoire.Comptime.neverComputed MojoGrimoire.Comptime.namedConstant MojoGrimoire.Comptime.closuresInMemory MojoGrimoire.Comptime.evaluate
 *Rule: evaluation.* The value of `e` at compile time is the value that a
 function `def value() -> T: return e` of the program returns, by the rules of
-the chapter on execution. What it prints is lost. A run that raises, that
+the chapter on execution. What it prints is lost. A change that a closure makes to what it holds
+lasts to its next call, whatever the closure holds. A run that raises, that
 indexes out of bounds, that crashes (`crashReport`), that shifts by a count outside
 the width of the type, that reaches `keep` or `black_box`, or that fails in any other
 way is `failedEvaluation`. A function with a `ref` parameter is no value that such a function could return. As a constant it
@@ -62,7 +63,7 @@ MojoGrimoire.Comptime.writtenTy 3216943013009342860
 
 MojoGrimoire.Comptime.evalFuel 9052106973408985181
 
-MojoGrimoire.Comptime.evaluate 4202746366879905066
+MojoGrimoire.Comptime.evaluate 9245643142844742906
 
 MojoGrimoire.Comptime.withoutHeld 2109818153147108218
 
@@ -97,4 +98,6 @@ MojoGrimoire.Comptime.Stmt.blockUnflushed 17490493985908115271
 MojoGrimoire.Comptime.calledFunction? 14340088236750525751
 
 MojoGrimoire.Comptime.namedConstant 2445856277393380206
+
+MojoGrimoire.Comptime.closuresInMemory 4336391254592409813
 ```

@@ -16,6 +16,14 @@ namespace MojoGrimoire.Comptime
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 
+/-- A number that no other declaration inside a function has. -/
+def nextNumber : M Nat := modifyGet fun st => (st.fresh, { st with fresh := st.fresh + 1 })
+
+/-- The names in scope in a function inside the one around `sc`, where `own`
+says what its own ones stand for. -/
+def innerNames (sc : Scope) (own : List (Name × Meaning)) : List (Name × Meaning) :=
+  own ++ ("self", .uncaptured) :: sc.names.map fun (x, m) => (x, if m.isVariable then .uncaptured else m)
+
 /-- What surrounds the declaration `x` of the program, when it stands inside a
 function. -/
 def envOf (x : Name) : M Env := do pure (((← get).envs.lookup x).getD {})

@@ -1,5 +1,6 @@
 import MojoGrimoire.Comptime.Foreign
 import MojoGrimoire.Comptime.Operators
+import MojoGrimoire.Comptime.OpenClosures
 
 /-!
 A call of a value whose struct declares a `__call__` with parameters in
@@ -39,6 +40,13 @@ else gives the parameters. -/
 def calledValue? (r : Reader) (sc : Scope) (e : Expr) :
     M (Option (Place × List BracketArg × List Expr)) := do
   if !(← isOpenMethod "__call__") then return none
+  -- A closure is called with its brackets (`callValueAt`).
+  match e with
+  | .callValue _ c _ =>
+    let q := (bracketsAfter? c).map (·.1)
+    if ((q.map Expr.place).getD c) matches .place (.deref _ (.call "$lambda" _)) | .call "$lambda" _ then return none
+    if let some q := q then if (← openClosure? r sc q).isSome then return none
+  | _ => pure ()
   let given (q : Place) (brackets : List BracketArg) (args : List Expr) := do
     let some sd ← calledStruct? r sc q | return none
     pure (if sd.methods.any (baseName ·.name == "__getitem__") then none else some (q, brackets, args))
@@ -53,7 +61,7 @@ def calledValue? (r : Reader) (sc : Scope) (e : Expr) :
     | .var x => if isVar x then whole p args else pure none
     | .index q i =>
       if let .var x := q then if !isVar x then return none
-      match ← given q [(none, i)] args with
+      match ← given q (indexArgs i) args with
       | some call => pure (some call)
       | none => whole p args
     | .field .. => pure none

@@ -15,7 +15,7 @@ open MojoSpecSite
 until `f` is known to be a declaration with parameters.
 :::
 
-:::readable MojoGrimoire.Comptime.filledBy MojoGrimoire.Comptime.misfit MojoGrimoire.Comptime.noBrackets
+:::readable MojoGrimoire.Comptime.filledAt MojoGrimoire.Comptime.filledBy MojoGrimoire.Comptime.misfit MojoGrimoire.Comptime.noBrackets
 *Definition: the arguments of the call.* Its arguments fill the parameters
 by place or by name, as in any other call, before anything is inferred from
 their types. Brackets after a function without parameters are
@@ -28,10 +28,10 @@ of the library stands for its value: with `comptime K = 2`, `v.slice[K]()` is
 `v.slice[2]()`.
 :::
 
-:::readable MojoGrimoire.Comptime.paramTy MojoGrimoire.Comptime.checkBounds MojoGrimoire.Comptime.argumentFor MojoGrimoire.Comptime.heldArgument?
+:::readable MojoGrimoire.Comptime.checkBounds MojoGrimoire.Comptime.argumentFor MojoGrimoire.Comptime.heldArgument?
 *Rule: values of parameters.* A parameter whose `:` is followed by traits
 takes a type that has each of them, and any other type is `typeMismatch`. So is
-`None`, which is a value: its type is `NoneType`. A name in the brackets that
+`None`, which is a value: its type is `NoneType`. A trait is no type either, nor is a function type that is not `thin`. A name in the brackets that
 nothing declares is `unknownVariable`, also inside the type,
 `Box[List[Nope]]`, whatever the traits are. The type that an argument `None` gives is
 neither `Writable` nor `Defaultable`, though `NoneType` in brackets is both. A trait that only a claim
@@ -47,7 +47,7 @@ A conditional in brackets expects nothing of its arms, so `f[.a if c else .b]` i
 `caseWithoutType`.
 :::
 
-:::readable MojoGrimoire.Comptime.Start MojoGrimoire.Comptime.openFrom MojoGrimoire.Comptime.namesAround MojoGrimoire.Comptime.namedFunctionTy? MojoGrimoire.Comptime.givenValues MojoGrimoire.Comptime.throughBounds MojoGrimoire.Comptime.bindParams
+:::readable MojoGrimoire.Comptime.Start MojoGrimoire.Comptime.openFrom MojoGrimoire.Comptime.namesAround MojoGrimoire.Comptime.namedFunctionTy? MojoGrimoire.Comptime.givenValues MojoGrimoire.Comptime.bindParams
 *Rule: the parameters of a call.* What brackets have given before, as in
 `comptime g = f[3, _]`, stays. Then each parameter takes the first of these
 that there is: its argument in brackets, what inference finds, its default
@@ -83,17 +83,15 @@ MojoGrimoire.Comptime.libraryName 12153364278985541004
 
 MojoGrimoire.Comptime.bracketed? 8595442382674473246
 
-MojoGrimoire.Comptime.filledBy 5485096787225968947
+MojoGrimoire.Comptime.filledBy 3540292728091839363
 
 MojoGrimoire.Comptime.misfit 15505489429590470649
 
-MojoGrimoire.Comptime.paramTy 2428666818391390236
+MojoGrimoire.Comptime.checkBounds 4404571755763769488
 
-MojoGrimoire.Comptime.checkBounds 15471461798144613584
+MojoGrimoire.Comptime.argumentFor 14927839737204835828
 
-MojoGrimoire.Comptime.argumentFor 16220616710236064037
-
-MojoGrimoire.Comptime.bindParams 14117407700273065750
+MojoGrimoire.Comptime.bindParams 3384984211322244285
 
 MojoGrimoire.Comptime.heldArgument? 10950448494141213491
 
@@ -107,7 +105,7 @@ MojoGrimoire.Comptime.givenValues 4537478749351421362
 
 MojoGrimoire.Comptime.noBrackets 16671860234782589311
 
-MojoGrimoire.Comptime.throughBounds 17705545915664260851
-
 MojoGrimoire.Comptime.namedFunctionTy? 12657558430978544564
+
+MojoGrimoire.Comptime.filledAt 17828967540209415453
 ```

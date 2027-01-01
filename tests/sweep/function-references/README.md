@@ -168,10 +168,7 @@ the probes on which it disagrees, each under the issue that it waits for:
   text in a type (`val_or_n`), a pointer parameter in the type of a bracket parameter
   (`vo_brk_p`), `ImmOpaquePointer[_]` (`vt_*_opq`), a struct with an origin given to a function that a
   variable holds (`vt_own4`), and the origin of a list, `s.origin` (`vt_res1`), under #2501;
-- `f if True else g` in a constant, for functions with a hidden parameter (`vo_cti_*`), and types of functions
-  with brackets of their own, `def[w: Int](i: Int) -> None` (`ow_*`), under #2501. Such a function is
-  no value of the running program, as one with a `ref` parameter, but a constant, a bound and a parameter
-  in brackets take it;
+- `f if True else g` in a constant, for functions with a hidden parameter (`vo_cti_*`), under #2501;
 - a function whose result lies in one element, as the value of a type that names the whole array (`el_array_whole`), under #2501;
 - the class of an error (`val_cd_g`), and several methods in a pack (`sm_pack`), under #2501;
 - the call of what an empty `Optional` of such functions holds (`val_op_d`), under #2501.

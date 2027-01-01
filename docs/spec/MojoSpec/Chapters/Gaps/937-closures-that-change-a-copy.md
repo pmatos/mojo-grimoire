@@ -2,25 +2,34 @@
 
 ```
 def main():
-    var x = 1
-    def f() {var x}:
-        x += 1    # changes the copy that the closure holds
-        print(x)
+    var a = [1, 2, 3]
+    var s = Span(a)
+    def f() {var s}:    # outside the subset
+        print(len(s))
     f()
 ```
+
+A closure may change what it holds by `var`. The specification says that such a change lasts to the next call
+only when the closure is held in memory, as Mojo does without optimization. With it, Mojo may lose a change of a
+closure in memory, or read a value that has been destroyed.
 
 The specification defines functions inside functions, closures and `lambda`.
 It marks a program that holds one of these as outside the subset
 ([#937](https://github.com/pmatos/mojo-grimoire/issues/937)):
 
-- A closure whose body changes a variable that it captures by `var`, itself or
-  through another closure that captures it by `mut`. Mojo accepts it, but a
-  second call may then read a value that has been destroyed.
 - A closure that captures the variable of an `except` by `var`.
 - A closure whose result is a reference to a variable of a type that is used by
   value, such as an `Int`, captured by `mut` or `ref`.
 - A function with default values used as a value of a function type.
+- A closure that captures by `var` a `Span` or a pointer, though not a `StringSpan`.
+- A `lambda` with parameters in brackets whose result has a type that names one of these, when `->` does not say so.
 
-One thing differs: when `var g = f` is the last use of a closure `f`, or a
+It rejects some programs that Mojo accepts
+([#2504](https://github.com/pmatos/mojo-grimoire/issues/2504)): a function type with an origin among its
+parameters in brackets, `def[o: Origin](Pointer[Int, o]) -> Int`, where the origin of the function is written
+in another way; a variable or a result whose type is a function type with a `where`; and a function with a
+`where` and no parameters in brackets, given where `F: def(Int) -> Int` bounds the type of the argument.
+
+One more thing differs: when `var g = f` is the last use of a closure `f`, or a
 closure is put in a tuple or an `Optional`, Mojo does not run the move
 initializers of what the closure holds as often as the specification says.

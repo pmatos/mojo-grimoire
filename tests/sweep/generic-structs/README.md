@@ -102,6 +102,8 @@ points below are what the written-out form does not show.
    moves (`gc_transfer`). What counts is the type as the code declares it: a value
    of `W[Z]`, or of a plain type in a function with parameters, moves as
    elsewhere (`gc_wrapped`, `gc_self_whole`, `gc_ctparam_value`, `gc_shadow`).
+   In the same way a value whose type is a type parameter lies in memory for a `ref` name, also where
+   the type is `Int` (`gr_ref_*`).
 
 ## Probes
 
@@ -114,6 +116,6 @@ others are named for what they show.
 
 ## Status
 
-As in [comptime](../comptime/README.md#status). This folder holds 244 probes. `i_ufcs_wrong` calls a method on the bare
+As in [comptime](../comptime/README.md#status). This folder holds 249 probes. `i_ufcs_wrong` calls a method on the bare
 name of a generic struct with a value of another struct, `Box.get(O(3))`, where
 the model gives another class.

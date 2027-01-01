@@ -21,7 +21,8 @@ How a function holds each parameter when its body starts.
 :::readable MojoGrimoire.Check.refPart MojoGrimoire.Check.paramState
 *Definition: parameters on entry.* A `read` parameter is read-only, a
 `ref` parameter held as one, read-only too, a `mut` parameter mutable, a `var` parameter owned, and the
-`self` of `__deinit__` dying. An `out` parameter is constructing.
+`self` of `__deinit__` dying. The closure itself is mutable in its own body, which may change what
+the closure holds. An `out` parameter is constructing.
 By default it holds no value, so the body must fill its fresh cell.
 The rules for `out self` in `bodyStates` account for the receiver's type
 and fields. No parameter starts with a field moved out, touched or
@@ -37,5 +38,5 @@ what it names (`refPart`), as a reference that a call returns does.
 ```pins
 MojoGrimoire.Check.refPart 15702186107570295399
 
-MojoGrimoire.Check.paramState 3472886807437956290
+MojoGrimoire.Check.paramState 10533580442070913137
 ```

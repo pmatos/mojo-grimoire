@@ -39,6 +39,7 @@ def unknownParams (r : Reader) (key : Name) (sig : CtSig) (outer : List (Name ×
     let m ← match t with
       | none => do
         let bounds ← boundsOf r sc p
+        for k in bounds do if let some e ← r.typeError k then addError e
         if p.bounds.isEmpty then addError (.invalidParameter p.name)
         let texts := if p.kind == .variadic then packIndices p.name fds else []
         let xs := if p.kind != .variadic then [p.name] else (List.range (max 1 texts.length)).map (packSlot p.name)
@@ -48,7 +49,12 @@ def unknownParams (r : Reader) (key : Name) (sig : CtSig) (outer : List (Name ×
           modify fun st => { st with out := { st.out with order := st.out.order ++ [Decl.struct i sd.defaultMembers] } }
           pure (Ty.struct sd.name)
         pure (if p.kind == .variadic then .types p.name ts (if texts.isEmpty then ["0"] else texts) else .type (ts.headD .unknown))
-      | some t => if let some l := literalsIn? (← get).source t then pure (.value (anyLiteral l) .unknown) else
+      | some t =>
+        if let .struct k := t then if ((← get).openTypes.lookup k).isSome then
+          if let some e ← r.typeError k then addError e
+          bound := bound ++ [(p.name, ← declareTyped s!"{key.replace "#" "__of"}__{p.name}__typed" k)]
+          continue
+        if let some l := literalsIn? (← get).source t then pure (.value (anyLiteral l) .unknown) else
         if t == dtypeTy && p.kind != .variadic then pure (.value (dtypeValue ("$" ++ p.name)) t) else do
         if t == dtypeTy then let _ ← runningDType r (dtypeValue NumTy.bool.dtypeName)
         let lanes := t == lengthTy
@@ -70,7 +76,7 @@ def declaredClaims (r : Reader) (key : Name) (sig : CtSig) (bound outer : List (
   for (p, i) in sig.params.zipIdx do
     if let some e := p.default then
       let sc := { sc with names := bound.take i ++ outer }
-      let _ ← caught (argumentFor r sc sc p e) fun e => do
+      let _ ← caught (do refuseCaptures sc e; argumentFor r sc sc p e) fun e => do
         addError e
         pure (.type .unknown)
   let claims ← sig.claims.mapM fun c => do

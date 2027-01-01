@@ -1,5 +1,6 @@
 import MojoGrimoire.Comptime.Conformance
 import MojoGrimoire.Comptime.Declaration
+import MojoGrimoire.Comptime.OpenFunctions
 
 /-!
 What a struct owes the traits of its head beyond plain methods (#2057): a
@@ -140,6 +141,10 @@ def declaredRequirements (r : Reader) (sd : StructDecl) (ms : List Own) (traits 
           let want ← stub r (params ++ self) (FunDecl.renameStruct tr.name "Self" req)
           pure (fitsRequirement (← get).out tr.name sd.name want { fd with name := req.name })) fun _ => pure true
       unless fits do addLate sd (.traitConformance sd.name tr.name)
+  for k in made.conformances do
+    if isOpenFunction k || ((← get).openTypes.lookup k).isSome then
+      let k ← openType r { names := self, within := declScope sd.name, static := true } k
+      unless ← meetsOpen r (.struct sd.name) k do addLate sd (.traitConformance sd.name k)
 
 /-- What the member `c` of the trait `tr` asks for: a type, a value of a type,
 or, when the type fixes the value, that value. -/

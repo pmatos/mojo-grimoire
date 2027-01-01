@@ -10,6 +10,13 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
+:::readable MojoGrimoire.Comptime.nextNumber MojoGrimoire.Comptime.innerNames
+*Rule: the names in the body.* A function inside another sees the names of the
+file and the constants and the types around it. Of the variables around it, a
+closure sees those that it captures, and a plain function none: to use any other
+one is `notCaptured`. So is a call of itself.
+:::
+
 :::readable MojoGrimoire.Comptime.envOf MojoGrimoire.Comptime.closuresOf
 *Definition: what stands around a function.* The body of a function inside
 another sees the names around it. Each `def` and each `lambda` makes a type of
@@ -38,6 +45,10 @@ then the others, the last declared first.
 :::
 
 ```pins
+MojoGrimoire.Comptime.nextNumber 5329281158763101455
+
+MojoGrimoire.Comptime.innerNames 8949165645728300569
+
 MojoGrimoire.Comptime.envOf 14570376831938298918
 
 MojoGrimoire.Comptime.closuresOf 8820476409400953031

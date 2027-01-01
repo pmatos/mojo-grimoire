@@ -177,6 +177,9 @@ def checkAssign (prog : Program) (p : Place) (e : Expr) : CheckM Unit := do
       if (← findVar x).isNone then rejectDeclaration prog x e
     -- The errors of the value come before a name that nothing declares.
     else if (← findVar x).isNone && !augmentsSelf x e then checkAlone prog e
+  if literalTarget p e then
+    checkAlone prog e
+    throw (.immutablePlace p)
   rejectSubscriptTarget prog p
   let value := checkExprAs prog false e false (some p)
   rejectSetterOnly prog p

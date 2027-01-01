@@ -1,4 +1,5 @@
 import MojoGrimoire.Parse.Params
+import MojoGrimoire.Parse.BracketParams
 import MojoGrimoire.Core.Closure
 import MojoGrimoire.Parse.PointerSyntax
 
@@ -137,20 +138,19 @@ def bareParams : Nat → P (List Param)
     if ← acceptSym "," then return p :: (← bareParams n)
     return [p]
 
-/-- Reads a `lambda` after its keyword. Its body is an expression, or an
-assignment, which is no error of the form. -/
-def lambdaRest (value : Nat → P Expr) (type : Nat → P Ty) (n : Nat) : P Expr := withOwnParams do
+/-- Reads a `lambda` after its keyword. Its body is an expression: in `f = lambda: x = e` the whole
+`lambda` is a target of the chain (`ChainLink.placed`). -/
+def lambdaRest (value : Nat → P Expr) (type : Nat → P Ty) (brackets : Nat → P (List CtParam)) (n : Nat) :
+    P Expr := withOwnParams do
+  let brackets ← if ← acceptSym "[" then brackets n else pure []
   let (params, defaults, markers) ← if ← acceptSym "(" then
       let ps ← params value type none false n true
       let st ← get
       pure (ps, st.paramDefaults, st.paramMarkers.written ps)
     else pure (← bareParams n, [], {})
-  let h ← nestedRest value type { name := "lambda", params, defaults, markers, result := .unknown } n
+  let h ← nestedRest value type { name := "lambda", brackets, params, defaults, markers, result := .unknown } n
   expectSym ":"
   let body ← withLocals (params.map (bareName ·.name)) (value n)
-  if (body matches .place _) && (← atSym "=") then
-    expectSym "="
-    return lambdaExpr h (.call lambdaSet [body, ← value n])
   pure (lambdaExpr h body)
 
 end MojoGrimoire.Parse

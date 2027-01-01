@@ -67,13 +67,6 @@ one made first, then in the functions and the methods, and then in the plain
 functions inside others.
 :::
 
-:::readable MojoGrimoire.Comptime.closureOf? MojoGrimoire.Comptime.withMovable MojoGrimoire.Comptime.closureError
-*Rule: a closure keeps its captures.* The body may not move a `var` capture away
-for good: the closure would be left without it. It is `uninitializedUse` where the
-body uses it after that, and else `uninitializedAtExit`. This specification does
-not say what it means for a body to change a variable that it captures by `var`.
-:::
-
 :::readable MojoGrimoire.Comptime.signatureFirst
 *Rule: the signature of a function used as no function.* Where the name of a function stands for
 a type, also in brackets as in `List[f]`, or is assigned to, the types and the default values of its parameters are
@@ -85,19 +78,13 @@ MojoGrimoire.Comptime.computedEffect 8571236574198192213
 
 MojoGrimoire.Comptime.lateOrder 8986609175839799292
 
-MojoGrimoire.Comptime.closureOf? 1192494013235661394
-
-MojoGrimoire.Comptime.withMovable 15140752837116723855
-
-MojoGrimoire.Comptime.closureError 14480683990864750456
-
 MojoGrimoire.Comptime.withStrings 14684461092689775492
 
 MojoGrimoire.Comptime.checkDeclared 9783876918144286942
 
-MojoGrimoire.Comptime.declaredTypeError 11155097325796867819
+MojoGrimoire.Comptime.declaredTypeError 13390593775756889619
 
-MojoGrimoire.Comptime.expand 18124096563114612152
+MojoGrimoire.Comptime.expand 13219417688600836510
 
 MojoGrimoire.Comptime.mapTypes 10970208769829465614
 
@@ -107,13 +94,13 @@ MojoGrimoire.Comptime.writtenByFields 16398501932247684334
 
 MojoGrimoire.Comptime.lackingWhere 13032108856828738627
 
-MojoGrimoire.Comptime.checkedState 1858728908931381595
+MojoGrimoire.Comptime.checkedState 12034075902262814714
 
 MojoGrimoire.Comptime.signatureFirst 10841746882827466532
 
 MojoGrimoire.Comptime.keptIn 2346567072734601565
 
-MojoGrimoire.Comptime.checkMade 14875942942662417213
+MojoGrimoire.Comptime.checkMade 16769128582624415193
 
 MojoGrimoire.Comptime.viewedProgram 18048904860390030668
 

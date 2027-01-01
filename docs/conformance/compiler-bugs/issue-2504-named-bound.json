@@ -1,0 +1,31 @@
+{
+  "issue": 2504,
+  "title": "a function whose parameter's bound is a comptime name does not satisfy a function type with the same bound written out",
+  "ruled": "2026-12-30",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "comptime Shown = Writable & Copyable\n\ndef app[F: def[T: Writable & Copyable](T) -> None](f: F):\n    f(\"a\")\n\ndef show[T: Shown](x: T):\n    print(x)\n\ndef main():\n    app(show)\n",
+  "compiler": "rejects `app(show)`: `value passed to 'f' cannot be converted from 'def show[T: Shown](x: T) thin -> None' to 'F'`",
+  "fixed": "prints `a`, as it does when the name is in the function type and not in the function",
+  "model": "rejects `app(show)` with `typeMismatch`, as the compiler does",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] A function bounded by a `comptime` name for traits doesn't satisfy a function type\n\n### Bug description\n\n`Shown` is a name for `Writable & Copyable`. A function declared with `[T: Shown]` is rejected for the function type `def[T: Writable & Copyable](T)`, as a bound and as a `thin` type, and even for `def[T: Shown](T)`. When the function writes the traits out, both types accept it. A name for one trait, `comptime W = Writable`, does the same, and a name for a value's type, `comptime I = Int`, works.\n\n### Steps to reproduce\n\n```mojo\ncomptime Shown = Writable & Copyable\n\ndef app[F: def[T: Writable & Copyable](T) -> None](f: F):\n    f(\"a\")\n\ndef show[T: Shown](x: T):\n    print(x)\n\ndef main():\n    app(show)\n```\n\nRun `mojo build repro.mojo && ./repro`.\n\n### Actual behavior\n\n```console\nrepro.mojo:10:9: error: invalid call to 'app': value passed to 'f' cannot be converted from 'def show[T: Shown](x: T) thin -> None' to 'F'\n```\n\n### Expected behavior\n\nThe program prints `a`.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [],
+    "notes": "2026-12-30: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. Searched read-only that day: no issue on modular/modular reports this."
+  },
+  "notes": [
+    "2026-12-30: found by the probes of tests/sweep/lambda-forms*/ (#2504)."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "the human ruled on 2026-12-30, on #2504, that this is a compiler bug and that the model does what `fixed` says, once the bug has an entry in the decision log; provisional, until the human has discussed it with Modular"
+  }
+}

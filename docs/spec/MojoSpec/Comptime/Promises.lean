@@ -23,7 +23,8 @@ and bounds there.
 *Rule: the methods of a type parameter.* A value of the type `T: P & Q` has all
 the methods that `P` and `Q` ask for or give. Where two of them fit the same
 calls and do not agree, a call of either is `ambiguousCall`, whatever the struct
-has.
+has. A call that gives no argument for a parameter takes the default value that the trait writes, also of
+a method with parameters in brackets.
 :::
 
 :::readable MojoGrimoire.Comptime.askedCall MojoGrimoire.Comptime.promised MojoGrimoire.Comptime.askedFamily? MojoGrimoire.Comptime.askedValue
@@ -50,7 +51,7 @@ MojoGrimoire.Comptime.ownedType 4537321205611033968
 
 MojoGrimoire.Comptime.Offered.agree 7295274252939806554
 
-MojoGrimoire.Comptime.writeBounds 507322872695298498
+MojoGrimoire.Comptime.writeBounds 17663977187352931219
 
 MojoGrimoire.Comptime.declareBounded 3004487657360063943
 

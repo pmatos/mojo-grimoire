@@ -1,0 +1,31 @@
+{
+  "issue": 2504,
+  "title": "a lambda that owns a value moved into it is copied where it should be moved",
+  "ruled": "2026-12-30",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "def main():\n    var xs: List[Int] = [1, 2]\n    var count = lambda {var xs^} -> Int: len(xs)\n    print(count())\n",
+  "compiler": "rejects the program: `value of type 'def() -> Int' cannot be implicitly copied, it does not conform to 'ImplicitlyCopyable'`",
+  "fixed": "prints `2`, as it does with `var count = (lambda {var xs^} -> Int: len(xs))^` and with a nested `def`",
+  "model": "rejects the program with `implicitCopy`, as the compiler does",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] A `lambda` that captures a moved `List` can't initialize a variable without `^`\n\n### Bug description\n\n`lambda {var xs^}: ...` makes a new closure that owns the list. Using it to initialize a variable, a `var` argument, a field or an `Optional` is rejected as an implicit copy, though the closure is a temporary that nothing else uses. Other temporaries are moved in these places. A `^` after the lambda makes the program work:\n\n```mojo\nvar count = (lambda {var xs^} -> Int: len(xs))^\n```\n\nCalling the lambda where it stands, or passing it for an argument with no `var`, works without the `^`. When everything captured is `ImplicitlyCopyable`, `var count = lambda ...` compiles and no copy runs: a captured value that prints when it is copied prints once, for the capture.\n\n### Steps to reproduce\n\n```mojo\ndef main():\n    var xs: List[Int] = [1, 2]\n    var count = lambda {var xs^} -> Int: len(xs)\n    print(count())\n```\n\nRun `mojo build repro.mojo && ./repro`.\n\n### Actual behavior\n\n```console\nrepro.mojo:3:45: error: value of type 'def() -> Int' cannot be implicitly copied, it does not conform to 'ImplicitlyCopyable'\n    var count = lambda {var xs^} -> Int: len(xs)\n                                         ~~~^~~~\nrepro.mojo:3:45: note: consider transferring the value with '^'\n```\n\n### Expected behavior\n\nThe program prints `2`.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [],
+    "notes": "2026-12-30: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. Searched read-only that day: no issue found on modular/modular that reports this."
+  },
+  "notes": [
+    "2026-12-30: found by the probes `lg_capture_move*`, `lg_move_list_*`, `lg_plain_list_*` and `lg_owner_*` of tests/sweep/lambda-forms/ (#2504)."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "the human ruled on 2026-12-30, on #2504, that this is a compiler bug and that the model does what `fixed` says, once the bug has an entry in the decision log; provisional, until the human has discussed it with Modular"
+  }
+}

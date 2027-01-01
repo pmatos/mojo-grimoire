@@ -3,6 +3,8 @@ import MojoGrimoire.Comptime.StructNeeds
 import MojoGrimoire.Comptime.MadeStructs
 import MojoGrimoire.Comptime.HeldFunctions
 import MojoGrimoire.Comptime.Match
+import MojoGrimoire.Comptime.LambdaTypes
+import MojoGrimoire.Comptime.OpenFunctions
 import MojoGrimoire.Comptime.TypeArguments
 import MojoGrimoire.Core.Tuple
 import MojoGrimoire.Check.Binding
@@ -31,25 +33,6 @@ def bracketed? : Place → Option (Name × List BracketArg)
   | .index (.var g) i => some (g, indexArgs i)
   | _ => none
 
-/-- Whether the parameter `p`, in the scope `sc`, is a type, whose bounds are
-traits, or else the type of the value that it is. -/
-def paramTy (r : Reader) (sc : Scope) (p : CtParam) : M (Option Ty) := do
-  if let some s := selfNeeding? (← get).source p then reject sc (.recursiveStruct s)
-  if p.ty != .unknown then return some (← r.ty sc p.ty)
-  match p.bounds with
-  | [] => pure none
-  | [k] =>
-    if isFunctionTrait k then return none
-    if namesLiterals (← get).source k && (sc.names.lookup k).isNone then return some (.struct k)
-    if (← sourceStruct? k).any (·.trait) || preludeTraits.contains k then return none
-    match sc.names.lookup k <|> (← constantOf none "" [] k) with
-    | some m => match ← force r sc m with
-      | .traits _ => pure none
-      | .type t => pure (some t)
-      | _ => reject sc (.valueAsType k)
-    | none => if isStaticType k && (← sourceStruct? k).all (fun sd => isLibraryDType sd || isLibraryLength sd) then pure (some (.struct k)) else pure (some (← r.ty sc (preludeType? k |>.getD (.struct k))))
-  | _ => pure none
-
 /-- Rejects the type `t` for the parameter `p` when it names what nothing
 declares, or does not meet a bound of `p`. That of an
 argument, for which `inferred` holds, may lack more (`valueLacks`). -/
@@ -59,12 +42,15 @@ def checkBounds (r : Reader) (sc : Scope) (p : CtParam) (t : Ty) (inferred : Boo
   if let some x := unknownIn st t then reject sc (.unknownVariable x)
   if leavesOrigin t && !(isView t) then reject sc (.typeMismatch (.struct "AnyType") t)
   let bounds ← boundsOf r sc p
+  let st ← get
   -- A trait that only a claim gives needs the claim here.
   let given_ (k : Name) : Bool := match t with
     | .struct a => !st.widened.contains (a, k) || (st.conforms.find? fun (b, l, _) => a == b && k == l).all fun (_, _, claim, _) =>
       proved? sc.facts claim == some true
     | _ => true
   let held := sc.neverHolds && (Ty.structNames t).any (isArchetype st.out)
+  let (open_, bounds) := bounds.partition fun k => (st.openTypes.lookup k).isSome
+  for k in open_ do unless held || (← meetsOpen r t k) do reject sc (lackedTrait k t)
   if let some k := bounds.find? fun k => !(meets st t k && given_ k || held) || inferred && valueLacks t k then
     reject sc (lackedTrait k t)
 
@@ -122,7 +108,7 @@ def argumentFor (r : Reader) (sc own : Scope) (p : CtParam) (e : Expr) : M Meani
         reject sc (.typeMismatch (.struct "AnyType") t)
       checkBounds r { own with facts := sc.facts } p t
       pure (.type t)
-    | .traits ks => pure (.traits ks)
+    | .traits ks => rejectTraits sc ks
     | .family g .. => reject sc (.typeMismatch (.struct "AnyType") (.struct g))
     | _ =>
       let out := (← get).out
@@ -138,14 +124,21 @@ def argumentFor (r : Reader) (sc own : Scope) (p : CtParam) (e : Expr) : M Meani
           if literalTypes.contains g then reject sc (.typeMismatch .unknown .unknown)
           if preludeGenerics.contains g then outside s!"the type `{g}[…]`"
           unless preludeNonTraits.contains g do reject sc (.unknownVariable g)
-      rejectUndeclaredIn sc e
       notType sc e
   | some t =>
+    if let .struct k := t then if ((← get).openTypes.lookup k).isSome then
+      -- One behind the name of a constant gives a `lambda` no types.
+      let written := (p.ty :: p.bounds.map .struct).any fun | .struct x => isOpenFunction x | _ => false
+      if !written && leavesTypes e then reject sc (.typeMismatch t .unknown)
+      let names := (((← get).openTypes.lookup k).map (·.2.2.2)).getD []
+      return ← thinValue r sc k (withOpenTypes (writtenOpen k) e names)
     if let some l := literalsIn? (← get).source t then
       -- The value of a type of literals is a literal wherever it stands.
       let .value v _ ← r.meaning sc .unknown e | reject sc (.typeMismatch t .unknown)
       let some v := literalAs? l v | reject sc (.typeMismatch t .unknown)
       return .value v .unknown
+    let e := if p.ty matches .fn .. then withTypes t e else e
+    if t matches .fn .. && (e.lambda?.isSome || !(p.ty matches .fn ..)) && leavesTypes e then reject sc (.typeMismatch t .unknown)
     let m ← argumentValue t e (r.meaning sc t e)
     match m with
     | .value v _ =>
@@ -235,16 +228,6 @@ def givenValues (r : Reader) (sc : Scope) (g : Name) (sig : CtSig) (outer : List
     | _, [] => pure ()
   pure bound
 
-/-- What the function types that bound type parameters of `sig` tell of the open
-parameters (#1918): with `[Q: AnyType, F: def() raises Q]` the function type of what
-`F` is, by `known` or by what is found already, tells `Q`. `own` is the scope of
-the parameters. -/
-def throughBounds (r : Reader) (own : Scope) (sig : CtSig) (known : List (Name × Meaning)) (f : Found) : M Found :=
-  sig.params.foldlM (init := f) fun f p => do
-    let some want := calledAs? p | return f
-    let some (.type t) := (known.lookup p.name) <|> (f.got.lookup p.name) | return f
-    (callTypes (← get) t).foldlM (init := f) fun f have_ => matchTy r own 100 want have_ f
-
 /-- The values of the parameters `sig` of the declaration `g`: those that it has
 from `start` on, the arguments in brackets `args`, then what `infer` finds for
 those that are open, then the default values. `lost` is the error when that
@@ -254,12 +237,12 @@ ones before them, and `outer`; the claims may name the arguments `ps` too. `key`
 def bindParams (r : Reader) (sc : Scope) (g : Name) (sig : CtSig) (outer : List (Name × Meaning))
     (args : List BracketArg) (infer : Found → M Found := pure) (lost : Option CheckError := none)
     (start : Start := ([], [])) (ps : List Param := []) (key : Name := g) : M (List (Name × Meaning)) := do
-  let outer := namesAround sig start ++ outer
+  let outer := namesAround sig start ++ outer ++ (← envOf g).names
   let own (bound : List (Name × Meaning)) : Scope := { sc with names := bound ++ outer, static := true }
   let bound ← givenValues r sc g sig outer args start
   let left := (sig.params.map (·.name)).filter fun x => (bound.lookup x).isNone && !start.2.contains x
   let lengths := (sig.params.filter (·.bounds == ["SIMDLength"])).map (·.name)
-  let found ← if left.isEmpty then pure { names := [] } else infer { names := left, lengths }
+  let found ← if left.isEmpty then pure { names := [] } else infer { names := left, lengths, known := bound ++ outer }
   let found ← if found.got.length == found.names.length then pure found else throughBounds r (own bound) sig bound found
   if found.misfit then reject sc (lost.getD (.typeMismatch .unknown .unknown))
   let mut all : List (Name × Meaning) := []
@@ -307,18 +290,22 @@ def bindParams (r : Reader) (sc : Scope) (g : Name) (sig : CtSig) (outer : List 
     | some true => pure ()
     | some false => reject sc (.violatedConstraint (.struct g) "where")
     | none => if st.checking then reject sc (.unprovenConstraint g)
-  pure all
+  withOwnTypes r (own all) sig all
 
 /-- The type of each parameter of `ps` that one of the arguments `args` of a
-call fills, by its place or its name, with that argument, in the order of the
+call fills, by its place or its name, with that argument and its index, in the order of the
 parameters; the others take their default values. `key` is the name of the
 declaration in `Program.defaults`. -/
-def filledBy (p : Program) (key : Name) (ps : List Param) (args : List Expr) :
-    Except Misbinding (List (Ty × Expr)) := do
+def filledAt (p : Program) (key : Name) (ps : List Param) (args : List Expr) :
+    Except Misbinding (List (Nat × Ty × Expr)) := do
   let (names, values) := (args.map splitKeyword).unzip
   let params := spreadKeywords names (spreadFormals names (formalParams p key ps))
   let filled ← bindArgs (params.map (·.2)) names
-  pure ((params.zip filled).filterMap fun ((q, _), i) => (i.bind (values[·]?)).map (q.ty, ·))
+  pure ((params.zip filled).filterMap fun ((q, _), i) => do pure (← i, q.ty, ← values[← i]?))
+
+/-- What `filledAt` gives, without the indices. -/
+def filledBy (p : Program) (key : Name) (ps : List Param) (args : List Expr) :
+    Except Misbinding (List (Ty × Expr)) := (·.map (·.2)) <$> filledAt p key ps args
 
 /-- The error of a call of `g`, with `n` arguments for its `k` parameters,
 that `why` says do not fit. -/

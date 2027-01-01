@@ -1,0 +1,15 @@
+{
+  "note": "Probes of tests/sweep/lambda-forms-open/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
+  "behind": {
+    "lambda-forms-open/fp_comptime_name_params": 2504,
+    "lambda-forms-open/fp_mut_pointer": 2504,
+    "lambda-forms-open/fp_nested_thin_names": 2504,
+    "lambda-forms-open/fp_origin_hidden_rev": 2504,
+    "lambda-forms-open/fp_origin_plain": 2504,
+    "lambda-forms-open/fp_origin_two": 2504,
+    "lambda-forms-open/fp_own_where_open": 2504,
+    "lambda-forms-open/fp_ref_origin_bracket_for_ref": 2504,
+    "lambda-forms-open/fp_ref_origin_ref_for_bracket": 2504,
+    "lambda-forms-open/fp_result_of_hidden": 2504
+  }
+}

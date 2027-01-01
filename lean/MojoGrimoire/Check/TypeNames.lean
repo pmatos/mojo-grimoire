@@ -120,6 +120,7 @@ def nameKind (prog : Program) (s : Name) : NameKind :=
     else if preludeFunctions.contains s then .function
     else if preludeDynamic.contains s then .dynamic
     else if preludeTypes.contains s then .type
+    else if isOpenFunction s then (if isThinText s then .type else .trait)
     else .unknown
 
 /-- Whether the name `s` denotes a trait, of the program or the prelude. -/
@@ -235,7 +236,11 @@ The element type of a list, an array or a tuple is a type argument
 function type (#1907). The tuple of types `(A, B)` is a value where a type is expected,
 and fits no initializer of the argument's type (#1332). -/
 def annotationErrorIn (prog : Program) (param : Bool) : Ty → Option CheckError
-  | .struct s => if isAtomicScope (.struct s) then none else nameError prog param s
+  | .struct s =>
+    if isAtomicScope (.struct s) then none
+    -- No value has a function type with parameters: it is one of a parameter in brackets (#2504).
+    else if !param && isThinText s && isOpenFunction s then some (.arityMismatch s 1 0)
+    else nameError prog param s
   | .listIter (.struct "$text") _ => none
   | .list .unknown | .array .unknown _ => some typeArgumentMismatch
   | .list u | .listIter u _ | .array u _ => annotationErrorIn prog true u

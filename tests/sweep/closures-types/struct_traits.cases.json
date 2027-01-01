@@ -1,0 +1,6 @@
+{"template": "whole.template", "cases": [
+{"name": "sd_alone", "statements": ["struct M(def(Int) -> Int):\n    def __init__(out self): pass\n    def __call__(self, p: Int) -> Int: return p\ndef main(): print(M()(1))\n"], "outcome": "finished", "stdout": ["1"]},
+{"name": "sd_bound", "statements": ["struct M(def(Int) -> Int):\n    def __init__(out self): pass\n    def __call__(self, p: Int) -> Int: return p\ndef app[F: def(Int) -> Int](f: F): print(f(10))\ndef main(): app(M())\n"], "outcome": "finished", "stdout": ["10"]},
+{"name": "sd_other_names", "statements": ["struct M(def(p: Int) -> Int):\n    def __init__(out self): pass\n    def __call__(self, p: Int) -> Int: return p\ndef app[F: def(x: Int) -> Int](f: F): print(f(x=10))\ndef main(): app(M())\n"], "outcome": "finished", "stdout": ["10"]},
+{"name": "sd_lacks_call", "statements": ["struct M(def(Int) -> Int):\n    def __init__(out self): pass\ndef main(): print(\"ok\")\n"], "outcome": "rejected", "class": "traitConformance", "diagnostic": "'M' does not implement all requirements for 'def(Int) -> Int'"}
+]}

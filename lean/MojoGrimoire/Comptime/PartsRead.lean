@@ -139,11 +139,18 @@ away. -/
 def Scope.partly (sc : Scope) (x : Name) : Bool :=
   sc.within.params.any (fun p => p.conv == .out && p.name == x) || Stmt.blockOpens x (sc.wrap [])
 
+/-- The place of the variable `x` in the running program: a closure holds what it captured (`Meaning.held`). -/
+def Scope.placeOf (sc : Scope) (x : Name) : Place :=
+  match sc.names.lookup x with
+  | some (.held p) => p
+  | _ => .var (sc.real x)
+
 /-- The parts `ps` of variables as places, but for the constants of a type,
 which are no part of a value. -/
-def partPlaces (r : Reader) (sc : Scope) (ps : List Part) : M (List Place) :=
-  (ps.eraseDups.map fun (x, p) => p.foldl Place.field (.var x)).filterM fun p => do
-    pure !((← r.known sc p) matches some (.value ..))
+def partPlaces (r : Reader) (sc : Scope) (ps : List Part) : M (List Place) := do
+  let read ← ps.eraseDups.filterM fun (x, p) => do
+    pure !((← r.known sc (p.foldl Place.field (.var x))) matches some (.value ..))
+  pure (read.map fun (x, p) => p.foldl Place.field (sc.placeOf x))
 
 /-- The variables of the running program in `sc`. -/
 def Scope.variables (sc : Scope) : List Name :=
@@ -161,7 +168,7 @@ reads: of the fields it reads alone, when others may have no value
 (`Scope.partly`). -/
 def usesOf (r : Reader) (sc : Scope) (block : List Stmt) : M (List Stmt) := do
   let places ← (sc.variables.filter fun x => (Stmt.blockReadsFirst x block).1).flatMapM fun x =>
-    if sc.partly x then partPlaces r sc ((Stmt.blockPartsFirst [] block).1.filter (·.1 == x)) else pure [.var x]
+    if sc.partly x then partPlaces r sc ((Stmt.blockPartsFirst [] block).1.filter (·.1 == x)) else pure [sc.placeOf x]
   pure ((places ++ packReads sc fun x => (Stmt.blockReadsFirst x block).1).map fun p => .discard (.place p))
 
 /-- Whether the statements end by raising an error. -/

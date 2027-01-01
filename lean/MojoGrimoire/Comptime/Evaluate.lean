@@ -243,6 +243,13 @@ def Stmt.blockUnflushed : List Stmt → List Stmt
   | s :: ss => Stmt.unflushed s :: Stmt.blockUnflushed ss
 end
 
+/-- The program where each closure is in memory: at compile time what the body of a closure changes in it
+lasts until the next call, also in one that the running program holds in registers (#2504). -/
+def closuresInMemory (p : Program) : Program :=
+  if !p.structs.any (isClosureName ·.name) then p else
+  { p with structs := p.structs.map fun sd => if !isClosureName sd.name then sd else
+      { sd with registerPassable := false, conformances := sd.conformances.map fun k => if k == trivialTrait || k == registerTrait then "Movable" else k } }
+
 /-- The value of the expression `e`, of which the type `t` is expected, in
 the program `prog`, with its type. Its functions are read, and `e` holds
 nothing left to look up. What `e` does not need is left out, since
@@ -250,7 +257,7 @@ each value would check all of it again. An error is that of the whole
 program. -/
 def evaluate (prog : Program) (make : Name → List (Name × Expr) → M Expr) (sc : Scope) (t : Ty) (e : Expr) :
     M (Expr × Ty) := do
-  let prog := withoutHeld prog
+  let prog := closuresInMemory (withoutHeld prog)
   let main (ss : List Stmt) (r : Ty) (f : Name) : FunDecl := ⟨f, [], r, ss, none, false⟩
   let some (u, e') ← typeWhere prog (main [] .noneType askedVariable) id t e
     | reject sc .failedEvaluation

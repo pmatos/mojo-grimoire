@@ -25,9 +25,12 @@ def takenDefault? (p : Program) (sd : StructDecl) (fd : FunDecl) : Option Name :
     guard (gd.name == fd.name && !tr.requires gd && (FunDecl.renameStruct tr.name sd.name gd).body == fd.body)
     pure (defaultName tr.name gd.name k)
 
-/-- The name of the body of `fd` at the place `slot`, where `within` is the declaration there. -/
+/-- The name of the body of `fd` at the place `slot`, where `within` is the declaration there. That of
+a function inside another is its number in the program, as each copy has a name of its own. -/
 def bodyName (st : State) (slot : Slot) (within fd : FunDecl) : String :=
   let owner := ((slot.owner st.out).bind fun x => st.structs.lookup x).elim "" (·.1)
+  let inner := ((st.envs.lookup (if owner == "" then fd.name else owner)).getD {}).number
+  if inner != 0 then s!"{inner} {if owner == "" then "" else fd.name}" else
   let taken := (st.source.structs.find? (·.name == owner)).bind fun sd => takenDefault? st.source sd fd
   if isDefaultName within.name then within.name else taken.getD <|
     s!"{owner}.{fd.name}({", ".intercalate ((fd.params.filter (·.name != "self")).map (Print.tyText ·.ty))})"
