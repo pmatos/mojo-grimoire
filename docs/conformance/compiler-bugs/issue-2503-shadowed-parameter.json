@@ -1,0 +1,31 @@
+{
+  "issue": 2503,
+  "title": "a method's parameter in an extension that has the name of a struct's parameter takes the struct's argument",
+  "ruled": "2026-12-30",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "__extension List:\n    def pair[T: Writable](self, other: T):\n        print(len(self), other)\n\n\ndef main():\n    var numbers: List[Int] = [1, 2]\n    numbers.pair(\"a\")\n",
+  "compiler": "rejects `numbers.pair(\"a\")`: 'pair' parameter 'T' has 'Writable' type, but value has type 'AnyType'; with the parameter named `U` it prints 2 a",
+  "fixed": "rejects the declaration as a repeated name, as in the body of a struct",
+  "model": "follows the compiler: rejects the call (`typeMismatch`)",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] In an `__extension`, a method's parameter that has the name of one of the struct's parameters is bound to the struct's argument\n\n### Bug description\n\nA method of an extension can declare a parameter with the name of a parameter of the struct. The struct's name for it is easy to miss, since it is written in another file: the element type of `List` is `T`. A call does not infer such a parameter from its arguments, and ignores its default value. It takes the struct's argument of that name.\n\nThe same declaration in the body of the struct is an error, \"invalid redefinition of 'T'\".\n\n### Steps to reproduce\n\n```mojo\n__extension List:\n    def pair[T: Writable](self, other: T):\n        print(len(self), other)\n\n\ndef main():\n    var numbers: List[Int] = [1, 2]\n    numbers.pair(\"a\")\n```\n\nRun `mojo run repro.mojo`. With `U` in place of the method's `T`, the program prints `2 a`.\n\n### Actual behavior\n\n```console\nrepro.mojo:8:12: error: invalid call to 'pair': 'pair' parameter 'T' has 'Writable' type, but value has type 'AnyType'\n    numbers.pair(\"a\")\n    ~~~~~~~^~~~~\nrepro.mojo:2:9: note: function declared here\n    def pair[T: Writable](self, other: T):\n        ^\n```\n\nWith a value parameter the program runs and prints the wrong number, `1` and not `7`:\n\n```mojo\n@fieldwise_init\nstruct Box[n: Int]:\n    var x: Int\n\n\n__extension Box:\n    def f[n: Int = 7](self) -> Int:\n        return n\n\n\ndef main():\n    print(Box[1](0).f())\n```\n\n`Box[1](0).f[5]()` prints `5`.\n\n### Expected behavior\n\nThe declaration of the method's parameter is an error, as it is in the body of a struct, where a method cannot reuse the name of one of the struct's parameters.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [],
+    "notes": "2026-12-30: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. Searched modular/modular read-only on 2026-12-30 for `__extension` and for extension with parameter, and read the titles: no duplicate seen. Modular has said on modular/modular#5607 and #7832 that `__extension` is not a near-term goal, so a fix may take long."
+  },
+  "notes": [
+    "2026-12-30: the human ruled for the first of two fixes, a repeated name; the other, that the method's name hides the struct's, is rejected. Found by the probes `g3_*`, `g4_*` and `z_list_pair_T` of tests/sweep/extensions-uses."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "provisional ruling of 2026-12-30 (issue #2503), until the human has discussed it with Modular"
+  }
+}

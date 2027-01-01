@@ -14,7 +14,8 @@ open MojoSpecSite
 *Definition: scopes.* A block of a function binds names to its own parameters
 and variables, which hide those of the file, and to what the imports in it
 name. A struct or a trait is a block too, but the names of its members are
-not in scope inside it: a bare `f` in a method is never the member `f`.
+not in scope inside it: a bare `f` in a method is never the member `f`. In the body of an extension it may
+be, and a function there may use the name of a parameter of the struct again.
 :::
 
 :::readable MojoGrimoire.Parse.WalkState MojoGrimoire.Parse.Walk MojoGrimoire.Parse.linkFuel MojoGrimoire.Parse.reportName MojoGrimoire.Parse.attempt MojoGrimoire.Parse.errorName
@@ -41,7 +42,7 @@ several imports of one name count as they do in a file. The
 star imports of a block come before the names of the blocks around it.
 :::
 
-:::readable MojoGrimoire.Parse.moduleMember MojoGrimoire.Parse.followPath MojoGrimoire.Parse.resolveName MojoGrimoire.Parse.namesNothing
+:::readable MojoGrimoire.Parse.moduleMember MojoGrimoire.Parse.followPath MojoGrimoire.Parse.resolveName
 *Rule: names of a module.* `a.n` is the name `n` of the module `a`, looked up
 as in a file of `a`, so it may be something that `a` imports itself. `p.m` is
 the module `m` inside the package `p` only where an `import p.m` binds `p`.
@@ -49,22 +50,22 @@ A path goes on through modules until it reaches a declaration, and what
 follows, such as `.x` in `a.f().x`, is a member of a value.
 :::
 
-:::readable MojoGrimoire.Parse.expressionWords MojoGrimoire.Parse.conventionWords MojoGrimoire.Parse.splitOutside MojoGrimoire.Parse.splitGroup MojoGrimoire.Parse.splitParts MojoGrimoire.Parse.patternNames MojoGrimoire.Parse.comprehensionNames MojoGrimoire.Parse.comprehensionNames.go MojoGrimoire.Parse.renameUses
-*Rule: what is no use of a name.* The name after a `.`, the name of an
-argument in `f(x=1)`, and the words of the language are not looked up. A word
-such as `mut` is one of these only before a name or a bracket, and `raises` only
-in the type of a function: elsewhere a program may use both as names. The
-variables of a comprehension hide other names inside its brackets. In
-`g[Int=Bool]`, `Int` is the name of a parameter of `g`. `Self` outside a struct
-is a name of nothing.
+:::readable MojoGrimoire.Parse.expressionWords MojoGrimoire.Parse.conventionWords MojoGrimoire.Parse.splitOutside MojoGrimoire.Parse.splitGroup MojoGrimoire.Parse.splitParts MojoGrimoire.Parse.patternNames MojoGrimoire.Parse.comprehensionNames MojoGrimoire.Parse.comprehensionNames.go
+*Definition: words and brackets.* The words of the language are no names, and `mut` and its like are words only
+before a name or a bracket. The variables of a comprehension are names inside its brackets.
+:::
+
+:::readable MojoGrimoire.Parse.MemberView MojoGrimoire.Parse.localList
+*Definition: what a use of a member sees.* A use sees some of the extensions that give a member of its name, in an
+order, and the members of the struct itself. An import in a function shows extensions to that function alone.
 :::
 
 ```pins
 MojoGrimoire.Parse.LocalBinding 12355246534621889556
 
-MojoGrimoire.Parse.Block 2981848194049297193
+MojoGrimoire.Parse.Block 13609377934149302608
 
-MojoGrimoire.Parse.WalkState 5740179051368923174
+MojoGrimoire.Parse.WalkState 2546810887752507494
 
 MojoGrimoire.Parse.Walk 17930313617213305941
 
@@ -78,7 +79,7 @@ MojoGrimoire.Parse.errorName 5370439902389345429
 
 MojoGrimoire.Parse.joinedName 2515066296555654671
 
-MojoGrimoire.Parse.lookupLocal 2168886840463470969
+MojoGrimoire.Parse.lookupLocal 16804483701212960563
 
 MojoGrimoire.Parse.moduleMember 2781193746587040888
 
@@ -102,9 +103,10 @@ MojoGrimoire.Parse.comprehensionNames 4179879114163461253
 
 MojoGrimoire.Parse.comprehensionNames.go 3330216829706284645
 
-MojoGrimoire.Parse.renameUses 2708036161006073568
-
 MojoGrimoire.Parse.redeclaredName 4116442054572024680
 
-MojoGrimoire.Parse.namesNothing 16157886757373480849
+MojoGrimoire.Parse.MemberView 15856685931867825496
+
+MojoGrimoire.Parse.localList 15514259121006606616
+
 ```

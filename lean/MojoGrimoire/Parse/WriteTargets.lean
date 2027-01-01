@@ -231,11 +231,6 @@ def lateStore (prog : Program) (env : TyEnv) (op : BinOp) (e : Expr) : Stmt → 
       (.call f (args.dropLast ++ (args.getLast?.map (elementAfterValue prog env op e)).toList)))
   | s => s
 
-/-- The method that reads the last part of the place `p`. -/
-def partGetter : Place → Name
-  | .index _ i => getterOf i
-  | _ => "__getitem__"
-
 /-- The struct of the subscript `p` whose element `p op= e` changes in place
 through its getter's result, passed `mut` to the element's in-place operator
 (#1582), and the type of that element: `p` is a subscript of a struct that
@@ -243,8 +238,10 @@ declares `__getitem__` and `__setitem__` (`lateBase`), and not
 `lateElement`, or one whose getter alone returns a reference that may change
 (`refElement`). -/
 def inPlaceStruct (prog : Program) (env : TyEnv) : Place → Option (Name × Option Ty)
-  | p@(.index q i) => match env.placeTy prog q with
-    | some (.struct s) => if (lateBase prog env q (getterOf i) || refElement prog (methodCallee s (getterOf i)))
+  | p@(.index q _) => match env.placeTy prog q with
+    | some (.struct s) =>
+      let g := env.readingGetter prog p
+      if (isAmbiguousName g || lateBase prog env q g || refElement prog (methodCallee s g))
         && !lateElement prog env p
       then some (s, (inferExpr prog env .unknown (.place p)).2) else none
     | _ => none
@@ -350,7 +347,7 @@ def bindTarget (prog : Program) (env : TyEnv) : Stmt → Option (List Stmt × St
     let (store, after) : (Place → Stmt) × (Stmt → Stmt) := if late
       then (fun q => .assign q (.binary op (.place q) rhs), lateStore prog env op rhs)
       else if let some (s, t) := through
-      then (fun q => .assign q (.binary op (.place q) rhs), inPlaceThrough prog env s (partGetter p) t op rhs)
+      then (fun q => .assign q (.binary op (.place q) rhs), inPlaceThrough prog env s (env.readingGetter prog p) t op rhs)
       else (fun q => .expr (.call f [.place q, rhs]), id)
     let p := if through.isNone && writesThrough prog env p
       then writtenCalls prog env (toString env.vars.length) p else p

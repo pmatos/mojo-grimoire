@@ -42,7 +42,7 @@ variant is written as the value that it holds is, with nothing around it.
 of each of its types is, explicitly when a value of each can be copied at
 all, and otherwise not. It can be compared for equality, written or hashed
 when a value of each of its types can. A value of `NoneType` can be written, but
-not compared or hashed.
+not compared or hashed. A struct that has such a trait only from an extension does not count.
 :::
 
 ```pins
@@ -54,5 +54,5 @@ MojoGrimoire.Parse.equalVariantSource 949070270077386563
 
 MojoGrimoire.Parse.writtenVariantSource 14631479000730416790
 
-MojoGrimoire.Parse.variantDecl 11958374428519023388
+MojoGrimoire.Parse.variantDecl 14852910330299341961
 ```

@@ -29,13 +29,17 @@ the end of their line or at a `;`. They open no block, so a deeper line after
 one is an error.
 :::
 
-:::readable MojoGrimoire.Parse.refusedKeywords MojoGrimoire.Parse.beforeLastColon MojoGrimoire.Parse.statementError MojoGrimoire.Parse.raiseError MojoGrimoire.Parse.decoratedKeywords MojoGrimoire.Parse.besideDecorator MojoGrimoire.Parse.fileLineError
+:::readable MojoGrimoire.Parse.refusedKeywords MojoGrimoire.Parse.beforeLastColon MojoGrimoire.Parse.statementError MojoGrimoire.Parse.raiseError MojoGrimoire.Parse.decoratedKeywords MojoGrimoire.Parse.besideDecorator MojoGrimoire.Parse.afterList MojoGrimoire.Parse.extensionError MojoGrimoire.Parse.fileLineError
 *Definition: errors at file scope.* A line is at file scope when it starts a
 statement outside every block. These lines are errors there:
 
 : a line that should declare something
 
   one that breaks the rules above;
+
+: an extension
+
+  `__extension` with no name after it on its line, or with no `:` after the name and its lists;
 
 : a statement
 
@@ -59,7 +63,7 @@ statement outside every block. These lines are errors there:
   when a declaration or a statement such as `pass` follows it on its line.
 
 A declaration starts its line: a `def`, `struct`, `enum`, `union` or `trait`
-after a `;` is an error. A line that starts with `fn`, `__extension` or `__enum` is
+after a `;` is an error. A line that starts with `fn` or `__enum` is
 no error at file scope, and other errors of a decorator are those of the
 declaration under it. A statement ends before a `:` that ends its line after a
 `)`.
@@ -110,7 +114,7 @@ MojoGrimoire.Parse.bareLine 5251127680549919812
 
 MojoGrimoire.Parse.nameError 15110617977066714030
 
-MojoGrimoire.Parse.fileLineError 17333910817252857538
+MojoGrimoire.Parse.fileLineError 7578251041240893382
 
 MojoGrimoire.Parse.fileScopeError 16766693151954011648
 
@@ -137,4 +141,9 @@ MojoGrimoire.Parse.memberLineError 17043186680136985111
 MojoGrimoire.Parse.checkMembers 17006427095414292442
 
 MojoGrimoire.Parse.raiseError 10972227135258590741
+
+MojoGrimoire.Parse.afterList 2096290602375794429
+
+MojoGrimoire.Parse.extensionError 12710578015762892376
+
 ```

@@ -16,7 +16,7 @@ with a body, unless a method of its own stands for it. That is a method for the 
 calls: one of the same name whose parameters have the same types, or one with as many
 parameters in brackets. It also gives the same result, raises only if the default does, asks
 no more traits of its type parameters, and takes each value as the default does or only
-reads it. A default for which no method stands is one more overload. In it, `Self` is the struct, and what it calls
+reads it. A method of an extension stands for no default. A default for which no method stands is one more overload. In it, `Self` is the struct, and what it calls
 is what the struct has.
 :::
 
@@ -44,7 +44,7 @@ MojoGrimoire.Comptime.Default 4813252636699294835
 
 MojoGrimoire.Comptime.sameCall 9043812740385480993
 
-MojoGrimoire.Comptime.offeredDefaults 18378901541764272995
+MojoGrimoire.Comptime.offeredDefaults 12598845507292655052
 
 MojoGrimoire.Comptime.Default.clash 14135939091092492721
 

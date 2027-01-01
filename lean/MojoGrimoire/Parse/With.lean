@@ -55,7 +55,10 @@ def consumesSelf (fd : FunDecl) : Bool :=
 /-- The declarations of the method `name` of the manager at the place `m`. -/
 def TyEnv.managerMethods (prog : Program) (env : TyEnv) (m : Place) (name : Name) : List FunDecl :=
   match env.placeTy prog m with
-  | some (.struct s) => (findStruct prog s).elim [] fun sd => sd.methods.filter (baseName ·.name == name)
+  | some (.struct s) => (findStruct prog s).elim [] fun sd =>
+      -- Nothing leaves a `with` when only an extension gives an `__exit__` (#2503).
+      if name == "__exit__" && !(prog.ownMethods sd).any (baseName ·.name == name) then [] else
+      sd.methods.filter (baseName ·.name == name)
   | _ => []
 
 /-- The call of the method `name` of the manager at the place `m`, one of the

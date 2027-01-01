@@ -85,8 +85,8 @@ def variantDecl (prog : Program) (s : Name) (ts : List Ty) : Option StructDecl :
   let firsts := (List.range n).filter fun k => ts.findIdx (some · == ts[k]?) == k
   let read := fromSource (("V", .struct s) :: ts.zipIdx.map fun (t, k) => (s!"T{k}", t)) []
   let copies := ts.map (copyingOf prog)
-  let equal := ts.all fun t => t != .noneType && equatable prog t
-  let writes := ts.all fun t => t == .noneType || printable prog t
+  let equal := ts.all fun t => t != .noneType && heldEquatable prog t
+  let writes := ts.all fun t => t == .noneType || heldPrintable prog t
   let dies := !ts.any (lacksBound prog · "Deinitable")
   let still := firsts.filter fun k => ts[k]?.any fun t => isArchetype prog (typeName t) && lacksBound prog t "Movable"
   let sd ← joined ((read (variantSource n firsts still)).toList ++
@@ -96,6 +96,6 @@ def variantDecl (prog : Program) (s : Name) (ts : List Ty) : Option StructDecl :
     methods := (if dies then sd.methods else sd.methods.filter (!·.name.startsWith "$set")) ++ sd.earlierInits.mapIdx fun i fd => { fd with name := overloadName fd.name (i + 1) }
     copying := if copies.contains .none then .none else if copies.contains .explicit then .explicit else .implicit
     conformances := ownTraits prog ts ++ (if equal then ["Equatable"] else []) ++
-      (if writes then ["Writable"] else []) ++ (if ts.all (hashable prog) then ["Hashable"] else []) }
+      (if writes then ["Writable"] else []) ++ (if ts.all (heldHashable prog) then ["Hashable"] else []) }
 
 end MojoGrimoire.Parse

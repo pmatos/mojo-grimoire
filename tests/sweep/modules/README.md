@@ -221,11 +221,11 @@ No probe showed a likely compiler bug.
 
 ## Status
 
-Steps 1 to 4 of the loop are done: all 1,043 probes of the three folders, 487
+Steps 1 to 4 of the loop are done: all 1,049 probes of the three folders, 493
 of them here, are recorded, at both of the suite's compiler settings, and the
 rule explains each result. The model joins the declarations that a program
 needs, from all its files, into one program
-(`lean/MojoGrimoire/Parse/JoinedFiles.lean`) and agrees on 1,042 probes, those with
+(`lean/MojoGrimoire/Parse/JoinedFiles.lean`) and agrees on 1,048 probes, those with
 compile-time code (#1814) such as `docs_lojok` included. The
 `behind.json` here lists the other one. It needs something the model lacks in one file
 too: a name between backticks with a sign in it (`mod_tick`, #2501).
@@ -233,6 +233,10 @@ Another 41 programs of several files with a syntax error, which has no class, ar
 [tests/parse](../../parse/files.cases.json), with the line and the file of the
 error ([design](../../../docs/decisions/conformance-parse-files.md)).
   In `mod_print` a module that is printed is `notPrintable`.
+
+An imported function whose parameter has a bound without `Deinitable` ends no
+value where the import looks at its signature (`be_*`, `random_uses_*` in
+[extensions-uses](../extensions-uses/README.md)).
 
 One difference has no probe. The model takes a call `x.m()` to reach the
 method `m` of every struct that has values in what is reached, not only that

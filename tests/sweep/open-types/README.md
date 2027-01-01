@@ -286,6 +286,7 @@ for a variadic parameter (`va_tuple_part`,
 
 The probes in [behind.json](behind.json) need:
 
+- `List[T](capacity=n)` with `T: AnyType` (`lc_any*`, #2501);
 - `{1}` as a `Deque`, a `LinkedList` or a `Counter` (`co_*_set_literal`, #2501);
 - another class of the error (`ar_self_typed_open`,
   `io_not_only_bad`), or a class at all where the model finds

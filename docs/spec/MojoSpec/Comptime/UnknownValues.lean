@@ -18,6 +18,14 @@ name of that function. While a call chooses among several declarations, the name
 no value of the type expected leaves the call to another declaration.
 :::
 
+:::readable MojoGrimoire.Comptime.lackedType
+*Rule: a member that is no type.* Where a type stands, `Self.m` with a method `m` of the struct is a value and no type,
+and any other name that the struct lacks is an unknown attribute.
+:::
+
 ```pins
 MojoGrimoire.Comptime.unknownValue 241049720840183266
+
+MojoGrimoire.Comptime.lackedType 9729508475088059922
+
 ```
