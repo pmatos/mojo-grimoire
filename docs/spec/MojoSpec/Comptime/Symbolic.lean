@@ -27,7 +27,8 @@ each other parameter as an unknown value. A call sees only the signature of what
 it calls, so an error in a body is reported once, where it stands, and never for
 a call. The body of a default method is checked once too, where the trait stands,
 with `Self` as a type of which only the trait is known. The type of a parameter may be a struct that is declared further down. An initializer with parameters in brackets is checked in the same way. One
-that repeats another, or the one that `@fieldwise_init` gives, is `duplicate`.
+that repeats another, or the one that `@fieldwise_init` gives, is `duplicate`, but one of an extension
+repeats only those of the same extension.
 :::
 
 ```pins
@@ -35,9 +36,9 @@ MojoGrimoire.Comptime.ordered 9259780124573370634
 
 MojoGrimoire.Comptime.ofSelf 8520759711188392349
 
-MojoGrimoire.Comptime.declared 9819653839030991906
+MojoGrimoire.Comptime.declared 18092582833380180228
 
-MojoGrimoire.Comptime.declareOwn 8194487396162891224
+MojoGrimoire.Comptime.declareOwn 3819998979845559866
 
 MojoGrimoire.Comptime.withInits 2866223238068384875
 ```

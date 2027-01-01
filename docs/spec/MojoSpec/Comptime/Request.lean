@@ -26,7 +26,7 @@ system has a meaning. Also outside is a program that gives a function `type_of(e
 With a function on paths comes its form for a `String`.
 :::
 
-:::readable MojoGrimoire.Comptime.withSelfTy MojoGrimoire.Comptime.withSelf MojoGrimoire.Comptime.selfName MojoGrimoire.Comptime.calledIn MojoGrimoire.Comptime.installMethod MojoGrimoire.Comptime.callMethod MojoGrimoire.Comptime.mostInstances MojoGrimoire.Comptime.requestStruct MojoGrimoire.Comptime.requestMethod MojoGrimoire.Comptime.requestInit MojoGrimoire.Comptime.readOperations
+:::readable MojoGrimoire.Comptime.installMethod MojoGrimoire.Comptime.callMethod MojoGrimoire.Comptime.mostInstances MojoGrimoire.Comptime.requestStruct MojoGrimoire.Comptime.requestMethod MojoGrimoire.Comptime.requestInit MojoGrimoire.Comptime.readOperations
 *Rule: structs and methods that are reached.* A struct is reached when
 reached code names its type with all its parameters known. Its destructor, its
 initializers and the methods that the language calls by an operator, or that a
@@ -52,37 +52,29 @@ the bodies that this may run, before the others.
 :::
 
 ```pins
-MojoGrimoire.Comptime.selfName 6851403333555694376
-
 MojoGrimoire.Comptime.addTask 8593392529539342394
 
-MojoGrimoire.Comptime.requestFun 11286053157852400563
+MojoGrimoire.Comptime.requestFun 2867661240947127076
 
 MojoGrimoire.Comptime.requestPlain 3765981065597449628
 
-MojoGrimoire.Comptime.installMethod 17948023112400985845
+MojoGrimoire.Comptime.installMethod 3408472663030374187
 
-MojoGrimoire.Comptime.requestStruct 6501042983744529767
+MojoGrimoire.Comptime.requestStruct 815101883154179705
 
-MojoGrimoire.Comptime.requestMethod 3374690134039433586
+MojoGrimoire.Comptime.requestMethod 7828479578590765927
 
 MojoGrimoire.Comptime.callMethod 4180040303622043728
 
 MojoGrimoire.Comptime.signature 4654701159532102078
 
-MojoGrimoire.Comptime.withSelf 12159366886742609444
-
-MojoGrimoire.Comptime.withSelfTy 5157732180873622497
-
-MojoGrimoire.Comptime.requestInit 5166060439788818557
-
-MojoGrimoire.Comptime.calledIn 15691668759741839749
+MojoGrimoire.Comptime.requestInit 16068280657258398922
 
 MojoGrimoire.Comptime.mostInstances 3711830000592913950
 
 MojoGrimoire.Comptime.readOperations 7575029507616172649
 
-MojoGrimoire.Comptime.readTask 10953499864851961735
+MojoGrimoire.Comptime.readTask 8577770908182269434
 
 MojoGrimoire.Comptime.drainFor 1847815391740034050
 ```

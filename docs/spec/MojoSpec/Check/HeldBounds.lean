@@ -23,6 +23,11 @@ the types in its brackets, and where one of these is a library type too, those
 that it holds. What they are is known once each of these types is declared.
 :::
 
+:::readable MojoGrimoire.Check.namesOneOf
+*Definition: naming a trait.* A struct names a trait of the library when its list has the trait, or a trait of the
+program whose own list names it.
+:::
+
 :::readable MojoGrimoire.Check.lacksForMethod MojoGrimoire.Check.unprovenMethod MojoGrimoire.Check.placeOfParameter MojoGrimoire.Check.constraintError
 *Rule: a constraint that is broken or not proved.* `v.copy()` needs values that can be
 copied, and `v == w` and `v != w` values that can be compared, which for a dictionary or
@@ -72,6 +77,8 @@ def g[T: Movable](mut xs: List[T]):
 :::
 
 ```pins
+MojoGrimoire.Check.namesOneOf 9690019290044825619
+
 MojoGrimoire.Check.heldTypes 9482857521671022808
 
 MojoGrimoire.Check.lacksForMethod 5364240871605347441

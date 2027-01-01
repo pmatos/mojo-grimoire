@@ -1,5 +1,5 @@
 import MojoGrimoire.Comptime.Hidden
-import MojoGrimoire.Comptime.PrintedName
+import MojoGrimoire.Comptime.GivenTraits
 import MojoGrimoire.Comptime.LiteralParams
 
 /-!
@@ -153,7 +153,7 @@ def meets (st : State) (t : Ty) (k : Name) : Bool :=
       meetsBound st.out t k st.withLibrary || (!held && ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable",
         "RegisterPassable"].contains k) || ((appliedGeneric? r).isNone && k == "TrivialRegisterPassable")
     -- A type that no declaration makes can be copied, moved and destroyed, and nothing more.
-    | _ => meetsBound st.out t k st.withLibrary || isFunctionType t && ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "AnyType"].contains k
+    | _ => st.meetsHere t k || isFunctionType t && ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "AnyType"].contains k
 
 /-- The function type whose trait bounds the parameter in brackets `p`. -/
 def calledAs? (p : CtParam) : Option Ty := p.bounds.findSome? traitType?

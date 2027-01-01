@@ -72,7 +72,7 @@ MojoGrimoire.Parse.staticOrderSource 2894528523819012867
 
 MojoGrimoire.Parse.staticWriterSource 9428281877540392857
 
-MojoGrimoire.Parse.staticTupleDecl 18167396152998609895
+MojoGrimoire.Parse.staticTupleDecl 15919092347371185962
 
 MojoGrimoire.Parse.indexListSource 10342868809570459644
 

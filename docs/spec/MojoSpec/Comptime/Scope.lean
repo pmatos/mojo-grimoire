@@ -29,7 +29,7 @@ hold there, and whether it is itself computed at compile time. If it is, it may
 use no variable of the running program.
 :::
 
-:::readable MojoGrimoire.Comptime.Slot MojoGrimoire.Comptime.Task MojoGrimoire.Comptime.Env MojoGrimoire.Comptime.Hidden MojoGrimoire.Comptime.Referred MojoGrimoire.Comptime.State MojoGrimoire.Comptime.M MojoGrimoire.Comptime.stubBody
+:::readable MojoGrimoire.Comptime.Slot MojoGrimoire.Comptime.Task MojoGrimoire.Comptime.Env MojoGrimoire.Comptime.Hidden MojoGrimoire.Comptime.Referred MojoGrimoire.Comptime.State MojoGrimoire.Comptime.State.hides MojoGrimoire.Comptime.M MojoGrimoire.Comptime.stubBody
 *Definition: the state of the expansion.* Expansion turns a program with
 compile-time code into one without. It keeps the program as written, the
 program that it becomes, the bodies that are still to be read, and what each
@@ -40,6 +40,7 @@ The branches that a `comptime if` does not choose are kept too, since what they
 call counts as reached (`flowPart`). For each closure it keeps the variables
 that the closure refers to. It knows whether a call is choosing among several declarations.
 It notes what only a claim gives a type, and in which blocks which claims hold.
+A member of an extension that the body being read does not see is hidden from it.
 :::
 
 :::readable MojoGrimoire.Comptime.Stop MojoGrimoire.Comptime.reject MojoGrimoire.Comptime.outside MojoGrimoire.Comptime.freshName
@@ -102,9 +103,9 @@ MojoGrimoire.Comptime.Scope.after 9891685592252611618
 
 MojoGrimoire.Comptime.Slot 2406046419497958735
 
-MojoGrimoire.Comptime.Task 7608495314568406542
+MojoGrimoire.Comptime.Task 1493211045005418146
 
-MojoGrimoire.Comptime.State 9489076318767719701
+MojoGrimoire.Comptime.State 1327535555161730082
 
 MojoGrimoire.Comptime.M 10323409292544954956
 
@@ -153,4 +154,7 @@ MojoGrimoire.Comptime.Referred 10127931062840668553
 MojoGrimoire.Comptime.addMove 334508306560860616
 
 MojoGrimoire.Comptime.isStaticString 2492927559524165354
+
+MojoGrimoire.Comptime.State.hides 6469187120017149074
+
 ```

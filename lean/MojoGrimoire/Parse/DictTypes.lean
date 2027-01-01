@@ -75,8 +75,8 @@ def dictDecl (prog : Program) (s : Name) (k v : Ty) (held : String) (plain : Boo
     ("Empty", .struct (if (prog.shown.lookup "EmptyDictError").isSome then "EmptyDictError" else empty))]
   let read := holdingSource prog s σ [("MISSING", if plain then s!"Error(\"DictKeyError[{held}]()\")" else "Missing()")]
   let copies := copyingOf prog k != .none && copyingOf prog v != .none
-  let equal := copies && v != .noneType && equatable prog v
-  let writes := printable prog k && printable prog v
+  let equal := copies && v != .noneType && heldEquatable prog v
+  let writes := heldPrintable prog k && heldPrintable prog v
   let dies := ![k, v].any (lacksBound prog · "Deinitable")
   let sd ← joined ((read dictSource).toList ++ (if copyingOf prog v != .none then (read lookedUpDictSource).toList else []) ++
     (if copies then (read copiedDictSource).toList else []) ++
@@ -95,7 +95,7 @@ def dictDecl (prog : Program) (s : Name) (k v : Ty) (held : String) (plain : Boo
     statics := if dies then sd.statics else sd.statics.filter (· != "$literal")
     conformances := ownTraits prog [k, v] ++ ["Sized", "Iterable", "IterableOwned", "Boolable", "Defaultable"] ++
       (if equal then ["Equatable"] else []) ++ (if writes then ["Writable"] else []) ++
-      (if hashable prog v then ["Hashable"] else []) }
+      (if heldHashable prog v then ["Hashable"] else []) }
 
 /-- The name of the type of a key of the type `k` or its count. -/
 def heldCountName (k : Ty) : Name := appliedName "Variant" [Print.tyText k, "Int"]
@@ -118,7 +118,7 @@ def counterDecl (prog : Program) (s : Name) (k : Ty) (held : String) : Option St
   let σ := [("K", k), ("Pairs", .struct s), ("Entry", .struct (appliedName "DictEntry" [Print.tyText k, "Int"])), ("Counted", .struct (appliedName "CountTuple" [Print.tyText k])),
     ("Maybe", .struct (optionalName "Int"))]
   let read := fromSource σ [("KEY", held)]
-  let own ← joined ((read counterSource).toList ++ (if printable prog k then (read writtenCounterSource).toList else []))
+  let own ← joined ((read counterSource).toList ++ (if heldPrintable prog k then (read writtenCounterSource).toList else []))
   let kept := dict.methods.filter fun fd =>
     !own.methods.any (·.name == fd.name) && fd.name != "deinit_with" && !fd.name.startsWith readEndMethod
   pure { dict with
@@ -162,7 +162,7 @@ def setDecl (prog : Program) (s : Name) (t : Ty) (held : String) : Option Struct
   let read := holdingSource prog s σ [("KEY", held)]
   let dies := !lacksBound prog t "Deinitable"
   let copies := copyingOf prog t != .none && !(match t with | .struct x => isOpenedName x | _ => false)
-  let writes := printable prog t
+  let writes := heldPrintable prog t
   let sd ← joined ((read setSource).toList ++ (if copies then (read copiedSetSource).toList else []) ++
     (if writes then (read writtenSetSource).toList else []) ++
     (if prog.namesEnds then (read endedSetSource).toList else []))

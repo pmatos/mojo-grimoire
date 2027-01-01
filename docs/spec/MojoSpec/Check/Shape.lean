@@ -19,11 +19,14 @@ pins their fingerprint; the build fails when the Lean changes under it.
 The conventions the parameters of each declaration may have, checked on
 the declaration alone, before its body.
 
-:::readable MojoGrimoire.Check.checkFunctionName MojoGrimoire.Check.checkOuts MojoGrimoire.Check.checkConventions (pin := MojoGrimoire.Check.methodOnlyOperator)
+:::readable MojoGrimoire.Check.checkFunctionName MojoGrimoire.Check.checkExtensionName MojoGrimoire.Check.checkOperator MojoGrimoire.Check.checkLibraryMember MojoGrimoire.Check.checkOuts MojoGrimoire.Check.checkConventions (pin := MojoGrimoire.Check.methodOnlyOperator)
 *Rule: free functions and conventions.* A free function named `__init__`,
 `__deinit__`, `__del__` or an operator name reserved for methods
 (`methodOnlyOperator`) gives `notAMethod`. The name is checked at the
-declaration or first lookup, before the parameters, result and body.
+declaration or first lookup, before the parameters, result and body. A method of an
+extension obeys the same rule after its signature and its number of operands are checked, but may be
+named `__init__`.
+A member that an extension gives to a type of the library obeys these rules too.
 A function or a method has at most one
 `out` parameter, its result or its receiver, and a free function has no
 `deinit` parameter: only a method's `self`, and a later parameter of its
@@ -132,4 +135,11 @@ MojoGrimoire.Check.checkSpecialFunction 14826207898878227808
 MojoGrimoire.Check.operatorMisfit 13601727014169234870
 
 MojoGrimoire.Check.endsArgument 13437621326272462552
+
+MojoGrimoire.Check.checkExtensionName 8515642311940031771
+
+MojoGrimoire.Check.checkOperator 5087115737219198663
+
+MojoGrimoire.Check.checkLibraryMember 9371336317388681313
+
 ```

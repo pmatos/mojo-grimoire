@@ -1,4 +1,4 @@
-import MojoGrimoire.Parse.ModuleScopes
+import MojoGrimoire.Parse.ModuleUses
 
 /-!
 The statements of a declaration, in a program of several files (#1817):
@@ -29,7 +29,7 @@ def Block.hasOwn (b : Block) (x : Name) : Bool :=
 brackets: of the function whose body `b` is, or of the type that this is a
 member of, whose block is then the first of `bs`. -/
 def Block.repeatsParameter (b : Block) (bs : List Block) (x : Name) : Bool :=
-  b.hasOwn x || (bs.head?.any fun outer => outer.type && outer.hasOwn x)
+  b.hasOwn x || (bs.head?.any fun outer => outer.type && !outer.extension && outer.hasOwn x)
 
 /-- The tokens of `_ = x`, at the line `line`. -/
 def useOf (line : Nat) (x : Name) : List Token :=
@@ -138,7 +138,9 @@ def renameImport (b : Block) (bs : List Block) (ts : List Token) : Walk (List To
     | .names m ns => ns.map fun (n, k) => (k.getD n, .name m n line)
     | .star _ => []
   let mut b := b
-  if let .star m := form then b := { b with stars := (m, line) :: b.stars }
+  if let .star m := form then
+    b := { b with stars := (m, line) :: b.stars }
+    modify fun s => { s with localStars := (r.number, line, m) :: s.localStars }
   let mut out : List Token := [⟨.ident "pass", line⟩]
   for (x, n) in new do
     let clash := b.names.any fun (y, old) => y == x && match old, n with
@@ -158,7 +160,12 @@ def renameImport (b : Block) (bs : List Block) (ts : List Token) : Walk (List To
       let _ ← reportName e
       modify fun s => { s with late := s.late ++ ((s.errors.findIdx? (· == e)).toList) }
     for (x, _) in if b.compileTime && !(form matches .modules _) then [] else new do
-      match ← attempt (lookupLocal r x (b :: bs)) with
+      let before ← getThe LinkState
+      let found ← attempt (lookupLocal r x (b :: bs))
+      -- Only a use of the name lets the function see extensions.
+      if !(← get).extended.isEmpty then
+        modifyThe LinkState fun s => { s with added := before.added, followed := before.followed }
+      match found with
       | .ok (some (some (.declared k n))) => if k != 0 then modify fun s => { s with needed := (k, n) :: s.needed }
       | .ok _ => pure ()
       | .error e => late e

@@ -82,12 +82,25 @@ def markedOrigin (st : State) (names : List (Name × Meaning)) (params : List Pa
     if value o.root && !params.any (·.name == o.root) then { o with root := constMark ++ o.root }
     else { o with root := knownInOrigin value o.root }
 
+/-- The key of the declaration `site` of the source, if it is one that has a signature. -/
+def State.siteKey (st : State) : Site → Option Name
+  | .func i => (st.source.funs[i]?).map fun fd => overloadName fd.name ((st.source.funs.take i).countP (·.name == fd.name))
+  | .method s j => do
+    let sd ← st.source.structs.find? (·.name == s)
+    let fd ← sd.methods[j]?
+    pure (s ++ "." ++ overloadName fd.name ((sd.methods.take j).countP (·.name == fd.name)))
+  | .init s k => (st.source.structs.find? (·.name == s)).map fun sd =>
+    let earlier := if k == 0 then sd.replacedInits else sd.replacedInits.take (k - 1)
+    overloadName (s ++ ".__init__") (earlier.countP (·.name == "__init__"))
+  | .fields _ => none
+
 /-- The signature of the function `fd` in the scope of the names `names`, with
 a stub for its body. A type may ask for the type of a parameter before it
 (`typeOfMeaning`). It is the declaration `site` of the program, in whose
 signature the claims `facts` are known to hold. -/
 def stub (r : Reader) (names : List (Name × Meaning)) (fd : FunDecl) (site : Site := .fields "")
     (facts : List Claim := []) : M FunDecl := do
+  ((← get).siteKey site).elim id (seeing ·) do
   let after (params : List Param) : Scope :=
     { names := params.reverse.map (fun p => (p.name, .dynamic)) ++ names, within := { fd with params, body := [] }, static := true, facts }
   let params ← (← withSlots r (after []) fd.params).foldlM (init := []) fun (ps : List Param) p => do
@@ -99,31 +112,36 @@ def stub (r : Reader) (names : List (Name × Meaning)) (fd : FunDecl) (site : Si
     | raises => pure raises
   pure { fd with params, result, raises, body := stubBody, origin := fd.origin.map (markedOrigin (← get) names params) }
 
-/-- Copies the decorators of `key`, and the default values and the markers of its
+/-- Copies the decorators of `key` in the scope of `names` to the name in the program that `place` gives. -/
+def copyDecorators (r : Reader) (key : Name) (names : List (Name × Meaning)) (own : Bool) (place : Program → Name) : M Unit := do
+  let source := (← get).source
+  if let some ds := source.decorators.lookup key then
+    let struct := source.structs.any (·.name == key)
+    let ds ← ds.filterMapM (namedLevels r { names, within := declScope key, static := true } own struct)
+    modify fun st => { st with out := { st.out with decorators := st.out.decorators ++ [(place st.out, ds)] } }
+
+/-- Copies the decorators of `key`, unless `decorated` says that it has them, and the default values and the markers of its
 parameters `ps`, to `key'`, in the scope of `names`. A default value is computed there as a
 constant is (`defaultValue`), so it may name no parameter before its own. `place`
 gives the name in the program for `key'`. What it needs is noted as a part of the
 declaration `site`, if that is given. -/
 def copyDefaults (r : Reader) (key key' : Name) (ps : List Param) (names : List (Name × Meaning))
-    (own : Bool := false) (site : Option Site := none) (place : Program → Name := (countedKey · key')) :
+    (own : Bool := false) (site : Option Site := none) (place : Program → Name := (countedKey · key')) (decorated : Bool := true) :
     M Unit := do
   let noted {α : Type} (x : Name) (read : M α) : M α := site.elim read fun s => noting s (defaultPart x) read
   let source := (← get).source
   let out := (← get).out
   if let some m := (source.markers.lookup key).filter fun _ => (out.markers.lookup (place out)).isNone then
-    let m ← withSlotMarkers r { names, within := declScope key } ps m
+    let m ← seeing key <| withSlotMarkers r { names, within := declScope key } ps m
     modify fun st =>
       let m := { m with refs := m.refs.map fun (x, os) => (x, markedOrigin st names ps os) }
       { st with out := { st.out with markers := st.out.markers ++ [(place st.out, m)] } }
-  if let some ds := source.decorators.lookup key then
-    let struct := source.structs.any (·.name == key)
-    let ds ← ds.filterMapM (namedLevels r { names, within := declScope key, static := true } own struct)
-    modify fun st => { st with out := { st.out with decorators := st.out.decorators ++ [(place st.out, ds)] } }
+  if decorated then copyDecorators r key names own place
   let some ds := source.defaults.lookup key | pure ()
   if own && (namedByDefaults source 1000 [] ds).contains (baseName key) then
     noted ((ds.head?).elim "" (·.1)) do addExtra (.expr (.call (← marked (.recursiveStruct key)) []))
     return
-  let ds ← ds.mapM fun (x, e) => do
+  let ds ← seeing key <| ds.mapM fun (x, e) => do
     let some p := ps.find? (·.name == x) | pure (x, e)
     let earlier := ps.takeWhile (·.name != x)
     let sc : Scope := { names := earlier.map (fun q => (q.name, .dynamic)) ++ names, within := declScope key, static := true }
@@ -141,5 +159,28 @@ def memberSite (sd : StructDecl) (key : Name) : Site :=
       named fd.name ((sd.methods.take j).countP (·.name == fd.name)) with
   | some (_, j) => .method sd.name j
   | none => .init sd.name (((List.range sd.replacedInits.length).find? (named "__init__")).elim 0 (· + 1))
+
+/-- The type `t` with `self` for the struct `s`, which keeps its origins, as those of an initializer whose `self`
+names the places of other parameters (`MojoGrimoire.Parse.withPlaces`). -/
+def withSelfTy (s : Name) (self : Name) (t : Ty) : Ty := match t with
+  | .struct u => if heldStruct u == s then .struct (heldName self (heldParts u).2) else t
+  | _ => t
+
+/-- The declaration `fd` of the struct `s` with the type `self` for each
+parameter of the type `s`, such as the receiver (`withSelfTy`). -/
+def withSelf (s : Name) (fd : FunDecl) (self : Name := "Self") : FunDecl :=
+  { fd with params := fd.params.map fun p => { p with ty := withSelfTy s self p.ty } }
+
+/-- The name of the type of the receiver where the names `env` surround the
+struct `x`: `Self`, but in a closure that is the struct around it. -/
+def selfName (env : Env) (x : Name) : Name := if (env.names.lookup "Self").isSome then x else "Self"
+
+/-- How the program calls the values whose types the struct `x` was given in
+brackets (`calledNames`). -/
+def calledIn (x : Name) : M (List (Name × Meaning)) := do
+  let st ← get
+  pure (match st.structs.lookup x with
+    | some (s, params) => calledNames ((signature? st.source s).getD {}) params
+    | none => [])
 
 end MojoGrimoire.Comptime

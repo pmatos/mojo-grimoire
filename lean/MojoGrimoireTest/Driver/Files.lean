@@ -15,7 +15,7 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse MojoGrimoire.Interp
 /-- What a run of a program of several files gives: its lines, the kind,
 the file and the line of an error of an import, the class of another
 rejection, the file and the line of a syntax error, or another way to end. -/
-private inductive Result where
+inductive Result where
   | prints (lines : List String)
   | linkError (kind : LinkErrorKind) (file : String) (line : Nat)
   | rejected (className : String)
@@ -23,12 +23,12 @@ private inductive Result where
   | other
   deriving BEq
 
-private def ofLink (e : LinkError) : Result := .linkError e.kind (showFile e.file) e.line
+def ofLink (e : LinkError) : Result := .linkError e.kind (showFile e.file) e.line
 
 /-- Runs the program of the files `fs`, each its path without `.mojo` and
 its lines. The first is the main file, and each directory of a path is one
 of the program. -/
-private def runFiles (fs : List (String × List String)) : Result :=
+def runFiles (fs : List (String × List String)) : Result :=
   let path (p : String) : List Name := p.splitOn "/"
   let dirs := fs.flatMap fun (p, _) => (List.range ((path p).length - 1)).map fun k => (path p).take (k + 1)
   let nodes := fs.map (fun (p, ls) => (path p, FileNode.file ("\n".intercalate ls))) ++ dirs.eraseDups.map (·, .directory)

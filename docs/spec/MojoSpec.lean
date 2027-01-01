@@ -6,6 +6,7 @@ import MojoSpec.Numbers
 import MojoSpec.LibraryTypes
 import MojoSpec.Calls
 import MojoSpec.SeveralFiles
+import MojoSpec.Extensions
 import MojoSpec.Comptime
 import MojoSpec.ComptimeTraits
 import MojoSpec.Closures
@@ -71,7 +72,7 @@ sequence $`s`.
 
 The chapters follow the life of a program. Structure gives the syntax of
 programs, and numbers what their operations give. Programs of several files says
-how their files become one, and calls
+how their files become one, extensions of a struct what a struct gets beside its own members, and calls
 says which parameter gets which argument. Compile-time code says what runs
 before the program does, and what is left of it. Types of the library gives the types that are
 written in Mojo, and functions of the library the functions. What a program leaves implicit fills in the types and calls that
@@ -95,6 +96,8 @@ describes.
 {include 1 MojoSpec.Calls}
 
 {include 1 MojoSpec.SeveralFiles}
+
+{include 1 MojoSpec.Extensions}
 
 {include 1 MojoSpec.Comptime}
 

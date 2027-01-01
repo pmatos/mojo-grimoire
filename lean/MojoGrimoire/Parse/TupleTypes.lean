@@ -272,8 +272,8 @@ def heldTyText (prog : Program) (t : Ty) : String :=
 def tupleDecl (prog : Program) (s : Name) (ts : List Ty) : StructDecl :=
   let copies := ts.map (copyingOf prog)
   let n := ts.length
-  let writes := ts.all (printable prog)
-  let equal := ts.all fun t => t != .noneType && equatable prog t
+  let writes := ts.all (heldPrintable prog)
+  let equal := ts.all fun t => t != .noneType && heldEquatable prog t
   let order := equal && ts.all (ordered prog)
   { name := s, fields := ts.zipIdx.map fun (t, k) => (toString k, t)
     copying := if copies.contains .none then .none
@@ -283,9 +283,9 @@ def tupleDecl (prog : Program) (s : Name) (ts : List Ty) : StructDecl :=
       (if writes then [tupleWriter s n] else []) ++ (if equal then tupleEquality s n else []) ++
       (if order then tupleOrder s n else [])
     conformances := ownTraits prog ts ++ ["Sized"] ++
-      ["Writable", "Defaultable", "RegisterPassable"].filter (fun k => ts.all fun t => conformsTo prog t k && (k != "Writable" || t != .noneType)) ++
+      ["Writable", "Defaultable", "RegisterPassable"].filter (fun k => ts.all fun t => conformsTo prog t k && !prog.holdsGiven t k && (k != "Writable" || t != .noneType)) ++
       (if order then ["Comparable", "Equatable"] else if equal then ["Equatable"] else []) ++
-      (if ts.all (hashable prog) then ["Hashable"] else []) }
+      (if ts.all (heldHashable prog) then ["Hashable"] else []) }
 
 /-- The program `prog` with the tuples or the optional values named `s`
 declared after its own, the types of what they hold first; `fuel` bounds how types nest.

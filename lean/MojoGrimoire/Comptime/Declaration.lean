@@ -13,9 +13,9 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 if it is a type. -/
 def checkBounded (c : CtConst) (m : Meaning) : M Unit := do
   let some ks := memberBounds (← get).source c | return
-  let out := (← get).out
+  let st ← get
   match m with
-  | .type t => if let some k := ks.find? (!meetsBound out t ·) then addError (.typeMismatch (.struct k) t)
+  | .type t => if let some k := ks.find? (!st.meetsHere t ·) then addError (.typeMismatch (.struct k) t)
   | .value _ t => if t != .unknown then addError (.typeMismatch (.struct "AnyType") t)
   | _ => pure ()
 
@@ -42,7 +42,7 @@ def declaredConstants (r : Reader) (owner : Option Name) (names : List (Name × 
             match c.bounds.findSome? (nameError (← get).out false) with
             | some e => addError e
             | none => caught (do addExtra (.decl "check__type" (← r.ty sc c.ty) none)) addError
-      else
+      else ((← get).constantPlace name (owner.getD c.name)).elim id (seeing ·) do
         let params ← unknownParams r name c.sig names
         let facts ← declaredClaims r name c.sig params names []
         if let some e := c.value then

@@ -72,7 +72,7 @@ does not stand in for it. The error of a struct without the method comes before 
 a member `b` of the expected type.
 :::
 
-:::readable MojoGrimoire.Parse.inPlaceStruct MojoGrimoire.Parse.inPlaceThrough MojoGrimoire.Parse.partGetter
+:::readable MojoGrimoire.Parse.inPlaceStruct MojoGrimoire.Parse.inPlaceThrough
 *Rule: an in-place operator through a getter.* `s[i] op= e`, where the
 struct of `s` declares `__getitem__` and `__setitem__` but the element is
 not one that `lateElement` takes, or declares a getter alone that returns
@@ -86,7 +86,7 @@ returns a value gives a temporary that the setter stores back once the
 operator is done. A reference that may not change is copied into such a
 temporary, so its type must be implicitly copyable. With a getter alone, the reference is located before the
 value is evaluated: in `g[bump(k)] += bump(k)` the getter runs between the
-two calls.
+two calls. Of several getters, all this is asked of the one that takes the index.
 :::
 
 :::readable MojoGrimoire.Parse.savesIndices MojoGrimoire.Parse.intIndices MojoGrimoire.Parse.indexStays MojoGrimoire.Parse.variableIndex MojoGrimoire.Parse.getsReference MojoGrimoire.Parse.setsSubscript MojoGrimoire.Parse.writtenCalls MojoGrimoire.Parse.writesThrough MojoGrimoire.Parse.getterCalls MojoGrimoire.Parse.getterCallsIn MojoGrimoire.Parse.getterCallsInAll MojoGrimoire.Parse.lateBase MojoGrimoire.Parse.lateSave
@@ -145,7 +145,7 @@ element that holds it: in `xs[0][0][f()] += 1`, to `xs[0]`.
 :::
 
 ```pins
-MojoGrimoire.Parse.bindTarget 17682293274676690114
+MojoGrimoire.Parse.bindTarget 11639405869753542067
 
 MojoGrimoire.Parse.savesIndices 12069769460793380870
 
@@ -171,8 +171,6 @@ MojoGrimoire.Parse.lateStore 10931179568155429279
 
 MojoGrimoire.Parse.lateBase 5101798957285132128
 
-MojoGrimoire.Parse.partGetter 5336134482175344878
-
 MojoGrimoire.Parse.lateSave 18320752891006296665
 
 MojoGrimoire.Parse.movedKeys 17999653556617565121
@@ -181,7 +179,7 @@ MojoGrimoire.Parse.movedArgs 6006168684863110724
 
 MojoGrimoire.Parse.movedPlace 6898935761014254275
 
-MojoGrimoire.Parse.inPlaceStruct 1886211704370168373
+MojoGrimoire.Parse.inPlaceStruct 1926611308453124184
 
 MojoGrimoire.Parse.inPlaceThrough 12125839982435074169
 

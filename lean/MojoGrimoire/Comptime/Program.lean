@@ -1,5 +1,7 @@
 import MojoGrimoire.Core.HelperNames
 import MojoGrimoire.Comptime.Block
+import MojoGrimoire.Comptime.SeenMembers
+import MojoGrimoire.Comptime.FreeMembers
 import MojoGrimoire.Comptime.IteratorTrait
 import MojoGrimoire.Comptime.Declared
 import MojoGrimoire.Comptime.ExpectedConstants
@@ -25,14 +27,21 @@ def reader : Nat → Reader
       meaning := fun _ _ _ => deep, known := fun _ _ => deep, block := fun _ _ => deep }
   | n + 1 =>
     { expr := fun sc e => caught (do
+        let e ← libraryMembers (reader n) sc (← seenMembers (reader n) sc e)
+        if let some e ← refuseUnproven (reader n) sc e then return e
+        if let some e ← freeMembers (reader n) sc e then return e
+        noteLookups (reader n) sc e
         let e ← closureCall (reader n) sc e
         keepExpected (reader n) sc e
         readValue sc (← madeLast (reader n) sc e (← withHeld sc (← exprStep (reader n) sc e)))) fun e => return .call (← marked e) []
-      place := fun sc p => placeStep (reader n) sc p
-      ty := fun sc t => caught (tyStep (reader n) sc t) fun e => return .struct (← marked e)
+      place := fun sc p => do placeStep (reader n) sc (← seenPlace (reader n) sc p)
+      ty := fun sc t => caught (do refuseKeys sc (← tyStep (reader n) sc t)) fun e => return .struct (← marked e)
       wrong := errorOf
-      meaning := fun sc t e => meaningStep (reader n) sc t e
-      known := fun sc p => knownStep (reader n) sc p
+      meaning := fun sc t e => do
+        let e ← libraryMembers (reader n) sc (← seenMembers (reader n) sc e)
+        noteLookups (reader n) sc e
+        meaningStep (reader n) sc t e
+      known := fun sc p => do knownStep (reader n) sc (← libraryPlace (reader n) sc p)
       block := fun sc ss => do
         if (← get).checking then do pure ((← markClaims sc) ++ (← declaredBlock (reader n) sc (← withRepeats (← blockNames sc) ss))) else blockStep (reader n) sc ss }
 
@@ -86,7 +95,8 @@ def reached (r : Reader) (earlier : Program → Option Rejection) : M Program :=
   let source := (← get).source
   modify fun st => { st with out :=
     { structs := (source.structs.filter (·.trait)).map (plainTrait source), funs := [], mark := source.mark
-      modules := source.modules, shown := source.shown, imported := importedByLanes source.imported, cases := source.cases } }
+      modules := source.modules, shown := source.shown, imported := importedByLanes source.imported, cases := source.cases
+      decorators := source.decorators.filter fun (_, ds) => ds.any (·.name == extendsDecorator) } }
   requestPlain r "main"
   -- Inference writes the call that `e.get_stack_trace()` stands for.
   if source.funs.any (·.name == "$stackTrace") then requestPlain r "$stackTrace"
@@ -173,6 +183,8 @@ have a method of one name or ask for an initializer that takes nothing, or with 
 (`bracesForGenerics`), or with a trait for the managers of a `with` beside a
 struct with several `__exit__` (`toldExit`). -/
 def usesComptime (p : Program) : Bool :=
+  -- What a use sees of a struct is told by the types (`seenName`).
+  if !p.mark.isEmpty && !p.decorators.isEmpty && !p.extensions.isEmpty then true else
   -- The text of a helper of the library has parameters in brackets (#2053).
   if p.imported.any helperNames.contains then true else
   -- A question about the build has an answer at compile time (#1947).

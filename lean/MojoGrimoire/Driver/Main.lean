@@ -267,10 +267,13 @@ def reportLinkError (e : MojoGrimoire.Parse.LinkError) : IO UInt32 := do
   match e.kind with
   | .invalidImport => rejected "invalidImport"
   | .duplicate => rejected "duplicate"
+  | .unknownName => rejected "unknownVariable"
   | .moduleCall => rejected "missingMethod"
   | .recursive => rejected "recursiveStruct"
   | .raisingCall => rejected "raisingCall"
   | .invalidDecorator => rejected "invalidDecorator"
+  | .conformance => rejected "traitConformance"
+  | .valueAsType => rejected "valueAsType"
   | .syntax => reportSyntax place e.message
   | .outside => reportOutside place e.message
 

@@ -1,0 +1,34 @@
+{
+  "issue": 2503,
+  "title": "whether a body sees an imported extension depends on what the file used before",
+  "ruled": "2026-12-30",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "from a import P\nfrom b import other\n\n\ndef run():\n    print(P(1).f())\n    other()\n",
+  "compiler": "rejects `P(1).f()` in `c.mojo`; with `other()` moved to the line before it, accepts the program and prints 2",
+  "fixed": "accepts the program in both orders, and prints 2: an extension in an imported file is visible from the start",
+  "model": "follows the compiler: rejects `P(1).f()` (`unknownAttribute`), and accepts it after `other()`",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] In an imported module, an `__extension` is seen only after the first use of a name imported from its file\n\n### Bug description\n\n`c.mojo` imports `other` from the file that holds an extension of `P`. In `c.mojo`, a method of the extension is found only after the text has used `other`, or when a signature that was checked earlier names something from that file. Swapping the two statements of `run` makes the program compile. In the file passed to `mojo run` the import alone is enough, so moving code into a module can break it.\n\n### Steps to reproduce\n\n`a.mojo`:\n\n```mojo\n@fieldwise_init\nstruct P:\n    var x: Int\n```\n\n`b.mojo`:\n\n```mojo\nfrom a import P\n\n\n__extension P:\n    def f(self) -> Int:\n        return self.x + 1\n\n\ndef other():\n    pass\n```\n\n`c.mojo`:\n\n```mojo\nfrom a import P\nfrom b import other\n\n\ndef run():\n    print(P(1).f())\n    other()\n```\n\n`repro.mojo`:\n\n```mojo\nfrom c import run\n\n\ndef main():\n    run()\n```\n\nRun `mojo run repro.mojo`.\n\n### Actual behavior\n\n```console\nc.mojo:6:15: error: 'P' value has no attribute 'f'\n    print(P(1).f())\n          ~~~~^\n```\n\n### Expected behavior\n\nThe program compiles in both orders and prints `2`: what a file imports does not depend on the order of its statements.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [
+      "https://github.com/modular/modular/issues/6151"
+    ],
+    "notes": "2026-12-30: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. Searched modular/modular read-only on 2026-12-30 for `__extension` and read the titles: no duplicate seen. Modular has said on modular/modular#5607 and #7832 that `__extension` is not a near-term goal, so a fix may take long. modular/modular#6151, open, is related: its conformances are unseen until something looks up a member of the type."
+  },
+  "notes": [
+    "2026-12-30: `reproducer` is `c.mojo` of the program of four files in the draft. Found by the probes `z_in_c_*` of tests/sweep/extensions-files.",
+    "2026-12-30: the human ruled that the six probes `y4_shrunk`, `y4_main_P_from_e`, `y4_e_no_star`, `y4_c_P_from_a`, `y4_c_uses_fd` and `y4_d_uses_fb` of tests/sweep/extensions-files, with star imports in a circle, show the same bug."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "provisional ruling of 2026-12-30 (issue #2503), until the human has discussed it with Modular"
+  }
+}

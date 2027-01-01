@@ -19,7 +19,7 @@ every element are, and only by `.copy()` when some element is copied only
 so. One element that cannot be copied leaves the tuple without copies. A
 tuple can be moved, and destroyed, when every element can. `__len__` gives the number of elements. A tuple
 is written, compared for equality, ordered and hashed when all of its elements
-are. It has a default value, and is passed in registers, when all of them have one or are so.
+are. It has a default value, and is passed in registers, when all of them have one or are so. A trait that only an extension gives an element does not count.
 :::
 
 :::readable MojoGrimoire.Parse.undeclaredIn MojoGrimoire.Parse.elementTy MojoGrimoire.Parse.Ty.withTuples MojoGrimoire.Parse.FnParams.withTuples MojoGrimoire.Parse.staticCall MojoGrimoire.Parse.FunDecl.withTuples MojoGrimoire.Parse.namesTuples MojoGrimoire.Parse.appliedArguments MojoGrimoire.Parse.leftBuilder MojoGrimoire.Parse.Ty.namedNone MojoGrimoire.Parse.FnParams.namedNone
@@ -87,7 +87,7 @@ its elements.
 :::
 
 ```pins
-MojoGrimoire.Parse.tupleDecl 9892169148695384087
+MojoGrimoire.Parse.tupleDecl 9360570253492221861
 
 MojoGrimoire.Parse.ordered 5909451493399574037
 

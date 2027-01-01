@@ -21,10 +21,12 @@ inductive ItemKind where
   | constant
   deriving DecidableEq, Repr
 
-/-- What an item of a file is: an import, or a declaration of a name. -/
+/-- What an item of a file is: an import, a declaration of a name, or an extension of the
+struct that a name means (#2503). -/
 inductive ItemForm where
   | imports (form : ImportForm)
   | declares (kind : ItemKind) (name : Name)
+  | extends (target : Name)
   deriving DecidableEq, Repr
 
 /-- An item at file scope: its form, its first line and its tokens, those of
@@ -87,6 +89,7 @@ def itemsOf (piece : List Token) : Except SyntaxError (List Item) := do
   | .ident "async" :: .ident "def" :: .ident x :: _ => return item (.declares .function x)
   | .ident "struct" :: .ident x :: _ | .ident "enum" :: .ident x :: _ | .ident "union" :: .ident x :: _
   | .ident "__enum" :: .ident x :: _ => return item (.declares .struct x)
+  | .ident "__extension" :: .ident x :: _ => return item (.extends x)
   | .ident "trait" :: .ident x :: _ => return item (.declares .trait x)
   | .ident "comptime" :: .ident x :: _ => return item (.declares .constant x)
   -- A pattern stands under its first name.
@@ -96,6 +99,25 @@ def itemsOf (piece : List Token) : Except SyntaxError (List Item) := do
     | _ => throw ⟨first.line, "expected a name"⟩
   | .ident "comptime" :: _ => throw ⟨first.line, "expected a name"⟩
   | _ => return []
+
+/-- The names of the methods and the constants that the extension `i` declares, each once. -/
+def Item.extensionMembers (i : Item) : List Name :=
+  if i.form matches .extends _ then (go 0 i.tokens).eraseDups else []
+where
+  /-- Those among tokens inside `depth` blocks. A declaration in a function is none. -/
+  go (depth : Nat) : List Token → List Name
+    | [] => []
+    | t :: ts => match t.tok with
+      | .indent _ => go (depth + 1) ts
+      | .dedent => go (depth - 1) ts
+      | .ident w =>
+        let own := if (w == "def" || w == "comptime") && depth ≤ 1 then
+            match ts.head?.map (·.tok) with
+            | some (.ident x) => [x]
+            | _ => []
+          else []
+        own ++ go depth ts
+      | _ => go depth ts
 
 /-- The items of a file, in the order of its text. The first error in the
 text of the file or at file scope is kept apart (`firstFileError`): it

@@ -1,0 +1,31 @@
+{
+  "issue": 2503,
+  "title": "the compiler segfaults on a call of a name that one extension declares as a method and a later one as a constant",
+  "ruled": "2026-12-30",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "@fieldwise_init\nstruct P:\n    var x: Int\n\n\n__extension P:\n    def f(self) -> Int:\n        return 2\n\n\n__extension P:\n    comptime f = 1\n\n\ndef main():\n    print(P(1).f())\n",
+  "compiler": "segfaults at the call",
+  "fixed": "rejects the program: one struct has a method and a constant named `f`",
+  "model": "prints 2 (checked on 2026-12-30), which the fixed compiler would not; the probes leave the case out, as the compiler has no result",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] Segmentation fault when one `__extension` declares a method and a later one a `comptime` member of the same name\n\n### Bug description\n\nTwo extensions of a struct give it the same name, first as a method and then as a `comptime` member. A call of the method crashes the compiler. In the other order the constant is found and the method is ignored, and within one extension, or between an extension and its struct, the second declaration is an \"invalid redefinition\".\n\n### Steps to reproduce\n\n```mojo\n@fieldwise_init\nstruct P:\n    var x: Int\n\n\n__extension P:\n    def f(self) -> Int:\n        return 2\n\n\n__extension P:\n    comptime f = 1\n\n\ndef main():\n    print(P(1).f())\n```\n\nRun `mojo run repro.mojo`.\n\n### Actual behavior\n\n```console\nPlease submit a bug report to https://github.com/modular/modular/issues and include the crash backtrace along with all the relevant source codes.\nStack dump:\n0.\tProgram arguments: mojo run repro.mojo\n1.\tCrash resolving decl body at loc(\"repro.mojo\":15:5)\n    >> def main():\n           ^\n2.\tCrash parsing statement at loc(\"repro.mojo\":16:5)\n    >>     print(P(1).f())\n           ^\n```\n\n### Expected behavior\n\n`invalid redefinition of 'f'`, as within one extension.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [],
+    "notes": "2026-12-30: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. Searched modular/modular read-only on 2026-12-30 for `__extension` and read the titles: no duplicate seen. Modular has said on modular/modular#5607 and #7832 that `__extension` is not a near-term goal, so a fix may take long."
+  },
+  "notes": [
+    "2026-12-30: a static method in place of the method crashes too."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "provisional ruling of 2026-12-30 (issue #2503), until the human has discussed it with Modular"
+  }
+}

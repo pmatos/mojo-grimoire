@@ -58,7 +58,7 @@ def notAsked? (sd : StructDecl) (t : Ty) (m : Name) : Option CheckError :=
 /-- Whether a value of the type `u`, which `__iter__` returned, has no method `__next__`. -/
 def stepless (prog : Program) (u : Ty) : Bool :=
   match ownIterable? prog u with
-  | some sd => (namedMethods sd "__next__").isEmpty
+  | some sd => (namedMethods { sd with methods := prog.ownMethods sd } "__next__").isEmpty
   | none => lacksIter prog u || u matches .string | .list _ | .array ..
 
 /-- The statements that ask for the element `call` before each round, and those that
