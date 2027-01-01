@@ -202,5 +202,4 @@ calls it a bug, these probes change with the pin.
 ## Status
 
 Steps 1 to 5 of #1917 are done: the model follows the rule for functions, methods and initializers, and agrees
-with every probe of this folder but `vo_list_beside_inits` (#2501): a method for `List[T]` beside ones for a `String` and an `Int`,
-where the struct also has an initializer with `*xs` and one with only keywords.
+with every probe of this folder.

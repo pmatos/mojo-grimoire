@@ -137,7 +137,7 @@ it conforms to `K` where the condition is proved.
    in it when it ends in `comptime assert False` (`as_*`).
    Braces use such a constructor as a call does: `var h: Holder[Int] = {1}` works, with
    conversions, in an assignment and for an argument, and is `noMatchingInit` when the
-   condition is false (`br_*`). The model finds no constructor there (`behind.json`, #2501).
+   condition is false (`br_*`).
 10. **Overloads may differ in `where` alone.** The one whose condition holds
    is called; two that hold are ambiguous, even when one says more than the
    other (`us_over*`, `us_init_overload`).

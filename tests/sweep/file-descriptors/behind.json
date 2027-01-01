@@ -38,7 +38,6 @@
     "file-descriptors/br_type_argument_only": 2509,
     "file-descriptors/br_variant_of_view": 2509,
     "file-descriptors/nm_owned": 2501,
-    "file-descriptors/nm_owned_read_only": 2501,
-    "file-descriptors/xr_param_default": 2501
+    "file-descriptors/nm_owned_read_only": 2501
   }
 }

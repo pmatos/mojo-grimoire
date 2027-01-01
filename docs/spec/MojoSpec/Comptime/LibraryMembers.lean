@@ -17,7 +17,8 @@ type that the body sees, with its own type for `Self`. So has the type itself, a
 
 :::readable MojoGrimoire.Comptime.State.bracketsOf MojoGrimoire.Comptime.takesArguments MojoGrimoire.Comptime.State.textMethods MojoGrimoire.Comptime.ownForms MojoGrimoire.Comptime.ownTakes MojoGrimoire.Comptime.extendedCall? MojoGrimoire.Comptime.extendedConstant? MojoGrimoire.Comptime.libraryPlace MojoGrimoire.Comptime.extendedInit? MojoGrimoire.Comptime.libraryMembers
 *Rule: the type's own members.* Where the type has a method of the same name itself, a call goes to the
-one that takes its arguments, and is ambiguous when both do. An initializer that an extension adds is
+one that takes its arguments, and is ambiguous when both do. A struct of the library that is written in Mojo takes
+them by the types of its parameters too, and any other by their number and names. An initializer that an extension adds is
 used where it takes the arguments. It goes before an initializer of the type that takes any values, so
 `String(True)` runs one with the parameter `a: Bool`, but a number made of a literal, as in `Int(3)`, keeps the type's own.
 When one extension adds a constant and another a method of the same name, the first that the body sees is found.
@@ -55,7 +56,7 @@ MojoGrimoire.Comptime.takesArguments 8848458489619282906
 
 MojoGrimoire.Comptime.ownTakes 5493527935576724458
 
-MojoGrimoire.Comptime.extendedCall? 5085494749390252101
+MojoGrimoire.Comptime.extendedCall? 6712719671024478088
 
 MojoGrimoire.Comptime.extendedConstant? 15242594043865018694
 

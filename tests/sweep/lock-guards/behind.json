@@ -13,9 +13,6 @@
     "lock-guards/pa_swap_guards_two_mutexes": 2501,
     "lock-guards/pa_swap_tuple": 2501,
     "lock-guards/pa_text_slice": 2501,
-    "lock-guards/ty_braces_converted": 2501,
-    "lock-guards/ty_braces_int": 2501,
-    "lock-guards/ty_braces_text": 2501,
     "lock-guards/ty_conforms": 2501,
     "lock-guards/ty_generic_default_missing": 2501,
     "lock-guards/ty_trivial": 2501
