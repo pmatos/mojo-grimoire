@@ -1,0 +1,17 @@
+{
+  "note": "Probes of tests/sweep/optional/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
+  "behind": {
+    "optional/kv_bare": 2501,
+    "optional/kv_bare_array": 2501,
+    "optional/kv_bare_ct": 2501,
+    "optional/kv_bare_int8": 2501,
+    "optional/kv_bare_none": 2501,
+    "optional/kv_bare_opt": 2501,
+    "optional/kv_bare_other": 2501,
+    "optional/kv_bare_passed": 2501,
+    "optional/kv_bare_text": 2501,
+    "optional/kv_bare_type": 2501,
+    "optional/kv_bare_typed": 2501,
+    "optional/kv_bare_var": 2501
+  }
+}

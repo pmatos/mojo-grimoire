@@ -51,6 +51,10 @@ private def named : List Tok := [.ident "__mlir_type", .sym ".", .ident "index"]
 #guard
   let loop : List Tok := [.ident "for", .ident "__mlir_type", .ident "in", .ident "xs", .sym ":", .newline, .indent 4] ++ named ++ [.newline, .dedent]
   written (loop ++ named) == loop ++ [.ident machineIndexName]
+-- What stands after the `:` of a loop is a block too.
+#guard
+  let loop : List Tok := [.ident "for", .ident "i", .ident "in", .ident "xs", .sym ":", .ident "var", .ident "__mlir_type", .sym "=", .ident "i", .newline]
+  written (loop ++ named) == loop ++ [.ident machineIndexName]
 #guard
   let line : List Tok := [.ident "var", .ident "a", .sym ",", .ident "__mlir_type", .sym "=", .ident "x", .newline] ++ named
   written line == line

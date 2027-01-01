@@ -11,10 +11,10 @@ open MojoSpecSite
 :::
 
 
-:::readable MojoGrimoire.Parse.withInlineMlir MojoGrimoire.Parse.mlirBlock MojoGrimoire.Parse.mlirLine MojoGrimoire.Parse.wordsAround MojoGrimoire.Parse.wordsUnder MojoGrimoire.Parse.wordsAfter MojoGrimoire.Parse.wordsTyped MojoGrimoire.Parse.lineStarts MojoGrimoire.Parse.firstDeclaration MojoGrimoire.Parse.declarationsOf
+:::readable MojoGrimoire.Parse.withInlineMlir MojoGrimoire.Parse.mlirBlock MojoGrimoire.Parse.mlirLine MojoGrimoire.Parse.wordsAround MojoGrimoire.Parse.wordsUnder MojoGrimoire.Parse.wordsAfter MojoGrimoire.Parse.wordsTyped MojoGrimoire.Parse.lineStarts MojoGrimoire.Parse.headWords MojoGrimoire.Parse.lineHead MojoGrimoire.Parse.lineHead.go MojoGrimoire.Parse.firstDeclaration MojoGrimoire.Parse.declarationsOf
 *Rule: names of the program come first.* `__mlir_type`, `__mlir_attr` and `__mlir_op` are no reserved
 words. A program may give each to something else, which hides the word in the block that declares the name and in
-the blocks inside it. A name that a file declares does so in the whole file. A parameter hides the word in its function or
+the blocks inside it. What stands on the line of a `for` or an `if`, after its `:`, is such a block. A name that a file declares does so in the whole file. A parameter hides the word in its function or
 its struct, and the variable of a `for`, a `with` or an `except` in the lines under it: after these, the word has its own
 meaning again. Each of several targets, as in `var a, __mlir_op = 3, 4`, is such a name. A field or a method hides nothing,
 but a member of an extension does in the body of that extension.
@@ -44,7 +44,7 @@ that is no index, so they are outside the subset, and so is every operation of a
 :::
 
 ```pins
-MojoGrimoire.Parse.mlirBlock 1370052663130194195
+MojoGrimoire.Parse.mlirBlock 10099889079258624685
 
 MojoGrimoire.Parse.mlirLine 8954963046919343717
 
@@ -57,6 +57,12 @@ MojoGrimoire.Parse.wordsAfter 7478685067966973038
 MojoGrimoire.Parse.wordsTyped 3717237798096301
 
 MojoGrimoire.Parse.lineStarts 5890203475876579123
+
+MojoGrimoire.Parse.headWords 8011122093817381460
+
+MojoGrimoire.Parse.lineHead 1141966510268240465
+
+MojoGrimoire.Parse.lineHead.go 5235624575775790930
 
 MojoGrimoire.Parse.withInlineMlir 1922212508584736386
 

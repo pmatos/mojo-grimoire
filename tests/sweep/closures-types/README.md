@@ -184,5 +184,6 @@ A syntax error has no class, so these are not recorded here.
 
 ## Status
 
-See [closures](../closures/README.md#status). Of the 913 probes here, the
-model agrees with 911. The others are in this folder's `behind.json`.
+See [closures](../closures/README.md#status). Of the 921 probes here, the
+model agrees with 916. The others are in this folder's `behind.json`. In three of them a parameter of a `lambda` has the
+name of a type of numbers, such as `lambda Int: Int + 1` (`ln_*`).

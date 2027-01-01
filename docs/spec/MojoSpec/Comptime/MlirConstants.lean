@@ -74,7 +74,7 @@ MojoGrimoire.Comptime.withKnownNumbers 3272425842434200654
 
 MojoGrimoire.Comptime.operatesOnIndices 11564973030870648354
 
-MojoGrimoire.Comptime.withKnownBrackets 413684969933810453
+MojoGrimoire.Comptime.withKnownBrackets 3378210035336921508
 
 MojoGrimoire.Comptime.inlinedMethod? 14413992426948243690
 

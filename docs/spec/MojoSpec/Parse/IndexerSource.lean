@@ -19,12 +19,6 @@ whole numbers conform too, and vectors. A program with inline MLIR or the name `
 declarations.
 :::
 
-:::readable MojoGrimoire.Parse.withIndexValues MojoGrimoire.Parse.indexNumberNames MojoGrimoire.Parse.namesIntLane MojoGrimoire.Parse.timesBound
-*Definition: the names of `Int` in a whole file.* `Int(mlir_value=i)` is the number of the index $`i` wherever `Int` means the
-type. It does in all of a file that gives the name to nothing else, and so does a constant of the file that stands for `Int`, when
-its name has no other meaning there. Any other name is read with its scope.
-:::
-
 :::readable MojoGrimoire.Parse.indexedBy
 *Rule: an index of a type of the program.* Where a list, an array, a view, a text or
 `range` needs an index, a value of a type that conforms to `Indexer` may stand. The
@@ -34,14 +28,6 @@ method and not the trait does not fit, and a floating-point number does not eith
 :::
 
 ```pins
-MojoGrimoire.Parse.withIndexValues 3750420023587882075
-
-MojoGrimoire.Parse.indexNumberNames 5827231300899993494
-
-MojoGrimoire.Parse.namesIntLane 13324383358010861468
-
-MojoGrimoire.Parse.timesBound 4931404989990336473
-
 MojoGrimoire.Parse.namesFunction 17178740775815197756
 
 MojoGrimoire.Parse.indexerSource 3957946984729109148

@@ -144,13 +144,18 @@ def operatesOnIndices (prog : Program) : Nat → FunDecl → Bool
     ((prog.funs ++ prog.structs.flatMap (·.methods)).filter fun fd =>
       fd.name == (nameParts g).elim g (·.1) || namedValue fd.name == g).any (operatesOnIndices prog n)
 
-/-- The name `f` with the values that `brackets` give, if all of them are known. -/
+/-- The name `f` with the values and types that `brackets` give, if all of them are known. -/
 def withKnownBrackets (r : Reader) (sc : Scope) (f : Name) (brackets : List BracketArg) : M (Option Name) := do
   if brackets.isEmpty then return some f
   let mut texts := []
   for (x, e) in brackets do
-    let some v ← knownNumber? r sc e | return none
-    texts := texts ++ [x.elim "" (· ++ "=") ++ Print.exprText 0 ((writtenInteger? v).elim v .int)]
+    let text ← match ← knownNumber? r sc e with
+      | some v => pure (Print.exprText 0 ((writtenInteger? v).elim v .int))
+      | none =>
+        -- A type is known too, and has no number.
+        let .type t ← r.meaning { sc with static := true } .unknown e | return none
+        pure (Print.tyText t)
+    texts := texts ++ [x.elim "" (· ++ "=") ++ text]
   return some s!"{f}[{", ".intercalate texts}]"
 
 /-- What the running program has for the call `e` of an evaluated function with operations on indices, when each

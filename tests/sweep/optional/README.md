@@ -139,12 +139,15 @@ nor moved.
 - `d_*`: copies and moves; `e_*`: deaths, assignments, parameters, returns
   and nesting in structs, lists and tuples; `f_*`: printing.
 - `h_*`: references and two arguments; `i_*`: `List.try_index` (#1213)
-  and uses in larger programs; `v_*`: what is never read; `mo_*`: `map`; `mq_*`: moves out of one; `ei_*`: `or` and `and` with a plain value; `mp_*`: generic code; `ok_*`: the argument `value` by name, and names it does not take.
+  and uses in larger programs; `v_*`: what is never read; `mo_*`: `map`; `mq_*`: moves out of one; `ei_*`: `or` and `and` with a plain value; `mp_*`: generic code; `ok_*`, `kv_*`, `ku_*`: the argument `value` by name, and names it does not take. What it gives is
+  what the new value holds, so an `Optional[T]` is no `value` of an `Optional[T]` (`noMatchingInit`, `kv_opt*`), and a name
+  for the type takes it too (`kv_alias*`).
 
 ## Status
 
 The model has `Optional` as a struct over a hidden list of at most one
-element, which gives rules 4 and 6. It agrees on all 410 probes, and on the random programs of
+element, which gives rules 4 and 6. It agrees on all 486 probes but the 12
+in `behind.json`, in which `Optional(value=x)` has no type in brackets (`kv_bare*`), and on the random programs of
 [tuples](../tuples/README.md#tested-by-prediction), 2,000 of them with
 `Optional`. What `or` and `and` choose is moved out of its operand once, as for any type
 ([ternary](../ternary/README.md), rule 10).

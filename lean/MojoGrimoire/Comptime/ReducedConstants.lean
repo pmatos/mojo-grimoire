@@ -63,7 +63,7 @@ def reduced (r : Reader) (fuel : Nat) (σ : List (Name × Reduced)) (sc : Scope)
       let mut fields := []
       for s in fd.body do
         match s with
-        | .decl x t (some e) => σ := (x, .placed t (← reduced r n σ sc e)) :: σ
+        | .decl x t (some e) => σ := ((constName? x).getD x, .placed t (← reduced r n σ sc e)) :: σ
         | .assign (.field (.var _) k) e => fields := (k, ← reduced r n σ sc e) :: fields
         | .ret (some e) => return .placed fd.result (← reduced r n σ sc e)
         | _ => pure ()

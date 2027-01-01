@@ -28,13 +28,13 @@ def plainNumber : Ty → Bool
   | t => t == indexTy
 
 /-- The value of each parameter in `ps`: what `args` give it by place or by name, or its
-default value. -/
+default value. A parameter in brackets that is a type, `.unknown`, has none. -/
 def boundValues (ps : List (Name × Ty)) (defaults : List (Name × Expr)) (args : List BracketArg) :
     Option (List (Name × Expr)) := do
   let (plain, named) := args.partition (·.1.isNone)
   let rest := ps.drop plain.length
   guard (plain.length ≤ ps.length && named.all fun (x, _) => rest.any fun p => some p.1 == x)
-  ps.zipIdx.mapM fun ((x, t), i) => do
+  (ps.zipIdx.filter (·.1.2 != .unknown)).mapM fun ((x, t), i) => do
     let v ← (plain[i]?).map (·.2) <|> named.lookup (some x) <|> defaults.lookup x
     guard (plainNumber t)
     pure (x, placedAs t v)
@@ -46,11 +46,14 @@ def evaluatedFunction? (prog : Program) : Expr → Option (FunDecl × List (Name
     | some (g, [.brackets given]) => free g given args
     | _ => free f [] args
   | .callValue _ (.place (.index (.var f) i)) args => free f (indexArgs i) args
-  | .method (.var s) m args => do
+  | .method p m args => do
     -- `Self.n` stands in the body for the parameter `n` of the type.
-    let (s, ofType) := match nameParts s with
-      | some (s, [.brackets given]) => (s, given)
-      | _ => (s, [])
+    let (s, ofType) ← match p with
+      | .index (.var s) i => some (s, indexArgs i)
+      | .var s => match nameParts s with
+        | some (s, [.brackets given]) => some (s, given)
+        | _ => some (s, [])
+      | _ => none
     let (m, given) := match nameParts m with
       | some (m, [.brackets given]) => (m, given)
       | _ => (m, [])
@@ -58,7 +61,7 @@ def evaluatedFunction? (prog : Program) : Expr → Option (FunDecl × List (Name
     let [(fd, k)] := sd.methods.zipIdx.filter (·.1.name == m) | none
     guard (sd.staticAt k)
     let (fd, values) ← fits (signatureKey (some s) m 0) fd given args
-    let own ← boundValues (← numbersOf ((signature? prog s).getD {}).params) [] ofType
+    let own ← boundValues (← numbersOf (paramsInBrackets prog s)) [] ofType
     pure (fd, own.map (fun (x, v) => ("Self." ++ x, v)) ++ values)
   | _ => none
 where
@@ -69,7 +72,7 @@ where
   /-- The declaration `fd` of the name `key`, if it is evaluated. -/
   fits (key : Name) (fd : FunDecl) (given : List BracketArg) (args : List Expr) := do
     guard (isEvaluated prog key && plainNumber fd.result)
-    let ps := ((signature? prog key).getD {}).params
+    let ps := paramsInBrackets prog key
     let typed ← numbersOf ps
     let brackets ← boundValues typed (ps.filterMap fun p => p.default.map (p.name, ·)) given
     let values ← boundValues (fd.params.map fun p => (p.name, p.ty)) ((prog.defaults.lookup key).getD []) (args.map splitKeyword)
@@ -80,7 +83,9 @@ where
       let t ← match p.ty, p.bounds with
         | .unknown, ["Int"] => some .int
         | .unknown, ["Bool"] => some .bool
-        | .unknown, [k] => (IntKind.ofName? k).map fun k => .num (.int k)
+        | .unknown, [k] => match IntKind.ofName? k with
+          | some k => some (.num (.int k))
+          | none => if isTraitName prog k then some .unknown else none
         | t, _ => some t
       pure (p.name, t)
 
@@ -95,7 +100,11 @@ def evaluatedIn (prog : Program) : Nat → List (Name × Expr) → Expr → Opti
       let mut σ ← given.mapM fun (x, v) => (x, ·) <$> evaluatedIn prog n σ v
       for s in fd.body.dropLast do
         let .decl x t (some v) := s | none
-        σ := (x, placedAs t (← evaluatedIn prog n σ v)) :: σ
+        match constName? x, evaluatedIn prog n σ v with
+        | some c, some v => σ := (c, placedAs t v) :: σ
+        -- A constant may be a type, which has no value here.
+        | some c, none => σ := σ.filter (·.1 != c)
+        | none, v => σ := (x, placedAs t (← v)) :: σ
       let some (.ret (some e)) := fd.body.getLast? | none
       placedAs fd.result <$> evaluatedIn prog n σ e
     called <|> match e with

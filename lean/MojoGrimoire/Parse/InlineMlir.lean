@@ -236,6 +236,24 @@ def wordsTyped (toks : List Token) : List String :=
 def lineStarts (words : List String) (line : List Token) : Bool :=
   words.any fun w => line.head?.any (·.tok == .ident w)
 
+/-- The words that start a line with a block, which may stand on the line itself. -/
+def headWords : List String :=
+  ["def", "struct", "trait", "for", "while", "if", "elif", "else", "try", "except", "finally", "with", "match", "case", "guard"]
+
+/-- The line `line` up to the `:` before its block, if it has one, and what stands on it after that. -/
+def lineHead (line : List Token) : List Token × List Token :=
+  let starts := lineStarts headWords (if lineStarts ["comptime"] line then line.drop 1 else line)
+  if starts then go 0 [] line else (line, [])
+where
+  /-- Takes the tokens up to the first `:` outside of `depth` brackets, after `done`, the last first. -/
+  go (depth : Nat) (done : List Token) : List Token → List Token × List Token
+    | [] => (done.reverse, [])
+    | t :: ts => match t.tok with
+      | .sym s =>
+        if s == ":" && depth == 0 then ((t :: done).reverse, ts) else
+        go (if ["(", "[", "{"].contains s then depth + 1 else if [")", "]", "}"].contains s then depth - 1 else depth) (t :: done) ts
+      | _ => go depth (t :: done) ts
+
 /-- The words that the line `line` gives a meaning of their own in the block around it: the name of a declaration, a variable
 or a constant. -/
 def wordsAround (line : List Token) : List String :=
@@ -272,15 +290,20 @@ def mlirBlock (n : Nat) (members : Bool) (own : List String) (toks : List Token)
   | 0 => (toks, none)
   | n + 1 =>
     let parts := (declarationsOf toks.length toks).map fun part => part.span fun t => !(t.tok matches .indent _)
-    let own := own ++ if members then [] else parts.flatMap fun (line, _) => wordsAround line
+    let own := own ++ if members then [] else parts.flatMap fun (line, _) => wordsAround (lineHead line).1
     let (done, wrong) := parts.foldl (init := ([], none)) fun (done, wrong) (line, block) =>
-      if wrong.isSome then (block :: line :: done, wrong) else
+      let (line, rest) := lineHead line
+      if wrong.isSome then (block :: rest :: line :: done, wrong) else
       let own := own ++ wordsUnder line
+      let under := mlirBlock n (lineStarts ["struct", "trait"] line) own
       match mlirLine own line.length [] [] line, block with
       | (new, none), start :: block =>
-        let (block, wrong) := mlirBlock n (lineStarts ["struct", "trait"] line) own block
-        ((start :: block) :: new :: done, wrong)
-      | (new, wrong), block => (block :: new :: done, wrong)
+        let (block, wrong) := under block
+        ((start :: block) :: rest :: new :: done, wrong)
+      | (new, none), [] =>
+        let (rest, wrong) := under rest
+        (rest :: new :: done, wrong)
+      | (new, wrong), block => (block :: rest :: new :: done, wrong)
     (done.reverse.flatten, wrong)
 
 /-- The tokens `toks` of a file with inline MLIR as calls, and the first text or operation of it that the

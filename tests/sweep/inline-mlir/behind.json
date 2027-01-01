@@ -24,9 +24,15 @@
     "inline-mlir/cm_nopred": 2501,
     "inline-mlir/cm_true": 2501,
     "inline-mlir/fs_cmp": 2501,
+    "inline-mlir/sf_conditional": 2501,
+    "inline-mlir/sf_type_of": 2501,
+    "inline-mlir/sn_later_bool": 2501,
+    "inline-mlir/sn_later_const": 2501,
+    "inline-mlir/sn_later_ct": 2501,
+    "inline-mlir/sn_later_index": 2501,
+    "inline-mlir/sn_later_var": 2501,
     "inline-mlir/ty_paramsub": 2501,
     "inline-mlir/ty_result_ref": 2501,
-    "inline-mlir/us_enumlen": 2501,
-    "inline-mlir/wp_same_builtin": 2501
+    "inline-mlir/us_enumlen": 2501
   }
 }

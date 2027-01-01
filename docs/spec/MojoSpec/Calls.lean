@@ -24,6 +24,7 @@ import MojoSpec.Core.ReferenceResult
 import MojoSpec.Parse.FunctionConversions
 import MojoSpec.Parse.MathTraits
 import MojoSpec.Parse.ManyUpdates
+import MojoSpec.Parse.IndexNames
 import MojoSpec.Parse.IndexerSource
 import MojoSpec.Parse.VariadicValues
 import MojoSpec.Parse.OriginFunctions
@@ -126,6 +127,8 @@ of the parameters. The later chapters only know such calls.
 {includeReadable "." MojoGrimoire.Parse.ManyUpdates "Augmented assignments with several getters or setters" MojoSpec.Parse.ManyUpdates (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.IndexerSource "Values that stand for an index" MojoSpec.Parse.IndexerSource (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.IndexNames "Names of the type that takes an index" MojoSpec.Parse.IndexNames (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.BindCalls "Binding every call of a statement" MojoSpec.Parse.BindCalls (level := 1)}
 

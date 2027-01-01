@@ -47,7 +47,8 @@ running it: a chain of operations of a processor, without a branch.
    `ec_struct`, `ec_constant`, `ec_where`), with variables, calls of others like it,
    parameters in brackets, names and defaults (`ec_locals`, `ec_nested`,
    `ec_cond_flag`, `ec_static`, `ec_brackets`, `ec_keyword`, `ec_default`, `ec_uint8`,
-   `ec_sum`). The call of any other function equals only the same call, with
+   `ec_sum`). The function and its struct may have parameters that are types (`tp_*`), and the
+   body constants, also one that is a type (`lc_*`). The call of any other function equals only the same call, with
    `@always_inline("nodebug")` too (`ec_plain*`, `ec_nodebug`, `ec_struct_plain`).
 
 The error comes at the end of the function's body: after its own type errors (`x_type`,
@@ -63,5 +64,5 @@ errors, `q_*` combinations, and `ec_*` calls in types.
 
 ## Status
 
-The model follows these rules. `behind.json` lists what it leaves out, of which nothing
-is about the decorator: a parameter of the type `StringLiteral` (`c_strlit`).
+The model follows these rules. `behind.json` lists what it leaves out: a parameter of the type
+`StringLiteral` (`c_strlit`, `tp_strlit`), and a constant of a type parameter in such a body (`tp_member`).

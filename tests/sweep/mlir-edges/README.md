@@ -16,7 +16,8 @@ probes behind has a size limit. They use the template of `inline-mlir`.
 | `eo_`, `ep_`, `xb_` | two errors in one operation |
 | `na_`, `ob_` | the names `__mlir_*` as names of the program, and operations with no call |
 | `nm_` | these names as those of fields, methods, arguments and parameters |
-| `sc_` | the block in which a name of the program hides one of them |
+| `sc_`, `ol_` | the block in which a name of the program hides one of them, `ol_` with blocks on one line |
+| `sn_`, `sf_`, `tp_` | in `inline-mlir/scoped_names_*`: what is `Int` where `mlir_value` is given |
 | `vi_` | `__mlir_index__()` of a vector of several lanes |
 | `tx_`, `at_`, `ty_`, `tk_` | texts of attributes, types and operations |
 | `lo_`, `ow_` | variables of loops over indices |
@@ -60,6 +61,20 @@ A call of a function with `@always_inline("builtin")` in a function that runs is
 - this holds for a static method too. A method on a value is never known.
 
 A division without a result in such a call is no error when `_ =` drops it (`kc_zerobrun`).
+
+The function may have parameters that are types, and so may its struct (`tp_*`).
+
+## The names of `Int`
+
+`NAME(mlir_value=i)` takes an index where `NAME` means `Int`. Only the scope of the name decides it:
+
+- The name `Int` in another place changes nothing (`sn_*`): a parameter, a variable, a field, a method, a target of a loop, a
+  comprehension, an `except` or a `case`, or a word of a function type such as `def(mut Int) thin -> None`.
+- A declaration in a block counts after it and in that block: before `var Int = 3`, `Int` is the type (`sn_before`, `sn_block`).
+- A constant that stands for `Int` is one of its names: in the file, a block or a struct, and with parameters in brackets, by
+  place, by name or by default (`sf_*`). A function with `@always_inline("builtin")` sees them as any other does.
+- A block on the line of its `for`, `if`, `else`, `while`, `try` or `def` is a block as well: what it declares hides
+  `__mlir_attr` no further (`ol_*`).
 
 ## Likely bugs of the compiler
 

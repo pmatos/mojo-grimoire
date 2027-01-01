@@ -1,5 +1,5 @@
 import MojoGrimoire.Parse.CallNames
-import MojoGrimoire.Parse.InputSource
+import MojoGrimoire.Parse.IndexNames
 
 /-!
 The values that stand for an index (#2047), as declarations in the language itself: the
@@ -75,43 +75,6 @@ def namesFunction (f : Name) (toks : List Token) : Bool :=
   let binds (before after : Tok) : Bool := [.sym ":", .sym "=", .ident "in"].contains after ||
     ["var", "ref", "for", "comptime", "def", "read", "mut", "deinit", "import", "as"].any (before == .ident ·)
   uses.any (·.1.tok != .sym ".") && !uses.any fun (a, _, c) => binds a.tok c.tok
-
-/-- How often the program `prog`, with the tokens `toks`, gives the name `f` a meaning, at least: as what a word declares, as
-a parameter or a variable with a type, or as a target of several. A member of a type gives it none. -/
-def timesBound (prog : Program) (toks : List Token) (f : Name) : Nat :=
-  let members := (prog.structs.flatMap fun sd => sd.methods.map (·.name) ++ sd.fields.map (·.1)) ++
-    (prog.constants.filter (·.owner.isSome)).map (·.name)
-  let around := (((⟨.newline, 0⟩ : Token) :: toks).zip (toks.zip (toks.drop 1))).filter (·.2.1.tok == .ident f)
-  (· - members.count f) <| around.countP fun (a, _, c) =>
-    ["var", "ref", "for", "comptime", "def", "struct", "trait", "read", "imm", "mut", "deinit", "out", "import", "as"].any (a.tok == .ident ·) ||
-      c.tok == .ident "in" || c.tok == .sym ":" && ["(", ",", "["].any (a.tok == .sym ·) ||
-      c.tok == .sym "=" && [.sym ",", .newline].contains a.tok
-
-/-- Whether the name `f` is the one that the parser gives a type of one lane of `Int`, such as `Scalar[DType.int]`. -/
-def namesIntLane (f : Name) : Bool := (VectorTy.ofName? f).any (·.ty == .num (.int .int))
-
-/-- The names of `Int` in the whole of the program `prog`, with the tokens `toks`: `Int` itself if nothing takes the name, and
-each constant of the file that stands for one of them, when its name has no other meaning. -/
-def indexNumberNames (toks : List Token) (prog : Program) : List Name :=
-  let own := prog.structs.map (·.name) ++ prog.funs.map (·.name) ++ prog.constants.map (·.name) ++ prog.imported
-  let start := if own.contains "Int" || timesBound prog toks "Int" > 0 then [] else ["Int"]
-  prog.constants.foldl (init := start) fun names c => match c.value with
-    | some (.place (.var x)) =>
-      if c.owner.isNone && c.sig.params.isEmpty && (names.contains x || namesIntLane x) && timesBound prog toks c.name == 1 then c.name :: names else names
-    | _ => names
-
-/-- The program `prog`, with the tokens `toks`, where each call `Int(mlir_value=i)` is the number of the index `i`. What a
-name means tells: one that has that meaning only in a part of the program is read with its scope
-(`MojoGrimoire.Comptime.namedIndexValue?`). -/
-def withIndexValues (toks : List Token) (prog : Program) : Program :=
-  if !toks.any (·.tok == .ident "mlir_value") then prog else
-  let names := indexNumberNames toks prog
-  let value (e : Expr) : Expr := match e with
-    | .call f [a] => match splitKeyword a with
-      | (some "mlir_value", i) => if names.contains f || namesIntLane f then .call mlirValueOf [i] else e
-      | _ => e
-    | e => e
-  mapConstants (mapFuns prog (FunDecl.mapIn id value)) value
 
 /-- The program `prog`, parsed from the tokens `toks`, with the declarations of
 `indexerSource` and of `indexSource` after its own if it writes a name of theirs that it

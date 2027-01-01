@@ -1,0 +1,10 @@
+{"template": "whole.template", "cases": [
+{"name": "ln_int", "statements": ["def f(g: def(Int) thin -> Int) -> Int: return g(3)\ndef main():\n    print(f(lambda Int: Int + 1))"], "outcome": "finished", "stdout": ["4"]},
+{"name": "ln_x", "statements": ["def f(g: def(Int) thin -> Int) -> Int: return g(3)\ndef main():\n    print(f(lambda x: x + 1))"], "outcome": "finished", "stdout": ["4"]},
+{"name": "ln_string", "statements": ["def f(g: def(Int) thin -> Int) -> Int: return g(3)\ndef main():\n    print(f(lambda String: String + 1))"], "outcome": "finished", "stdout": ["4"]},
+{"name": "ln_bool", "statements": ["def f(g: def(Int) thin -> Int) -> Int: return g(3)\ndef main():\n    print(f(lambda Bool: Bool + 1))"], "outcome": "finished", "stdout": ["4"]},
+{"name": "ln_float", "statements": ["def f(g: def(Float64) thin -> Float64) -> Float64: return g(3)\ndef main():\n    print(f(lambda Float64: Float64 + 1))"], "outcome": "finished", "stdout": ["4.0"]},
+{"name": "ln_int_ret", "statements": ["def f(g: def(Int) thin -> Int) -> Int: return g(3)\ndef main():\n    var k = f(lambda Int: Int)\n    print(k)"], "outcome": "finished", "stdout": ["3"]},
+{"name": "ln_fn", "statements": ["def f(Int: Int) -> Int: return Int + 1\ndef main():\n    print(f(3))"], "outcome": "rejected", "class": "valueAsType", "diagnostic": "cannot use a dynamic value in type specification"},
+{"name": "ln_nested_fn", "statements": ["def main():\n    def f(Int: Int) -> Int: return Int + 1\n    print(f(3))"], "outcome": "rejected", "class": "valueAsType", "diagnostic": "cannot use a dynamic value in type specification"}
+]}

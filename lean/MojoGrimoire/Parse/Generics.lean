@@ -150,7 +150,10 @@ def construct (t : Ty) (args : List Expr) : Expr :=
   | .num k => .call k.name args
   | .listIter _ (.pointer ..) => .list t args
   | .array .. => .call (Print.tyText t) args
-  | t => if args.any fun e => (splitKeyword e).1.isSome then .call (Print.tyText t) args else .list t args
+  | t =>
+    -- `inferWrapped` and `optionalCreation` read the name `value`.
+    let named := args.map fun e => (splitKeyword e).1
+    if named.any (·.isSome) && !(namesOptional t && named == [some "value"]) then .call (Print.tyText t) args else .list t args
 
 /-- The names of the types and calls in a declaration with the type
 names `σ` replaced: the type arguments of

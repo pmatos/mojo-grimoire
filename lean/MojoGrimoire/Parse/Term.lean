@@ -383,9 +383,10 @@ def appliedTerm (x : Name) (t : Ty) (values args : P (List Expr)) (value : P Exp
     let (names, es) := ((← given).map splitKeyword).unzip
     return .expr (if names.all (·.isNone) then .list t es else .call (noMatchName x) es)
   if (x == "Optional" || x == "Tuple") && !copies && (← atSym "(") && spelledOut 0 (← get).toks then
-    let (names, es) := ((← given).map splitKeyword).unzip
+    let args ← given
+    let (names, es) := (args.map splitKeyword).unzip
     let fits := names.all (·.isNone) || x == "Optional" && names == [some "value"]
-    return .expr (if fits then .list t es else .call (noMatchName x) es)
+    return .expr (if fits then .list t args else .call (noMatchName x) es)
   .expr <$> appliedCall t values args value
 
 /-- Reads `.c` or `.c(…)`, a case or another member of the type that is

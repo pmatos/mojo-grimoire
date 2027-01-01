@@ -56,7 +56,7 @@ last, for a construction without arguments, and so are those of `Box(copy=b)` an
 ```pins
 MojoGrimoire.Comptime.initOpen 7907256820679140002
 
-MojoGrimoire.Comptime.constructed 4049134007654323028
+MojoGrimoire.Comptime.constructed 14856841242421941245
 
 MojoGrimoire.Comptime.callOf 16882478582807992544
 

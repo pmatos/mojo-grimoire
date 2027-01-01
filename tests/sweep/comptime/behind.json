@@ -2,6 +2,11 @@
   "note": "Probes of tests/sweep/comptime/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
     "comptime/lp_none": 2501,
+    "comptime/lz_chain": 2501,
+    "comptime/lz_fn": 2501,
+    "comptime/lz_later": 2501,
+    "comptime/lz_recursive_alias": 2501,
+    "comptime/lz_var": 2501,
     "comptime/order1_a7": 2501,
     "comptime/order1_a8": 2501,
     "comptime/order1_b2": 2501,

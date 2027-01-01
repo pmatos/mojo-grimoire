@@ -52,6 +52,9 @@ behaved alike. The `random_*` probes of `comptime-if/` and
      A vector, a `StaticTuple` and a `Variant` may be constants, parameters and parts of
      other constants (`vc_*`). A text that is known at compile time is a
      `StaticString`, and stays one as a field, an argument or a result (`ss_*`).
+   - In a block it is computed at its first use by something that is no constant, and sees all that the block
+     declares before that use, also after the constant (`lz_*`): with a global `n = 3`, `comptime k = n + 1`, then
+     `comptime n = 7` and `print(k)` give 8. The model reads it where it is declared.
    - `comptime a, b = 1, 2` declares two (`const_multi*`). `comptime (a, (b, _)) = e`
      takes a tuple apart, at the top level and in a block, but not in a struct, and
      has no type after the pattern. `comptime _ = e` declares nothing, though `e` is

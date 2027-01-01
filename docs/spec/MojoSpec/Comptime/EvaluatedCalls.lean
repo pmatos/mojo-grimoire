@@ -20,7 +20,8 @@ brackets too.
 :::readable MojoGrimoire.Comptime.evaluatedIn MojoGrimoire.Comptime.namesIn MojoGrimoire.Comptime.evaluatedCalls
 *Rule: its call is its body.* In a type, a constant or a claim, a call of an evaluated function
 is what its body returns, with the arguments in place of the parameters. The call of any
-other function is opaque, and equals only the same call:
+other function is opaque, and equals only the same call. A parameter in brackets that is a type
+has no value there, and neither has a constant of the body that is one:
 ```
 @always_inline("builtin")
 def two_more(n: Int) -> Int:
@@ -37,11 +38,11 @@ MojoGrimoire.Comptime.placedAs 7507263692841700956
 
 MojoGrimoire.Comptime.plainNumber 2299152235671798
 
-MojoGrimoire.Comptime.boundValues 6262120339421496352
+MojoGrimoire.Comptime.boundValues 4788620665683949369
 
-MojoGrimoire.Comptime.evaluatedFunction? 352199128865781319
+MojoGrimoire.Comptime.evaluatedFunction? 8370976195033347972
 
-MojoGrimoire.Comptime.evaluatedIn 4312844077577726756
+MojoGrimoire.Comptime.evaluatedIn 3092132210724861213
 
 MojoGrimoire.Comptime.namesIn 6812166051244423420
 

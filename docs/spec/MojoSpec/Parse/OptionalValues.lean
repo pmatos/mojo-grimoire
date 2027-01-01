@@ -20,7 +20,8 @@ braces does not: `{x}` calls the initializer.
 :::readable MojoGrimoire.Parse.optionalCreation
 *Rule: a construction.* `Optional[T](x)` holds $`x`, converted to $`T` as an
 argument is. `Optional[T]()`, `Optional[T](None)` and `Optional[T](NoneType())` are empty, and
-`Optional[T](o)` of an `Optional[T]` is $`o` itself.
+`Optional[T](o)` of an `Optional[T]` is $`o` itself. `Optional[T](value=x)` holds $`x` too, and no `Optional[T]` is a value
+that it can hold, so `Optional[T](value=o)` is `noMatchingInit`.
 :::
 
 :::readable MojoGrimoire.Parse.libraryInit
@@ -72,9 +73,9 @@ $`T` beside it optional ones of that type.
 ```pins
 MojoGrimoire.Parse.sameValue 11273778020656137154
 
-MojoGrimoire.Parse.inferWrapped 381306419815156841
+MojoGrimoire.Parse.inferWrapped 16612242955954037358
 
-MojoGrimoire.Parse.optionalCreation 10972247792980954075
+MojoGrimoire.Parse.optionalCreation 16755277628988615595
 
 MojoGrimoire.Parse.bareOptional 17511888990531132424
 

@@ -275,6 +275,8 @@ def Expr.typedOutside (sc : TypedScope) (env : TyEnv) : Expr → Option String
   | .binary _ a b =>
     Expr.typedOutside sc env a <|> Expr.typedOutside sc env b <|>
       sc.foreignTextOutside env none a <|> sc.foreignTextOutside env none b
+  | .list t [.call "$keyword value" es] =>
+    if namesOptional t then Expr.listTypedOutside sc env es else some (outsideKeyword "value")
   | .list _ es | .listInit _ es =>
     Expr.listTypedOutside sc env es
   | .withDrops e _ _ _ | .temp _ e => Expr.typedOutside sc env e

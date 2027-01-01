@@ -158,7 +158,7 @@ MojoGrimoire.Parse.collectionValue 13286511710954979711
 
 MojoGrimoire.Parse.openCollection? 9451016870854459132
 
-MojoGrimoire.Parse.appliedTerm 9474310571648112392
+MojoGrimoire.Parse.appliedTerm 15021233855956433020
 
 MojoGrimoire.Parse.misfitCall 17293650282564878296
 
