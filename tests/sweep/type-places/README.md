@@ -106,5 +106,5 @@ a member of a parameter in brackets or of `*x` (`va_m_*`, `va_tp_nm`), a number 
 two brackets (`va_p_em`, `va_p_two`), `List[x.MAX]` (`va_p_lsm`), a conditional type that is called (`t_expr_if_ctor`), an `Optional.value(3)` whose argument would have to become an `Optional` (`ts_opt_convert`),
 a changing method whose receiver is a literal (`ts_list_notlist`), `Float64.__floor__` (`ts_float`), methods of a dictionary, a set or a view where a type stands (`mb_dict_get`,
 `mb_set_add`, `mb_span_len`), brackets before a member (`br_40`), a call of
-a name, a `Variant` or a method with empty brackets (`br_81`, `eb_*`), and a type that a `for` or an `if` takes
-(`n_list_for`, `n_list_if`).
+a name, a `Variant` or a method with empty brackets (`br_81`, `eb_*`), a type that a `for` or an `if` takes
+(`n_list_for`, `n_list_if`), and a method of an applied struct as a type, `P[Int].f` (`i_meth_as_type`).

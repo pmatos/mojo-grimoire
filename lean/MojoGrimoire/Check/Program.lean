@@ -138,6 +138,7 @@ def checkFun (prog : Program) (strict : Bool) (phase : Phase) (stage : Stage) (f
     checkSignature prog fd
     refsPresent prog fd.name fd
     checkSpecialFunction fd
+  checkLibraryMember prog fd
   checkBody prog strict phase stage fd (owner := some none) (resolved := resolved)
 
 /-- Checks a method of the struct `s`: its signature (`methodHead`),
@@ -194,8 +195,8 @@ def memberCheck (prog : Program) (strict : Bool) (sd : StructDecl) (resolved : R
 
 /-- Checks that every field of the struct `sd` can be copied as `sd`
 declares its values are: at all for `Copyable`, implicitly for
-`ImplicitlyCopyable`, unless `sd` has a copy initializer of its own. The first field that cannot is the error, since the
-compiler cannot synthesize the copy initializer from it (#164). A field
+`ImplicitlyCopyable`, unless `sd` has a copy initializer of its own. The first field that cannot
+is the error (#164). A field
 that can be copied but leads to a cycle of fields that the compiler
 rejects when it is copied is the error at its place too, located at the
 struct on the cycle that the compiler names (`copyCycle`). One that only a claim
@@ -208,7 +209,7 @@ def checkCopying (prog : Program) (sd : StructDecl) :
       | .none => true
       | .explicit => copies != Copying.none
       | .implicit => copies == Copying.implicit
-    unless ok do throw ⟨sd.name, CheckError.uncopyableField sd.name f t⟩
+    unless ok || prog.holdsGiven t "Copyable" do throw ⟨sd.name, CheckError.uncopyableField sd.name f t⟩
     if sd.copying != .none then
       if let some v := copyCycle prog t then throw ⟨v, .recursiveStruct v⟩
 

@@ -268,10 +268,9 @@ Each of these probes stands for a whole class of declarations, not for one progr
 result whose type has such a view in brackets. One more is `def f(x: Optional[BorrowedFileDescriptor]) -> Int`, which the
 compiler refuses and the model takes.
 
-Six more probes are behind, each by a rule of another feature that also fails for a struct of the program (#2501):
+Five more probes are behind, each by a rule of another feature that also fails for a struct of the program (#2501):
 
 - `xr_param_default`: a struct as a parameter in brackets is compared by its text, not by its value.
-- `mo_helper`: a struct of another module that must be ended cannot end its own field in `finish(deinit self)`.
 - `br_function_type`: the type of a function that takes a view, `def(V) -> None`, is refused as the type of a parameter.
 - `nm_owned`, `nm_owned_read_only`: after `Pointer(to=o)`, an `Optional` that must be ended counts as lost
   (`explicit-destruction/ed_optional_pointer_*`).

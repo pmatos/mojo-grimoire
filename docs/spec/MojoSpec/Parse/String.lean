@@ -125,7 +125,7 @@ MojoGrimoire.Parse.textWriterName 16983214593945552698
 
 MojoGrimoire.Check.textWriterMethod 5684101453718703871
 
-MojoGrimoire.Check.printable 16998723516152850837
+MojoGrimoire.Check.printable 11959962396629291049
 
 MojoGrimoire.Parse.ownText 8815707698918341388
 

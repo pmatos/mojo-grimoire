@@ -58,6 +58,7 @@ A full one is written as what it holds, and an empty one as `None`.
 is copied, moved and destroyed as a $`T` is, compares when a $`T` does, can
 be written when a $`T` can, and is `RegisterPassable` when $`T` is. It has `or_else`, which destroys one of two values,
 when a $`T` can be destroyed.
+A trait that only an extension gives $`T` does not count for this.
 Whatever it holds, it is `Boolable`, `Defaultable` and `Iterable`.
 :::
 
@@ -78,7 +79,7 @@ MojoGrimoire.Parse.optionalEquality 13603067498667436125
 
 MojoGrimoire.Parse.optionalWriter 9137815518165752812
 
-MojoGrimoire.Parse.optionalDecl 4569190721792236121
+MojoGrimoire.Parse.optionalDecl 4885447430526455872
 
 MojoGrimoire.Parse.construction 3532579878215618995
 

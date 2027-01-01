@@ -186,8 +186,8 @@ def optionalWriter (s : Name) (niche : Option (List Name)) : FunDecl :=
 
 /-- The struct of the optional values of the type `t`, named `s`. -/
 def optionalDecl (prog : Program) (s : Name) (t : Ty) : StructDecl :=
-  let writes := t != .noneType && printable prog t
-  let equal := t != .noneType && equatable prog t
+  let writes := t != .noneType && heldPrintable prog t
+  let equal := t != .noneType && heldEquatable prog t
   let niche := nicheOf? prog.structs (.mk fun _ => structLayouts prog.structs prog.decorators) 64 t
   { name := s, fields := [(heldField, .list t)], copying := copyingOf prog t, fieldwiseInit := true
     statics := if emptiesAfter s then [emptyAfter .noneType, emptyAfter noneTy] else []
@@ -197,6 +197,6 @@ def optionalDecl (prog : Program) (s : Name) (t : Ty) : StructDecl :=
       (fd.name != "deinit_with" || !(t matches .fn ..) || Check.validTy prog t)) ++ (if equal then optionalEquality s niche else []) ++
       (if writes then [optionalWriter s niche] else [])
     conformances := ownTraits prog [t] ++ ["Boolable", "Defaultable", "Iterable", "IterableOwned"] ++
-      (if equal then ["Equatable"] else []) ++ ["Writable", "RegisterPassable"].filter (fun k => (k != "Writable" || t != .noneType) && conformsTo prog t k) }
+      (if equal then ["Equatable"] else []) ++ ["Writable", "RegisterPassable"].filter (fun k => (k != "Writable" || t != .noneType) && conformsTo prog t k && !prog.holdsGiven t k) }
 
 end MojoGrimoire.Parse

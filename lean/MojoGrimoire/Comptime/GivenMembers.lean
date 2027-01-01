@@ -1,0 +1,67 @@
+import MojoGrimoire.Comptime.GivenTraits
+import MojoGrimoire.Comptime.Requirements
+import MojoGrimoire.Comptime.Conditions
+import MojoGrimoire.Comptime.Conformance
+
+/-!
+What a trait misses in a struct that an extension gives it to (#2503).
+
+A constant that the trait declares must be one of the struct itself, a default one too. A method whose type names such
+a constant never meets a requirement, whoever declares it, and the traits that say how values are copied, moved, destroyed
+and iterated cannot come from an extension.
+-/
+
+namespace MojoGrimoire.Comptime
+
+open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
+
+/-- The traits of the prelude that a struct has by its own declaration alone. -/
+def ownTraitsOnly : List Name :=
+  ["Copyable", "Movable", "Deinitable", "Iterable", "IterableOwned", "Iterator", "RegisterPassable", "TrivialRegisterPassable"]
+
+/-- The struct `sd`, made of one of the program `source`, as the bodies see it when its extensions give it a trait that
+says how values are copied, moved or destroyed. The struct does not meet that, which is reported after the errors of
+the bodies (`declaredGiven`). -/
+def withGivenValues (source : Program) (sd : StructDecl) : StructDecl :=
+  match ((source.extensionsOf sd.name).flatMap (·.traits)).filter ["ImplicitlyCopyable", "Movable", "Deinitable"].contains with
+  | [] => sd
+  | ks => withTraits sd ks
+
+/-- The first trait that an extension gives the struct `sd` of the program `source` and that needs a member which no
+extension can give. -/
+def lacksForGiven (source : Program) (sd : StructDecl) : Option Name :=
+  let own := boundNames source (source.structs.length + 1) sd.conformances
+  let isOwn (c : CtConst) := c.owner == some sd.name && !(source.extensionsOf sd.name).any (·.constants.contains c.name)
+  -- A method with a `where` of its own meets nothing.
+  let conditional (m : Name) :=
+    let of := (sd.methods.zipIdx.filter (·.1.name == m)).map (·.2)
+    !of.isEmpty && of.all fun k => (whereOf source sd k).isSome
+  (source.extensionsOf sd.name).findSome? fun e =>
+    -- One that stands away from both the struct and the trait needs as much.
+    let e := { e with traits := e.traits ++ e.orphans, orphans := [] }
+    let builtin := (givenBounds source e).find? fun k => ownTraitsOnly.contains k && !own.contains k &&
+      !((k == "Movable" || k == "Deinitable") && !sd.optsOut k && ((conditionsOf source sd).lookup k).isNone)
+    builtin <|> ((givenDecls source sd e).find? fun tr =>
+      let cs := source.constants.filter (·.owner == some tr.name)
+      cs.any (fun c => !source.constants.any fun d => isOwn d && d.name == c.name) ||
+        tr.methods.any (conditional ·.name) ||
+        tr.methods.any fun fd => (fd.result :: fd.params.map (·.ty)).any fun t =>
+          ((Print.tyText t).splitOn "Self.").tail.any fun s =>
+            cs.any (·.name == (s.takeWhile fun c => c.isAlphanum || c == '_').toString)).map (·.name)
+
+/-- Checks that what the extensions of the struct `sd` give it has all that it needs. -/
+def declaredGiven (r : Reader) (sd : StructDecl) : M Unit := do
+  let { source, out, givers, extended, .. } ← get
+  -- What an extension gives a type of the library is no method of its declaration.
+  if givers.isEmpty && source.extensions.isEmpty || extended.contains sd.name then return
+  let some made := findStruct out sd.name | return
+  let given := (source.extensionsOf sd.name).flatMap (givenDecls source sd)
+  -- A method of the struct itself, or of an extension, holds only under the condition of the struct, which none of these proves.
+  unless ((signature? source sd.name).getD {}).claims.isEmpty do
+    if let some tr := given.find? fun tr => tr.methods.any (tr.requires ·) then
+      return ← addLate sd (.traitConformance sd.name tr.name)
+  if let some k := lacksForGiven source sd then return ← addLate sd (.traitConformance sd.name k)
+  if let some k := unmetGiven { out with decorators := source.decorators } made then return ← addLate sd (.traitConformance sd.name k)
+  if source.constants.any fun c => given.any fun tr => c.owner == some tr.name then declaredMembers r sd given
+
+end MojoGrimoire.Comptime

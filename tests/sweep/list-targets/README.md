@@ -101,5 +101,7 @@ not do yet is in `behind.json`:
 - the move of an array moves each of its elements, and in the model only the
   whole (`n_*`, #1593);
 - a `for ref` over a list literal (`place1_c7`);
+- `var p: P = [1, 2]` for a struct with an initializer that has `*a: Int` and
+  `__list_literal__: NoneType` (`ol_nonetype`);
 - a tuple of targets that gives its value to the target before it (`va_24`,
   `va_25`).

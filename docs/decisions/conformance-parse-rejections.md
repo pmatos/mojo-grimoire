@@ -23,8 +23,9 @@ adds its programs ([moving the pin](conformance-pin.md#parse-rejections)).
 The list includes
 [struct bodies and docstrings](conformance-parse-docstrings.md). Which
 of several errors comes first is on
-[parse order](conformance-parse-order.md), and programs of several files are
-[here](conformance-parse-files.md).
+[parse order](conformance-parse-order.md), programs of several files are
+[here](conformance-parse-files.md) and extensions
+[here](conformance-parse-extensions.md).
 
 | Program | Compiler's first error | Guard |
 |---|---|---|

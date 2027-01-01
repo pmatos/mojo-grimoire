@@ -127,9 +127,9 @@ MojoGrimoire.Parse.borrowReturned 12332865618774445651
 
 MojoGrimoire.Parse.borrowReturnedIn 12841862630703243879
 
-MojoGrimoire.Parse.inferFun 17036444785794339049
+MojoGrimoire.Parse.inferFun 10332589484351703318
 
-MojoGrimoire.Parse.inferStruct 17090062889218876520
+MojoGrimoire.Parse.inferStruct 13173683642535705262
 
 MojoGrimoire.Parse.inferProgram 1075477745676165813
 

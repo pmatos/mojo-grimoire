@@ -37,5 +37,5 @@ MojoGrimoire.Parse.innerNames 16322197893577111806
 
 MojoGrimoire.Parse.declaresAgain 3868389378063121156
 
-MojoGrimoire.Parse.needsOwnNames 11684856327572340332
+MojoGrimoire.Parse.needsOwnNames 10571640523985445793
 ```

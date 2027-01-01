@@ -1,4 +1,4 @@
-import MojoGrimoire.Comptime.PrintedName
+import MojoGrimoire.Comptime.GivenTraits
 import MojoGrimoire.Comptime.VectorTypes
 import MojoGrimoire.Comptime.LiteralType
 import MojoGrimoire.Parse.DTypeSource
@@ -38,8 +38,8 @@ def conformsTrivially (t : Ty) (base m : Name) : M Expr := do
   pure (.bool holds)
 
 /-- `conforms_to(t, K)` for the traits `ks`, joined by `&`. For a type parameter
-whose bounds do not give the trait it is not known. -/
-def conforms (t : Ty) (ks : List Name) : M Expr := do
+whose bounds do not give the trait it is not known. The question stands in the declaration `inside`. -/
+def conforms (t : Ty) (ks : List Name) (inside : Name := "") : M Expr := do
   -- The type of one function has no declaration to name a trait.
   if isFunctionType t then return .bool false
   let parts ← (ks.flatMap namedTraits).mapM fun k => do
@@ -53,7 +53,7 @@ def conforms (t : Ty) (ks : List Name) : M Expr := do
         | .struct a => a
         | _ => ""
       if let some (_, _, _, e) := st.conforms.find? fun (b, l, _) => a == b && k == l then return e
-      let met := meetsBound st.out t k st.withLibrary
+      let met ← st.conformsIn t k inside
       if !isArchetype st.out a || met then return .bool met
       let key := s!"conforms_to({a}, {k})"
       let e ← symbolFor (.other key) .bool

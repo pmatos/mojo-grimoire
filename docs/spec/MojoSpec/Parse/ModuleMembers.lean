@@ -35,11 +35,11 @@ MojoGrimoire.Parse.joinDocstrings 3003846430678119496
 
 MojoGrimoire.Parse.HeldMember 15250856950233636907
 
-MojoGrimoire.Parse.Held 17233767537636425861
+MojoGrimoire.Parse.Held 14144362510674837111
 
 MojoGrimoire.Parse.memberNameOf 3003313648629949186
 
-MojoGrimoire.Parse.holdItem 11473136796552548085
+MojoGrimoire.Parse.holdItem 2655825754527074039
 
 MojoGrimoire.Parse.Held.all 15412769544778368694
 

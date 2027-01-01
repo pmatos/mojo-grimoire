@@ -47,7 +47,7 @@ MojoGrimoire.Comptime.visitedType 3132693066702197628
 
 MojoGrimoire.Comptime.declaredStep 4034165581197592430
 
-MojoGrimoire.Comptime.declaredBlock 17063088089343258654
+MojoGrimoire.Comptime.declaredBlock 13981418285335091223
 
 MojoGrimoire.Comptime.inOtherFile 16877179063336724805
 
@@ -59,5 +59,5 @@ MojoGrimoire.Comptime.repeatedConstants 13991011957259315855
 
 MojoGrimoire.Comptime.blockNames 10620338399782375815
 
-MojoGrimoire.Comptime.signatureFacts 12958379613215613238
+MojoGrimoire.Comptime.signatureFacts 6459208212455091975
 ```

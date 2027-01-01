@@ -29,7 +29,7 @@ elements from the first argument.
 :::readable MojoGrimoire.Comptime.staticOpen
 *Rule: calling a static method.* In a call of a static method on a struct
 without brackets, `Box.make(4)`, the parameters of the struct come from the
-arguments. One that is named with its origins, `V[origin_of(a)].make(p)`, has these. A struct
+arguments. `Box.get(b)`, the call of a method that takes `self`, has those of `b`. One that is named with its origins, `V[origin_of(a)].make(p)`, has these. A struct
 that the program does not have, or a method that it lacks, is an `unknownAttribute`.
 :::
 
@@ -44,5 +44,5 @@ MojoGrimoire.Comptime.callFamily 11372924969113091553
 
 MojoGrimoire.Comptime.receiverMeaning 11666259682274414262
 
-MojoGrimoire.Comptime.staticOpen 2245549474666502017
+MojoGrimoire.Comptime.staticOpen 8483159640798319350
 ```
