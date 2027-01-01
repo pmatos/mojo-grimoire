@@ -20,7 +20,7 @@ neither does a type of a function, such as `def(mut Int) thin -> None`, which de
 
 :::readable MojoGrimoire.Parse.numberName MojoGrimoire.Parse.NumberName MojoGrimoire.Parse.namesIntLane MojoGrimoire.Parse.paramsInBrackets MojoGrimoire.Parse.applied? MojoGrimoire.Parse.numberFuel
 *Definition: the names of `Int`.* These are `Int` itself, `Scalar[DType.int]`, and each constant that stands for a name of `Int`: one of
-the file, of a block or of a struct. A constant with parameters in brackets is one when its value is, with the arguments in the
+the file, of a block, or of a struct or a trait that it conforms to. A constant with parameters in brackets is one when its value is, with the arguments in the
 place of its parameters: after `comptime Same[T: AnyType] = T`, `Same[Int]` is a name of `Int`.
 :::
 
@@ -35,7 +35,7 @@ MojoGrimoire.Parse.Stmt.blockIndexValues 15383176731582169106
 
 MojoGrimoire.Parse.declaredNumbers 9080576168224009992
 
-MojoGrimoire.Parse.numberName 6207143032494545258
+MojoGrimoire.Parse.numberName 3712597365433708919
 
 MojoGrimoire.Parse.NumberName 4441426944119694013
 

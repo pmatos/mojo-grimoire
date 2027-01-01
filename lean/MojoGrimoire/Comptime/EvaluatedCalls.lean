@@ -46,7 +46,14 @@ def evaluatedFunction? (prog : Program) : Expr → Option (FunDecl × List (Name
     | some (g, [.brackets given]) => free g given args
     | _ => free f [] args
   | .callValue _ (.place (.index (.var f) i)) args => free f (indexArgs i) args
-  | .method p m args => do
+  | .callValue _ (.place (.index (.field p m) i)) args => member p m (indexArgs i) args
+  | .method p m args => match nameParts m with
+    | some (m, [.brackets given]) => member p m given args
+    | _ => member p m [] args
+  | _ => none
+where
+  /-- The static method `m` of the type `p`. -/
+  member (p : Place) (m : Name) (given : List BracketArg) (args : List Expr) := do
     -- `Self.n` stands in the body for the parameter `n` of the type.
     let (s, ofType) ← match p with
       | .index (.var s) i => some (s, indexArgs i)
@@ -54,17 +61,12 @@ def evaluatedFunction? (prog : Program) : Expr → Option (FunDecl × List (Name
         | some (s, [.brackets given]) => some (s, given)
         | _ => some (s, [])
       | _ => none
-    let (m, given) := match nameParts m with
-      | some (m, [.brackets given]) => (m, given)
-      | _ => (m, [])
     let sd ← findStruct prog s
     let [(fd, k)] := sd.methods.zipIdx.filter (·.1.name == m) | none
     guard (sd.staticAt k)
     let (fd, values) ← fits (signatureKey (some s) m 0) fd given args
     let own ← boundValues (← numbersOf (paramsInBrackets prog s)) [] ofType
     pure (fd, own.map (fun (x, v) => ("Self." ++ x, v)) ++ values)
-  | _ => none
-where
   /-- The function of the program named `f`. -/
   free (f : Name) (given : List BracketArg) (args : List Expr) := do
     let [fd] := prog.funs.filter (·.name == f) | none

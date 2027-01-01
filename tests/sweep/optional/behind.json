@@ -12,6 +12,7 @@
     "optional/kv_bare_text": 2501,
     "optional/kv_bare_type": 2501,
     "optional/kv_bare_typed": 2501,
-    "optional/kv_bare_var": 2501
+    "optional/kv_bare_var": 2501,
+    "optional/kv_star": 2501
   }
 }

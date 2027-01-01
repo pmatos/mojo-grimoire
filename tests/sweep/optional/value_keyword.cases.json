@@ -38,5 +38,10 @@
 {"name": "kv_bare_ct", "statements": ["def main():\n    comptime o = Optional(value=3)\n    print(o.value())"], "outcome": "finished", "stdout": ["3"]},
 {"name": "kv_bare_type", "statements": ["def main():\n    var o = Optional(value=Int)\n    print(1)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
 {"name": "kv_bare_int8", "statements": ["def main():\n    var o: Optional[Int8] = Optional(value=3)\n    print(o.value())"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'Optional[Int]' value to 'Optional[Int8]'"},
-{"name": "kv_plain_int8", "statements": ["def main():\n    var o: Optional[Int8] = Optional(3)\n    print(o.value())"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'Optional[Int]' value to 'Optional[Int8]'"}
+{"name": "kv_plain_int8", "statements": ["def main():\n    var o: Optional[Int8] = Optional(3)\n    print(o.value())"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'Optional[Int]' value to 'Optional[Int8]'"},
+{"name": "kv_and_plain", "statements": ["def main():\n    print(Optional[Int](3, value=4).value())"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "kv_member", "statements": ["def main():\n    print(Optional[Int].T(4), Optional[Optional[Int]](value=Optional[Int](value=3)).value().value())"], "outcome": "finished", "stdout": ["4 3"]},
+{"name": "kv_converted", "statements": ["struct S(Copyable):\n    var x: Int\n    @implicit\n    def __init__(out self, x: Optional[Int]): self.x = x.or_else(9)\ndef main():\n    print(Optional[S](value=Optional[Int](3)).value().x)"], "outcome": "finished", "stdout": ["3"]},
+{"name": "kv_order", "statements": ["def g(n: Int) raises -> Int:\n    print(n)\n    return n\ndef main() raises:\n    print(Optional[Int](value=g(1)).value() + Optional[Int](value=g(2)).value())"], "outcome": "finished", "stdout": ["1", "2", "3"]},
+{"name": "kv_star", "statements": ["def main():\n    var t = (3,)\n    print(Optional[Int](*t).value())"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"}
 ]}

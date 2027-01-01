@@ -65,4 +65,5 @@ errors, `q_*` combinations, and `ec_*` calls in types.
 ## Status
 
 The model follows these rules. `behind.json` lists what it leaves out: a parameter of the type
-`StringLiteral` (`c_strlit`, `tp_strlit`), and a constant of a type parameter in such a body (`tp_member`).
+`StringLiteral` (`c_strlit`, `tp_strlit`), a constant of a type parameter in such a body
+(`tp_member`), and the class of the error of a constant made from an argument (`lc_dynamic`).

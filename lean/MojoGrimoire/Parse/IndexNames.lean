@@ -66,8 +66,11 @@ def numberName (prog : Program) : Nat → List (Name × NumberName) → Expr →
     | .place (.field p k) =>
       if let some (k, args) := applied? k then read σ (.place (.index (.field p k) args)) else
       match read σ (.place p) with
-      | .struct s given => match declared (some s) k with
-        | [c] => if c.name == k then meaning c [("Self", .struct s given)] else .other
+      | .struct s given =>
+        -- A constant that the struct does not declare may be that of a trait.
+        let traits := (findStruct prog s).elim [] fun sd => boundNames prog (prog.structs.length + 1) sd.conformances
+        match ((s :: traits).map fun owner => declared (some owner) k).find? (!·.isEmpty) with
+        | some [c] => if c.name == k then meaning c [("Self", .struct s given)] else .other
         | _ => (given.lookup k).getD .other
       | _ => .other
     | .place (.index p i) =>

@@ -17,7 +17,7 @@ probes behind has a size limit. They use the template of `inline-mlir`.
 | `na_`, `ob_` | the names `__mlir_*` as names of the program, and operations with no call |
 | `nm_` | these names as those of fields, methods, arguments and parameters |
 | `sc_`, `ol_` | the block in which a name of the program hides one of them, `ol_` with blocks on one line |
-| `sn_`, `sf_`, `tp_` | in `inline-mlir/scoped_names_*`: what is `Int` where `mlir_value` is given |
+| `sn_`, `st_`, `sf_`, `tp_` | in `inline-mlir/scoped_names_*`: what is `Int` where `mlir_value` is given |
 | `vi_` | `__mlir_index__()` of a vector of several lanes |
 | `tx_`, `at_`, `ty_`, `tk_` | texts of attributes, types and operations |
 | `lo_`, `ow_` | variables of loops over indices |
@@ -71,7 +71,7 @@ The function may have parameters that are types, and so may its struct (`tp_*`).
 - The name `Int` in another place changes nothing (`sn_*`): a parameter, a variable, a field, a method, a target of a loop, a
   comprehension, an `except` or a `case`, or a word of a function type such as `def(mut Int) thin -> None`.
 - A declaration in a block counts after it and in that block: before `var Int = 3`, `Int` is the type (`sn_before`, `sn_block`).
-- A constant that stands for `Int` is one of its names: in the file, a block or a struct, and with parameters in brackets, by
+- A constant that stands for `Int` is one of its names: in the file, a block, a struct or a trait of it (`st_trait*`), and with parameters in brackets, by
   place, by name or by default (`sf_*`). A function with `@always_inline("builtin")` sees them as any other does.
 - A block on the line of its `for`, `if`, `else`, `while`, `try` or `def` is a block as well: what it declares hides
   `__mlir_attr` no further (`ol_*`).

@@ -146,8 +146,8 @@ nor moved.
 ## Status
 
 The model has `Optional` as a struct over a hidden list of at most one
-element, which gives rules 4 and 6. It agrees on all 486 probes but the 12
-in `behind.json`, in which `Optional(value=x)` has no type in brackets (`kv_bare*`), and on the random programs of
+element, which gives rules 4 and 6. It agrees on all 491 probes but the 13
+in `behind.json`: `Optional(value=x)` with no type in brackets (`kv_bare*`) and `Optional[Int](*t)` (`kv_star`), and on the random programs of
 [tuples](../tuples/README.md#tested-by-prediction), 2,000 of them with
 `Optional`. What `or` and `and` choose is moved out of its operand once, as for any type
 ([ternary](../ternary/README.md), rule 10).
