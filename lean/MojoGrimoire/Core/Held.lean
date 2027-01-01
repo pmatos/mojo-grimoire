@@ -19,6 +19,11 @@ abbrev HeldOrigin := PointerKind × PointerOrigin
 /-- What starts the origins in the name of a struct's type. -/
 def heldMark : String := "${"
 
+/-- What starts the name of an origin parameter that a struct of the library has for an origin in the types it
+holds (`MojoGrimoire.Check.heldSlot`). No program can write it, since a struct may have a parameter `held0` of its
+own. -/
+def heldSlotStart : String := "Self." ++ Name.libraryMark ++ "held"
+
 /-- The characters that part the text of an origin, each with what stands for
 it in a name. -/
 def heldEscapes : List (Char × String) :=

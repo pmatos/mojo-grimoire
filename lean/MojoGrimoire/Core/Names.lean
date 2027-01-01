@@ -25,9 +25,12 @@ def Name.shown (n : String) : String :=
   let plain (c : Char) : Char := if c.toNat ≥ 0xE000 && c.toNat < 0xE080 then Char.ofNat (c.toNat - 0xE000) else c
   if n.startsWith "`" then ((n.drop 1).dropEnd 1).toString.map plain else n
 
+/-- How a name that only a text of the library has begins (`Name.ofLibrary`). -/
+def Name.libraryMark : String := "`" ++ String.singleton (hidden (Char.ofNat 0))
+
 /-- The name `x` where only a text of the library has it, so that a program may have an `x` of its own
 beside it. It stands between backticks, after what `Name.hidden` gives for a character that no text has. -/
-def Name.ofLibrary (x : Name) : Name := "`" ++ String.singleton (hidden (Char.ofNat 0)) ++ x ++ "`"
+def Name.ofLibrary (x : Name) : Name := libraryMark ++ x ++ "`"
 
 /-- Whether a name can be written as an ordinary source identifier. -/
 def Name.isIdentifier (n : Name) : Bool := match n.toList with

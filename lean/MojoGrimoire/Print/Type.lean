@@ -87,8 +87,8 @@ value is written with its name alone. -/
 def heldTypeText (s : Name) (os : List String) : String :=
   -- A type of the library names its origins where they stand
   -- (`MojoGrimoire.Check.heldSlot`).
-  if (s.splitOn "Self.held0").length > 1 then
-    os.zipIdx.foldr (fun (o, k) s => s.replace s!"Self.held{k}" o) s
+  if (s.splitOn s!"{heldSlotStart}0`").length > 1 then
+    os.zipIdx.foldr (fun (o, k) s => s.replace s!"{heldSlotStart}{k}`" o) s
   else if s.endsWith "[]" then (s.dropEnd 1).toString ++ ", ".intercalate os ++ "]"
   else if isOpenedFunction s then (s.dropEnd 1).toString ++ ", " ++ ", ".intercalate os ++ "]"
   else if s.endsWith "]" then

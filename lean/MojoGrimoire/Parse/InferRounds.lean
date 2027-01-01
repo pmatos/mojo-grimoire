@@ -55,7 +55,7 @@ def originDecl? (prog : Program) (f g : Name) (inner : String) : Option FunDecl 
   let represents := g == "repr" || g == reprWriter
   -- The name says what the pointers in the element may do (`closedText`).
   let told := represents || g == "swap"
-  guard ((told || g == searchFunction || originFunctions.contains g) && (inner.splitOn "Self.held0").length > 1)
+  guard ((told || g == searchFunction || originFunctions.contains g) && (inner.splitOn (heldSlot 0)).length > 1)
   let us ← appliedArguments prog (tupleName [inner])
   let uses := (us.drop 1).filterMap typeNumber?
   let us := if g == searchFunction then us else us.take 1

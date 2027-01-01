@@ -73,7 +73,7 @@ says `own`. For a `MutOrigin` it is what an origin parameter of the struct or th
 `narrowsHeld` finds one that the function may not change. That of a function is known by the types of its parameters. -/
 def State.givenKind (st : State) (sc : Scope) (own : PointerKind) (o : PointerOrigin) : PointerKind :=
   match own, o with
-  | .changing, .parts [⟨root, []⟩] =>
+  | .changing, .parts [⟨root, []⟩] | .inferred, .parts [⟨root, []⟩] =>
     let self := match sc.names.lookup "Self" with
       | some (.type (.struct s)) => ((st.structs.lookup (heldStruct s)).map (·.1)).getD s
       | _ => ""

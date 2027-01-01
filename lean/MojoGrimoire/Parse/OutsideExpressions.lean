@@ -201,7 +201,7 @@ def outsideViewConditional := "a conditional expression with a view as one of it
 text that names its type hides what the view shows. A text for C points to what
 it shows, so it is none. -/
 def hiddenView (f : Name) : Option String :=
-  if !f.startsWith "$" && (f.splitOn "Self.held").length == 1 && !(["_", "Tuple[", "Optional[", "Hasher[", "Set[", "SetLiteral[", "Dict[", "DictEntry[", "DictKeyError["].any (f.startsWith ·)) && ((f.replace "CStringSpan[" "").splitOn "StringSpan[").length > 1 then some "a collection that holds a view" else none
+  if !f.startsWith "$" && (f.splitOn heldSlotStart).length == 1 && !(["_", "Tuple[", "Optional[", "Hasher[", "Set[", "SetLiteral[", "Dict[", "DictEntry[", "DictKeyError["].any (f.startsWith ·)) && ((f.replace "CStringSpan[" "").splitOn "StringSpan[").length > 1 then some "a collection that holds a view" else none
 
 mutual
 /-- The first construct outside the subset and the type of the place.
