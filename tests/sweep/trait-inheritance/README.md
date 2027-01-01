@@ -150,11 +150,12 @@ that trait's names and default values. `o_*`, `q_*`, `p_*` and `random_reqs_*` a
 the types, packs, `**k` and default values, and `e_*`, `f_ct_*` and `g_*` are such calls in
 compile-time values. `ga_*`: a static `f(a: Self)` and an `f(self)` are the same requirement, and either meets
 the other. So two traits may ask for both, and one trait for only one
-(`o_static_like_value*`).
+(`o_static_like_value*`). `rm_*`: several requirements of one name, where each has its own parameters after `*`
+and default values. `mb_struct_*` is a struct that lists two traits with one member type.
 
 ## Status
 
-The model agrees with all but 18 of these probes. `behind.json` lists those
+The model agrees with all but 31 of these probes. `behind.json` lists those
 (#2501):
 
 - a requirement with a default value or brackets beside another of its name (`o_default_value`,
@@ -164,5 +165,8 @@ The model agrees with all but 18 of these probes. `behind.json` lists those
 - a trait that asks for a method both static and not (`o_static_like_value_one_trait`), and a call
   of an `f(self)` that a static method meets (`ga_method_by_static*`);
 - a constant that prints a struct (`p_prints_struct`);
-- eight of `random_reqs_*`, in which a default value, a parameter after `*` or a member type
+- two defaults of one method, one of them left out (`bt_two_defaults_left_out*`);
+- a parameter after `*`, a default value or `Self` in a requirement that is not the first of its name, in a struct
+  without an extension (`rm_*`, six of `random_reqs_*`): the model takes those of the first one;
+- seven more of `random_reqs_*`, in which a default value, a parameter after `*` or a member type
   `Self.E` of two traits stands beside other requirements of the name.

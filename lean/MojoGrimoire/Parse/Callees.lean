@@ -160,8 +160,7 @@ def viewCallees (prog : Program) (views : List (Name × Name)) (s m : Name) : Li
         if ps.length != names.length then c else
           seenAs c (formalParams prog key ((ps.zip names).map fun (p, x) => { p with name := x }))
     | none => (methodCallees prog a m).filterMap fun r =>
-        let req := { r.cand.fd with name := baseName r.cand.fd.name }
-        let fitting := cs.filter fun c => fitsRequirement prog a s req c.cand.fd
+        let fitting := cs.filter fun c => fitsRequirement prog a s r.cand.fd c.cand.fd
         (fitting.find? (fun c => prog.isWitness (s ++ "." ++ c.cand.name)) <|> fitting.head?).map (seenAs · r.params)
   -- Two traits may ask for the same method.
   let met := met.zipIdx.filterMap fun (c, i) => if (met.take i).any (·.cand.name == c.cand.name) then none else some c

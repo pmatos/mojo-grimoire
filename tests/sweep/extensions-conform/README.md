@@ -136,13 +136,16 @@ The third part of the feature of [extensions](../extensions/README.md)
      well are ambiguous (`bt_*`, `o_*`, `q_*`, `random_reqs_*`).
    - *A requirement is met* when exactly one method of the struct and of the extensions that
      give the trait fits it, whatever its types say of `Self` (`ge_*`), and a static
-     `f(a: Self)` counts as an `f(self)` (`gd_*`).
+     `f(a: Self)` counts as an `f(self)` (`gd_*`). When the trait asks for several
+     methods of the name, each has its own parameters after `*` (`rm_*`).
    - A conditional conformance in the head of the struct is met by its own
      methods alone, also where their conditions rule them out (`bt_cond_*`).
    - *A member type of a type parameter* stays what the trait says when only an
      extension gives the trait: `X.E` in a generic function is some type with the
      bounds of `E`, not the type that the struct chose, so an `Int` is no `X.E`
-     (`at_*`, `at2_*`). `P.E` and `comptime A = P; A.E` are the chosen type. A
+     (`at_*`, `at2_*`). When several traits in the bounds of `X` ask for `E`, the
+     last of them by name decides, in whatever order they are written
+     (`mb_*`, `mt_*`). `P.E` and `comptime A = P; A.E` are the chosen type. A
      constant `X.N` has its value, but `Array[Int, X.N]` is not `Array[Int, 5]`.
    - In the body of a generic function `conforms_to(A, T)` is decided when the
      function is instantiated, and is true there, for any extension that
@@ -168,6 +171,6 @@ All probes are recorded and explained; see
 - `q2_variadic_pack` and `l_pack_trait`: an element of a pack of several types as
   a value.
 - `q2_where_assert_in_generic`: `downcast` of `std.builtin.rebind`.
-- `bt_two_defaults_left_out_*` and four of `random_reqs_*`: two requirements of one name,
+- `bt_two_defaults_left_out_*`, `rm_02` and three of `random_reqs_*`: two requirements of one name,
   some with a member type `Self.E` that two traits ask for. See
   [trait-inheritance](../trait-inheritance/README.md#status).

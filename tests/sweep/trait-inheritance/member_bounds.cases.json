@@ -1,0 +1,3 @@
+{"cases": [
+{"name": "mt_struct_only_two_errors", "files": {"main.mojo": "trait T0(Copyable, Deinitable):\n    comptime E: Copyable & Deinitable\n    def f(self, a0: Bool) -> Int: ...\ntrait T1(Copyable, Deinitable):\n    comptime E: Copyable & Deinitable\n    def g(self, b0: Self.E) -> Int: ...\ncomptime N0 = h0(P(3), String(\"ab\"))\ndef h0[X: T0 & T1](x: X, e: X.E) -> Int: return x.g(e)\n@fieldwise_init\nstruct P(T0, T1, Copyable):\n    comptime E = String\n    var x: Int\n    def g(self, b0: Self.E) -> Int: return 1\ndef main(): print(N0)\n"}, "outcome": "rejected", "class": "traitConformance", "diagnostic": "'P' does not implement all requirements for 'T0'", "at": "main.mojo:10"}
+]}

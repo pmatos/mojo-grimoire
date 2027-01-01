@@ -114,6 +114,10 @@ def fitsRequirement (prog : Program) (k s : Name) (req fd : FunDecl) : Bool :=
 /-- The name in the program of the method at the place `j` of the struct `sd`, whose own name is `m`. -/
 def nthName (sd : StructDecl) (m : Name) (j : Nat) : Name := overloadName m ((sd.methods.take j).countP (·.name == m))
 
+/-- The methods of `sd`, each by the name that its markers have (`nthName`). -/
+def numbered (sd : StructDecl) : List FunDecl :=
+  sd.methods.zipIdx.map fun (fd, j) => { fd with name := nthName sd fd.name j }
+
 /-- The places among the methods of the struct `sd` of those that fit the requirement number `k` of the trait `tr`. -/
 def fittingAt (prog : Program) (tr sd : StructDecl) (k : Nat) : List Nat :=
   (tr.methods[k]?).elim [] fun req => (sd.methods.zipIdx.filter fun (fd, j) => fd.name == req.name &&
@@ -196,14 +200,14 @@ the methods itself (#2503). -/
 def unmetGiven (prog : Program) (sd : StructDecl) : Option Name :=
   let extensions := prog.extensionsOf sd.name
   if extensions.all fun e => e.traits.isEmpty && e.orphans.isEmpty then none else
-  let methods := (sd.methods.zipIdx.map fun (fd, i) => (fd, sd.staticAt i)).zip (prog.methodOrigins sd)
+  let methods := ((numbered sd).zipIdx.map fun (fd, i) => (fd, sd.staticAt i)).zip (prog.methodOrigins sd)
   let first (names : List Name) (decls : List StructDecl) (met : Name → (FunDecl → Bool → Bool) → Bool) : Option Name :=
     let unmetPrelude := (names.filter fun k => !prog.structs.any (·.name == k)).find? fun k =>
       (preludeRequirement sd.name k).any (fun req => !met k fun fd static => fitsRequirement prog k sd.name req fd && !static) ||
         (givenRequirements k).any fun m => !met k fun fd _ => baseName fd.name == m
-    let unmet := decls.filter fun t => !(t.methods.all fun req =>
+    let unmet := decls.filter fun t => !((numbered t).all fun req =>
       met t.name (fun fd _ => fitsRequirement prog t.name sd.name req fd) ||
-        req.name == "__init__" && (ownInits sd).any (fitsRequirement prog t.name sd.name req))
+        baseName req.name == "__init__" && (ownInits sd).any (fitsRequirement prog t.name sd.name req))
     ((unmetPrelude.toList ++ unmet.map (·.name)).mergeSort (· ≤ ·)).head?
   extensions.findSome? fun e =>
     let of (n : Option Nat) (fits : FunDecl → Bool → Bool) : Nat := methods.countP fun ((fd, static), origin) => origin == n && fits fd static

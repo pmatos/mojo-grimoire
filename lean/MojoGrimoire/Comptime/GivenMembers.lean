@@ -59,15 +59,25 @@ def unmetOpen (r : Reader) (sd made : StructDecl) (ms : List Own) : M (Option Na
     for tr in givenDecls source sd e do
       let giving := extensions.filter fun o => o.number == e.number || o.traits.contains tr.name
       if !e.traits.contains tr.name && giving.length > 1 then continue
-      for (req, _, sig) in openMethods source tr do
+      for (req, k, sig) in openMethods source tr do
         let around ← takeExtra
         let fitting ← methods.filterM fun ((o, fd), origin) => do
           if origin.any fun n => !giving.any (·.number == n) then return false
-          meetsOpen r sd tr req sig o fd
+          meetsOpen r sd tr req k sig o fd
         let _ ← takeExtra
         around.forM addExtra
         unless fitting.length == 1 do return some tr.name
   return none
+
+/-- The markers that tell whether the struct `made`, whose methods are `ms`, meets a requirement without compile-time code:
+those of its methods and of such requirements, by the names that `numbered` gives them in the program. -/
+def givenMarkers (source : Program) (made : StructDecl) (ms : List Own) : List (Name × Markers) :=
+  let own := (ms.zip (Check.numbered made)).filterMap fun (o, fd) => (source.markers.lookup o.markerKey).map (made.name ++ "." ++ fd.name, ·)
+  own ++ (source.structs.filter (·.trait)).flatMap fun tr =>
+    let open_ := (openMethods source tr).map (·.2.1)
+    let kept := ((tr.methods.zip (Check.numbered tr)).zipIdx.filter fun (_, k) => !open_.contains k).map (·.1)
+    (kept.zip (Check.numbered { tr with methods := kept.map (·.1) })).filterMap fun ((_, was), fd) =>
+      (source.markers.lookup (tr.name ++ "." ++ was.name)).map (tr.name ++ "." ++ fd.name, ·)
 
 /-- Checks that what the extensions of the struct `sd`, whose methods are `ms`, give it has all that it needs. -/
 def declaredGiven (r : Reader) (sd : StructDecl) (ms : List Own) : M Unit := do
@@ -81,7 +91,7 @@ def declaredGiven (r : Reader) (sd : StructDecl) (ms : List Own) : M Unit := do
     if let some tr := given.find? fun tr => tr.methods.any (tr.requires ·) then
       return ← addLate sd (.traitConformance sd.name tr.name)
   if let some k := lacksForGiven source sd then return ← addLate sd (.traitConformance sd.name k)
-  if let some k := unmetGiven { out with decorators := source.decorators } made then return ← addLate sd (.traitConformance sd.name k)
+  if let some k := unmetGiven { out with decorators := source.decorators, markers := givenMarkers source made ms } made then return ← addLate sd (.traitConformance sd.name k)
   if let some k ← unmetOpen r sd made ms then return ← addLate sd (.traitConformance sd.name k)
   if source.constants.any fun c => given.any fun tr => c.owner == some tr.name then declaredMembers r sd given
 

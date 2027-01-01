@@ -212,7 +212,7 @@ def requestStruct (r : Reader) (s : Name) (params : List (Name × Meaning)) : M 
   let ownKeys := opened.map fun (fd, k) => s ++ "." ++ overloadName fd.name ((sd.methods.take k).countP (·.name == fd.name))
   let keys := (declaredKeys source).filterMap fun key => do
     guard (((key == s && origins.isEmpty) || key.startsWith (s ++ ".")) && !ownKeys.contains key)
-    let own := x ++ (key.drop s.length).toString
+    let own := installedKey st x sd methods key
     pure (key, ← if baseName key != s ++ ".__init__" then some own else
       (inits.idxOf? ((overloadIndex key).getD 0)).map (overloadName (x ++ ".__init__")))
   -- A default value may call the methods: of two that extensions give the decorators tell that they are none too many,

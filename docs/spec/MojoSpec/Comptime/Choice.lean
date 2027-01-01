@@ -62,7 +62,7 @@ found by such a call only when the struct has no other (`isWitness`). Where seve
 requirement, each with a `where` of its own, the one whose condition holds runs.
 :::
 
-:::readable MojoGrimoire.Comptime.Own MojoGrimoire.Comptime.notingBrackets MojoGrimoire.Comptime.ownSignatures MojoGrimoire.Comptime.Own.markerKey MojoGrimoire.Comptime.Own.unnamed MojoGrimoire.Comptime.Own.giver MojoGrimoire.Comptime.Own.repeats
+:::readable MojoGrimoire.Comptime.Own MojoGrimoire.Comptime.notingBrackets MojoGrimoire.Comptime.ownSignatures MojoGrimoire.Comptime.Own.markerKey MojoGrimoire.Comptime.checkedKey MojoGrimoire.Comptime.Own.unnamed MojoGrimoire.Comptime.Own.giver MojoGrimoire.Comptime.Own.repeats
 *Rule: redefinitions.* Two declarations of one name are the same one, `duplicate`,
 when their parameters in brackets are of the same kinds with the same types or
 bounds in the same order, their claims are equal, and their other parameters have

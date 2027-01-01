@@ -170,6 +170,18 @@ def conditioned (r : Reader) (x : Name) (sd : StructDecl) (params : List (Name �
   modify fun st => { st with decls := (x, done) :: st.decls }
   pure done
 
+/-- The name in the program for the default values and the markers that the method `key` of the struct `sd` has as
+written, where `x` is that struct. `methods` are those that stand in `x`, each by its place in `sd`. One that
+is left out, or has parameters in brackets, does not count among those of its name. -/
+def installedKey (st : State) (x : Name) (sd : StructDecl) (methods : List (FunDecl × Nat)) (key : Name) : Name :=
+  let named := methods.map fun (fd, k) => (sd.name ++ "." ++ overloadName fd.name ((sd.methods.take k).countP (fun (gd : FunDecl) => gd.name == fd.name)),
+    (st.keptMethods.lookup (x, k)).getD fd.name)
+  match named.findIdx? (·.1 == key) with
+  | some i =>
+    let m := ((named[i]?).map (·.2)).getD ""
+    x ++ "." ++ overloadName m ((named.take i).countP (·.2 == m))
+  | none => x ++ (key.drop sd.name.length).toString
+
 /-- The declaration of the struct `x` of the program, which is the struct `s` as
 written, with what its conditions give it. -/
 def instanceDecl? (x s : Name) : M (Option StructDecl) := do

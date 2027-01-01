@@ -94,6 +94,33 @@ private def getterFile (n : Nat) (m : String) : String × List String := (m, ["f
 #guard run (["    comptime E = Int", "trait C:", "    comptime E: Copyable", "__extension P(C): pass",
   "def g[X: C](x: X):", "    var e: X.E = 5"] ++ printing "g(P(1))") == .rejected "typeMismatch"
 
+-- Of several bounds that ask for the member, the last by name decides (`mb_*`).
+private def both (ours theirs : String) : List String := ["trait T0:", "    comptime E: Copyable & Deinitable", "trait T1:",
+  "    comptime E: Copyable & Deinitable", "@fieldwise_init", s!"struct Q({ours}, Copyable):", "    comptime E = Int",
+  "    var y: Int", s!"__extension Q({theirs}): pass", "def g[X: T0 & T1](x: X, e: X.E) -> Int: return 5", "def main(): print(g(Q(1), 7))"]
+#guard runFiles [("main", both "T0" "T1")] == .rejected "typeMismatch"
+#guard runFiles [("main", both "T1" "T0")] == .prints ["5"]
+
+-- Each of two requirements of one name has its own parameters after `*` (`rm_*`).
+#guard run ["trait T:", "    def f(self, c: Float64, *, b: Bool) -> Int: ...", "    def f(self, c: Bool, d: Int) -> Int: ...",
+  "__extension P(T):", "    def f(self, q: Bool, r: Int) -> Int: return 2", "    def f(self, c: Float64, *, b: Bool) -> Int: return 1",
+  "def main(): print(P(3).f(1.5, b=True))"] == .prints ["1"]
+
+-- A getter whose `where` is false leaves the choice to the others, and none of them may fit (`gc_*`, `wg_*`).
+private def getters (use : String) : List String := ["struct R[n: Int](Copyable):", "    def __init__(out self): pass",
+  "    def __getitem__(self, x: Float64, k: Int) -> Int where Self.n > 2: return 1",
+  "    def __getitem__(self, x: Float64) -> Int: return 2", "    def __getitem__(self, i: Int) -> Int: return 3", "def main(): print(" ++ use ++ ")"]
+#guard runFiles [("main", getters "R[2]()[3], R[2]()[1.5], R[3]()[1.5, 1]")] == .prints ["3 2 1"]
+#guard runFiles [("main", getters "R[2]()[1.5, 1]")] == .rejected "noMatchingMethod"
+
+-- A default value stays with its method when an earlier one of the name is left out or has brackets (`dk_*`).
+private def beside (first use : String) : List String := ["struct R[n: Int](Copyable):", "    def __init__(out self): pass",
+  first, "    def f(self, i: Int, by: Int = 4) -> Int: return i * by", "    def g(self) -> Int: return self.f(2)", "def main(): print(" ++ use ++ ")"]
+#guard runFiles [("main", beside "    def f(self, i: String) -> Int where Self.n > 2: return 1\n    def f(self, i: Bool) -> Int: return 0"
+  "R[2]().f(3), R[2]().g(), R[3]().f(3)")] == .prints ["12 8 12"]
+#guard runFiles [("main", beside "    def f[T: Writable](self, i: T, j: T, k: T) -> Int: return 1" "R[2]().f(3), R[2]().g(), R[2]().f(1, 1, 1)")]
+  == .prints ["12 8 1"]
+
 -- A type that names a member looks it up: in a field at the turn of the struct, in a method after all functions (`gt_*`).
 private def generic (field method : String) : List String := ["trait T:", "    def t(self) -> Int: ...",
   "def g[X: T](x: X) -> Int: return x.t()", "@fieldwise_init", "struct Q[U: Copyable & Deinitable](Copyable):",

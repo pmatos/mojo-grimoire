@@ -230,6 +230,15 @@ def ownSignatures (source : Program) (owner : Option Name) (fds : List FunDecl) 
 /-- The name of the declaration in `Program.markers` and `Program.defaults`. -/
 def Own.markerKey (o : Own) : Name := o.key.replace "#" "$"
 
+/-- The name of the default values and the markers of the method `key` of the struct `s` in the program that is
+checked, where the methods `ms` of `s` have the names that `ownSignatures` gives. -/
+def checkedKey (s : Name) (ms : List Own) (key : Name) : Name :=
+  match ms.findIdx? (·.markerKey == key) with
+  | some i =>
+    let m := ((ms[i]?).map (·.name)).getD ""
+    s ++ "." ++ overloadName m ((ms.take i).countP (·.name == m))
+  | none => key
+
 /-- The declaration of the struct `owner`, or of the file, with a name for each
 parameter in brackets that tells only its place: `$0`, `$1`, and so on. -/
 def Own.unnamed (source : Program) (owner : Option Name) (o : Own) : Declared :=

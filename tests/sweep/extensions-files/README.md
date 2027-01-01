@@ -157,9 +157,6 @@ These wait for other rules (#2501):
 - `ci_init_default` and `sk_init_brackets`: a default value of an initializer
   that is made with an initializer of the same struct is `recursiveStruct`, also
   without an extension (`pp_init_default_*` in `defaults`).
-- `pc_f_overload_*` and `random_seen_1016`: a method with a default in brackets
-  beside one with arguments, also without an extension
-  (`pl_brackets_beside_default` in `defaults`).
 - `random_seen_2083`: the order of errors of `eo_*` in
   [extensions-order](../extensions-order/README.md#status).
 - `ui_keywords` and `ui_none_name`: `**k` without `var`, or a parameter with the

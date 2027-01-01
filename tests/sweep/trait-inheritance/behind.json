@@ -19,7 +19,18 @@
     "trait-inheritance/random_reqs_2072": 2501,
     "trait-inheritance/random_reqs_2245": 2501,
     "trait-inheritance/random_reqs_2350": 2501,
-    "trait-inheritance/random_reqs_2358": 2501,
-    "trait-inheritance/random_reqs_2379": 2501
+    "trait-inheritance/random_reqs_2379": 2501,
+    "trait-inheritance/random_reqs_31144": 2501,
+    "trait-inheritance/random_reqs_31299": 2501,
+    "trait-inheritance/random_reqs_32066": 2501,
+    "trait-inheritance/random_reqs_32083": 2501,
+    "trait-inheritance/random_reqs_32119": 2501,
+    "trait-inheritance/random_reqs_32161": 2501,
+    "trait-inheritance/rm_02_struct_only": 2501,
+    "trait-inheritance/rm_19_struct": 2501,
+    "trait-inheritance/rm_default_beside_other": 2501,
+    "trait-inheritance/rm_keyword_names_by_trait": 2501,
+    "trait-inheritance/rm_keyword_only_default": 2501,
+    "trait-inheritance/rm_self_first_show": 2501
   }
 }

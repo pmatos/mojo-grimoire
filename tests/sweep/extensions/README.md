@@ -150,7 +150,7 @@ second and the third are new here: no other probe has them
 
 ## Status
 
-All 3227 probes of the six folders are recorded, and the model agrees on all but 76.
+All 3298 probes of the six folders are recorded, and the model agrees on all but 73.
 Those are listed in the folders' `behind.json`, and the other five folders say
 why they are there. In this one eight wait for other features (#2501):
 

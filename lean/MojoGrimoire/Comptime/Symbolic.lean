@@ -279,7 +279,7 @@ def declared (r : Reader) : M Program := do
           declareChecks sd.name
           for x in declaredKeys source do
             if x == sd.name || x.startsWith (sd.name ++ ".") then
-              copyDefaults r x x (defaultParams source x).1 (ownOf x) true (memberSite sd x))
+              copyDefaults r x (checkedKey sd.name ms x) (defaultParams source x).1 (ownOf x) true (memberSite sd x))
         let facts ← declaredClaims r sd.name sig outer [] []
         let places := (sd.replacedInits.zipIdx.filter (·.1.name == "__init__")).map fun (_, k) => Slot.replaced i k
         for (o, slot) in is.zip (places ++ [.init i]) do

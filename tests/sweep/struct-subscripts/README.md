@@ -100,12 +100,20 @@ a setter.
    `typeMismatch`, and with one that gives a `Float64`, `s[0] = 1` stores `1.0`. Without a getter any
    store is `missingMethod`, and an index that the getter does not take is the getter's error.
 7. **A getter whose `where` is false** is none that fits, `noMatchingMethod`, whether or not the struct has others (`a_*`,
-   `d_where*`, `wg_*`).
+   `d_where*`, `wg_*`). The others are chosen among as if it were not there, by number, name and type (`gc_*`).
+8. **Getters with and without brackets** in one struct are chosen among as the overloads of a method are, also in an
+   augmented assignment and in a compile-time value (`gc_brackets_*`, `gc_beside_brackets*`).
 
 ## Status
 
-The model agrees with all but 10 of the 1,794 probes, which `behind.json` lists. Three of them are a getter with
-a `where` in a generic function or behind an attribute (`wg_in_generic*`, `wg_attribute`, #2501). It reads and changes a part of a late subscript as rules 4 and 5
+The model agrees with all but 16 of the 1,871 probes, which `behind.json` lists. Nine of them are getters (#2501):
+
+- a `where` in a generic function or behind an attribute (`wg_in_generic*`, `wg_attribute`), and one that only what stands
+  around the subscript proves, or that nothing proves (`gc_proven_*`, `gc_fails_named_2`, `gc_getter_where_*`);
+- a `*i` beside a getter that a trait asks for, where the model stops while the program runs
+  (`gc_plain_where_pack_in_trait`).
+
+It reads and changes a part of a late subscript as rules 4 and 5
 of members-places say, with one index or several, and stores as the rules above
 say. Some wait for `-> ref [self.f]`.
 Three are a form of the compiler bug

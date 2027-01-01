@@ -1,6 +1,12 @@
 {
   "note": "Probes of tests/sweep/struct-subscripts/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
+    "struct-subscripts/gc_fails_named_2": 2501,
+    "struct-subscripts/gc_getter_where_by_struct": 2501,
+    "struct-subscripts/gc_getter_where_fails_named": 2501,
+    "struct-subscripts/gc_plain_where_pack_in_trait": 2501,
+    "struct-subscripts/gc_proven_in_struct": 2501,
+    "struct-subscripts/gc_proven_same_name": 2501,
     "struct-subscripts/wd_n_m2": 177,
     "struct-subscripts/wd_r_m2": 177,
     "struct-subscripts/wd_r_sw": 177,
