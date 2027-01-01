@@ -287,6 +287,8 @@ structure State where
   chosen : List (String × Nat) := []
   /-- The signatures that wait until something needs them. -/
   unread : List Unread := []
+  /-- Whether methods are being read that an expression may call without naming them. -/
+  implying : Bool := false
 
 /-- The monad of the pass. -/
 abbrev M := StateT State (Except Stop)

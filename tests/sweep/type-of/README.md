@@ -125,6 +125,13 @@ In one sentence: `type_of(e)` is a type, the one `e` has as an expression;
     - **Constants.** The value of a constant may need such a signature, and a field, a parameter, a result or
       another signature may need the constant: `comptime N = dim(2)` with `def dim(n: Int) -> type_of(n)`, in
       `def f(b: Buf[N])`. The three may stand in any order, and the call may stand in the brackets itself (`oc_*`).
+    - **Calls without a name.** An expression also needs the methods that it calls without their names: `__call__` for
+      `Adder(2)(3)`, `__bool__` for a condition, `and` and `not`, `__contains__` for `in`, `__lt__` for `a > b` and
+      `max(a, b)`, `__len__`, `__int__`, `__abs__` and the operators (`im_*`). Such a method may stand later in the file
+      and ask for a type itself (`im_call_chain`, `im_lt_needs_call`).
+    - A struct that conforms to `Comparable` may have a `__lt__` whose signature asks for the type of an expression on
+      `self`: `-> type_of(self.by < o.by)` (`im_lt_*`). It may even use `max(self, o)` or `self > o` (`im_max_recursive_lt`,
+      `im_gt_recursive_lt`), but `self < o` is `recursiveStruct` (`im_self_recursive_lt`).
 
 Points 3 to 5 were tested on random expressions: for 150 of them,
 `var y: type_of(e) = e` and `var y = e` behaved alike in all, 20 of which are
@@ -150,7 +157,7 @@ without types are errors of syntax (`ta_noparen`, `ta_star`, `ta_walrus`,
 happen; `lit_*`, `lv_*`, `ta_*`: literals and forms; `ty_*`: which type;
 `lt_*`: parameters of the types of literals; `tn_*`: the name; `od_*`: signatures
 that need others, `_first` and `_later` for where the other stands; `oc_*`: constants, fields and
-signatures that need such signatures.
+signatures that need such signatures; `im_*`: methods that are called without their names.
 Most name their types with [reflection](../reflection/README.md).
 
 ## Status
@@ -160,4 +167,8 @@ Most name their types with [reflection](../reflection/README.md).
 - `type_of` of a call in a constant of the file (`od_alias`), where the call's own result is a `type_of`;
 - a result that is the type of a literal (`od_fun_none`);
 - the type of a pointer to a variable of the function around, for a parameter of a nested
-  function (`od_vari_ptr`, `od_one_ptr`).
+  function (`od_vari_ptr`, `od_one_ptr`);
+- `type_of(3 if V(3) == V(3) else 4)`, whose condition is known: the model takes it for the type of a literal (`im_eq_ask`),
+  and the member `_mlir_value` of a number (`im_index`), both outside the subset;
+- which of two errors comes first, when a method of one struct needs one of another that has an error of its own
+  (`im_two_errors`).

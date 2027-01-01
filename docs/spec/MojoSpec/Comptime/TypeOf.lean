@@ -31,9 +31,9 @@ view through which `a` can change is `argumentExclusivity`.
 
 :::readable MojoGrimoire.Comptime.unreadError MojoGrimoire.Comptime.errorOf
 *Rule: the errors of `e`.* `e` is checked as if it stood there alone: its names,
-the types of its operands, and what it may do to the variables that it names. A struct whose declaration is not read in
-full yet hides no error of `e`. Its error comes before those of
-the value beside it, as in `var y: type_of(e) = v`.
+the types of its operands, and what it may do to the variables that it names. A struct whose signatures are not all
+read, or whose parameters are not known, hides no error of `e`, and gives `e` none that it would not have once all is
+read. The error of `e` comes before those of the value beside it, as in `var y: type_of(e) = v`.
 :::
 
 :::readable MojoGrimoire.Comptime.State.unreadUse MojoGrimoire.Comptime.State.unreadType? MojoGrimoire.Comptime.unreadValue?
@@ -70,7 +70,7 @@ MojoGrimoire.Comptime.typeOfMeaning 18387911032366803933
 
 MojoGrimoire.Comptime.boundMethod? 17599802744758107291
 
-MojoGrimoire.Comptime.errorOf 938329411887006590
+MojoGrimoire.Comptime.errorOf 17943268754671052743
 
 MojoGrimoire.Comptime.unreadResult 374481001952810698
 

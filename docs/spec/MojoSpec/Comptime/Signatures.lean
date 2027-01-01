@@ -15,7 +15,7 @@ open MojoSpecSite
 the claims of the declaration and of its struct hold, and `Self` is the struct.
 :::
 
-:::readable MojoGrimoire.Comptime.Own.isPlain MojoGrimoire.Comptime.wait MojoGrimoire.Comptime.endWait MojoGrimoire.Comptime.State.withUnread MojoGrimoire.Comptime.readUnread MojoGrimoire.Comptime.retryUnread MojoGrimoire.Comptime.readNeeded MojoGrimoire.Comptime.readRest
+:::readable MojoGrimoire.Comptime.Own.isPlain MojoGrimoire.Comptime.wait MojoGrimoire.Comptime.endWait MojoGrimoire.Comptime.State.withUnread MojoGrimoire.Comptime.readUnread MojoGrimoire.Comptime.retryUnread MojoGrimoire.Comptime.readImplied MojoGrimoire.Comptime.readNeeded MojoGrimoire.Comptime.readRest
 *Rule: signatures that need one another.* A signature may ask for the type of a call, and the function or the method
 that it calls may be declared anywhere in the file, with a signature that asks for a type in turn:
 ```
@@ -40,7 +40,9 @@ comptime N = next(2)
 def next(n: Int) -> type_of(n):
     return n + 1
 ```
-Each signature is read when something first needs it, and at the latest in its turn. Two signatures that need each other, or
+Each signature is read when something first needs it, and at the latest in its turn. An expression also needs the
+methods that the language calls without their names, such as `__call__` for `Adder(2)(3)`, `__bool__` for a condition
+and `__lt__` for `max(a, b)`. Two signatures that need each other, or
 one that needs itself, are `recursiveStruct`.
 :::
 
@@ -61,11 +63,13 @@ MojoGrimoire.Comptime.placeSignature 12637403781646254826
 
 MojoGrimoire.Comptime.State.withUnread 6981180090267486571
 
-MojoGrimoire.Comptime.readUnread 8444243308283096380
+MojoGrimoire.Comptime.readUnread 6039798865510592601
 
 MojoGrimoire.Comptime.retryUnread 9654828972520984532
 
-MojoGrimoire.Comptime.readNeeded 10203431396459044350
+MojoGrimoire.Comptime.readNeeded 10790396752848404490
+
+MojoGrimoire.Comptime.readImplied 8393352537506399334
 
 MojoGrimoire.Comptime.readRest 8079763167267031769
 ```

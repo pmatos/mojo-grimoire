@@ -59,33 +59,51 @@ def placeSignature (u : Unread) (fd : FunDecl) : M Unit := do
 def State.withUnread (st : State) (u : Unread) (f : Unread → Unread) : State :=
   { st with unread := st.unread.map fun v => if v.key == u.key then f v else v }
 
-/-- Reads the signature of `u` if it still waits. One with an error goes on waiting, with that error. -/
+/-- Forgets the errors of what waits, since more is known now. -/
+def retryUnread : M Unit := modify fun st => { st with unread := st.unread.map ({ · with why := none }) }
+
+/-- Reads the signature of `u` if it still waits. One with an error goes on waiting, with that error. Once one is
+read, the others may go on. -/
 def readUnread (r : Reader) (u : Unread) : M Unit := do
   let st ← get
   unless st.unread.any fun v => v.key == u.key && !v.isOpen && v.why.isNone do return
   let failed (why : CheckError) : M Unit := set (st.withUnread u ({ · with why := some why }))
   match (do placeSignature u (← signatureOf r u) : M Unit).run (st.withUnread u ({ · with isOpen := true })) with
   | .ok ((), after) => match (after.marks.take (after.marks.length - st.marks.length)).getLast? with
-    | none => set after
+    | none =>
+      set after
+      retryUnread
     | some (_, why) => failed why
   | .error (.rejected why) => failed why.error
   | .error _ => pure ()
 
-/-- Forgets the errors of what waits, since more is known now. -/
-def retryUnread : M Unit := modify fun st => { st with unread := st.unread.map ({ · with why := none }) }
+/-- Reads the signatures that wait of the methods which the language calls without their names, such as `__call__`,
+`__bool__` or `__lt__`, round after round until no more is known of them. One read for nothing changes nothing. Their
+own expressions read none of these in turn (`State.implying`): the rounds do. -/
+def readImplied (r : Reader) : Nat → M Unit
+  | 0 => pure ()
+  | n + 1 => do
+    let waiting : M (List Unread) := return (← get).unread.filter fun u => !u.isOpen && u.source.name.startsWith "__"
+    let us ← waiting
+    for u in us do
+      modify (·.withUnread u ({ · with why := none }))
+      readUnread r u
+    if (← waiting).map (·.why) != us.map (·.why) then readImplied r n
 
-/-- Reads the signatures that wait of what the expression `e` may call: by its name, or as an operator or a
-function of the library does, such as `__len__` for `len`. -/
+/-- Reads the signatures that wait of what the expression `e` may call: that which it names, and, unless it is one
+word, the methods that it may call without their names. -/
 def readNeeded (r : Reader) (e : Expr) : M Unit := do
   let st ← get
   if st.unread.isEmpty then return
   unless st.unread.any (·.isOpen) do retryUnread
   let text := Print.exprText 0 e
   let words := nameWords text
-  let operates := text.toList.any "+-*/%@&|^~<>=[".toList.contains
   for u in st.unread do
-    let m := u.source.name
-    if words.contains m || m.startsWith "__" && (operates || words.contains ((m.drop 2).dropEnd 2).toString) then readUnread r u
+    if words.contains u.source.name then readUnread r u
+  if !st.implying && text.any fun c => !(c.isAlphanum || c == '_') then
+    modify ({ · with implying := true })
+    readImplied r (2 * st.unread.length + 1)
+    modify ({ · with implying := false })
 
 /-- Reads the signatures that still wait. Those that nothing makes right keep their errors, and none of
 them sees the others. -/

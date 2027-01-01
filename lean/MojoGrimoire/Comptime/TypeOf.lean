@@ -107,20 +107,30 @@ def errorOf (sc : Scope) (e : Expr) : M (Option CheckError) := do
                 init := sd.init.map bare, methods := (readOnly sd.methods).map bare, replacedInits := sd.replacedInits.map bare
                 deinit := sd.deinit.map fun _ => stubBody }
     order := [.func funs.length] }
-  let rec first (prog : Program) : Nat → Option CheckError
+  let waiting := (← get).unread.filterMap (·.owner)
+  let change (names : List Name) (f : StructDecl → StructDecl) (p : Program) : Program :=
+    { p with structs := p.structs.map fun sd => if names.contains sd.name then f sd else sd }
+  -- The error of `e`, and the structs that an error of their own made poorer first: one that lacks a method
+  -- while the signature of that waits keeps only its members, and one whose parameters are not known, nothing.
+  let rec first (prog : Program) (poorer : List Name) : Nat → Option (CheckError × List Name)
     | 0 => none
     | n + 1 =>
       let terms := inferRaw prog
-      let check : Except Rejection Unit := do checkFlow terms false (← checkTypes terms false)
-      match check with
-      | .error r =>
-        if r.decl == askedVariable then some r.error
-        -- A struct that is not read in full yet has no error of its own, and hides none of `e`.
-        else if prog.structs.any (·.name == r.decl) then
-          first { prog with structs := prog.structs.map fun sd => if sd.name == r.decl then { sd with fields := [], methods := [] } else sd } n
-        else none
+      match (do checkFlow terms false (← checkTypes terms false) : Except Rejection Unit) with
       | .ok _ => none
-  (first prog 4).mapM unreadError
+      | .error r =>
+        if r.decl == askedVariable then some (r.error, poorer)
+        else if poorer.contains r.decl then none
+        else if waiting.contains r.decl then first (change waiting ({ · with conformances := [] }) prog) (waiting ++ poorer) n
+        else if prog.structs.any (·.name == r.decl) then
+          first (change [r.decl] ({ · with fields := [], methods := [] }) prog) (r.decl :: poorer) n
+        else none
+  let some (found, poorer) := first prog [] 4 | return none
+  let why ← unreadError found
+  let isOwn := match found with
+    | .unknownAttribute s _ | .missingMethod (.struct s) _ | .notAList (.struct s) | .invalidType (.struct s) => !poorer.contains s
+    | _ => !poorer.any waiting.contains
+  pure (if isOwn || why != found then some why else none)
 
 /-- The error of the value `e` when it is the result of a call of a declaration whose signature is not
 read. -/

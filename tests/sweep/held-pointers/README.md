@@ -35,6 +35,9 @@ hold a pointer, a view, or a struct with an origin parameter.
      that may be changed ([origins](../origins/README.md), point 17), so `K[o]` for an `[o: Origin]` or an
      `[o: ImmOrigin]` is `typeMismatch`, also in a tuple, an `Optional`, a list or a dictionary. That holds for a
      signature, a field, a variable and a call, and the error comes before one in the value given (`mo_*`).
+   - **The variable that the origin names** is the innermost one of that name where the type stands, also inside an
+     `Optional` or a tuple: the variable of a loop, `Optional[Pointer[Int, origin_of(x)]]` in `for ref x in xs`, or one that
+     hides another `x` (`lv_*`). A pointer to the other `x` is then `typeMismatch` (`lv_shadow_outer`).
 5. **The traits** come from the parts (`r_*`, `c_*`). A tuple has `Copyable`, `ImplicitlyCopyable`,
    `Writable`, `Equatable`, `Comparable`, `Hashable`, `Defaultable`, `RegisterPassable` and
    `TrivialRegisterPassable` if each element has it, and always `Sized`. An `Optional` has the
@@ -133,14 +136,16 @@ hold a pointer, a view, or a struct with an origin parameter.
 - `oa_`: a value that points to an owned argument, and what is like it.
 - `mo_FORM_USE`: a struct with a `MutOrigin` in a type that the program writes (rule 4). `USE` is `mut` with an origin that may
   be changed, `any` and `imm` with another one, and otherwise the place of the type. `mo_i_` are single cases.
+- `lv_`: types that name the variable of a loop, or one that hides another (rule 4). `al_`: a `comptime` name with an origin
+  parameter, and two origins in one `Optional`.
 - `rz_`: a value that a call which may raise gives, in statements that use it and that do not.
 - `bits_`: the last use of a struct with a destructor whose field is a pointer, a view or another value
   that is copied bit by bit; `bits_tups` holds a `String` and moves.
 
 ## Status
 
-Steps 1 to 3 of the loop are done, and the model has rules 1 to 12. It agrees on 1,538 of the 1,587
-probes. The other 49 are in `behind.json`, each under the issue that it waits for:
+Steps 1 to 3 of the loop are done, and the model has rules 1 to 12. It agrees on 1,580 of the 1,640
+probes. The other 60 are in `behind.json`, each under the issue that it waits for:
 
 - an array of views compared with itself (`cq_spaneq`, #2501), and the hash of a struct with an origin parameter
   (`hv_field`, #2501);
@@ -158,6 +163,11 @@ probes. The other 49 are in `behind.json`, each under the issue that it waits fo
 - a program's own generic struct around one with an origin, `Keep[K[o]]` (`mo_keep_*`), a dictionary literal of structs with
   origins as an argument (`mo_dict_mut`), the origin of a parameter's type, `K[z.o]` for `z: K[_]` (`mo_i_open_local`), and
   `origin_of(a)` for an `a: Int` that has no place in memory (`mo_i_local_reads`), all #2501;
+- `Pointer(to=x)` where a `Pointer[Int, origin_of(x)]` is written, for the `x` of `for x in range(3)` or of a loop over a
+  new list, and for an argument `x: Int` that has no place in memory: the compiler rejects these (`lv_range_*`,
+  `lv_owned_list_plain`, `lv_argument_read`, #2501), also with no `Optional` around the type;
+- a `comptime` name with an origin parameter, `ref [MutAnyOrigin] n` and `ImmOrigin(origin_of(a))` in the brackets of
+  `Pointer[_, …]` (`al_*`, #2501);
 - a pointer that a closure copies from the scope around it (`n3_cl_cp`, #2501);
 - a conversion to `ImmPointer`, conditionals of pointers, and generic functions that give a struct with origins back
   (`n2_o_*`, `n1_idv`, #2501);

@@ -52,11 +52,12 @@ name $`x\$\mathtt{shadow}k`; otherwise it keeps $`x`. The hidden
 variable of each tuple or sequence that a pattern takes apart is a new one.
 :::
 
-:::readable MojoGrimoire.Parse.Place.unshadow MojoGrimoire.Parse.Expr.unshadow MojoGrimoire.Parse.Expr.listUnshadow MojoGrimoire.Parse.Scopes.originTy
+:::readable MojoGrimoire.Parse.Place.unshadow MojoGrimoire.Parse.Expr.unshadow MojoGrimoire.Parse.Expr.listUnshadow MojoGrimoire.Parse.Scopes.origin MojoGrimoire.Parse.Scopes.originTy MojoGrimoire.Parse.Scopes.originParams
 *Definition: renaming an expression.* Each variable of a place or an
 expression is renamed to the name it stands under, the callee of a call
 too, which names a variable when one in scope hides the function. So is each
-variable that an origin in a type names. Fields and methods keep their names.
+variable that an origin in a type names, also inside another type, as in
+`Optional[Pointer[Int, origin_of(x)]]`. Fields and methods keep their names.
 :::
 
 :::readable MojoGrimoire.Parse.Stmt.unshadow MojoGrimoire.Parse.Stmt.blockUnshadow
@@ -108,6 +109,10 @@ MojoGrimoire.Parse.FunDecl.unshadow 12117507977117786072
 
 MojoGrimoire.Parse.unshadow 14455040863563330925
 
-MojoGrimoire.Parse.Scopes.originTy 16698912863096194383
+MojoGrimoire.Parse.Scopes.originTy 15257450616963655165
+
+MojoGrimoire.Parse.Scopes.origin 8943326760710619047
+
+MojoGrimoire.Parse.Scopes.originParams 13837835774185769814
 
 ```

@@ -110,6 +110,7 @@ to ([decisions](../../../docs/decisions/semantics-c-functions.md)). `behind.json
 - the class of an error (#2501): `[f]` and `(f, 1)` after a move of the handle (`lf_moved_list`,
   `lf_moved_tuple`), as for any pointer, `*[c_int]` in the brackets of a call (`cb_kw_types`), and a lambda that
   uses a list around it, given to `map` (`en_map`), as for a list of numbers;
+- `cbrt`, a C function that the model does not run (`cb_cbrt`, #2501);
 - a loop over `enumerate` of a list of functions that a parameter gives, and of a `zip` of two lists of them
   (`en_param_enumerate`, `en_param_enumerate_open`, `en_enumerate_zip`, #2501), as for any struct with an origin
   parameter ([held-pointers](../held-pointers/README.md#status)). The loops over the list itself, `zip` and `reversed` agree.

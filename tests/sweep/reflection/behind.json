@@ -5,6 +5,7 @@
     "reflection/cq_ctor_default": 2501,
     "reflection/cq_ctor_implicit": 2501,
     "reflection/mx_count_param": 2501,
+    "reflection/nm_string_parameter": 2501,
     "reflection/np_origin_args": 2501
   }
 }
