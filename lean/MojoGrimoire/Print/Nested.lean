@@ -17,6 +17,32 @@ def headParamText (c : Int) (x : Name) (type : String) (default : Option String)
   paramConvText ((convOrder[c.toNat]?).getD .read) x ++ x ++ (if type.isEmpty then "" else ": " ++ type) ++
     (default.map (" = " ++ ·)).getD ""
 
+/-- The text of a parameter in brackets of the kind `kind`: its name `x`, which one of a function type may
+lack, its bounds or its type, and its default value. -/
+def bracketParamText (kind : CtKind) (x : Name) (bounds : List Name) (t : Ty) (default : Option String) : String :=
+  let bound := if !bounds.isEmpty then " & ".intercalate bounds else if t == .unknown then "" else tyText t
+  (if kind == .variadic then "*" else "") ++ x ++ (if x == "" || bound == "" then "" else ": ") ++ bound ++
+    (default.map (" = " ++ ·)).getD ""
+
+/-- The texts of parameters in brackets, each with its kind, after one of the kind `last`, with the
+marks `//`, after those that take no argument in brackets, `/`, after those
+that take theirs only by position, and `*`, before
+those that take theirs by name. -/
+def markedKinds (last : CtKind) : List (CtKind × String) → List String
+  | [] => if last == .inferred then ["//"] else if last == .positional then ["/"] else []
+  | (k, text) :: ps =>
+    (if last == .inferred && k != .inferred then ["//"] else []) ++
+    (if last == .positional && k != .positional then ["/"] else []) ++
+    (if k == .keyword && last != .keyword && last != .variadic then ["*"] else []) ++
+    text :: markedKinds k ps
+
+/-- The parameters in brackets `ps` of a `lambda`, which have the texts `texts`, with the brackets. -/
+def headBrackets (ps : List Expr) (texts : List String) : String :=
+  let kind : Expr → CtKind
+    | .call _ (.int k :: _) => (kindOrder[k.toNat]?).getD .either
+    | _ => .either
+  if ps.isEmpty then "" else "[" ++ ", ".intercalate (markedKinds .either ((ps.map kind).zip texts)) ++ "]"
+
 /-- The texts of parameters, separated by commas, with the markers `/` after
 the first `slash` and `*` after the first `star`. -/
 def markedText (slash star : Expr) (ps : List String) : String :=

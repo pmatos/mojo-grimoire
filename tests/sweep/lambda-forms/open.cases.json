@@ -1,0 +1,4 @@
+{"template": "whole.template", "cases": [
+{"name": "sy_untyped_bracket", "statements": ["def main():\n    comptime f: def[w: Int](Int) thin -> Int = lambda [n] x: x + n\n    print(f[1](1))\n"], "outcome": "finished", "stdout": ["2"]},
+{"name": "sy_type_empty_brackets", "statements": ["def app[F: def[](Int) -> Int](f: F) -> Int: return f(3)\ndef k(x: Int) -> Int: return x\ndef main(): print(app(k))\n"], "outcome": "finished", "stdout": ["3"]}
+]}

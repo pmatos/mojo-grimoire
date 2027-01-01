@@ -28,7 +28,7 @@ refers to.
 ```pins
 MojoGrimoire.Comptime.calledStruct? 8544660765774679619
 
-MojoGrimoire.Comptime.calledValue? 16095696348268000590
+MojoGrimoire.Comptime.calledValue? 6503306804624595640
 
 MojoGrimoire.Comptime.onVector 1032791339596534275
 ```

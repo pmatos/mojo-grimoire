@@ -63,6 +63,10 @@ def isPassedByValue (sc : Scope) (p : Place) (ty : Ty) : M Bool := do
   pure (st.checking && (byValueIn st.out ty || ty.vector?.isSome) &&
     sc.within.params.any fun a => p == .var a.name && a.conv == .read)
 
+/-- Whether a capture by `var` copies a value of the type `t`. A view of a text is copied too, where a
+constant that is one makes no value. -/
+def copiedByCapture (prog : Program) (t : Ty) : Bool := isTextSpan t || madeImplicitly prog t
+
 /-- The variable `x`, captured as the word `mode` of the list says. -/
 def capture (sc : Scope) (mode x : Name) : M Captured := do
   let some m := sc.names.lookup x | do
@@ -82,18 +86,16 @@ def capture (sc : Scope) (mode x : Name) : M Captured := do
     | "imm" => pure .imm
     | "ref" => pure (if hold == .fixed then .imm else .mut)
     | "mut" => do
-      if hold == .fixed then
-        if m matches .held _ then outside "a closure that changes a variable that another captures by `var`"
-        reject sc (.immutablePlace p)
+      if hold == .fixed then reject sc (.immutablePlace p)
       pure .mut
     | "var" => do
-      if !madeImplicitly (← get).out ty then reject sc (.implicitCopy ty)
+      -- The closure would have to keep alive what the value leads to.
+      if ty matches .listIter _ (.view _) | .listIter _ (.pointer ..) | .listIter _ (.held ..) then
+        unless isTextSpan ty do outside "a closure that holds a view or a pointer"
+      if !copiedByCapture (← get).out ty then reject sc (.implicitCopy ty)
       pure .copy
     | "var^" => do
-      -- One that the function around it captured is a part of that closure
-      -- (`closureError`).
-      let part := m matches .held (.field (.var "self") _)
-      if !part && hold == .fixed then reject sc (.transferFromBorrowed p)
+      if hold == .fixed then reject sc (.transferFromBorrowed p)
       let origin := referredPlace (sc.wrap []) 100 p
       if (origin != p || (← isReferred p)) && !isTrivial (← get).out ty then
         addMove sc p
@@ -121,5 +123,35 @@ def capturedBy (sc : Scope) (cs : List Capture) (uses : List Name) : M (List Cap
       if !all.any (·.name == x) && (sc.names.lookup x).any (·.isVariable) then
         all := all ++ [← capture sc mode x]
   pure all
+
+/-- Whether the declared type `t` is `RegisterPassable`, by its declaration, by the bounds of a type parameter or by
+one of the claims `facts`. A tuple, an optional value and a `Variant` are when all that they hold is. -/
+def registerType (facts : List Claim) : Nat → Ty → M Bool
+  | 0, _ => pure false
+  | n + 1, t => do
+    if let .fn ps r _ := writtenTy t then
+      if (appliedGeneric? r).any ["Tuple", "Optional", "Variant"].contains then return ← ps.types.allM (registerType facts n)
+    let st ← get
+    match t with
+    | .struct a =>
+      -- A bound says so everywhere, and a claim only where it is known.
+      if isArchetype st.out a && (st.widened.contains (a, registerTrait) || !meets st t registerTrait) then
+        return !facts.isEmpty && proved? (withParents st facts) (.fact s!"conforms_to({a}, {registerTrait})") == some true
+      pure (meets st t registerTrait)
+    | _ => pure (meets st t registerTrait)
+
+/-- Whether the closure with the number `n` and the captures `cs`, in the scope `sc`, is held
+in registers, when the declared type of each variable is `RegisterPassable`, and whether the types say
+so without a claim. The checks of the declaration tell that, and not the type that stands for a type
+parameter in a copy. What is known of a variable that the closure refers to is what is known where it is declared. -/
+def heldInRegisters (sc : Scope) (n : Nat) (cs : List Captured) : M (Bool × Bool) := do
+  let st ← get
+  if !st.checking && n != 0 then if let some known := st.closureKinds.lookup n then return (known, known)
+  let known ← cs.allM fun v =>
+    registerType (if v.way.refers then (sc.factsOf? (placeRoot v.place)).getD st.bodyFacts else sc.facts) 10 v.ty
+  let plain ← if known then cs.allM (registerType [] 10 ·.ty) else pure false
+  if st.checking && cs.any fun v => (Ty.structNames (writtenTy v.ty)).any (isArchetype st.out) then
+    modify fun st => { st with closureKinds := (n, known) :: st.closureKinds }
+  pure (known, plain)
 
 end MojoGrimoire.Comptime

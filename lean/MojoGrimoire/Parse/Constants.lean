@@ -1,6 +1,8 @@
 import MojoGrimoire.Parse.Lines
 import MojoGrimoire.Parse.PlainType
 import MojoGrimoire.Check.IndexErrors
+import MojoGrimoire.Parse.BracketParams
+import MojoGrimoire.Parse.FunctionTypes
 
 /-!
 The parsing of parameters in brackets, of the claims after `where`, and of
@@ -22,92 +24,11 @@ namespace MojoGrimoire.Parse
 open MojoGrimoire.Core
 
 /-- Reads the name of a trait, or a function type that is one. -/
-def boundName (fuel : Nat) : P Name := do
-  unless ← atKw "def" do return ← name
-  match ← plainType fuel with
-  | .struct k => pure k
-  | _ => fail "expected a trait"
+def boundName (fuel : Nat) : P Name := boundNameOf (plainType fuel)
 
-/-- Whether the name `x` stands for something that is no trait in the file being read: a
-type or a function, or a constant whose value is a literal. -/
-def namesNoTrait (x : Name) : P Bool := do
-  if (← get).noTraits.any (·.1 == x) then return true
-  return !(Check.nameKind { structs := [], funs := [] } x matches .trait | .unknown)
-
-/-- Reads what follows the `:` of a parameter in brackets: names joined by
-`&`, or a type that is no name. Names joined that are not all traits are an
-expression in the place of a type (`expressionAsType`). -/
-def paramBound (fuel : Nat) : P (List Name × Ty) := do
-  match (names fuel).run (← get) with
-  | .ok (ks, st) =>
-    let ends := [.sym ",", .sym "]", .sym "=", .ident "where"]
-    let joinsOthers ← if ks.length < 2 then pure false else ks.anyM namesNoTrait
-    if st.toks.head?.any (ends.contains ·.tok) && !joinsOthers then
-      set st
-      return (ks, .unknown)
-  | .error _ => pure ()
-  return ([], ← annotation fuel)
-where
-  /-- Reads names joined by `&`. -/
-  names : Nat → P (List Name)
-    | 0 => fail "a bound too long"
-    | n + 1 => do
-      let k ← boundName n
-      if ← acceptSym "&" then pure (k :: (← names n)) else pure [k]
-
-/-- The error of a second `*` among parameters in brackets. -/
-def twoStars : String := "cannot have two '*' markers in the same parameter list"
-
-/-- Reads parameters in brackets after their `[`, up to their `]`. After `*`
-they take their arguments by name only, and the ones before `//` only from
-the arguments of the call. -/
-def ctParams (n : Nat) (kind : CtKind) (before : Nat := 0) (slash := false) : P (List CtParam) :=
-  match n with
-  | 0 => fail "a parameter list too long"
-  | n + 1 => do
-    if ← acceptSym "]" then return []
-    if ← acceptSym "//" then
-      if before == 0 then fail "`//` must follow at least one parameter"
-      if slash then fail "only one `//` in a parameter list"
-      unless (← acceptSym ",") || (← atSym "]") do fail "expected `]`"
-      return ← ctParams n kind before true
-    if ← acceptSym "/" then
-      if before == 0 then fail "'/' marker cannot be used at the start of the parameter list"
-      unless (← acceptSym ",") || (← atSym "]") do fail "expected `]`"
-      return ← ctParams n kind before slash
-    if (← atSym "*") && (← peek2) == some (.sym ",") then
-      let _ ← next
-      let _ ← next
-      if kind == .keyword then fail twoStars
-      return ← ctParams n .keyword before slash
-    let variadic ← acceptSym "*"
-    if variadic && kind == .keyword then fail twoStars
-    let x ← nonDiscardName
-    let (bounds, ty) ← if ← acceptSym ":" then paramBound n else pure ([], .unknown)
-    let default ← if ← acceptSym "=" then
-        match ← wholeArg (expr n) with
-        | .ok e => pure (some e)
-        | .error e => match ← wholeArg (annotation n) with
-          | .ok t => pure (some (typeValue t))
-          | .error _ => throw e
-      else pure none
-    if variadic && default.isSome then fail "variadic arguments must not have defaults"
-    let p : CtParam := { kind := if variadic then .variadic else kind, name := x, bounds, ty, default }
-    let more ← acceptSym ","
-    unless more || (← atSym "]") do fail "expected `]`"
-    let ends ← peek
-    let kind' : Option CtKind := if !more then none else if ends == some (.sym "//") then some .inferred
-      else if ends == some (.sym "/") then some .positional else none
-    let rest ← ctParams n (if variadic then .keyword else kind) (before + 1) slash
-    return { p with kind := kind'.getD p.kind } :: rest
-
-/-- The parameters `ps` with those before the last one that is `inferred`
-inferred too: they stand before one `//`. Those after them and before the last
-one that is `positional`, before a `/`, are positional too. -/
-def markInferred (ps : List CtParam) : List CtParam :=
-  let last (k : CtKind) := ((ps.zipIdx.filter fun (p, _) => p.kind == k).getLast?.map (·.2 + 1)).getD 0
-  ps.zipIdx.map fun (p, i) => if i < last .inferred then { p with kind := .inferred }
-    else if i < last .positional then { p with kind := .positional } else p
+/-- Reads parameters in brackets after their `[`, up to their `]` (`readParams`). -/
+def ctParams (n : Nat) (kind : CtKind) : P (List CtParam) :=
+  readParams (expr n) (plainType n) (annotation n) n kind
 
 /-- The type parameters that the parameters `ps` are, each with its bounds,
 when they are nothing more. -/
@@ -116,19 +37,8 @@ def plainTypeParams? (ps : List CtParam) : Option (List (Name × List Name)) :=
     some (ps.map fun p => (p.name, p.bounds))
   else none
 
-/-- Reads the claims after each `where` that is next. A claim may stand in
-parentheses with a message, a string literal, and a text may stand after `else`:
-only the message of an error shows them. -/
-def ctClaims : Nat → P (List Expr)
-  | 0 => fail "too many claims"
-  | n + 1 => do
-    unless ← acceptKw "where" do return []
-    let c ← match ← expr n with
-      | .call "$tuple" [c, .str _] => pure c
-      | .call "$tuple" _ => fail "the message in a 'where' clause must be a string literal"
-      | c => pure c
-    if ← acceptKw "else" then let _ ← expr n
-    return c :: (← ctClaims n)
+/-- Reads the claims after each `where` that is next (`claimsOf`). -/
+def ctClaims (n : Nat) : P (List Expr) := claimsOf (expr n) n
 
 /-- Records the signature `sig` of the declaration `key`, if it has one. -/
 def addSignature (key : Name) (sig : CtSig) : P Unit := do
@@ -147,7 +57,8 @@ def constValue (fuel : Nat) : P Expr := do
     return e
   | .error e => match (annotation fuel).run st with
     | .ok (t, st') => if whole st' then set st'; return typeValue t else throw e
-    | .error _ => throw e
+    -- What starts with `def` is a function type, and the error is in that.
+    | .error e' => throw (if st.toks.head?.any (·.tok == .ident "def") then e' else e)
 
 /-- What stands before the `=` of a constant: a name, or several of these with
 commas, in parentheses or not. -/
@@ -212,7 +123,7 @@ def lineDocstring : P Unit := do
 /-- Reads what follows the `:` of a constant: several names of traits joined by
 `&`, or a type. -/
 def constType (fuel : Nat) : P (List Name × Ty) := do
-  match (paramBound.names fuel).run (← get) with
+  match (paramBoundOf.names (plainType fuel) fuel).run (← get) with
   | .ok (ks@(_ :: _ :: _), st) => do set st; pure (ks, .unknown)
   | _ => pure ([], ← annotation fuel)
 

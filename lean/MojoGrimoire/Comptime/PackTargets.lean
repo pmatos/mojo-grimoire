@@ -48,11 +48,9 @@ pack, `def(*a: *Ts)`, whose types are written out (`withoutPacks`). With no type
 def valueTarget? (sc : Scope) (f : Name) (k : Nat) : M (Option PackTarget) := do
   unless (sc.names.lookup f) matches some .dynamic do return none
   let some t ← typeOf sc (.place (.var f)) | return none
-  let t := match t with
-    | .struct s => match sc.names.lookup (calledPrefix ++ s) with
-      | some (.type u) => u
-      | _ => t
-    | _ => t
+  let t ← match t with
+    | .struct s => pure ((← calledAt? sc (.place (.var f)) s).getD t)
+    | _ => pure t
   let .fn ps .. := t | return none
   let ps := ps.unraised.toList
   let slot := ps.findIdx? fun (x, _, t) => (packTyName? t).isSome || (typeFormal x).name.startsWith (typedSlot 0)

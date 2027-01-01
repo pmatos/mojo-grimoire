@@ -1,3 +1,4 @@
+import MojoGrimoire.Comptime.OpenTypes
 import MojoGrimoire.Comptime.VariableTypes
 import MojoGrimoire.Check.Resolve
 
@@ -82,7 +83,7 @@ def rejectValue (r : Reader) (sc : Scope) (x : Name) : M Unit := do
   | some (.value e _) =>
     rejectUnknown r sc (if isTypeExpression x then (writtenExpression? x).getD e else e)
     unless ← rejectMarked sc e do reject sc (.typeMismatch (.struct "AnyType") (.struct x))
-  | some (.traits _) => reject sc typeArgumentMismatch
+  | some (.traits ks) => rejectTraits sc ks
   | _ => pure ()
 
 /-- The type `t` where it is an argument in brackets itself: one with open

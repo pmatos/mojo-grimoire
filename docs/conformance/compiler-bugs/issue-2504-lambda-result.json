@@ -1,0 +1,33 @@
+{
+  "issue": 2504,
+  "title": "a lambda with parameters in brackets, no result type, and a result that names one of them makes invalid code",
+  "ruled": "2026-12-30",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "def main():\n    var f = lambda [n: Int](x: Int): Array[Int, n](fill=x)\n    print(f[2](7))\n",
+  "compiler": "fails after checking, with `redeclaration of parameter \"n\"`; as a `comptime` constant, with `'pop.stack_allocation' op invalid use of parameter with no declaration \"n\"`",
+  "fixed": "prints `[7, 7]`, as it does with `-> Array[Int, n]` written",
+  "model": "rejects the program with `typeMismatch`, as the compiler does",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] A generic lambda whose inferred result type names its own parameter generates invalid code\n\n### Bug description\n\nA lambda with a parameter list and no `->` takes its result type from its body. When that type names a parameter of the lambda, the compiler generates invalid code. With the result type written, `-> Array[Int, n]`, the program works, and so does a lambda whose result type names no parameter.\n\nWith a type parameter, `var same = lambda [T: ImplicitlyCopyable & Deinitable & Writable](x: T): x`, the call `same(3)` is rejected instead: `value passed to 'x' cannot be converted from 'IntLiteral[3]' to 'T'`. If nothing calls it, the build fails with `redeclaration of parameter \"T\"`. The same happens with `lambda (x: Some[Copyable & Writable & Deinitable]): x.copy()`.\n\n### Steps to reproduce\n\n```mojo\ndef main():\n    var f = lambda [n: Int](x: Int): Array[Int, n](fill=x)\n    print(f[2](7))\n```\n\nRun `mojo build repro.mojo && ./repro`.\n\n### Actual behavior\n\n```console\nrepro.mojo:2:13: error: redeclaration of parameter \"n\"\n    var f = lambda [n: Int](x: Int): Array[Int, n](fill=x)\n            ^\nrepro.mojo:2:13: note: previous declaration here\nmojo: error: failed to run the pass manager\n```\n\n### Expected behavior\n\nThe program prints `[7, 7]`.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [
+      "https://github.com/modular/modular/issues/7967"
+    ],
+    "notes": "2026-12-30: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. Searched read-only that day: no issue on modular/modular reports this. `modular/modular#7967`, open that day, asks to infer the result of a lambda where the expected type leaves it open, and says that an omitted result type already resolves to the type of the body."
+  },
+  "notes": [
+    "2026-12-30: found by the probes of tests/sweep/lambda-forms*/ (#2504)."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "the human ruled on 2026-12-30, on #2504, that this is a compiler bug and that the model does what `fixed` says, once the bug has an entry in the decision log; provisional, until the human has discussed it with Modular"
+  }
+}

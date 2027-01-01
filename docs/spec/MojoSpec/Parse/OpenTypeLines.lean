@@ -26,7 +26,7 @@ name, `Dict[V=Int, ...]`. A struct or a function of the program with parameters 
 :::readable MojoGrimoire.Parse.appliesToExpression MojoGrimoire.Parse.writesTypeExpression
 *Definition: types that an expression gives.* An expression in the place of a type,
 as in `x: Int if big else Bool` or `Optional[Int if big else Bool]()`, is compile-time
-code too, and so is the length of an array that is no literal. So is a member or a subscript
+code too, and so are the length of an array that is no literal and a function type with parameters in brackets. So is a member or a subscript
 of a variable or of a type parameter, such as `y: x.E`.
 :::
 
@@ -37,10 +37,12 @@ MojoGrimoire.Parse.openTypeLine 11462438296962875442
 
 MojoGrimoire.Parse.appliesToExpression 4432821150678484095
 
-MojoGrimoire.Parse.writesTypeExpression 3301377570636095393
+MojoGrimoire.Parse.writesTypeExpression 4840441823940536178
 
 MojoGrimoire.Parse.bracketsCall 5725965105147407539
+
 MojoGrimoire.Parse.anyTuple 13209583777315019507
+
 MojoGrimoire.Parse.computesLength 8305837875615703061
 
 MojoGrimoire.Parse.namesLength 13167857658567942406

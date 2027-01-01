@@ -19,7 +19,7 @@ without a bound, as in `comptime E = Int`: then every struct has the same.
 
 :::readable MojoGrimoire.Comptime.traitsIn MojoGrimoire.Comptime.memberBounds MojoGrimoire.Comptime.traitAndParents
 *Definition: associated types.* A member `comptime E: K & L` is a type with the
-traits `K` and `L`. A constant of the file may stand for traits joined by `&`,
+traits `K` and `L`. A function type that is not `thin` is such a trait. A constant of the file may stand for traits joined by `&`,
 there and in the list of what a trait or a struct conforms to. A member
 `comptime k: Int` is a value of the type `Int`.
 :::
@@ -43,7 +43,7 @@ MojoGrimoire.Comptime.writtenType 16645999583005569827
 
 MojoGrimoire.Comptime.settledType 10504745173822976338
 
-MojoGrimoire.Comptime.traitsIn 4042849026255814795
+MojoGrimoire.Comptime.traitsIn 12629043869405416121
 
 MojoGrimoire.Comptime.memberBounds 4103574645642412449
 

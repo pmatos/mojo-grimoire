@@ -37,7 +37,8 @@ structure Capture where
 brackets and its claims, its parameters with their default values and
 markers, whether it is declared `raises` and with which errors, its capture list
 if it has one, its result, and its decorators. A `lambda` may leave out the type of its result and of a
-parameter, which are `unknown` then. -/
+parameter, which are `unknown` then. Its number in the program is 0 until it has one
+(`MojoGrimoire.Comptime.withClosureNumbers`). -/
 structure NestedHead where
   name : Name
   brackets : List CtParam := []
@@ -50,7 +51,14 @@ structure NestedHead where
   origin : Option (List OriginPart) := none
   result : Ty := .noneType
   decorators : List Decorator := []
+  number : Nat := 0
   deriving BEq
+
+/-- What the head `h` says of its parameters in brackets. -/
+def NestedHead.sig (h : NestedHead) : CtSig := { params := h.brackets, claims := h.claims }
+
+/-- The names that the head `h` declares: its parameters and those in brackets. -/
+def NestedHead.ownNames (h : NestedHead) : List Name := h.params.map (·.name) ++ h.brackets.map (·.name)
 
 /-- The callee that marks the condition which holds the head of a `def` in a
 block. -/
@@ -62,6 +70,13 @@ def closureStart : Name := "closure__c"
 
 /-- Whether `s` names the struct that a closure became. -/
 def isClosureName (s : Name) : Bool := s.startsWith closureStart
+
+/-- Whether the parameter `p` is the closure that a call of it runs. The call borrows it read, but the
+body may change what it holds (#2504). -/
+def Param.isCalledClosure (p : Param) : Bool :=
+  p.name == "self" && p.conv == .read && match p.ty with
+    | .struct s => isClosureName s
+    | _ => false
 
 /-- The name of the struct that a captured reference has as a field of the
 closure, `f.x`: Mojo's type `ref[x] T`, whose values have no members. -/
@@ -75,10 +90,6 @@ def isCapturedName (x : Name) : Bool := x.endsWith "$c"
 
 /-- The callee of a `lambda`: its arguments are its body and its head. -/
 def lambdaCall : Name := "$lambda"
-
-/-- The callee that stands for the assignment `x = e` as the body of a
-`lambda`. -/
-def lambdaSet : Name := "$set"
 
 /-- The conventions of parameters, by their numbers in a written head. -/
 def convOrder : List Conv := [.read, .mutable, .owned, .ref, .out, .deinit]
@@ -126,8 +137,11 @@ def decoratorArgExpr : DecoratorArg → Expr
 def decoratorExpr (d : Decorator) : Expr :=
   .call "$decorator" (.str d.name :: .bool d.args.isSome :: (d.args.getD []).map decoratorArgExpr)
 
+/-- The mark of the number `n` in a written head. -/
+def headNumber (n : Nat) : Expr := .call "$nth" [.int n]
+
 /-- The head `h` as the arguments of a marked call, with its decorators last if
-it has any. -/
+it has any, and then its number. -/
 def NestedHead.toExprs (h : NestedHead) : List Expr :=
   let count (n : Option Nat) : Expr := .int ((n.map fun (k : Nat) => (k : Int)).getD (-1))
   [.str h.name, .call "$brackets" (h.brackets.map bracketExpr), .call "$claims" h.claims,
@@ -135,7 +149,8 @@ def NestedHead.toExprs (h : NestedHead) : List Expr :=
     raisingExpr h.raises,
     .call "$captures" ((h.captures.getD []).map fun c => .call c.mode c.target.toList), .bool h.captures.isSome,
     .call "$origin" ((h.origin.getD []).map (.str <| heldPart ·)), .bool h.origin.isSome, typeValue h.result] ++
-    (if h.decorators.isEmpty then [] else [.call "$decorators" (h.decorators.map decoratorExpr)])
+    (if h.decorators.isEmpty then [] else [.call "$decorators" (h.decorators.map decoratorExpr)]) ++
+    (if h.number == 0 then [] else [headNumber h.number])
 
 /-- The text of a string literal. -/
 def Expr.text? : Expr → Option String
@@ -194,8 +209,10 @@ def NestedHead.ofExprs? (es : List Expr) : Option NestedHead := do
   let captures ← captures.mapM exprCapture?
   let origin ← origin.mapM fun e => (Expr.text? e).bind heldPart?
   let raises ← exprRaising? raises
+  let numbers := (es.drop 12).filterMap fun | .call "$nth" [.int n] => some n.toNat | _ => none
   pure { name, claims, raises, result
-         decorators := ← exprDecorators? (es.drop 12)
+         number := numbers.headD 0
+         decorators := ← exprDecorators? ((es.drop 12).filter (!· matches .call "$nth" _))
          brackets := ← brackets.mapM exprBracket?
          params := params.map (·.1)
          defaults := params.filterMap fun (p, d) => d.map (p.name, ·)

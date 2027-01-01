@@ -65,7 +65,10 @@ def valueExpr (fuel : Nat) : P Expr :=
   match fuel with
   | 0 => fail "an expression too deeply nested"
   | n + 1 => do
-    if ← acceptKw "lambda" then return ← lambdaRest (fun k => expr (min k n)) (fun k => annotation (min k n)) n
+    if ← acceptKw "lambda" then
+      return ← lambdaRest (fun k => expr (min k n)) (fun k => annotation (min k n)) (fun k => do
+        pure (markInferred (← readParams (expr n) (bareTy (expr n) (collectionArgument (arith n [addOps, mulOps])) n)
+          (annotation n) k .either))) n
     condRest n (← orRest n (← andExpr n))
 
 /-- Reads the rest of the conditional `a if c else b` (#1753). -/

@@ -23,10 +23,12 @@ in a text, a member after a `.` and the name of an argument name no parameter. F
 the literal itself.
 :::
 
-:::readable MojoGrimoire.Comptime.inferCall
+:::readable MojoGrimoire.Comptime.refuseSharedLambda MojoGrimoire.Comptime.inferCall
 *Rule: default values that tell.* An argument that a call leaves out tells of the parameters in brackets by its
 default value: `def f[X: Writable](a: X = 5)` runs with `X` as `Int` for `f()`. Arguments and
-default values tell in the order of the parameters.
+default values tell in the order of the parameters. A `lambda` that is the default value of `g: F` gives
+`F` its type. It is `typeMismatch` to leave out `g` when the brackets give `F` another way, or when another
+parameter has the type `F` too.
 :::
 
 ```pins
@@ -42,9 +44,11 @@ MojoGrimoire.Comptime.toldInOrder 13721424758666202293
 
 MojoGrimoire.Comptime.namesParameter 10985869411159153200
 
-MojoGrimoire.Comptime.toldByDefault 7780527036757895698
+MojoGrimoire.Comptime.toldByDefault 6207112325584966612
 
-MojoGrimoire.Comptime.inferDefaults 10245509909495386507
+MojoGrimoire.Comptime.inferDefaults 12690453453242068358
 
-MojoGrimoire.Comptime.inferCall 11995891616221884592
+MojoGrimoire.Comptime.refuseSharedLambda 10134487856315936498
+
+MojoGrimoire.Comptime.inferCall 2259274686321639581
 ```

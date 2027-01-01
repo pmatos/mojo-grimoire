@@ -84,7 +84,7 @@ goes on with the statement before it in these cases:
 
 : when it is deeper
 
-  after `return`, `raise`, a comma or an assignment, with any token; at a token
+  after `return`, `raise`, `where`, a comma or an assignment, with any token; at a token
   that carries on; and at a string after a string.
 
 A line that starts with `;` goes on with the statement before it when it stands
@@ -171,13 +171,13 @@ MojoGrimoire.Parse.Layout.opensSignature 2171511210049586809
 
 MojoGrimoire.Parse.Layout.needs 4839941292920532069
 
-MojoGrimoire.Parse.Layout.goesOn 8422841753829196187
+MojoGrimoire.Parse.Layout.goesOn 7091561530870958465
 
 MojoGrimoire.Parse.Layout.goesOnInGroup 15089466842149060909
 
 MojoGrimoire.Parse.Layout.misplacedName 334934894597836619
 
-MojoGrimoire.Parse.Layout.breakLine 13215867447493901839
+MojoGrimoire.Parse.Layout.breakLine 10267828570739010370
 
 MojoGrimoire.Parse.docstringLine 6710740923276931703
 
@@ -190,7 +190,6 @@ MojoGrimoire.Parse.Layout.close 15524577071971141406
 MojoGrimoire.Parse.layoutLines 17302738518733323328
 
 MojoGrimoire.Parse.layout 18164303547620604763
-
 
 MojoGrimoire.Parse.joins 11457905936018361605
 

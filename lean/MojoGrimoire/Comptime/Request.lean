@@ -278,7 +278,7 @@ def requestInit (r : Reader) (x : Name) (k : Nat) (params : List (Name × Meanin
 /-- Reads the body of the task `t`, in its place. -/
 def readTask (r : Reader) (t : Task) : M Unit := do
   let st ← get
-  let (places, current, place, unseen) := (st.places, st.current, st.place, st.unseen)
+  let (places, current, bodyFacts, place, unseen) := (st.places, st.current, st.bodyFacts, st.place, st.unseen)
   let within := match t.slot with
     | .func i => st.out.funs[i]?
     | .init s => st.out.structs[s]?.bind (·.init)
@@ -290,7 +290,7 @@ def readTask (r : Reader) (t : Task) : M Unit := do
   let body := bodyName st t.slot within t.source
   let (own, hidden) := st.sight t body
   set { st with
-    reading := t.slot :: st.reading, places := [], refs, kept := [], current := body, place := own, unseen := hidden }
+    reading := t.slot :: st.reading, places := [], refs, kept := [], bodyFacts := t.facts, current := body, place := own, unseen := hidden }
   let sc : Scope :=
     { names := t.names, within := { within with body := [] }, facts := t.facts, around := t.names.length, seen := seenIn t.source }
   noteOwn t.slot within
@@ -298,7 +298,7 @@ def readTask (r : Reader) (t : Task) : M Unit := do
   let body ← r.block { sc with names } ss
   modify fun st' => { st' with
     out := setBody st'.out t.slot (withUnseen hidden body), reading := st'.reading.erase t.slot, places, refs := st.refs,
-    kept := st.kept, current, place, unseen }
+    kept := st.kept, current, bodyFacts, place, unseen }
 
 /-- Reads the bodies that a run of the expression `e` may reach. One that is
 still being read cannot run, but its function may be named as a value. -/

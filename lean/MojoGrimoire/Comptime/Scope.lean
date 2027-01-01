@@ -1,96 +1,17 @@
 import MojoGrimoire.Check.FirstError
 import MojoGrimoire.Parse.Outside
-import MojoGrimoire.Comptime.Claims
+import MojoGrimoire.Comptime.Meanings
 import MojoGrimoire.Parse.InferOne
 import MojoGrimoire.Print.Type
 
 /-!
-What the names of compile-time code stand for, and the state of the pass that
-replaces them by what they are (`MojoGrimoire.Comptime`).
+The state of the pass that replaces the names of compile-time code by what they are
+(`MojoGrimoire.Comptime`).
 -/
 
 namespace MojoGrimoire.Comptime
 
 open MojoGrimoire.Core MojoGrimoire.Check
-
-/-- What a name stands for where it is written.
-
-A `value` is known: the expression `e`, of the type `t`, gives it wherever
-it stands, with nothing to look up. A `later` constant is computed only when
-something uses it, from the scope of its own declaration. A `family` is a
-struct, a function or a constant that still needs arguments in brackets, but
-for the parameters that are `bound` and those that are `closed`, which have
-their default values (`tests/sweep/open-types/README.md`). A
-`dynamic` name is a variable of the running program. A `handle` is
-`reflect[t]`, a `question` a member of it that needs arguments, and `fieldTypes`
-the list of the types of the fields of `t`. `types` are those that
-`*Ts` stands for, and `pack` the `size` arguments that the parameter `p`, `*a: *Ts`,
-takes. Where a declaration is checked for any number of them, `texts` holds
-the indices that its text uses, and there is one type and one argument for each
-(#1917).
-
-In a function inside another, a variable that it captures is `held` at a place
-of its own, and one that it does not capture is `uncaptured`. The name of a
-function inside another stands for the function `g` of the program (`nested`). -/
-inductive Meaning where
-  | value (e : Expr) (t : Ty)
-  | type (t : Ty)
-  | traits (ks : List Name)
-  | later (key : Name) (t : Ty) (e : Expr) (scope : List (Name × Meaning))
-      (within : FunDecl) (wrap : List Stmt → List Stmt)
-  | family (name : Name) (bound : List (Name × Meaning)) (closed : List Name)
-  | handle (t : Ty)
-  | question (t : Ty) (member : Name)
-  | fieldTypes (t : Ty)
-  | dynamic
-  | types (name : Name) (ts : List Ty) (texts : List String)
-  | pack (p : Param) (size : Nat) (texts : List String)
-  | held (p : Place)
-  | uncaptured
-  | nested (g : Name)
-
-/-- Whether `m` is a variable of the running program. -/
-def Meaning.isVariable : Meaning → Bool
-  | .dynamic | .held _ => true
-  | _ => false
-
-/-- Where an expression stands: the names in scope, innermost first; the
-function around it, with a stub for its body; how the statements before it
-stand around what follows them (`wrap`), which gives the types of the
-variables; the statements that may run after the block, as the source has them
-(`next`); whether it is itself computed at compile time (`static`), so
-that it may use no variable and a constant in it needs no copy; the
-claims that are known to hold there (`facts`); how many of the names
-stand around the block (`around`); the declarations of the constants whose
-values need this one (`finding`); and the variables that hold a text of the
-compiler, a `StaticString` (`texts`). -/
-structure Scope where
-  names : List (Name × Meaning) := []
-  within : FunDecl
-  wrap : List Stmt → List Stmt := id
-  next : List Stmt := []
-  static : Bool := false
-  facts : List Claim := []
-  around : Nat := 0
-  finding : List Name := []
-  texts : List Name := []
-  /-- What the types of the program do not tell of variables (`withSeen`). -/
-  seen : List (Name × Ty × List Name) := []
-
-/-- What the name `x` in a call stands for: the function of the program that a
-name of a function inside another is, and otherwise `x`. -/
-def Scope.real (sc : Scope) (x : Name) : Name :=
-  match sc.names.lookup x with
-  | some (.nested g) => g
-  | _ => x
-
-/-- The names `xs` as variables of the running program. -/
-def Scope.dynamics (sc : Scope) (xs : List Name) : Scope :=
-  { sc with names := xs.map (·, .dynamic) ++ sc.names }
-
-/-- The scope after the statement `s`. -/
-def Scope.after (sc : Scope) (s : Stmt) : Scope :=
-  { sc with wrap := fun rest => sc.wrap (s :: rest) }
 
 /-- Where the body of a function stands in the program: the free function at
 an index, or a member of the struct at an index. -/
@@ -113,10 +34,11 @@ structure Task where
   key : Name := ""
 
 /-- What surrounds a function inside another: the names in scope where it
-stands, and the variables that the closures it may hold refer to. -/
+stands, the variables that the closures it may hold refer to, and its number. -/
 structure Env where
   names : List (Name × Meaning) := []
   refs : List (Name × List Place) := []
+  number : Nat := 0
 
 /-- A parameter that a function takes beside the written ones: a variable that
 the closure `closure`, which an argument holds, refers to, the one of the
@@ -194,6 +116,15 @@ structure State where
   /-- The declarations of the variables that hold the constants of the current
   statement that are places (`global_constant`). -/
   places : List Stmt := []
+  /-- The function types with parameters in brackets or a `where`, by their names in `out`: the signature
+  in brackets, whether it is `thin`, the rest as a type, and the names around. -/
+  openTypes : List (Name × CtSig × Bool × Ty × List (Name × Meaning)) := []
+  /-- Whether the program has such a function type. -/
+  opens : Bool := false
+  /-- The closures that functions with open parameters became, by the type and the function. -/
+  openValues : List (String × Name) := []
+  /-- The functions that are parameters of such types. -/
+  typedFuns : List Name := []
   /-- What surrounds the functions inside others, by their names in `source`. -/
   envs : List (Name × Env) := []
   /-- The variables that each closure refers to, by the name of its struct. -/
@@ -214,6 +145,8 @@ structure State where
   errors that are found after those of the types. -/
   moves : List Rejection := []
   nestedFuns : List Name := []
+  /-- What checks the functions of the constant being checked (`Checks.held`). -/
+  holding : Option (List Name) := none
   /-- The functions inside the functions being read: the one around each, its
   name, the types of its parameters, and whether it is a closure. -/
   nestedTypes : List (Name × Name × List Ty × Bool) := []
@@ -269,6 +202,10 @@ structure State where
   chosen : List (String × Nat) := []
   /-- The methods that meet requirements with compile-time code, of several (`noteMet`). -/
   met : List ((Name × Name × Nat) × Nat) := []
+  /-- Whether closures that hold a type parameter are in registers, by number. -/
+  closureKinds : List (Nat × Bool) := []
+  /-- The claims that hold in the whole body that is read. -/
+  bodyFacts : List Claim := []
   /-- The extensions that give traits (`State.gives`), the numbers of those whose heads were
   checked, the lookups that checked one, each with the turn of its declaration (`bodyTurn`), that turn, and
   the declaration of `source` whose body is being read, with the numbers of the extensions that this does not see,

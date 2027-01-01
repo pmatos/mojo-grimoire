@@ -108,7 +108,7 @@ def callOf (r : Reader) (sc : Scope) (x call : Name) (m : Meaning) (args : List 
   let prog := (← get).out
   match m with
   | .type t => constructed r sc t call args
-  | .value (.place (.var g)) t => do pure (.call (← plainlyCalled g t) (args ++ (← hiddenArgs g)))
+  | .value (.place (.var g)) t => do pure (.call (← plainlyCalled g t) ((← typedArgs sc prog g t args) ++ (← hiddenArgs g)))
   | .value e t =>
     let callable : Bool := match t with
       | .struct s => isStaticType s || (findStruct prog s).any (·.methods.any (·.name == "__call__"))

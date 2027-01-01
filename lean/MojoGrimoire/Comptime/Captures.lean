@@ -30,12 +30,12 @@ def nameInFile (sc : Scope) (n : Name) : M Name := do
     (String.ofList (s.toList.takeWhile (·.isDigit))).toNat?
   pure (n ++ mark ++ toString (number.getD 0))
 
-/-- The names of the parameters of the head whose expressions are `es`, and
+/-- The names of the parameters, those in brackets too, of the head whose expressions are `es`, and
 those that its capture list names. -/
 def headNames (es : List Expr) : List Name × List Name :=
   match NestedHead.ofExprs? es with
   | none => ([], [])
-  | some h => (h.params.map (·.name), (h.captures.getD []).filterMap fun c => match c.target with
+  | some h => (h.ownNames, (h.captures.getD []).filterMap fun c => match c.target with
     | some (.place (.var x)) => some x
     | _ => none)
 
@@ -157,7 +157,7 @@ def holdOf (prog : Program) (fd : FunDecl) (before : List Stmt) : Nat → Place 
       | some _ => .owned
       | none => match fd.params.find? (·.name == x) with
         | some a => match a.conv with
-          | .read | .ref => .fixed
+          | .read | .ref => if a.isCalledClosure then .changing else .fixed
           | _ => if a.name == "self" && a.conv == .mutable then .changing else .owned
         | none => .owned
 

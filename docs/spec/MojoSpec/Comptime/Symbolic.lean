@@ -20,7 +20,7 @@ the trait, where it stands. The conditions in the head of a struct have theirs
 where the struct stands, before those of its members.
 :::
 
-:::readable MojoGrimoire.Comptime.ofSelf MojoGrimoire.Comptime.declareOwn MojoGrimoire.Comptime.withInits MojoGrimoire.Comptime.declared
+:::readable MojoGrimoire.Comptime.declareOwn MojoGrimoire.Comptime.withInits MojoGrimoire.Comptime.declared
 *Definition: the program that is checked.* Each declaration is checked once,
 whether or not anything calls it, with each type parameter as an archetype and
 each other parameter as an unknown value. A call sees only the signature of what
@@ -34,9 +34,7 @@ repeats only those of the same extension.
 ```pins
 MojoGrimoire.Comptime.ordered 9259780124573370634
 
-MojoGrimoire.Comptime.ofSelf 8520759711188392349
-
-MojoGrimoire.Comptime.declared 7230661470888349717
+MojoGrimoire.Comptime.declared 6730936759521029899
 
 MojoGrimoire.Comptime.declareOwn 3819998979845559866
 

@@ -182,7 +182,8 @@ record with a draft report, listed on #177:
   result differs between optimization levels. Whether the change should
   last to the next call or be rejected, as it is in a struct whose
   `__call__(self)` changes a field, is for Modular
-  to say: ruled on 2026-12-22 to leave it open until then.
+  to say. Until then the model follows the compiler at `-O0`, as ruled on 2026-12-30: the
+  rule of [lambda-forms-changes](../lambda-forms-changes/README.md) (#2504).
 - A closure that returns a reference to its own `var` capture, as `ref[x]`
   ([record](../../../docs/conformance/compiler-bugs/issue-937-reference-to-capture.json)):
   accepted, though the closure dies first.
@@ -257,22 +258,15 @@ move adds 1000), `M` can only be moved, and `P` holds two of `T`.
 
 ## Status
 
-Steps 1 to 5 of the loop are done. The model agrees with 1,886 of the 1,896
+Steps 1 to 5 of the loop are done. The model agrees with 2,014 of the 2,037
 probes of the two folders. `Comptime/Closures` and the modules beside it
 replace each closure by a struct whose method takes the variables that it
 refers to ([the design](../../../docs/decisions/semantics-closures.md)).
-The others are in the `behind.json` of their folder:
-
-- One uses a form that the model reads as a syntax error, a function type with
-  parameters of its own in brackets, `def[N: Int](Int) -> None` (`fk_brackets`, #2501).
-- Seven have a `lambda` without types as an argument (#2501): see
-  [closures-types](../closures-types/README.md#status).
-- In a loop that only discards a closure and then ends by a `break` or a `return`, what the closure
-  refers to is destroyed twice, a likely compiler bug
-  ([record](../../../docs/conformance/compiler-bugs/issue-1594-discarded-pointer-loop.json),
-  #177; `dt_loop_discard`).
-- One is outside the subset: a closure that changes a variable that another
-  captured by `var`, as ruled above (`sc_nested_mut_in_var`, #177).
+The others are in `behind.json` [there](../closures-types/README.md#status), and one here:
+in a loop that only discards a closure and then ends by a `break` or a `return`, what the closure
+refers to is destroyed twice, a likely compiler bug
+([record](../../../docs/conformance/compiler-bugs/issue-1594-discarded-pointer-loop.json),
+#177; `dt_loop_discard`).
 
 Two kinds of programs are not recorded, since the compiler has a bug there
 ([compiler-bugs](../../../docs/conformance/compiler-bugs/)): reading a reference to

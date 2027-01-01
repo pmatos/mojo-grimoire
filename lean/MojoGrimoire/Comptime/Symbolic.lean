@@ -21,11 +21,6 @@ namespace MojoGrimoire.Comptime
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 
-/-- The method `fd` of the struct `s` with its receiver of the type `Self`. -/
-def ofSelf (s : Name) (fd : FunDecl) : FunDecl :=
-  { fd with params := fd.params.map fun p =>
-      if p.name == "self" then { p with ty := withSelfTy s "Self" p.ty } else p }
-
 /-- Runs `x`, and gives the declarations that it puts next in the order. -/
 def ordered (x : M Unit) : M (List Decl) := do
   x
@@ -232,7 +227,9 @@ def declared (r : Reader) : M Program := do
         (((is ++ ms).find? (·.markerKey == x)).map (·.params)).getD [] ++ names
       -- What a trait gives its parameters.
       let given := source.defaults.filterMap fun (x, _) =>
-        if sd.trait && x.startsWith (sd.name ++ ".") then some (x, x, (defaultParams source x).1) else none
+        -- A method with parameters in brackets reads its own below, where these are in scope.
+        let opens := (signatureOf source x).any (!·.params.isEmpty)
+        if sd.trait && !opens && x.startsWith (sd.name ++ ".") then some (x, x, (defaultParams source x).1) else none
       let self := [("Self", Meaning.type (.struct (selfOf sd.name)))]
       order := order ++ (← ordered do
         if sd.trait then
@@ -259,7 +256,8 @@ def declared (r : Reader) : M Program := do
           let made ← stub r (params ++ self) { fd with name := defaultName sd.name fd.name k }
           let j := (← get).out.funs.length
           modify fun st => { st with out := { st.out with funs := st.out.funs ++ [made] } }
-          copyDefaults r o.key made.name [] self
+          if params.isEmpty then copyDefaults r o.key made.name [] self
+          else copyDefaults r o.key made.name o.source.params (params ++ self) true (some (.func j))
           let facts ← declaredClaims r o.key o.sig params self [] fd.params
           order := order ++ (← body (.func j) fd (params ++ calledNames o.sig params ++ names) facts (params.map (·.1)))
           order := order ++ (← ordered declareChecks) ++ [.func j]

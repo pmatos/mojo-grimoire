@@ -73,7 +73,7 @@ def hoistIndices : Place → P (Place × List Stmt)
     modify fun s => { s with nextRef := s.nextRef + 1 }
     pure (.index p (.place (.var x)), ss ++ [.decl x .unknown (some i)])
   | .deref x e =>
-    if e matches .call "$operator" _ then pure (.deref x e, []) else fail "outside the subset: a computed index in a chain"
+    if e matches .call "$operator" _ | .int _ then pure (.deref x e, []) else fail "outside the subset: a computed index in a chain"
 
 /-- The variable that the place `p` lies in, `_` for the result of a call. -/
 def targetRoot : Place → Name
@@ -319,11 +319,13 @@ def lastTarget (l : ChainLink) : P (List Stmt) := do
     | e => pure (typeOnly l.ty ++ [.assign (← callPlace e) (.int 0)])
 
 /-- The link `l`, whose `=` was just read, with the place that a call finds in
-the place of the call. -/
+the place of the call. Nothing is stored into a `lambda`, which is not read then: it is a
+target as a literal is. -/
 def ChainLink.placed (l : ChainLink) : P ChainLink :=
   match l.target with
   | .names .. | .value (.place _) | .value (.call "$tuple" _) | .value (.call "$elements" _)
   | .value (.list .unknown _) => pure l
+  | .value (.call "$lambda" _) => do pure { l with target := .value (.place (← callPlace (.int 0))) }
   | .value e => do pure { l with target := .value (.place (← callPlace (unnamedBraces e))) }
 
 /-- Reads a declaration, an assignment or an expression statement, after

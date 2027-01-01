@@ -1,5 +1,6 @@
 import MojoGrimoire.Comptime.Conformance
 import MojoGrimoire.Comptime.Declaration
+import MojoGrimoire.Comptime.OpenFunctions
 
 /-!
 What a struct owes the traits of its head beyond plain methods (#2057): a
@@ -137,7 +138,7 @@ def startingDecorators (source : Program) (funs : List Own) : List (Name × List
 
 /-- Whether the method `o` of the struct `sd`, `fd` in the program, meets the requirement `req`, number `k` of the
 trait `tr`, with the signature `sig` in brackets, which holds compile-time code. -/
-def meetsOpen (r : Reader) (sd tr : StructDecl) (req : FunDecl) (k : Nat) (sig : CtSig) (o : Own) (fd : FunDecl) : M Bool := do
+def meetsRequirement (r : Reader) (sd tr : StructDecl) (req : FunDecl) (k : Nat) (sig : CtSig) (o : Own) (fd : FunDecl) : M Bool := do
   if o.source.name != req.name then return false
   let some params := pairedParams (← get).source sig o | return false
   caught (do
@@ -156,7 +157,7 @@ def noteMet (r : Reader) (sd made : StructDecl) (ms : List Own) (traits : List S
     for (req, k, sig) in openMethods source tr do
       if sd.methods.countP (·.name == req.name) < 2 then continue
       let around ← takeExtra
-      let fitting ← (ms.zip made.methods).zipIdx.filterM fun ((o, fd), _) => meetsOpen r sd tr req k sig o fd
+      let fitting ← (ms.zip made.methods).zipIdx.filterM fun ((o, fd), _) => meetsRequirement r sd tr req k sig o fd
       let _ ← takeExtra
       around.forM addExtra
       if let some (_, j) := (fitting.find? (source.isWitness ·.1.1.markerKey)) <|> fitting.head? then
@@ -170,9 +171,14 @@ def declaredRequirements (r : Reader) (sd : StructDecl) (ms : List Own) (traits 
   for tr in traits do
     for (req, k, sig) in openMethods source tr do
       unless tr.requires req do continue
-      let fits ← (ms.zip made.methods).anyM fun (o, fd) => meetsOpen r sd tr req k sig o fd
+      let fits ← (ms.zip made.methods).anyM fun (o, fd) => meetsRequirement r sd tr req k sig o fd
       unless fits do addLate sd (.traitConformance sd.name tr.name)
   noteMet r sd made ms (traits ++ (source.extensionsOf sd.name).flatMap (givenDecls source sd))
+  let self := [("Self", Meaning.type (.struct sd.name))]
+  for k in made.conformances do
+    if isOpenFunction k || ((← get).openTypes.lookup k).isSome then
+      let k ← openType r { names := self, within := declScope sd.name, static := true } k
+      unless ← meetsOpen r (.struct sd.name) k do addLate sd (.traitConformance sd.name k)
 
 /-- What the member `c` of the trait `tr` asks for: a type, a value of a type,
 or, when the type fixes the value, that value. -/

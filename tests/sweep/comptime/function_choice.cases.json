@@ -1,0 +1,4 @@
+{"template": "whole.template", "cases": [
+{"name": "fc_brackets", "statements": ["def k[w: Int](x: Int) -> Int: return w * x\ndef h[w: Int](x: Int) -> Int: return w + x\ndef main():\n    comptime f = k if 1 > 2 else h\n    print(f[5](4))\n"], "outcome": "finished", "stdout": ["9"]},
+{"name": "fc_plain", "statements": ["def k(x: Int) -> Int: return 2 * x\ndef h(x: Int) -> Int: return 2 + x\ndef main():\n    comptime f = k if 1 > 2 else h\n    print(f(4))\n"], "outcome": "finished", "stdout": ["6"]}
+]}

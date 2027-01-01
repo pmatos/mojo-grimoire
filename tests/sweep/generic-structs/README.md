@@ -102,6 +102,8 @@ points below are what the written-out form does not show.
    moves (`gc_transfer`). What counts is the type as the code declares it: a value
    of `W[Z]`, or of a plain type in a function with parameters, moves as
    elsewhere (`gc_wrapped`, `gc_self_whole`, `gc_ctparam_value`, `gc_shadow`).
+   In the same way a value whose type is a type parameter lies in memory for a `ref` name, also where
+   the type is `Int` (`gr_ref_*`).
 9. **An error in the brackets comes first.** In `P[…](…)`, with one initializer or
    several, a name in the brackets that `P` lacks is `unexpectedKeyword`, a value too many
    `arityMismatch`, a type where a value stands `typeMismatch`, and a variable
@@ -120,6 +122,6 @@ others are named for what they show.
 
 ## Status
 
-As in [comptime](../comptime/README.md#status). This folder holds 256 probes. `i_ufcs_wrong` calls a method on the bare
+As in [comptime](../comptime/README.md#status). This folder holds 261 probes. `i_ufcs_wrong` calls a method on the bare
 name of a generic struct with a value of another struct, `Box.get(O(3))`, where
 the model gives another class.

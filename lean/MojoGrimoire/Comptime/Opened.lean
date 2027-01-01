@@ -264,7 +264,7 @@ def openedParams (p : Program) (owner : Option Name) (fd : FunDecl) (sig : CtSig
   let args := fd.params.zipIdx.map fun (a, k) =>
     let (ty, qs) := if isParamOf sig.params a.ty then (a.ty, []) else openTy p owner 100 true s!"_{k}" a.ty
     (if qs.isEmpty then a else { a with ty }, qs)
-  let (last, first) := (args.flatMap (·.2)).partition (·.bounds.any isFunctionTrait)
+  let (last, first) := (args.flatMap (·.2)).partition (·.bounds.any fun k => isFunctionTrait k || isOpenFunction k)
   ({ fd with params := args.map (·.1) }, { sig with params := first ++ (openedSig p owner sig).params ++ last })
 
 /-- The declarations `fds` of the struct `owner`, or of the file, with the

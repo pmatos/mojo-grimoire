@@ -29,10 +29,11 @@ of the last initializer that the source declares then grows, with the key of its
 compile-time code runs it.
 :::
 
-:::readable MojoGrimoire.Comptime.evalFuel MojoGrimoire.Comptime.withoutHeld MojoGrimoire.Comptime.finiteRoots MojoGrimoire.Comptime.neverComputed MojoGrimoire.Comptime.namedConstant MojoGrimoire.Comptime.evaluate
+:::readable MojoGrimoire.Comptime.evalFuel MojoGrimoire.Comptime.withoutHeld MojoGrimoire.Comptime.finiteRoots MojoGrimoire.Comptime.neverComputed MojoGrimoire.Comptime.namedConstant MojoGrimoire.Comptime.closuresInMemory MojoGrimoire.Comptime.evaluate
 *Rule: evaluation.* The value of `e` at compile time is the value that a
 function `def value() -> T: return e` of the program returns, by the rules of
-the chapter on execution. What it prints is lost. A run that raises, that
+the chapter on execution. What it prints is lost. A change that a closure makes to what it holds
+lasts to its next call, whatever the closure holds. A run that raises, that
 indexes out of bounds, that crashes (`crashReport`), that shifts by a count outside
 the width of the type, that divides an integer by zero with `/`, that takes the square root of a number
 that is negative, infinite or NaN, that reaches an operation on indices without a result, `keep` or `black_box`, or that fails in any other
@@ -79,7 +80,7 @@ MojoGrimoire.Comptime.writtenTy 10018157434924208408
 
 MojoGrimoire.Comptime.evalFuel 9052106973408985181
 
-MojoGrimoire.Comptime.evaluate 10062650262444701866
+MojoGrimoire.Comptime.evaluate 9740067744037274724
 
 MojoGrimoire.Comptime.withoutHeld 2109818153147108218
 
@@ -118,4 +119,6 @@ MojoGrimoire.Comptime.namedConstant 2445856277393380206
 MojoGrimoire.Comptime.finiteRoots 7257100085569139555
 
 MojoGrimoire.Comptime.withStaticOrigins 638594100911808367
+
+MojoGrimoire.Comptime.closuresInMemory 4336391254592409813
 ```

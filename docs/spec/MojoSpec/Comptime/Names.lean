@@ -95,7 +95,7 @@ MojoGrimoire.Comptime.isPlainType 9481613131335148780
 
 MojoGrimoire.Comptime.isBasic 6723348988203480327
 
-MojoGrimoire.Comptime.Reader 253276997090287296
+MojoGrimoire.Comptime.Reader 18385741169886979030
 
 MojoGrimoire.Comptime.sourceStruct? 9385721607632723159
 
@@ -131,7 +131,7 @@ MojoGrimoire.Comptime.forceOf 8211945508216084212
 
 MojoGrimoire.Comptime.compute 1872923467671664553
 
-MojoGrimoire.Comptime.checkerOf 8285619375324889740
+MojoGrimoire.Comptime.checkerOf 6256195657616967215
 
 MojoGrimoire.Comptime.markedUse 11389480625134654546
 
@@ -148,5 +148,4 @@ MojoGrimoire.Comptime.State.nestedSight 3830979797541197215
 MojoGrimoire.Comptime.seeing 8470793841358516674
 
 MojoGrimoire.Comptime.State.constantPlace 13891336326144690342
-
 ```

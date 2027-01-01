@@ -232,11 +232,10 @@ compile-time code does what the same code would do at run time.
 ## Status
 
 As in [comptime](../comptime/README.md#status). This folder holds 852 probes.
-The model is behind on five (`behind.json`, #2501). Three are of point 3: a type parameter
+The model is behind on four (`behind.json`, #2501). Two are of point 3: a type parameter
 that only a conversion tells, `g(3)` for `x: Optional[T]`, in a program with
-compile-time code (`da_converted_optional`), the class of the error of `{"a": 1}` for a
-`Dict[String, X]` (`da_dict`), and the default value `h` with `comptime h = g` for a
-function `g`, which the compiler takes for an `X` (`dk_function_constant_untyped`).
+compile-time code (`da_converted_optional`), and the class of the error of `{"a": 1}` for a
+`Dict[String, X]` (`da_dict`).
 The compiler crashes on `a: X = Scalar[dt](3)` with `dt: DType = DType.int8`
 ([the draft](../../../docs/conformance/compiler-bugs/issue-2508-default-dtype-crash.json)), and so no probe has it.
 A constant with a parameter that is a type may hide one of the file with the same name. The model calls it a `duplicate` (`hc_type`); with a number it is right (`hc_number`).
