@@ -19,14 +19,14 @@ methods of all, each of the others has its own. The package `std.testing.prop` a
 which declares `PropTest` and `PropTestConfig`, have none at first.
 :::
 
-:::readable MojoGrimoire.Parse.fileExtensions MojoGrimoire.Parse.givenExtensions MojoGrimoire.Parse.starredExtensions MojoGrimoire.Parse.resolveShown MojoGrimoire.Parse.headerPaths
+:::readable MojoGrimoire.Parse.fileExtensions MojoGrimoire.Parse.givenExtensions MojoGrimoire.Parse.starredExtensions MojoGrimoire.Parse.resolveShown MojoGrimoire.Parse.resolveMember MojoGrimoire.Parse.resolvePath MojoGrimoire.Parse.headerPaths
 *Rule: where such a method is seen.* A file has these methods only through its imports:
 
 - `from M import *` gives it at any time what the module `M` has by then.
 - `from M import x` gives it what `M` has and what the module that declares `x` has, once `x` is needed. A
   name `x` that a star brings gives it what the module that declares `x` has, and so does a name that `M` in turn
   imports: it counts for the file with the star, not for `M`.
-- `import M` gives it nothing.
+- `import M` gives it nothing. Nor does `M.x`, which needs the name `x` in the file `M`.
 
 In the main file a name is needed where the import of it stands, and a name that a star
 brings where it is used. In any other file it is needed by the statements that come before in the
@@ -34,7 +34,7 @@ program, and by the signature of a function, the traits of a type or the type of
 the program uses. A file that imports a name from another file gets what that file has by then.
 :::
 
-:::readable MojoGrimoire.Parse.ShownExtensions.take MojoGrimoire.Parse.ShownExtensions.ofLibrary MojoGrimoire.Parse.resolveMember MojoGrimoire.Parse.resolvePath
+:::readable MojoGrimoire.Parse.ShownExtensions.take MojoGrimoire.Parse.ShownExtensions.ofLibrary
 *Rule: a module that gets them.* A module also gets something when a file takes a name from it, by `from M import x`
 once `x` is needed, or as `M.x`. A module of the library, such as `std.testing.prop`, has the methods of all
 the types once a file has taken `Strategy` from it. Another file that needs any name of that module
