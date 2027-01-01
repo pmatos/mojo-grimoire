@@ -298,8 +298,7 @@ All name #2501. Each but the special kind also fails without a lock, so it break
 - `{}` for the parameter of a struct that is `Defaultable` itself (`mu_dict`, `mu_dict_tmp`),
   and `T()` for the type of `None` (`mm_never`).
 - `x[]` on a struct with no `__getitem__` has another class (`mu_subscript`, `sp_subscript`).
-- `M.lock(m)`, where what `M` conforms to depends on its parameter (`mu_static_call`), and a type that is a
-  member of a value, `g.LockType()` (`sc_lock_type_value`).
+- A type that is a member of a value, `g.LockType()` (`sc_lock_type_value`).
 - A function whose result is a reference that a getter of its field gives (`gu_struct_with`).
 - The name of a type with an origin, `LockGuard[{}, SIMD[DType.int, 1], {}, {0}]` (`nm_guard`, `nm_scoped`, and
   `on_*` of [reflection](../reflection/README.md)). The model stops outside the subset there.

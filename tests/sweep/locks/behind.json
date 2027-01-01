@@ -9,7 +9,6 @@
     "locks/mm_never": 2501,
     "locks/mu_dict": 2501,
     "locks/mu_dict_tmp": 2501,
-    "locks/mu_static_call": 2501,
     "locks/mu_subscript": 2501,
     "locks/nm_guard": 2501,
     "locks/nm_scoped": 2501,
