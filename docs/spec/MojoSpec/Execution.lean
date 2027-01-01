@@ -16,6 +16,7 @@ import MojoSpec.Core.Marks
 import MojoSpec.Interp.Marks
 import MojoSpec.Interp.InitReturns
 import MojoSpec.Interp.Races
+import MojoSpec.Interp.ThreadNews
 import MojoSpec.Interp.Threads
 import MojoSpec.Interp.FloatOperators
 import MojoSpec.Interp.Operators
@@ -27,6 +28,7 @@ import MojoSpec.Interp.Thunk
 import MojoSpec.Interp.Foreign
 import MojoSpec.Interp.ForeignValues
 import MojoSpec.Interp.ForeignMemory
+import MojoSpec.Interp.ForeignLocks
 import MojoSpec.Core.SystemCall
 import MojoSpec.Core.OpenFlags
 import MojoSpec.Interp.SystemCall
@@ -125,6 +127,8 @@ explicit, step by step: what it prints, and how the run ends.
 
 {includeReadable "." MojoGrimoire.Interp.Races "Data races" MojoSpec.Interp.Races (level := 1)}
 
+{includeReadable "." MojoGrimoire.Interp.ThreadNews "What a thread tells the others" MojoSpec.Interp.ThreadNews (level := 1)}
+
 {includeReadable "." MojoGrimoire.Interp.InitReturns "The returns of an initializer" MojoSpec.Interp.InitReturns (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.Machine "Runtime structure" MojoSpec.Interp.Machine (level := 1)}
@@ -154,6 +158,8 @@ explicit, step by step: what it prints, and how the run ends.
 {includeReadable "." MojoGrimoire.Interp.Foreign "What C functions do" MojoSpec.Interp.Foreign (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.ForeignMemory "C functions on memory" MojoSpec.Interp.ForeignMemory (level := 1)}
+
+{includeReadable "." MojoGrimoire.Interp.ForeignLocks "Locks of C" MojoSpec.Interp.ForeignLocks (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.SystemCall "Calls of the system" MojoSpec.Core.SystemCall (level := 1)}
 

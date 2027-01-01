@@ -51,8 +51,8 @@ is the one of the whole program.
 :::readable MojoGrimoire.Comptime.calledFunction? MojoGrimoire.Comptime.elementValues MojoGrimoire.Comptime.reifyAll MojoGrimoire.Comptime.reify MojoGrimoire.Comptime.typed
 *Definition: a value as an expression.* A computed value stands in the
 program as an expression that gives it: a literal for a number, a `Bool` or a
-string, and a literal of its type for a list, an array, a tuple or an optional
-value. A vector, a static tuple or a variant stands as a call of its type
+string, and a literal of its type for a list, an array, a tuple, an optional
+value or an `Atomic`. A vector, a static tuple or a variant stands as a call of its type
 (`builtFrom?`). A dictionary and a set are made again from what they hold
 (`wholeValue`), and an `Error` from its text. A function stands as its name.
 A value of a struct of the program stands as its fields. No initializer and no copy
@@ -86,7 +86,7 @@ MojoGrimoire.Comptime.elementValues 3808267197474360565
 
 MojoGrimoire.Comptime.reifyAll 9802743069756503353
 
-MojoGrimoire.Comptime.reify 15672576600278303410
+MojoGrimoire.Comptime.reify 11449026526612777471
 
 MojoGrimoire.Comptime.typed 8584177659825172468
 

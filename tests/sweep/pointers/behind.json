@@ -21,6 +21,7 @@
     "pointers/pe_imm_uncalled": 2501,
     "pointers/pe_var_t": 2501,
     "pointers/r_73": 2501,
+    "pointers/rp_ref_untracked_result": 2501,
     "pointers/tx_format": 2501,
     "pointers/tx_reprs": 2501
   }

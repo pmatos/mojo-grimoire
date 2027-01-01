@@ -12,7 +12,7 @@ open MojoSpecSite
 
 :::readable MojoGrimoire.Parse.sampleOf? MojoGrimoire.Parse.libraryClashes
 *Rule: constants of a type of the library.* A constant that an extension adds to a list, an array or a
-text must not have the name of one of its members.
+text must not have the name of one of its members. For a lock this is as for a struct of the program.
 :::
 
 ```pins

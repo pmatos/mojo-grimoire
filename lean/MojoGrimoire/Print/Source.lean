@@ -1,6 +1,7 @@
 import MojoGrimoire.Core.Conventions
 import MojoGrimoire.Core.HelperNames
 import MojoGrimoire.Print.Function
+import MojoGrimoire.Print.LockTypes
 import MojoGrimoire.Print.Printable
 import MojoGrimoire.Parse.Generics
 import MojoGrimoire.Core.StaticMethods
@@ -234,7 +235,7 @@ def selfNamed (prog : Program) (sd : StructDecl) : StructDecl :=
 `Program.declOrder`, a blank line between two, and a line break at the end. A
 constant stands where the program records it. -/
 def _root_.MojoGrimoire.Core.Program.print (prog : Program) : String :=
-  let prog := withConventions (fun raises a => .abi ("$" ++ raisingText raises ++ " abi(" ++ decoratorArgText a ++ ")")) (withOriginParams prog)
+  let prog := withConventions (fun raises a => .abi ("$" ++ raisingText raises ++ " abi(" ++ decoratorArgText a ++ ")")) (withOriginParams (withLockTypes prog))
   let prog := { prog with structs := prog.structs.map (selfNamed prog) }
   let text : Decl → List String
     | .func i => (prog.funs[i]?).toList.flatMap fun fd =>

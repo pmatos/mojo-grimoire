@@ -5,6 +5,7 @@ import MojoGrimoire.Parse.Brackets
 import MojoGrimoire.Parse.CaseTypes
 import MojoGrimoire.Parse.Generics
 import MojoGrimoire.Parse.InputSource
+import MojoGrimoire.Parse.LockSource
 import MojoGrimoire.Parse.LoggerSource
 import MojoGrimoire.Parse.RandomSource
 import MojoGrimoire.Parse.SmallSource
@@ -189,7 +190,7 @@ def buildLibrary (toks : List Token) (asked : List Name) (helpers : List String)
     (if small.contains "Logger" then [levelSource, loggerSource]
       else if small.any ["Level", "default_level", "DEFAULT_LEVEL"].contains then [levelSource] else []) ++
     (if small.any complexNames.contains then [complexSource] else []) ++
-    drawn.filter (!helpers.contains ·)
+    drawn.filter (!helpers.contains ·) ++ lockSource small
   pure (← parseTokens (smallTokens asked (← lex ("\n".intercalate texts)))).1
 
 /-- The program `prog` where the construction of a `CallingConvention` from a text that names
@@ -222,7 +223,7 @@ def withBuildSources (toks : List Token) (prog : Program) : Program :=
       | .call "_arguments" [] => .call argumentsVar []
       | .call "perf_counter_ns" [] => .call (Check.systemCallee "perf_counter_ns") []
       | .call "sleep" [e] => .call (Check.systemCallee "sleep") [e]
-      | .call f args => .call (((randomNumberCalls.lookup f).map fun (g, double) =>
+      | .call f args => (foreignLockCall? f args).getD <| .call (((randomNumberCalls.lookup f).map fun (g, double) =>
           Check.numberCallee g (.float (if double then .float64 else .float32))).getD f) args
       | e => e)
     let shifted := own.order.map fun
@@ -240,6 +241,7 @@ def withBuildSources (toks : List Token) (prog : Program) : Program :=
         if c.owner.isNone then { c with before := c.before + prog.order.length } else c
       signatures := prog.signatures ++ own.signatures
       shown := prog.shown ++ (own.structs.map (·.name)).filterMap fun s =>
-        if s == complexStruct asked then some (s, "ComplexSIMD") else if (typeModules.lookup s).isSome then some (s, s) else none }
+        if s == complexStruct asked then some (s, "ComplexSIMD") else if (typeModules.lookup s).isSome then some (s, s) else
+        (lockTypes.find? fun x => hiddenLock x == s && (typeModules.lookup x).isSome).map (s, ·) }
 
 end MojoGrimoire.Parse

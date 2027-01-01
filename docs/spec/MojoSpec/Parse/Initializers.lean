@@ -33,7 +33,8 @@ initializers as a call of an overloaded function chooses among its
 declarations, by the parameters after `out self`. A distinct initializer from
 `@fieldwise_init` takes part after the written ones. It takes one parameter
 for each field in order, `imm` for types passed by value and `var` for the
-others. All give the same struct type. The hidden initializer of an `enum`
+others. All give the same struct type, and one that sets the origins of the struct from its arguments does so in
+any of them. The hidden initializer of an `enum`
 or a `union`, which takes the number of the case, takes no part. A tie is an ambiguous call of
 `__init__`. For example, with an `Int` field and an explicit `ref Int`
 parameter, an `Int` variable selects the synthesized initializer. With a
@@ -88,7 +89,7 @@ MojoGrimoire.Parse.renameInits 5730559540645086259
 
 MojoGrimoire.Parse.withInits 8509172062395326244
 
-MojoGrimoire.Parse.initCandidates 1999149795126097174
+MojoGrimoire.Parse.initCandidates 11993163554099403773
 
 MojoGrimoire.Parse.derivesInit 7093665985431544500
 

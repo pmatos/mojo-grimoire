@@ -43,7 +43,8 @@ does later is not among it.
 :::readable MojoGrimoire.Interp.Races.tracks MojoGrimoire.Interp.Races.markedPath MojoGrimoire.Interp.Races.reachedPaths MojoGrimoire.Interp.Races.mark MojoGrimoire.Interp.Races.isAtomic MojoGrimoire.Interp.Races.access MojoGrimoire.Interp.Race MojoGrimoire.Interp.Race.text
 *Rule: an access.* An access to a place is also one to every part of it, and to
 the places that hold it. An access to a value made of the bytes of several
-numbers is one to each of these numbers. The end of a value counts as a write.
+numbers is one to each of these numbers, and an access to a field or an element of such a value is one to the
+numbers that this part has bytes of. The end of a value counts as a write.
 No marks are kept for a variable that no pointer leads to, which only its own
 thread can use.
 What is said of a race names the place, both uses and both threads.
@@ -101,13 +102,13 @@ MojoGrimoire.Interp.Races.tracks 12879261613565833390
 
 MojoGrimoire.Interp.Races.markedPath 2676117579778501795
 
-MojoGrimoire.Interp.Races.reachedPaths 5756821955528727460
+MojoGrimoire.Interp.Races.reachedPaths 3308946061380965616
 
 MojoGrimoire.Interp.Races.mark 4810763822946133969
 
 MojoGrimoire.Interp.Races.isAtomic 8978154889714919746
 
-MojoGrimoire.Interp.Races.access 6286454030146806555
+MojoGrimoire.Interp.Races.access 4452698169197417681
 
 MojoGrimoire.Interp.Race 9868880324459584980
 

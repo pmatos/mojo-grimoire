@@ -100,6 +100,8 @@ module has which name.
   5, and memory of the function that runs (`sa_*`). `owned_1` and `owned_3`: `OwnedPointer`.
   `methods_1`: sizes, the methods of a pointer, and rule 9. `owned_2`: references to the value of an owner,
   and the order in which `p[] = v` ends the old value. `placed`: rule 12.
+- `raw_struct` (`rs_*`): a struct with a list, in memory that held a number first and into which the list was written at its
+  place. The model takes that memory for an array of numbers and stops outside the subset (#2501).
 - `maybe_*`: rule 10. `managed_1`: rule 11.
 - [behind.json](behind.json) lists those that the model does not run: the storage of an
   `Allocation`, `Alignment`, and a few errors, such as `mu_n_list`, whose class is another one in the model.

@@ -15,7 +15,7 @@ open MojoSpecSite
 type that the body sees, with its own type for `Self`. So has the type itself, also in parentheses, as in `(List[Int]).one()`.
 :::
 
-:::readable MojoGrimoire.Comptime.State.bracketsOf MojoGrimoire.Comptime.takesArguments MojoGrimoire.Comptime.ownForms MojoGrimoire.Comptime.ownTakes MojoGrimoire.Comptime.extendedCall? MojoGrimoire.Comptime.extendedConstant? MojoGrimoire.Comptime.libraryPlace MojoGrimoire.Comptime.extendedInit? MojoGrimoire.Comptime.libraryMembers
+:::readable MojoGrimoire.Comptime.State.bracketsOf MojoGrimoire.Comptime.takesArguments MojoGrimoire.Comptime.State.textMethods MojoGrimoire.Comptime.ownForms MojoGrimoire.Comptime.ownTakes MojoGrimoire.Comptime.extendedCall? MojoGrimoire.Comptime.extendedConstant? MojoGrimoire.Comptime.libraryPlace MojoGrimoire.Comptime.extendedInit? MojoGrimoire.Comptime.libraryMembers
 *Rule: the type's own members.* Where the type has a method of the same name itself, a call goes to the
 one that takes its arguments, and is ambiguous when both do. An initializer that an extension adds is
 used where it takes the arguments. It goes before an initializer of the type that takes any values, so
@@ -76,5 +76,7 @@ MojoGrimoire.Comptime.State.inSight 3702811579350080063
 MojoGrimoire.Comptime.witnessName 2885528256509431772
 
 MojoGrimoire.Comptime.withLibraryWitnesses 4231305594380736795
+
+MojoGrimoire.Comptime.State.textMethods 15811129469447877873
 
 ```

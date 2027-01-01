@@ -81,15 +81,6 @@ the program carries its value and its type to the nearest enclosing handler. An
 operation of the library raises an `Error` with a text.
 :::
 
-:::readable MojoGrimoire.Interp.Wait MojoGrimoire.Interp.NewThread MojoGrimoire.Interp.Threads
-*Definition: what a thread tells the others.* During its turn a thread can make
-other threads, and at the end of the turn it can wait: for the end of another
-thread, or for a time. It also pauses where it sets a mark or jumps to one, but
-then goes on at once. The machine holds this until the turn is over, and how
-many other threads have not ended. Once a second thread has been made, it also
-holds who has used which place.
-:::
-
 :::readable MojoGrimoire.Interp.withRaces MojoGrimoire.Interp.noteAccess MojoGrimoire.Interp.noteReachable
 *Rule: a data race stops the run.* The machine notes each use of a place that a
 pointer leads to, once there has been more than one thread. When a use races
@@ -284,12 +275,6 @@ MojoGrimoire.Interp.keepsBytes 5673478252607676673
 MojoGrimoire.Interp.noteArray 5066616175964640631
 
 MojoGrimoire.Interp.allocAs 10484290742642879799
-
-MojoGrimoire.Interp.Wait 8648348684385320444
-
-MojoGrimoire.Interp.NewThread 4888078752101906461
-
-MojoGrimoire.Interp.Threads 5255768951551084959
 
 MojoGrimoire.Interp.withRaces 16118289469132838867
 

@@ -308,4 +308,11 @@ def withBuildImports (toks : List Token) (prog : Program) : Program :=
     (imports.contains x && !prelude.contains x || everywhere.contains x && !prog.constants.any (·.name == x)) && !prog.structs.any (·.name == x) && !prog.funs.any (·.name == x)
   { prog with imported := prog.imported ++ used }
 
+/-- The names of these types that a program needs whose file imports the names
+`imports` and declares those that `declared` says: all, since the text of a type
+says what it may do, or none. -/
+def opaqueImports (imports : List Name) (declared : Name → Bool) : List Name :=
+  let names := (opaqueNames.map (·.1)).filter (!declared ·)
+  if names.any imports.contains then names else []
+
 end MojoGrimoire.Parse

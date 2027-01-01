@@ -1,0 +1,40 @@
+from std.ffi import c_int, external_call
+
+
+# The numbers of a lock of C, and what each function gives. The owner is a number of the machine.
+
+struct CLock:
+    var words: Array[Int32, 10]
+    var kind: Array[Int32, 1]
+
+    def __init__(out self):
+        self.words = Array[Int32, 10](fill=0)
+        self.kind = Array[Int32, 1](fill=0)
+
+    def call[f: StaticString](mut self) -> Int:
+        return Int(external_call[f, c_int](Pointer(to=self.words)))
+
+    def init(mut self, kind: Int32) -> Int:
+        self.kind[0] = kind
+        return Int(external_call["pthread_mutex_init", c_int](Pointer(to=self.words), Int(Pointer(to=self.kind))))
+
+    def show(self, name: String, r: Int):
+        print(name, r, "|", self.words[0], self.words[1], self.words[2] != 0, self.words[3], self.words[4], self.words[5], self.words[6], self.words[7], self.words[8], self.words[9])
+
+    def go(mut self, what: String):
+        for c in what.codepoint_slices():
+            if c == "l": self.show("lock", self.call["pthread_mutex_lock"]())
+            elif c == "t": self.show("try", self.call["pthread_mutex_trylock"]())
+            elif c == "u": self.show("unlock", self.call["pthread_mutex_unlock"]())
+            elif c == "d": self.show("destroy", self.call["pthread_mutex_destroy"]())
+            elif c == "i": self.show("init", Int(external_call["pthread_mutex_init", c_int](Pointer(to=self.words), Int(0))))
+            else:
+                var k = Int32(0)
+                for d in range(10):
+                    if c == String(d): k = Int32(d)
+                self.show("kind " + String(k), self.init(k))
+
+
+#each
+$body
+#end

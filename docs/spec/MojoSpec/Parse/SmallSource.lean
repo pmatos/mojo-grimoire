@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.smallSource MojoGrimoire.Parse.besideTypes MojoGrimoire.Parse.unwrittenName MojoGrimoire.Parse.smallTokens
+:::readable MojoGrimoire.Parse.smallSource MojoGrimoire.Parse.besideTypes MojoGrimoire.Parse.unwrittenName MojoGrimoire.Parse.smallTokens MojoGrimoire.Parse.lockTypes MojoGrimoire.Parse.hiddenLock
 *Rule: small functions of the library.* A file that imports one of these names has
 the declaration of it above. What else the library declares for it has a name that no program can write. The build is the one that the section on questions
 about the build describes, so `optimization_level` is 3,
@@ -20,6 +20,7 @@ about the build describes, so `optimization_level` is 3,
 `std.pathlib.path` are the text `/`. `InlineLevel` has four members, `automatic`,
 `always`, `nodebug` and `never`, and needs no import. A constant or a parameter may
 hold one, for a decorator `@inline(e)`. `getuid()` is the number of the user, 0.
+A type of locks that another one needs has no name here unless the file imports it.
 `PathLike` is the trait of the values that stand for a path: it has one method,
 `__fspath__(self) -> String`.
 `StackTrace.collect_if_enabled(depth)` gives an empty `Optional[StackTrace]`, as no error has a
@@ -77,6 +78,10 @@ MojoGrimoire.Parse.besideTypes 17438990138592110737
 MojoGrimoire.Parse.smallTokens 5731865088828249116
 
 MojoGrimoire.Parse.unwrittenName 3460545662315623382
+
+MojoGrimoire.Parse.lockTypes 5716235741542370628
+
+MojoGrimoire.Parse.hiddenLock 6024936835180792987
 
 MojoGrimoire.Parse.debugAssertSource 4410304240678824124
 

@@ -99,18 +99,17 @@ struct takes one origin for each origin parameter, by position or by name, among
 the arguments for its other parameters.
 An argument `_` leaves its origin to the value, and `...` leaves all that
 follow. `V` alone leaves all of them to the value. In a type, brackets that leave out an
-origin with no `...` are `arityMismatch`. In a call, `V[Int](x)`, the arguments give what the
+origin with no `...` are `arityMismatch`, and so are brackets with more than the struct takes. In a call, `V[Int](x)`, the arguments give what the
 brackets leave out. In the struct, `Self` has the struct's own origins. An origin says itself whether its value
 can change, whatever the parameter that takes it asks for.
 :::
 
-:::readable MojoGrimoire.Parse.opaqueImports MojoGrimoire.Parse.foreignPointer? MojoGrimoire.Parse.bracketsFollow MojoGrimoire.Parse.foreignHere MojoGrimoire.Parse.foreignMade
+:::readable MojoGrimoire.Parse.foreignPointer? MojoGrimoire.Parse.bracketsFollow MojoGrimoire.Parse.foreignHere MojoGrimoire.Parse.foreignMade
 *Definition: pointers of C.* `CStringSpan[o]` is the type of a text for C with the
 origin `o`. `OpaquePointer[o]`, `MutOpaquePointer[o]` and `ImmOpaquePointer[o]` are
 pointers to something whose type the program does not know. A file must import
 each of these names. Such a name before brackets is that of a type unless a
-variable has it. The program keeps all three of the second kind when the file
-imports one, because its text says of each such type what it may do.
+variable has it.
 :::
 
 :::readable MojoGrimoire.Parse.castNext
@@ -153,17 +152,15 @@ MojoGrimoire.Parse.foreignHere 17089979884321121035
 
 MojoGrimoire.Parse.foreignMade 9192567448167818276
 
-MojoGrimoire.Parse.opaqueImports 12333020448051110341
-
 MojoGrimoire.Parse.castNext 13554644677948137034
 
 MojoGrimoire.Parse.originName 9475774401695096275
 
 MojoGrimoire.Parse.paramOrigin 1950707357318502442
 
-MojoGrimoire.Parse.heldArgs 8871083998838681941
+MojoGrimoire.Parse.heldArgs 10227455194917444721
 
-MojoGrimoire.Parse.heldType? 17631497551032622684
+MojoGrimoire.Parse.heldType? 2199081655903889554
 
 MojoGrimoire.Parse.selfType 9597787737876792744
 
@@ -173,7 +170,7 @@ MojoGrimoire.Parse.typedSpan 10534331818392372070
 
 MojoGrimoire.Parse.viewApplied 13923033560290463498
 
-MojoGrimoire.Parse.HeldArgs 3297717899260162859
+MojoGrimoire.Parse.HeldArgs 17155694401469565018
 
 MojoGrimoire.Parse.bracketParts 8222248803132596275
 

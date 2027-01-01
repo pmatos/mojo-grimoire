@@ -61,7 +61,12 @@ def libraryParams : List (Name × List (Name × String)) :=
    ("Span", [("mut", "Bool"), ("T", "AnyType"), ("origin", "Origin[mut=mut]")]),
    ("Pointer", [("mut", "Bool"), ("T", "AnyType"), ("origin", "Origin[mut=mut]")]),
    ("IntLiteral", [("value", "AnyType")]), ("FloatLiteral", [("value", "AnyType")]), ("StringLiteral", [("value", "AnyType")]),
-   ("String", []), ("Bool", []), ("NoneType", []), ("Error", []), ("Codepoint", []), ("Path", []), ("DType", []), ("Slice", [])]
+   ("String", []), ("Bool", []), ("NoneType", []), ("Error", []), ("Codepoint", []), ("Path", []), ("DType", []), ("Slice", []),
+   ("SpinWaiter", []), ("BlockingSpinLock", []), ("BlockingScopedLock", [("origin", "MutOrigin")]),
+   ("Mutex", [("T", "Deinitable")]), ("LockGuard", [("T", "Deinitable"), ("origin", "MutOrigin")])]
+
+/-- The types of `libraryParams` whose parameters are only inferred, so that brackets give them by their names. -/
+def onlyInferred : List Name := ["BlockingScopedLock"]
 
 /-- The names of the parameters of the type `target` of the library. -/
 def libraryParamNames (target : Name) : List Name :=

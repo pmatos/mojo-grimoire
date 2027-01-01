@@ -48,9 +48,7 @@ errors. `unlink`, `rmdir`, `remove` and `mkdir` change directories, and
 - `rand` and `random` give the next random number, and `srand` starts them anew.
 - `time` and `gettimeofday` give the date, and `sleep` waits.
 - `sched_yield` ends the turn of the thread.
-- A lock of `pthread_mutex_lock` that is taken already would never be free in a
-  program with one thread, so waiting for it is outside the subset. So is every
-  use of a lock, and `pthread_self`, while there are several threads.
+- `pthread_self` is outside the subset while there are several threads.
 - `getpid`, `getuid`, `gethostname` and their like tell about the machine. A
   program may find other answers on another machine.
 :::
@@ -82,7 +80,7 @@ MojoGrimoire.Interp.runOnFiles 1216467103678248215
 
 MojoGrimoire.Interp.newText 10294912625466497122
 
-MojoGrimoire.Interp.libraryFunctions 17227693071039388176
+MojoGrimoire.Interp.libraryFunctions 15088184741043281577
 
-MojoGrimoire.Interp.runInLibrary 15067396382402725033
+MojoGrimoire.Interp.runInLibrary 6289607961582926469
 ```

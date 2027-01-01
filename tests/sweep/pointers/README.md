@@ -274,6 +274,7 @@ move.
   of its own (`pe_imm_el_list`).
   `pc_names*`: functions, a struct and a closure whose own parameters have names like those that a model could give to captured ones.
 - `kn_`: arguments by name.
+- `rp_`: `ref s = f()` where `f` gives a pointer with no tracked origin, which the model accepts (#2501).
 - `tx_`: the text of a pointer. `ut_`: pointers with no tracked origin.
 
 ## Status

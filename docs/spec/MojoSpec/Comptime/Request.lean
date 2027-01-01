@@ -34,7 +34,7 @@ trait promises, with the `bounds` of an `Iterator`, come with it, and so do the 
 in brackets of its own, is reached when something calls
 it. The struct writes itself under the name that says its parameters. So a method of `P[n]` that gives a `P[n + 1]` does no harm until it is
 called. In a struct with parameters, its own name as the type of a parameter, such
-as the receiver, is `Self`. A closure in a method keeps `Self` as the type of the method's receiver, so its own receiver
+as the receiver, is `Self`, with the origins that the receiver has. A closure in a method keeps `Self` as the type of the method's receiver, so its own receiver
 has the closure's name. `__abs__` comes with the struct only if it is `Absable`.
 A loop, `in` or a `with` calls a method that the program does not name, and so does what writes or hashes a value. When
 several have that name and one has parameters in brackets, this specification does

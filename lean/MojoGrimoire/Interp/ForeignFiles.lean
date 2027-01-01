@@ -205,9 +205,7 @@ def libraryFunctions : List (Name × List IntKind) :=
    ("rand", []), ("random", []), ("time", [.uint64]), ("gettimeofday", [.uint64, .uint64]), ("sleep", [.uint32]),
    ("isatty", [.int32]), ("nan", [.uint64]), ("nanf", [.uint64]), ("exit", [.int32]), ("_exit", [.int32]), ("_Exit", [.int32]), ("getpid", []), ("getppid", []), ("getuid", []), ("geteuid", []), ("getgid", []),
    ("getegid", []), ("getpagesize", []), ("sysconf", [.int32]), ("gethostname", [.uint64, .uint64]),
-   ("getentropy", [.uint64, .uint64]), ("pthread_self", []), ("pthread_mutex_init", [.uint64, .uint64]),
-   ("pthread_mutex_lock", [.uint64]), ("pthread_mutex_trylock", [.uint64]), ("pthread_mutex_unlock", [.uint64]),
-   ("pthread_mutex_destroy", [.uint64]), ("sched_yield", []),
+   ("getentropy", [.uint64, .uint64]), ("pthread_self", []), ("sched_yield", []),
    ("$errno", []), ("$setErrno", [.int32])]
 
 /-- Runs the function `g` of `libraryFunctions` on `args`. -/
@@ -221,7 +219,7 @@ def runInLibrary (g : Name) (args : List Int) : EvalM ForeignResult := do
   let isSet (x : String) : EvalM Bool := do return ((← get).system.bind (·.variable? x)).isSome
   if ["getenv", "setenv", "unsetenv", "putenv"].contains g then readVariables
   let name : EvalM String := do programText (← textAt a.toNat) "a name"
-  if g.startsWith "pthread_" && (← get).threads.others > 0 then throw (.outside s!"`{g}` with several threads")
+  if g == "pthread_self" && (← get).threads.others > 0 then throw (.outside s!"`{g}` with several threads")
   match g with
   | "strdup" => return given .uint64 (← newText (← textAt a.toNat))
   | "strndup" => return given .uint64 (← newText (← textUpTo a.toNat b))
@@ -299,16 +297,6 @@ def runInLibrary (g : Name) (args : List Int) : EvalM ForeignResult := do
       (UInt8.ofNat (n / 256) :: made, ns)
     changeForeign fun s => { s with random := ns }
     writeMemory a.toNat ⟨made.toArray⟩
-    return given .int32 0
-  -- The first word of a lock is 1 while it is taken.
-  | "pthread_mutex_init" | "pthread_mutex_unlock" | "pthread_mutex_destroy" => do
-    writeWords a.toNat [0]
-    return given .int32 0
-  | "pthread_mutex_lock" | "pthread_mutex_trylock" =>
-    if (← readWord a.toNat) != 0 then
-      if g == "pthread_mutex_lock" then throw (.outside "a lock that is taken already, which waits for ever")
-      return given .int32 16
-    writeWords a.toNat [1]
     return given .int32 0
   | "$errno" => return given .int32 (← foreignState).error
   | _ => do noteError a; return []

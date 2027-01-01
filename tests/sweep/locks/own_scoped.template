@@ -1,0 +1,40 @@
+from std.atomic import Atomic
+
+
+struct Lock(Movable):
+    var counter: Atomic[Int64]
+
+    def __init__(out self):
+        self.counter = Atomic[Int64](-1)
+
+    def lock(mut self, owner: Int):
+        var free = Int64(-1)
+        while not self.counter.compare_exchange(free, Int64(owner)):
+            free = -1
+
+    def unlock(mut self, owner: Int) -> Bool:
+        if self.counter.load() != Int64(owner):
+            return False
+        self.counter.store(-1)
+        return True
+
+
+struct Scoped[o: MutOrigin, //]:
+    var lock: Pointer[Lock, Self.o]
+
+    def __init__(out self, lock: Pointer[Lock, Self.o]):
+        self.lock = lock
+
+    def __init__(out self, ref[Self.o] lock: Lock):
+        self.lock = Pointer(to=lock)
+
+    def __enter__(mut self):
+        self.lock[].lock(Int(Pointer(to=self)))
+
+    def __exit__(mut self):
+        _ = self.lock[].unlock(Int(Pointer(to=self)))
+
+
+#each
+$body
+#end

@@ -1,0 +1,3 @@
+{"cases": [
+{"name": "rs_struct_with_list", "files": {"main.mojo": "from std.ffi import external_call\nfrom std.sys.info import size_of\n\nstruct Shared:\n    var state: Int64\n    var items: List[Int]\n\ndef at[T: AnyType](address: Int) -> Pointer[T, MutUntrackedOrigin]:\n    return Pointer[T, MutUntrackedOrigin](unsafe_from_address=address)\n\ndef main():\n    var a = external_call[\"calloc\", Int](Int(1), Int(size_of[Shared]()))\n    at[Int64](a)[] = 1\n    Pointer(to=at[Shared](a)[].items).unsafe_write([4, 5])\n    print(len(at[Shared](a)[].items), at[Shared](a)[].state)\n"}, "outcome": "finished", "stdout": ["2 1"]}
+]}

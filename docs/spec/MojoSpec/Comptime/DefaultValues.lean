@@ -36,9 +36,9 @@ reference names is known there, but it has no place (`MojoGrimoire.Check.originN
 program that runs has no such names, so the origin keeps them with a mark.
 :::
 
-:::readable MojoGrimoire.Comptime.withSelf MojoGrimoire.Comptime.selfName MojoGrimoire.Comptime.calledIn MojoGrimoire.Comptime.copyDecorators MojoGrimoire.Comptime.copyMarkers MojoGrimoire.Comptime.State.siteKey
+:::readable MojoGrimoire.Comptime.withSelfTy MojoGrimoire.Comptime.withSelf MojoGrimoire.Comptime.selfName MojoGrimoire.Comptime.calledIn MojoGrimoire.Comptime.copyDecorators MojoGrimoire.Comptime.copyMarkers MojoGrimoire.Comptime.State.siteKey
 *Convention: the scope of a declaration's copy.* A method with values for its parameters keeps the meaning that `Self` has in the
-struct, the name that calls use for it, and the extensions that the method itself sees.
+struct, with its origins, the name that calls use for it, and the extensions that the method itself sees.
 :::
 
 :::readable MojoGrimoire.Comptime.stub MojoGrimoire.Comptime.signature
@@ -75,5 +75,7 @@ MojoGrimoire.Comptime.calledIn 15691668759741839749
 MojoGrimoire.Comptime.copyDecorators 3342423236388144127
 
 MojoGrimoire.Comptime.State.siteKey 13930975208833930366
+
+MojoGrimoire.Comptime.withSelfTy 5157732180873622497
 
 ```

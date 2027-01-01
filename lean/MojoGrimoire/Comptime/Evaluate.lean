@@ -189,6 +189,7 @@ def reify (prog : Program) (make : Name → List (Name × Expr) → M Expr) : Na
         let some sd := findStruct prog s | outside s!"a constant of the type `{s}`"
         let es ← reifyAll (reify prog make n) (fs.map (·.2)) (sd.fields.map (·.2))
         if sd.methods.any (·.name == wholeMethod) then return .call wholeCall (.list (writtenTy t) [] :: es)
+        if genericOf? s == some "Atomic" then return .list (writtenTy t) es
         if isAppliedName s then outside "a constant of a type whose values no literal gives"
         make s ((fs.map (·.1)).zip es)
     | _, _ => outside "a constant of a type whose values no literal gives"

@@ -38,7 +38,7 @@ that does not hold is. There is no GPU, so each question about one gives
 declarations are checked, as of the result of any function. So it proves no
 claim after `where`, and a variable that only a branch for Linux gives a value
 may have none after it. A type of the library with cases, such as `Endian`, is declared
-in the same way. So is `SourceLocation` where an assert may be given a place (`givesPlaces`).
+in the same way. So is `SourceLocation` where an assert may be given a place (`givesPlaces`), and so are the types of locks.
 :::
 
 :::readable MojoGrimoire.Parse.targetSource MojoGrimoire.Parse.processorFeatures

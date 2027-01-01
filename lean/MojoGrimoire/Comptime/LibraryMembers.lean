@@ -147,6 +147,13 @@ where
     let .ok (t, _) := (annotation (10 * toks.length + 100)).run (textState x toks) | return t
     r.ty sc t
 
+/-- The methods `m` of the type `t` of the library where a text declares it, as that of a lock. -/
+def State.textMethods (st : State) (t : Ty) (m : Name) : List FunDecl :=
+  let declared : Option StructDecl := match t with
+    | .struct s => (st.structs.lookup (heldStruct s)).bind fun (g, _) => st.source.structs.find? (·.name == g)
+    | _ => none
+  (declared.map fun sd => sd.methods.filter (·.name == m)).getD []
+
 /-- The overloads of the method `m` of the type `t`, which an extension names `target`, each by its parameters. A struct that
 the library declares in Mojo says them itself. -/
 def ownForms (st : State) (target : Name) (t : Ty) (m : Name) : List (List Formal) :=
@@ -191,9 +198,10 @@ def extendedCall? (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets arg
     && !fd.params.isEmpty
   let types ← argumentTypes sc args
   let fitting := decls.filter fun (key, fd) => takesArguments st key fd (if isMethod key fd then 1 else 0) args types
-  let own := (libraryKind? t m <|> memberKind? st.out t m).isSome || !(ownForms st target t m).isEmpty
+  let declared := st.textMethods t m
+  let own := (libraryKind? t m <|> memberKind? st.out t m).isSome || !(ownForms st target t m).isEmpty || !declared.isEmpty
   if own && fitting.isEmpty then return none
-  if own && ownTakes st target t m args types then return some (← erroneous sc (.ambiguousCall m))
+  if own && (ownTakes st target t m args types || declared.any (takesArguments st m · 1 args types)) then return some (← erroneous sc (.ambiguousCall m))
   let some (key, fd) := fitting.head? <|> decls.head? | return none
   let receiver := if isMethod key fd then [placeArgument p] else []
   let given := if t matches .struct "List" | .struct "Array" | .struct "SIMD" then [] else typeArguments st target t

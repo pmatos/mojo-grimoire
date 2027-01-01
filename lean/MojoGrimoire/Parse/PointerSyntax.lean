@@ -253,6 +253,8 @@ structure HeldArgs where
   others : List String := []
   /-- Whether `...` leaves the rest open. -/
   rest : Bool := false
+  /-- Whether more stand without a name than the struct takes. -/
+  many : Bool := false
 
 /-- Reads the arguments of a struct with the parameters `slots`, after its `[`
 and up to its `]`, after those `read`, of which `count` had no name: in their
@@ -270,7 +272,11 @@ def heldArgs (slots : List HeldSlot) (value : P Expr) (type : P Ty) (fuel : Nat)
     let (slot?, named) ← match (← peek), (← peek2) with
       | some (.ident x), some (.sym "=") => pure (slots.find? (·.name == x), true)
       | _, _ => pure ((slots.filter (·.place == .either))[count]?, false)
-    let some slot := slot? | fail "an argument in brackets for no parameter"
+    let some slot := slot? |
+      if named || slots.any (·.kind.isNone) then fail "an argument in brackets for no parameter"
+      let _ ← pointerOrigin fuel
+      expectSym "]"
+      return { read with many := true }
     let read ← match slot.kind with
       | some k => do
         if named then
@@ -283,7 +289,10 @@ def heldArgs (slots : List HeldSlot) (value : P Expr) (type : P Ty) (fuel : Nat)
       | none => do
         let _ ← bracketArg value type
         let taken := (before.take (before.length - (← get).toks.length)).map (·.tok)
-        pure { read with others := read.others ++ [spell none (← spelledNames taken)] }
+        let text := spell none (← spelledNames taken)
+        if slot.place != .positional then pure { read with others := read.others ++ [text] } else
+        unless text.endsWith ".generic" do fail "another address space"
+        pure read
     if ← acceptSym "," then heldArgs slots value type fuel read (if named then count else count + 1) n else
       expectSym "]"
       if slots.all (·.kind.isSome) && read.origins.length < slots.length then
@@ -303,7 +312,7 @@ def heldType? (s : Name) (slots : List HeldSlot) (value : P Expr) (type : P Ty) 
   let lacks := !call && !given.rest && slots.any fun p =>
     p.kind.isSome && p.place != .inferred && (given.origins.lookup p.name).isNone
   let whole := !given.others.isEmpty || (written && !given.rest && !others.isEmpty && others.all (·.place != .inferred))
-  let base := if whole then s ++ "[" ++ ", ".intercalate given.others ++ "]" else s
+  let base := if given.many then s ++ "[0]" else if whole then s ++ "[" ++ ", ".intercalate given.others ++ "]" else s
   let left := slots.filterMap fun p => p.kind.map fun k => (p.name, if k matches .same _ then .inferred else k, PointerOrigin.open)
   -- A type that leaves out what nothing gives it is none that a value has.
   if written && lacks then return .struct (heldName (s ++ "[]") (left.map (·.2)))
@@ -312,13 +321,6 @@ def heldType? (s : Name) (slots : List HeldSlot) (value : P Expr) (type : P Ty) 
 /-- The type of `Self` in the struct `s` being read. -/
 def selfType (s : Name) : P Ty := do
   return .struct (heldName s (← (← get).ownOrigins.mapM fun (o, k) => paramOrigin o k))
-
-/-- The names of these types that a program needs whose file imports the names
-`imports` and declares those that `declared` says: all, since the text of a type
-says what it may do, or none. -/
-def opaqueImports (imports : List Name) (declared : Name → Bool) : List Name :=
-  let names := (opaqueNames.map (·.1)).filter (!declared ·)
-  if names.any imports.contains then names else []
 
 /-- Reads the origin that the type `s` of a text for C or of an opaque pointer
 has in brackets, if it has one, when the file imports `s` (#2086). -/
