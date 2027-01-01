@@ -36,7 +36,7 @@ type itself makes it, and as the type and the arguments are written.
 
 ```pins
 
-MojoGrimoire.Core.libraryParams 2301480336245159508
+MojoGrimoire.Core.libraryParams 6384095697633266498
 
 MojoGrimoire.Core.isLiteralTarget 3117605274643549517
 
@@ -61,5 +61,7 @@ MojoGrimoire.Core.libraryConstantName 7648866264714433801
 MojoGrimoire.Core.extendedBy? 888143152550454089
 
 MojoGrimoire.Core.extendedMake 3079347908868694000
+
+MojoGrimoire.Core.onlyInferred 14328174302619010247
 
 ```

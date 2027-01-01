@@ -86,7 +86,7 @@ MojoGrimoire.Interp.ownMemory 9565698581574526094
 
 MojoGrimoire.Interp.zeroOf 15982544447559815676
 
-MojoGrimoire.Interp.settleReserved 5524701627414565136
+MojoGrimoire.Interp.settleReserved 3895083549562182321
 
 MojoGrimoire.Interp.partDepth 774444776378032844
 
@@ -98,7 +98,7 @@ MojoGrimoire.Interp.newEntry 15614115877024186822
 
 MojoGrimoire.Interp.locationStart 10671869767878923900
 
-MojoGrimoire.Interp.bufferStart 4074205501151952965
+MojoGrimoire.Interp.bufferStart 3852711546752763578
 
 MojoGrimoire.Interp.textStart 9143152421232999222
 
@@ -118,5 +118,9 @@ MojoGrimoire.Interp.heldIn 10382374609733437218
 
 MojoGrimoire.Interp.checkAround 241884568354275305
 
-MojoGrimoire.Interp.makePlace 863010470734620003
+MojoGrimoire.Interp.makePlace 15956228253536848647
+MojoGrimoire.Interp.unnoted 12332994826572766545
+
+MojoGrimoire.Interp.noteBytes 17026447264860726211
+
 ```

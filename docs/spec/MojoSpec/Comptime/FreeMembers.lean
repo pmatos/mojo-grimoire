@@ -52,7 +52,7 @@ MojoGrimoire.Comptime.freeInit? 2545006111093127117
 
 MojoGrimoire.Comptime.besideMade? 2845085439547540725
 
-MojoGrimoire.Comptime.extendedOperator? 7883223918087596548
+MojoGrimoire.Comptime.extendedOperator? 13288827488007734432
 
 MojoGrimoire.Comptime.hiddenMember? 7342813182406283145
 

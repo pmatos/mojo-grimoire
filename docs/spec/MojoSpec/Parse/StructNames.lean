@@ -22,4 +22,6 @@ MojoGrimoire.Parse.StructNames 12027370758655317929
 
 MojoGrimoire.Parse.structNamesOf 3786902415403313429
 
+MojoGrimoire.Parse.lockNames? 18384070563710553306
+
 ```

@@ -56,4 +56,10 @@ MojoGrimoire.Interp.WindowPiece 4398948736827540711
 MojoGrimoire.Interp.WindowPart 15198814992199756812
 
 MojoGrimoire.Interp.Window 16901915153636801705
+MojoGrimoire.Interp.cutParts 6633182329427466497
+
+MojoGrimoire.Interp.partsAt 7158476855170467271
+
+MojoGrimoire.Interp.Window.piecesAt 5033889460124325892
+
 ```

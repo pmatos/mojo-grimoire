@@ -38,7 +38,7 @@ MojoGrimoire.Comptime.State.bracketsOf 4442541901477868284
 
 MojoGrimoire.Comptime.State.libraryDecls 14115747475009937811
 
-MojoGrimoire.Comptime.extendedAt 12554045137473997971
+MojoGrimoire.Comptime.extendedAt 8348226719371045930
 
 MojoGrimoire.Comptime.typeArguments 14254951610459690
 
@@ -46,13 +46,13 @@ MojoGrimoire.Comptime.takesArguments 8848458489619282906
 
 MojoGrimoire.Comptime.ownTakes 15307904599055111587
 
-MojoGrimoire.Comptime.extendedCall? 16878283282275796329
+MojoGrimoire.Comptime.extendedCall? 8189965096027297393
 
 MojoGrimoire.Comptime.extendedConstant? 15242594043865018694
 
 MojoGrimoire.Comptime.libraryPlace 14555598793955073247
 
-MojoGrimoire.Comptime.extendedInit? 6838079287975701279
+MojoGrimoire.Comptime.extendedInit? 4498666639131848334
 
 MojoGrimoire.Comptime.libraryMembers 624489426206191243
 
@@ -67,5 +67,7 @@ MojoGrimoire.Comptime.State.inSight 3702811579350080063
 MojoGrimoire.Comptime.witnessName 2885528256509431772
 
 MojoGrimoire.Comptime.withLibraryWitnesses 4231305594380736795
+
+MojoGrimoire.Comptime.State.textMethods 15811129469447877873
 
 ```

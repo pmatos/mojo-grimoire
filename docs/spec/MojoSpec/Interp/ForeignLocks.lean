@@ -79,13 +79,13 @@ MojoGrimoire.Interp.LockState 15862623877882104299
 
 MojoGrimoire.Interp.LockState.valid 17666358257690913622
 
-MojoGrimoire.Interp.LockState.ask 3337524319580885084
+MojoGrimoire.Interp.LockState.ask 10645862103916905147
 
 MojoGrimoire.Interp.LockState.unlock 12063488334706737863
 
 MojoGrimoire.Interp.LockState.destroy 1002335404215906209
 
-MojoGrimoire.Interp.onLock 3830275708973143047
+MojoGrimoire.Interp.onLock 12272299836615150832
 
 MojoGrimoire.Interp.lockPlace 4027387341602040705
 
@@ -110,4 +110,6 @@ MojoGrimoire.Interp.LockState.special 9226483563752784660
 MojoGrimoire.Interp.LockState.specialLock 13865799838838766902
 
 MojoGrimoire.Interp.lockStep 15305956552516478042
+MojoGrimoire.Interp.looksAfter 1910014244485502290
+
 ```
