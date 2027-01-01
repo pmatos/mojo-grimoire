@@ -206,7 +206,7 @@ MojoGrimoire.Check.argumentError 3138904413754854658
 
 MojoGrimoire.Check.calleeStruct 13830329785833644662
 
-MojoGrimoire.Check.archetypeName 1236219513878227231
+MojoGrimoire.Check.archetypeName 1265033621067268583
 
 MojoGrimoire.Check.needlessBrackets 9725511738918276564
 
