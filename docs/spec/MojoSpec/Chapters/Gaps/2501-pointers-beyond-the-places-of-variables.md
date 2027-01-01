@@ -63,6 +63,6 @@ of these
   ([#2501](https://github.com/pmatos/mojo-grimoire/issues/2501)).
 - A struct with an origin parameter as the argument of a generic struct of the program in a signature, as in
   `z: Keep[V[o]]` where no other parameter names `o`, the origin that the type of a parameter names, as in `V[z.o]` for `z: V[_]`, and a dictionary literal of such
-  structs as an argument. `Keep[V[o]]` where `V` needs a `MutOrigin` and the function has an `[o: ImmOrigin]` is an error
-  that the specification does not find. It rejects a generic function that gives a tuple of two copies of a value which may change
+  structs as an argument. `Keep[V[o]]` where `V` needs a `MutOrigin` and the function has an `[o: ImmOrigin]`, and
+  `Keep[V[origin_of(x)]]` for an argument `ref x`, are errors that the specification does not find. It rejects a generic function that gives a tuple of two copies of a value which may change
   something through a pointer ([#2501](https://github.com/pmatos/mojo-grimoire/issues/2501)).

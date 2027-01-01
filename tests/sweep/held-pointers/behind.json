@@ -28,6 +28,7 @@
     "held-pointers/mg_local_imm": 2501,
     "held-pointers/mg_mut_pointer_of_any": 2501,
     "held-pointers/mg_open": 2501,
+    "held-pointers/mg_ref_result": 2501,
     "held-pointers/mg_tuple_result": 2501,
     "held-pointers/mg_unheld_parameter": 2501,
     "held-pointers/mo_dict_mut": 2501,

@@ -147,8 +147,8 @@ hold a pointer, a view, or a struct with an origin parameter.
 
 ## Status
 
-Steps 1 to 3 of the loop are done, and the model has rules 1 to 12. It agrees on 1,609 of the 1,676
-probes. The other 67 are in `behind.json`, each under the issue that it waits for:
+Steps 1 to 3 of the loop are done, and the model has rules 1 to 12. It agrees on 1,617 of the 1,685
+probes. The other 68 are in `behind.json`, each under the issue that it waits for:
 
 - an array of views compared with itself (`cq_spaneq`, #2501), and the hash of a struct with an origin parameter
   (`hv_field`, #2501);
@@ -167,8 +167,9 @@ probes. The other 67 are in `behind.json`, each under the issue that it waits fo
   origins as an argument (`mo_dict_mut`), the origin of a parameter's type, `K[z.o]` for `z: K[_]` (`mo_i_open_local`), and
   `origin_of(a)` for an `a: Int` that has no place in memory (`mo_i_local_reads`), all #2501;
 - in a generic struct too, `K[_]` in `z: Case[K[_]]` (`mg_open`), and `z: Tag[K[o]]` where no other parameter names `o` or no field
-  of `Tag` has the type (`mg_unheld_parameter`). `Case[K[o]]` is accepted for a function's own `[o: ImmOrigin]`, and for
-  the `[o: Origin]` of a `MutPointer[Int, o]`, which is an error by itself (`mg_local_imm`, `mg_mut_pointer_of_any`). A call never
+  of `Tag` has the type (`mg_unheld_parameter`). `Case[K[o]]` is accepted for a function's own `[o: ImmOrigin]`, for
+  the `[o: Origin]` of a `MutPointer[Int, o]`, which is an error by itself, and as `Case[K[origin_of(x)]]` for a
+  `ref x: Int` (`mg_local_imm`, `mg_mut_pointer_of_any`, `mg_ref_result`). A call never
   fits an `ImmPointer[Int, o]` with an `[o: MutOrigin]`, and the model has another error for it (`mg_imm_pointer_of_mut*`).
   And a generic function that gives a tuple of two copies of `v: T` has `argumentExclusivity` when `T` holds a
   pointer that may change something (`mg_tuple_result`), all #2501;
