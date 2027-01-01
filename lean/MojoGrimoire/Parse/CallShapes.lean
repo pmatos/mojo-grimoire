@@ -45,7 +45,7 @@ def Expr.callShapes : Expr → List CallShape
       | some g => [(boundCallee (calleeTurns g).2, 0, [])]
       | none => [shapeOf (calledName f) args, shapeOf (valueName f) args]) ++ Expr.listCallShapes args
   | .method p m args =>
-    shapeOf (calledName m) args ::
+    shapeOf (calledName (viaParts m).2) args ::
       Place.callShapes p ++ Expr.listCallShapes args
   | .unary _ x | .temp _ x => Expr.callShapes x
   | .binary _ x y => Expr.callShapes x ++ Expr.callShapes y

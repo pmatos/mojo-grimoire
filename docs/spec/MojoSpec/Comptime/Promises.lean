@@ -44,13 +44,13 @@ to pass `x.f()` for a parameter of the type `Y: Writable` is `typeMismatch`.
 :::
 
 ```pins
-MojoGrimoire.Comptime.Offered 14389334942349401103
+MojoGrimoire.Comptime.Offered 6586418005741060445
 
 MojoGrimoire.Comptime.ownedType 4537321205611033968
 
 MojoGrimoire.Comptime.Offered.agree 7295274252939806554
 
-MojoGrimoire.Comptime.writeBounds 507322872695298498
+MojoGrimoire.Comptime.writeBounds 4351278792403190304
 
 MojoGrimoire.Comptime.declareBounded 3004487657360063943
 

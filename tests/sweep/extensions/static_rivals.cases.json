@@ -1,0 +1,6 @@
+{"cases": [
+{"name": "gb_type_call", "files": {"main.mojo": "@fieldwise_init\nstruct P:\n    var x: Int\n    def f(self) -> Int: return 400 + self.x\n__extension P:\n    @staticmethod\n    def f(b0: Self) -> Int: return 500 + b0.x\ndef main(): print(P.f(P(3)))\n"}, "outcome": "finished", "stdout": ["403"]},
+{"name": "gb_type_call_rev", "files": {"main.mojo": "@fieldwise_init\nstruct P:\n    var x: Int\n    @staticmethod\n    def f(b0: Self) -> Int: return 500 + b0.x\n__extension P:\n    def f(self) -> Int: return 400 + self.x\ndef main(): print(P.f(P(3)))\n"}, "outcome": "finished", "stdout": ["403"]},
+{"name": "gb_type_call_two_ext", "files": {"main.mojo": "@fieldwise_init\nstruct P:\n    var x: Int\n__extension P:\n    def f(self) -> Int: return 400 + self.x\n__extension P:\n    @staticmethod\n    def f(b0: Self) -> Int: return 500 + b0.x\ndef main(): print(P.f(P(3)))\n"}, "outcome": "finished", "stdout": ["403"]},
+{"name": "gb_one_extension", "files": {"main.mojo": "@fieldwise_init\nstruct P:\n    var x: Int\n__extension P:\n    def f(self) -> Int: return 400 + self.x\n    @staticmethod\n    def f(b0: Self) -> Int: return 500 + b0.x\ndef main(): print(1)\n"}, "outcome": "rejected", "class": "duplicate", "diagnostic": "redefinition of function 'f' with identical signature", "at": "main.mojo:7"}
+]}

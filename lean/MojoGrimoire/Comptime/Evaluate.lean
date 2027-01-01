@@ -41,17 +41,46 @@ def Stmt.blockValueDecl : List Stmt → Option (Ty × Option Expr)
   | s :: rest => Stmt.valueDecl s <|> Stmt.blockValueDecl rest
 end
 
+/-- Whether `fd` is the initializer that makes a constant from the values of its
+fields (`madeMark`). -/
+def isMadeInit (fd : FunDecl) : Bool := (fd.params[1]?).any (·.ty == .struct madeMark)
+
+/-- Whether `fd` is an initializer that no source declares so (`addInit`). -/
+def isAddedInit (fd : FunDecl) : Bool :=
+  isMadeInit fd || fd.params.any (·.name.startsWith "$of")
+
+/-- The name `key` of a declaration in `Program.defaults`, in the program `p`:
+the last plain initializer of a struct counts the added ones before it
+(`addInit`). -/
+def countedKey (p : Program) (key : Name) : Name :=
+  match key.splitOn "." with
+  | [s, m] =>
+    let last := (findStruct p s).bind fun (sd : StructDecl) =>
+      let added := sd.earlierInits.countP isAddedInit
+      if sd.init.any (!isAddedInit ·) && added > 0 then some (sd.earlierInits.length - added, sd.earlierInits.length) else none
+    match last with
+    | some (k, n) => if m == overloadName "__init__" k then s ++ "." ++ overloadName "__init__" n else key
+    | none => key
+  | _ => key
+
 /-- The program `prog` with the default values that the declarations of `source`
-have and `prog` does not record yet. The pass that checks every declaration
+have and `prog` does not record yet, and with what the markers of their parameters say of the number of arguments, such
+as `*xs`. The pass that checks every declaration
 records them at the turn of each, but a call may come before. `0` stands for
 each value, since a type depends only on which parameters have one. A function
-that is one of several of its name is left out: its key may be another there. -/
+that is one of several of its name is left out: its key may be another there. The last initializer of a struct may
+have another place there (`countedKey`). -/
 def withLaterDefaults (source prog : Program) : Program :=
   let recorded := Std.HashSet.ofList (prog.defaults.map (·.1))
-  let later := source.defaults.filter (!recorded.contains ·.1)
-  if later.isEmpty then prog else
-  let later := later.filter fun (key, _) => !repeats source (baseName key)
-  { prog with defaults := prog.defaults ++ later.map fun (key, ds) => (key, ds.map fun (x, _) => (x, .int 0)) }
+  let marked := Std.HashSet.ofList (prog.markers.map (·.1))
+  let added := prog.structs.any (·.replacedInits.any isAddedInit)
+  let at_ (key : Name) : Name := if added then countedKey prog key else key
+  let later := source.defaults.filterMap fun (key, ds) =>
+    if recorded.contains (at_ key) || repeats source (baseName key) then none else some (at_ key, ds.map fun (x, _) => (x, .int 0))
+  let markers := source.markers.filterMap fun (key, m) =>
+    if marked.contains (at_ key) || repeats source (baseName key) then none else some (at_ key, { m with refs := [] })
+  if later.isEmpty && markers.isEmpty then prog else
+  { prog with defaults := prog.defaults ++ later, markers := prog.markers ++ markers }
 
 /-- What inference makes of the function `fd` beside the declarations of `prog`, as the body being read sees them. -/
 def inferWhere (prog : Program) (fd : FunDecl) : M FunDecl := do

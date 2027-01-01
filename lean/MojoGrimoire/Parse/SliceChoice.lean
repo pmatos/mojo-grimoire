@@ -93,9 +93,12 @@ def chooseSlices (prog : Program) (env : TyEnv) (cs : List Callee) (value : Opti
     if (writtenSlice? e).isSome then withValue e (.call (ambiguousName "__getitem__") []) else e
 
 /-- The getters or the setters, by the name `m`, of a struct `s`, without
-the receiver among their parameters. -/
+the receiver among their parameters. One that the body does not see (`Program.hiding`) is none of them. -/
 def indexCallees (prog : Program) (s m : Name) : List Callee :=
-  throughValue (methodCallees prog s m)
+  let cs := throughValue (methodCallees prog s m)
+  match cs.filter fun c => !c.params.any (·.1.ty == .struct unseenMark) with
+  | [c] => [{ c with beside := c.beside || cs.length > 1 }]
+  | seen => seen
 
 /-- The indices `args` of a subscript of the struct `s`, with each slice as the value
 that it is for the method `m` of `s`, or for its getters and setters together if it has

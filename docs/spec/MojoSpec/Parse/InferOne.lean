@@ -63,7 +63,7 @@ MojoGrimoire.Parse.Ready.infer 14701933600882972475
 
 MojoGrimoire.Parse.Ready.needsCopies 7850667068752994261
 
-MojoGrimoire.Parse.declaresCopies 14518674198653852525
+MojoGrimoire.Parse.declaresCopies 5955997362866658874
 
 MojoGrimoire.Parse.Ready.ownLibrary 10846645292542494769
 

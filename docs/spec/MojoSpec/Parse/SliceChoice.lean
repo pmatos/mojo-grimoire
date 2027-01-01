@@ -47,7 +47,7 @@ MojoGrimoire.Parse.Callee.takesIndices 16791812662539978842
 
 MojoGrimoire.Parse.chooseSlices 13630447625716668228
 
-MojoGrimoire.Parse.indexCallees 4217994273550387764
+MojoGrimoire.Parse.indexCallees 2122682721859510890
 
 MojoGrimoire.Parse.slicesFor 16967417096651653492
 

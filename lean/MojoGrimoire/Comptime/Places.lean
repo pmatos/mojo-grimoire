@@ -72,9 +72,21 @@ def partCall (r : Reader) (sc : Scope) (p : OpenPart) (call : Name) (value : Opt
   let args ← (p.args ++ value.toList).mapM (r.expr sc)
   let m' ← methodOpen r sc p.struct m call (some (.place p.owner)) [] args
   if m'.startsWith "$error" then return .call m' []
+  if isNoMatchName m' || isAmbiguousName m' then return .method p.owner m' args
   callMethod r (some p.struct) m
   keep sc p.owner
   pure (.call (methodCallee p.struct m') (.place p.owner :: args))
+
+/-- The part of a value that the place `p` names, when a method with parameters in brackets reads it, or none of
+several takes its arguments (`openPart?`). Where one of several without brackets does, the types choose among those. -/
+def openRead? (r : Reader) (sc : Scope) (p : Place) : M (Option OpenPart) := do
+  let some part ← openPart? r sc p | return none
+  unless part.byTypes do return some part
+  let before ← get
+  match ← partCall r sc part (Print.exprText 0 (.place p)) with
+  | .call f _ => if f == methodCallee part.struct (part.method false) then set before; return none
+  | _ => pure ()
+  return some part
 
 /-- What `q[i]` is when `q` is a pack of two registers, `_RegisterPackType[A, B]`:
 the value of one of them, which no code can change. -/
@@ -107,7 +119,7 @@ def readPart? (r : Reader) (sc : Scope) (p : Place) : M (Option Expr) := do
   if let some e ← numberDType? sc p then return some (← runningDType r e)
   if let .index (.field (.var "DType") k) _ := p then
     if (NumTy.ofDType? k).isSome && (← sourceStruct? "DType").all isLibraryDType then return some (← erroneous sc (.notAList dtypeTy))
-  let some part ← openPart? r sc p | return none
+  let some part ← openRead? r sc p | return none
   some <$> partCall r sc part (Print.exprText 0 (.place p))
 
 /-- One step of the reading of a place. -/

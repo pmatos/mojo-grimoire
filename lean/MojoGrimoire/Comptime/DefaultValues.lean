@@ -118,7 +118,20 @@ def copyDecorators (r : Reader) (key : Name) (names : List (Name × Meaning)) (o
   if let some ds := source.decorators.lookup key then
     let struct := source.structs.any (·.name == key)
     let ds ← ds.filterMapM (namedLevels r { names, within := declScope key, static := true } own struct)
-    modify fun st => { st with out := { st.out with decorators := st.out.decorators ++ [(place st.out, ds)] } }
+    let at_ := place (← get).out
+    -- These take the place of the mark of its extension, which was there before its turn.
+    modify fun st => { st with out := { st.out with
+      decorators := st.out.decorators.filter (fun (k, ds) => k != at_ || (extensionIn ds).isNone) ++ [(at_, ds)] } }
+
+/-- Copies the markers of the parameters `ps` of `key` in the scope of `names` to the name in the program that `place`
+gives, unless they are there. -/
+def copyMarkers (r : Reader) (key : Name) (ps : List Param) (names : List (Name × Meaning)) (place : Program → Name) : M Unit := do
+  let out := (← get).out
+  if let some m := ((← get).source.markers.lookup key).filter fun _ => (out.markers.lookup (place out)).isNone then
+    let m ← seeing key <| withSlotMarkers r { names, within := declScope key } ps m
+    modify fun st =>
+      let m := { m with refs := m.refs.map fun (x, os) => (x, markedOrigin st names ps os) }
+      { st with out := { st.out with markers := st.out.markers ++ [(place st.out, m)] } }
 
 /-- Copies the decorators of `key`, unless `decorated` says that it has them, and the default values and the markers of its
 parameters `ps`, to `key'`, in the scope of `names`. A default value is computed there as a
@@ -130,12 +143,7 @@ def copyDefaults (r : Reader) (key key' : Name) (ps : List Param) (names : List 
     M Unit := do
   let noted {α : Type} (x : Name) (read : M α) : M α := site.elim read fun s => noting s (defaultPart x) read
   let source := (← get).source
-  let out := (← get).out
-  if let some m := (source.markers.lookup key).filter fun _ => (out.markers.lookup (place out)).isNone then
-    let m ← seeing key <| withSlotMarkers r { names, within := declScope key } ps m
-    modify fun st =>
-      let m := { m with refs := m.refs.map fun (x, os) => (x, markedOrigin st names ps os) }
-      { st with out := { st.out with markers := st.out.markers ++ [(place st.out, m)] } }
+  copyMarkers r key ps names place
   if decorated then copyDecorators r key names own place
   let some ds := source.defaults.lookup key | pure ()
   if own && (namedByDefaults source 1000 [] ds).contains (baseName key) then

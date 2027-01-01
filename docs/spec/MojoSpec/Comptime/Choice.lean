@@ -62,7 +62,7 @@ found by such a call only when the struct has no other (`isWitness`). Where seve
 requirement, each with a `where` of its own, the one whose condition holds runs.
 :::
 
-:::readable MojoGrimoire.Comptime.Own MojoGrimoire.Comptime.ownSignatures MojoGrimoire.Comptime.Own.markerKey MojoGrimoire.Comptime.Own.unnamed MojoGrimoire.Comptime.Own.giver MojoGrimoire.Comptime.Own.repeats
+:::readable MojoGrimoire.Comptime.Own MojoGrimoire.Comptime.notingBrackets MojoGrimoire.Comptime.ownSignatures MojoGrimoire.Comptime.Own.markerKey MojoGrimoire.Comptime.checkedKey MojoGrimoire.Comptime.Own.unnamed MojoGrimoire.Comptime.Own.giver MojoGrimoire.Comptime.Own.repeats
 *Rule: redefinitions.* Two declarations of one name are the same one, `duplicate`,
 when their parameters in brackets are of the same kinds with the same types or
 bounds in the same order, their claims are equal, and their other parameters have
@@ -93,7 +93,7 @@ MojoGrimoire.Comptime.Own.repeats 6491590056294765518
 
 MojoGrimoire.Comptime.Own.markerKey 4253624153197689294
 
-MojoGrimoire.Comptime.throughTrait 9595187847513782296
+MojoGrimoire.Comptime.throughTrait 5646401120625771708
 MojoGrimoire.Comptime.noRival 966653924983077668
 
 MojoGrimoire.Comptime.functionBound? 4569933937450860164
@@ -107,5 +107,9 @@ MojoGrimoire.Comptime.telling 1739637887160614711
 MojoGrimoire.Comptime.misfitCall 16613935837424949163
 
 MojoGrimoire.Comptime.Own.giver 9896307662240161252
+
+MojoGrimoire.Comptime.notingBrackets 4075514312675487772
+
+MojoGrimoire.Comptime.checkedKey 9684905032716205755
 
 ```

@@ -56,7 +56,7 @@ def Expr.callNames : Expr → List Name
     let owner := match p with
       | .var s => if isAppliedName s then [s] else []
       | _ => Place.callNames p
-    m :: owner ++ Expr.listCallNames args
+    (viaParts m).2 :: owner ++ Expr.listCallNames args
   | .unary _ x | .temp _ x => Expr.callNames x
   | .binary _ x y => Expr.callNames x ++ Expr.callNames y
   | .list t es | .listInit t es => Ty.structNames t ++ Expr.listCallNames es

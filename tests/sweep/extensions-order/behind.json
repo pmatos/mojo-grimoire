@@ -1,0 +1,13 @@
+{
+  "note": "Probes of tests/sweep/extensions-order/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
+  "behind": {
+    "extensions-order/eo_const_unused": 2501,
+    "extensions-order/eo_unused_no_lookup": 2501,
+    "extensions-order/eo_unused_own_error": 2501,
+    "extensions-order/eo_unused_plain_error": 2501,
+    "extensions-order/eo_unused_target": 2501,
+    "extensions-order/eo_unused_type_error": 2501,
+    "extensions-order/gy_init_body_then_ext": 2501,
+    "extensions-order/gy_init_ext_then_fn": 2501
+  }
+}

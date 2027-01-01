@@ -26,7 +26,7 @@ The trait's type is replaced by the other's in the method's parameters,
 its result, its error and every type its body writes.
 :::
 
-:::readable MojoGrimoire.Parse.takenMethods
+:::readable MojoGrimoire.Parse.givesStatic MojoGrimoire.Parse.takenMethods
 *Rule: the methods a declaration takes.* A struct takes each default of the
 traits it conforms to, nearest trait first, unless it declares a method of
 that name or an earlier trait gave one. A trait takes the requirements of
@@ -81,4 +81,7 @@ MojoGrimoire.Parse.supplyTraitMethods 14359371622066934857
 MojoGrimoire.Parse.takenDecorators 6599089514566585586
 
 MojoGrimoire.Parse.inheritsTrivial 7136917026550487242
+
+MojoGrimoire.Parse.givesStatic 1451755050217041420
+
 ```

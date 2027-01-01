@@ -15,11 +15,12 @@ namespace MojoGrimoire.Comptime
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 
 /-- A method that a trait gives a type parameter: the trait, the method with the
-type parameter as `Self`, and its signature in brackets. -/
+type parameter as `Self`, its signature in brackets, and whether it is static. -/
 structure Offered where
   trait : StructDecl
   source : FunDecl
   sig : CtSig
+  static : Bool
 
 /-- The type `t` in the trait `tr`, whose members are those of the trait that
 declares them. -/
@@ -48,8 +49,8 @@ def writeBounds (sd : StructDecl) : M Unit := do
   let st ← get
   let p := st.source
   let all : List Offered := (conformedTraits p sd).flatMap fun tr => tr.methods.zipIdx.map fun (fd, k) =>
-    ⟨tr, FunDecl.renameStruct tr.name sd.name fd, (signature? p (methodKey tr k)).getD {}⟩
-  let same (a b : Offered) := sameCall p sd a.source b.source a.sig b.sig
+    ⟨tr, FunDecl.renameStruct tr.name sd.name fd, (signature? p (methodKey tr k)).getD {}, tr.staticAt k⟩
+  let same (a b : Offered) := a.static == b.static && sameCall p sd a.source b.source a.sig b.sig
   -- A trait knows of a type only what it says itself.
   let known (o : Offered) : FunDecl := { o.source with params := o.source.params.map fun q => { q with ty := settledType p o.trait q.ty } }
   let clash (a b : Offered) := same a b && sameCall { p with constants := [] } sd (known a) (known b) a.sig b.sig && !Offered.agree p sd a b
@@ -58,16 +59,18 @@ def writeBounds (sd : StructDecl) : M Unit := do
     let ms := all.filter (·.source.name == x)
     ms.all fun m => ms.all (same m)
   let kept := all.foldl (fun acc m => if sole.contains m.source.name || acc.any (same · m) then acc else acc ++ [m]) []
-  let ms := (kept.filter fun m => !plainSignature m.source || m.sig != {} || namesConstant p m.source).map fun m => (m.trait, { m.source with body := stubBody }, m.sig)
-  let left (fd : FunDecl) := !sole.contains fd.name && !ms.any fun (_, gd, sig) => sameCall p sd fd gd {} sig
-  let structs := st.out.structs.map fun s => if s.name == sd.name then { s with methods := s.methods.filter left } else s
+  let ms := (kept.filter fun m => !plainSignature m.source || m.sig != {} || namesConstant p m.source)
+  let left (fd : FunDecl) (static : Bool) := !sole.contains fd.name && !ms.any fun m => m.static == static && sameCall p sd fd m.source {} m.sig
+  let structs := st.out.structs.map fun s => if s.name != sd.name then s else
+    let kept := s.withStatics.filter fun (fd, static) => left fd static
+    { s with methods := kept.map (·.1), statics := staticNames kept }
   let st := { st with out := { st.out with structs }, missing := sole.map (fun x => (sd.name, x, CheckError.ambiguousCall x)) ++ st.missing }
   if ms.isEmpty then set st; return
   let held := p.structs.find? (·.name == sd.name)
-  let start := { held.getD { sd with methods := [] } with conformances := sd.conformances }
-  let new := ms.filter fun (_, fd, sig) => !start.methods.zipIdx.any fun (gd, k) =>
-    sameCall p sd fd gd sig ((signature? p (methodKey start k)).getD {})
-  let (p, own) := takingMethods p start new
+  let start := { held.getD { sd with methods := [], statics := [] } with conformances := sd.conformances }
+  let new := ms.filter fun m => !start.withStatics.zipIdx.any fun ((gd, static), k) =>
+    m.static == static && sameCall p sd m.source gd m.sig ((signature? p (methodKey start k)).getD {})
+  let (p, own) := takingMethods p start (new.map fun m => (m.trait, { m.source with body := stubBody }, m.sig))
   let later := own.methods.zipIdx.filter fun ((_, k) : FunDecl × Nat) =>
     k ≥ start.methods.length && (signature? p (methodKey own k)).isNone
   let noted := if held.isNone then p.structs ++ [own] else p.structs.map fun s => if s.name == own.name then own else s

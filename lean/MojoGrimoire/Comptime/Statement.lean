@@ -10,6 +10,7 @@ import MojoGrimoire.Comptime.Misfits
 import MojoGrimoire.Comptime.Updates
 import MojoGrimoire.Comptime.Globals
 import MojoGrimoire.Comptime.ExpectedMembers
+import MojoGrimoire.Comptime.FreeMembers
 
 /-!
 The statements of a program with their compile-time code replaced by the plain
@@ -162,6 +163,7 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
     | some .uncaptured => let _ ← use r sc (placeRoot p) .uncaptured
     | _ => pure ()
     if let some e ← uncalledReference? r sc p true then return simple (.expr e)
+    if let some e ← unseenGetter? r sc p then return simple (.expr e)
     if let some out ← storeStep r sc p e then return { out, scope := out.foldl Scope.after sc }
     let p ← r.place sc p
     let e ← r.expr sc e

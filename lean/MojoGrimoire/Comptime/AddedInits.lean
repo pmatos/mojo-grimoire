@@ -23,10 +23,6 @@ program. -/
 def setStruct (i : Nat) (sd : StructDecl) : M Unit :=
   modify fun st => { st with out := { st.out with structs := st.out.structs.set i sd } }
 
-/-- Whether `fd` is the initializer that makes a constant from the values of its
-fields (`madeMark`). -/
-def isMadeInit (fd : FunDecl) : Bool := (fd.params[1]?).any (·.ty == .struct madeMark)
-
 /-- The name of the parameter that tells the initializer `k` of a struct, which
 has parameters in brackets, from the others where it is checked as declared. -/
 def ownTag (k : Nat) : Name := s!"$own{k}"
@@ -49,10 +45,6 @@ def taggedMarkers (fd : FunDecl) (m : Markers) : Markers :=
 `tag`. -/
 def taggedCall (x tag : Name) (args : List Expr) : Expr :=
   .call x (args ++ [keywordArg tag (.int 0)])
-
-/-- Whether `fd` is an initializer that no source declares so (`addInit`). -/
-def isAddedInit (fd : FunDecl) : Bool :=
-  isMadeInit fd || fd.params.any (·.name.startsWith "$of")
 
 /-- All initializers that the struct `sd` declares, but those that copy or move,
 in their order. -/
@@ -110,20 +102,6 @@ def tellOpenInits (x : Name) (sd : StructDecl) : M Unit := do
       defaults := st.out.defaults ++ [(openInitsKey x, entries)]
       structs := st.out.structs.map fun of =>
         if of.name == x then { of with implicitInits := of.implicitInits ++ [openInitPlace] } else of } }
-
-/-- The name `key` of a declaration in `Program.defaults`, in the program `p`:
-the last plain initializer of a struct counts the added ones before it
-(`addInit`). -/
-def countedKey (p : Program) (key : Name) : Name :=
-  match key.splitOn "." with
-  | [s, m] =>
-    let last := (findStruct p s).bind fun (sd : StructDecl) =>
-      let added := sd.earlierInits.countP isAddedInit
-      if sd.init.any (!isAddedInit ·) && added > 0 then some (sd.earlierInits.length - added, sd.earlierInits.length) else none
-    match last with
-    | some (k, n) => if m == overloadName "__init__" k then s ++ "." ++ overloadName "__init__" n else key
-    | none => key
-  | _ => key
 
 /-- The name in `Program.defaults` of the initializer of the struct `x` of the
 program `p` that has the parameter `tag`. -/

@@ -162,12 +162,12 @@ def declaredConformances (r : Reader) (sd : StructDecl) : M Unit := do
           break
     let out := (← get).out
     for tr in (if c.isSome then [k] else traitAndParents source k).filterMap (findStruct out ·) do
-      for req in tr.methods do
+      for (req, n) in tr.methods.zipIdx do
         let mut left : List Bool := []
         for ((fd, own), i) in (made.methods.zip (← asDeclared sd).methods).zipIdx do
           if (origins[i]?.join.isNone || source.isGiven sd.name k) &&
               fitsRequirement out tr.name sd.name req { fd with name := own.name } &&
-              tr.statics.contains req.name == sd.statics.contains own.name then
+              tr.staticAt n == sd.statics.contains own.name then
             match whereOf source sd i with
             | none => left := left ++ [true]
             | some c =>

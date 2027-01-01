@@ -25,6 +25,12 @@ texts does not take a list literal with a struct of the program in it. That erro
 those of the assigned value, of an operator and of a call that gets the element.
 :::
 
+:::readable MojoGrimoire.Parse.misread?
+*Rule: a store asks for the getter first.* `s[i] = v` calls the setter alone, but one of the getters that the body sees must take
+the index too. When none does, that is the error of the call of the getter, `noMatchingMethod` for several, and when
+two fit equally well it is an `ambiguousCall`. These errors come before those of the setter.
+:::
+
 ```pins
 MojoGrimoire.Parse.lacksStore 6486501799260981201
 
@@ -35,4 +41,7 @@ MojoGrimoire.Parse.storesInValue 14468420169259116683
 MojoGrimoire.Parse.listMisfits 2082286544075739417
 
 MojoGrimoire.Parse.listMisfit 13971756609526249763
+
+MojoGrimoire.Parse.misread? 3746475064314540389
+
 ```

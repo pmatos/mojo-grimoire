@@ -90,9 +90,9 @@ it needs, among which count its parameters `*xs` and `**k` when none of them tak
 an argument, one half each; how many literals stay what they are, for a parameter of
 the type of a literal; whether one of them does (`Given.rank`); the convention
 mismatches of its arguments; whether it has a `*xs`; its number of bound
-parameters; and whether it is a static method that a value calls. Such a method
-binds the value too, though it does not use it, and loses to a method that fits
-equally well (#1819), as an initializer declared `@implicit` loses to one that is
+parameters; and whether it is a static method. Such a method binds a value that
+calls it too, though it does not use it, and loses to a method that fits
+equally well (#1819, #2503), as an initializer declared `@implicit` loses to one that is
 not (#1917). `fails` says that the candidate competes but cannot be called
 (`rejectsLiteral`). -/
 structure Score where
@@ -284,7 +284,7 @@ def candidateScore (prog : Program) (args : List ResArg) (received : Bool) (c : 
   let ps := (funSig c.fd false).params
   let args := if static then args.tail else args
   (scoreArgs prog ps args).map fun (conv, mism) =>
-    ⟨conv, 0, 0, mism + ownMismatch prog c.fd, 0, boundParams ps + (if static then 1 else 0), static, rejectsLiteral ps args, c.implicit⟩
+    ⟨conv, 0, 0, mism + ownMismatch prog c.fd, 0, boundParams ps + (if static then 1 else 0), c.static, rejectsLiteral ps args, c.implicit⟩
 
 /-- Whether the score `s` is strictly better than `t`: fewer implicit
 conversions, then more literals that stay what they are, then no argument for `*xs` or `**k`, then fewer convention
@@ -344,7 +344,7 @@ def pickBound (prog : Program) (cands : List (Candidate × Given × Nat × List 
     (scoreArgs prog ps args).map fun (conv, mism) =>
       let static := received && c.static
       (c, ⟨conv + any.empty, given.countP (fun (p, a) => a.keepsLiteral p), any.rank, mism + ownMismatch prog c.fd, if any.xs.isSome then 1 else 0,
-        brackets + originBindings ps + (if static then 1 else 0), static, rejectsLiteral ps args, c.implicit⟩))
+        brackets + originBindings ps + (if static then 1 else 0), c.static, rejectsLiteral ps args, c.implicit⟩))
 
 /-- The declarations among `ds` of the name `base`, each with its internal
 name, when they are an overload set the model renamed: one of them is

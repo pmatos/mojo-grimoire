@@ -91,7 +91,7 @@ stand before it.
 :::
 
 ```pins
-MojoGrimoire.Comptime.boundedType 14125065862314160906
+MojoGrimoire.Comptime.boundedType 2809758917246950584
 
 MojoGrimoire.Comptime.Meaning 1568578513846632147
 
@@ -105,7 +105,7 @@ MojoGrimoire.Comptime.Slot 2406046419497958735
 
 MojoGrimoire.Comptime.Task 1493211045005418146
 
-MojoGrimoire.Comptime.State 1327535555161730082
+MojoGrimoire.Comptime.State 14247391449077190133
 
 MojoGrimoire.Comptime.M 10323409292544954956
 

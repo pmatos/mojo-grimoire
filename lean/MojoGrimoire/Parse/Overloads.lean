@@ -59,9 +59,11 @@ both results are of types not used by value, under two names, one of
 which may be a result's, which has none (`memResult`): `def f() -> T`
 and `def f(out r: S)` are overloads. Two results of one name, or one of
 a type used by value, or one result where the other has none, are a
-redefinition. The default of a trait is none of the struct's method beside it. -/
+redefinition. The default of a trait is none of the struct's method beside it, and of a type parameter
+one trait may ask for a static method and another for one that is not. -/
 def Declared.distinct (prog : Program) (a b : Declared) : Bool :=
   a.signature != b.signature || a.markers.supplied != b.markers.supplied ||
+    a.static != b.static && (a.owner.bind (MojoGrimoire.Check.findStruct prog)).any (·.archetype) ||
     match a.memResult prog, b.memResult prog with
     | some (n, _), some (m, _) => n != m
     | _, _ => false

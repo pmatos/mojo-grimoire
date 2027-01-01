@@ -97,7 +97,7 @@ MojoGrimoire.Comptime.checkDeclared 9783876918144286942
 
 MojoGrimoire.Comptime.declaredTypeError 11155097325796867819
 
-MojoGrimoire.Comptime.expand 18124096563114612152
+MojoGrimoire.Comptime.expand 15317847237792359084
 
 MojoGrimoire.Comptime.mapTypes 10970208769829465614
 

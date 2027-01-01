@@ -22,7 +22,8 @@ page has the evidence.
   may have overloads or a type parameter (`TyEnv.getterCall`,
   `TyEnv.setterCall`). In a program with compile-time code the pass finds the
   declaration when one has parameters in brackets, and calls its instance
-  (`openPart?`, `partCall`).
+  (`openPart?`, `partCall`). Where the choice falls on one of several without brackets,
+  inference makes it by the types (`openRead?`).
 - **`a[i] op= v`** evaluates the indices first and once, then `v`, then calls the
   getter and the setter. Where one of them has overloads, inference chooses each by its
   own arguments (`BodyScope.updateMany`), and where one has parameters in brackets, the

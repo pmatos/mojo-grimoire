@@ -148,7 +148,7 @@ def conditioned (r : Reader) (x : Name) (sd : StructDecl) (params : List (Name �
   for (k, c) in withWhere do
     let some fd := sd.methods[k]? | pure ()
     let sc : Scope := { names := [("Self", .type (.struct x))], within := declScope x }
-    let (b, claim, _) ← told r sc c
+    let (b, claim, _) ← atMembers (told r sc c)
     let error : CheckError := if b == some false then .violatedConstraint (.struct fd.name) "where" else .unprovenConstraint fd.name
     if b != some true && !stands fd then modify fun st => { st with missing := (x, fd.name, error) :: st.missing }
     if b == some false then dropped := dropped ++ [k] else
@@ -165,10 +165,22 @@ def conditioned (r : Reader) (x : Name) (sd : StructDecl) (params : List (Name �
   let named (fd : FunDecl) : Bool := present.any (·.name == fd.name) || without.any fun (gd, _) => gd.name == fd.name && stands gd
   let taken := (givenDefaults source done present ts).filter fun fd => !checking || named fd
   if checking && taken.isEmpty then return done
-  let statics := (taken.filter fun fd => ts.any (·.statics.contains fd.name)).map (sd.nextName ·.name)
-  let done := { done with methods := sd.methods ++ taken, statics := sd.statics ++ statics }
+  let statics := staticNames (sd.withStatics ++ taken.map fun fd => (fd, ts.any (givesStatic · "Self" fd)))
+  let done := { done with methods := sd.methods ++ taken, statics := (sd.statics ++ statics).eraseDups }
   modify fun st => { st with decls := (x, done) :: st.decls }
   pure done
+
+/-- The name in the program for the default values and the markers that the method `key` of the struct `sd` has as
+written, where `x` is that struct. `methods` are those that stand in `x`, each by its place in `sd`. One that
+is left out, or has parameters in brackets, does not count among those of its name. -/
+def installedKey (st : State) (x : Name) (sd : StructDecl) (methods : List (FunDecl × Nat)) (key : Name) : Name :=
+  let named := methods.map fun (fd, k) => (sd.name ++ "." ++ overloadName fd.name ((sd.methods.take k).countP (fun (gd : FunDecl) => gd.name == fd.name)),
+    (st.keptMethods.lookup (x, k)).getD fd.name)
+  match named.findIdx? (·.1 == key) with
+  | some i =>
+    let m := ((named[i]?).map (·.2)).getD ""
+    x ++ "." ++ overloadName m ((named.take i).countP (·.2 == m))
+  | none => x ++ (key.drop sd.name.length).toString
 
 /-- The declaration of the struct `x` of the program, which is the struct `s` as
 written, with what its conditions give it. -/

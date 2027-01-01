@@ -1,0 +1,3 @@
+{"cases": [
+{"name": "wg_ext_where", "files": {"main.mojo": "struct Vec[n: Int](Copyable):\n    var a: Int\n    def __init__(out self): self.a = 0\n    def __getitem__(self, s: String) -> Int: return 100\n__extension Vec:\n    def __getitem__(self, i: Int) -> Int where Self.n > 2: return i\ndef main():\n    print(Vec[2]()[\"a\"], Vec[3]()[1])\n    print(Vec[2]()[1])\n"}, "outcome": "rejected", "class": "noMatchingMethod", "diagnostic": "no matching method in call to '__getitem__'", "at": "main.mojo:9"}
+]}
