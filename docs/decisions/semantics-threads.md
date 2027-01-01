@@ -44,6 +44,11 @@ and its elements are different places, and so are two elements. The end of a
 value counts as a write. A place that no pointer leads to can be used only by
 its own thread, so nothing is noted for it.
 
+Only what the program does is an access. The machine also changes its own records: it gives new memory a
+type at the first use, numbers the memory of a list whose address is asked for, and makes a place for a value among
+bytes. The program finds the same as before, so these changes are not noted (`unnoted`). A part of a value that a
+pointer finds in bytes counts as the bytes of that part (`Window.piecesAt`).
+
 What the four orders of atomic operations and a fence hand from one thread to
 another follows the rules of C++, which the probes confirm. The model gives a
 `relaxed` read the newest value. The compiler can give an older one, so a program
@@ -67,7 +72,8 @@ and [tests/sweep/lock-guards](../../tests/sweep/lock-guards/README.md) (#2510).
   beside them, so a program may copy, clear or read a lock. A thread waits for the
   first number to be 0 (`Wait.lock`).
 - **Each step says which numbers it reads and writes** (`LockStep`), as the instructions of that
-  library do, and a race is judged by these. An unlock is noted before it hands on what the thread did, as for an
+  library do, and a race is judged by these. The sixth number, which only the kind 3 uses, depends on the clock, and the
+  model gives a value that is possible (`looksAfter`). An unlock is noted before it hands on what the thread did, as for an
   atomic value, so the next owner may free the lock.
 - **A spin lock is an atomic number**, whose field `counter` a program can store to. A thread
   that waits for it looks again and again, and sleeps in between, ten microseconds longer

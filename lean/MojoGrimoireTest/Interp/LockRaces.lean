@@ -68,4 +68,22 @@ private def polls : List String :=
 #guard races ["lock(x)", "lock(x)", "s[5] = 1", "unlock(x)"]
   ["s[2] = 1", "start(t, x)", "while attempt(x) == 0:", "    unlock(x)", "    sleep(0.001)", "print(s[5])"]
 
+/-- A `main` that starts the thread and does the same itself, both on 72 bytes from `calloc` that nothing has used. -/
+private def bothOnNew : List String :=
+  ["var c = external_call[\"calloc\", Int](Int(9), Int(8))", "start(t, c)", "_ = w(c)"]
+
+-- The first use of new memory is an access to the bytes that it uses only.
+#guard prints adds bothOnNew ["0"]
+#guard prints ["_ = attempt(x)"] bothOnNew ["0"]
+#guard races ["s[5] += 1"] bothOnNew
+#guard races ["lock(x)", "unlock(x)", "s[5] += 1"] bothOnNew
+#guard races ["Pointer[String, MutUntrackedOrigin](unsafe_from_address=x + 48).unsafe_write(String(\"a\"))"] bothOnNew
+
+-- A lock of the kind 3 keeps how long a thread looked, and the thread writes that once it has the lock.
+#guard ends adds ["s[2] = 3", "lock(x)", "start(t, x)", "sleep(0.01)", "print(s[2])", "unlock(x)", "join(t)",
+  "print(s[2] >> 32, s[2] & 7)", "start(t, x)"] .inTurn == some (.finished ["3", "2 3", "2"])
+#guard ends adds ["s[2] = 3", "lock(x)", "start(t, x)", "sleep(0.01)", "unlock(x)", "sleep(0.01)", "print(s[2])"] .inTurn
+  matches some (.failed (.dataRace _) _)
+#guard prints adds ["lock(x)", "start(t, x)", "sleep(0.01)", "unlock(x)", "sleep(0.01)", "print(s[2])"] ["0", "1"]
+
 end MojoGrimoireTest.Interp.LockRaces

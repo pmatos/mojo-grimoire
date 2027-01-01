@@ -20,7 +20,8 @@ def lockFunctions : List (Name × List IntKind) :=
    ("pthread_mutex_unlock", [.uint64]), ("pthread_mutex_destroy", [.uint64])]
 
 /-- The numbers of a lock, in their order. `taken` is 0 while the lock is free, and 2 when a thread has waited for
-it. `users` counts the owners. The rest of the 40 bytes is not used. -/
+it. `users` counts the owners. After these comes what the kind 3 keeps (`looksAfter`), and the rest of the 40 bytes is
+not used. -/
 structure LockState where
   taken : Int
   /-- How often its owner has taken a lock of the kind 1. -/
@@ -55,10 +56,11 @@ def special (l : LockState) : Bool := 16 ≤ l.plainKind && l.plainKind < 68 && 
 def specialLock : String := "a lock of C of a special kind"
 
 /-- The thread `self` asks for the lock, or the error says why the model has no answer. With `tries` it does not wait.
-`mark` is what `taken` becomes. A thread that waits writes nothing but `taken`, so the owner finds the rest as it left it. -/
+`mark` is what `taken` becomes, 2 when the thread has waited. While it waits it writes nothing but `taken`, so the owner
+finds the rest as it left it. With the kind 3 it also reads how long to look, and writes that when it has the lock. -/
 def ask (l : LockState) (self : Int) (tries : Bool) (mark : Int) : Except String LockStep := do
   let owns := l.owner == self
-  let looks := if l.plainKind == 1 || l.plainKind == 2 && !tries then [2] else []
+  let looks := if l.plainKind == 1 || l.plainKind == 2 && !tries then [2] else if l.plainKind == 3 && !tries then [5] else []
   if l.special then throw specialLock
   if !l.valid then return ⟨some 22, l, [], []⟩
   if l.plainKind == 1 && owns then
@@ -69,7 +71,8 @@ def ask (l : LockState) (self : Int) (tries : Bool) (mark : Int) : Except String
       else ⟨none, { l with taken := 2 }, 0 :: looks, if l.taken == 2 then [] else [0]⟩
   if l.owner != 0 && !tries then throw "a lock of C that is free and has an owner"
   let taken := { l with taken := mark, owner := self, users := l.users + 1 }
-  return if l.plainKind == 1 then ⟨some 0, { taken with depth := 1 }, [], [0, 1, 2, 3]⟩ else ⟨some 0, taken, [], [0, 2, 3]⟩
+  return if l.plainKind == 1 then ⟨some 0, { taken with depth := 1 }, [], [0, 1, 2, 3]⟩
+    else ⟨some 0, taken, [], if l.plainKind == 3 && mark == 2 then [0, 2, 3, 5] else [0, 2, 3]⟩
 
 /-- The thread `self` unlocks the lock. An ordinary lock does not look at who unlocks it, nor at whether it is taken. -/
 def unlock (l : LockState) (self : Int) : Except String LockStep := do
@@ -88,6 +91,15 @@ def destroy (l : LockState) : LockStep :=
   if l.kind / 16 % 2 == 0 && l.users != 0 then ⟨some 16, l, [3], []⟩ else ⟨some 0, { l with kind := -1 }, [3], [4]⟩
 
 end LockState
+
+/-- What the number 5 of a lock of the kind 3 is after a thread has waited for it, when it was `n`. Its low half
+guides how often the next one looks whether the lock is free before it sleeps, and comes closer to how often this one
+did. The compiled program adds a little to each pause, by the clock. This is what one of these additions gives. -/
+def looksAfter (n : Int) : Int :=
+  let low := n.bmod 65536
+  let most := min (2 * low + 10) 100
+  let looks := [2, 4, 8, 16, 16, 16, 16, 16, 16].foldl (fun k pause => if k < most then k + pause + 1 else k) (1 : Int)
+  n - n % 65536 + (low + (looks - low).tdiv 8) % 65536
 
 /-- The type of a number of a lock. -/
 def shortTy : Ty := .num (.int .int32)
@@ -137,6 +149,7 @@ def onLock (address : Nat) (step : LockState → Except String LockStep) : EvalM
   let old ← readLock address
   let s ← lockStep step old
   writeLock address s.lock
+  if s.writes.contains 5 then writeShorts (address + 20) ((← readShorts (address + 20) 1).map looksAfter)
   withRaces fun s => (none, { s with atomic := none })
   (4 :: s.reads).forM (note .atomicRead)
   if old.taken == 0 && s.lock.taken != 0 then withRaces fun s => (none, s.acquire place true)

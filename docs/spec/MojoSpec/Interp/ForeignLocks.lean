@@ -27,11 +27,12 @@ which no thread can go on has no result, so it is outside the subset.
 :::
 
 :::readable MojoGrimoire.Interp.LockState MojoGrimoire.Interp.LockStep MojoGrimoire.Interp.LockState.plainKind MojoGrimoire.Interp.LockState.valid MojoGrimoire.Interp.LockState.special MojoGrimoire.Interp.LockState.specialLock MojoGrimoire.Interp.LockState.ask MojoGrimoire.Interp.LockState.unlock MojoGrimoire.Interp.LockState.destroy
-*Rule: the bytes of a lock.* The first five numbers of four bytes say all that there is to know of a
-lock, and a program can read them: whether it is taken (1, or 2 once a thread has waited for it), how often its owner holds it, its owner, the count of its owners, and its kind.
+*Rule: the bytes of a lock.* The first five numbers of four bytes say whether and how a
+lock can be taken, and a program can read them: whether it is taken (1, or 2 once a thread has waited for it), how often its owner holds it, its owner, the count of its owners, and its kind.
 So a copy of a lock is another lock in the same state.
 
-- The kinds 0 and 3 are ordinary locks. Any thread can unlock one, taken or not.
+- The kinds 0 and 3 are ordinary locks. Any thread can unlock one, taken or not. A thread that waits for one of the
+  kind 3 looks a few times whether it is free before it sleeps.
 - The owner of a lock of the kind 1 can take it again, and frees it with as many unlocks.
 - The kind 2 finds mistakes: when its owner locks it again, that gives 35.
 - Only the owner can unlock a lock of the kind 1 or 2. For any other thread that gives 1.
@@ -46,7 +47,15 @@ So a copy of a lock is another lock in the same state.
 Unlocking an ordinary lock that is free takes one from the count of its owners, and a lock whose count is
 not 0 cannot be destroyed, unless the bit of 16 is set in its kind, as it is in -1.
 
-A thread that waits changes only the first number. An attempt in vain changes none.
+A thread changes only the first number while it waits. An attempt in vain changes none.
+:::
+
+:::readable MojoGrimoire.Interp.looksAfter
+*Definition: how long a thread looks.* The lower half $`s` of the sixth number of a lock of the kind 3 guides how
+often a thread looks: up to $`2s + 10` times, and at most 100, where a longer pause counts as several times. A thread that had to wait
+looked $`k` times. Once it has the lock, it adds $`(k - s) / 8` to that half, rounded towards 0.
+The length of each pause depends on the clock a little, so a program cannot rely on the new number. What is given here
+is one that is possible.
 :::
 
 :::readable MojoGrimoire.Interp.onLock MojoGrimoire.Interp.lockStep MojoGrimoire.Interp.lockPlace MojoGrimoire.Interp.threadNumber MojoGrimoire.Interp.readLock MojoGrimoire.Interp.writeLock MojoGrimoire.Interp.readShorts MojoGrimoire.Interp.writeShorts MojoGrimoire.Interp.shortTy

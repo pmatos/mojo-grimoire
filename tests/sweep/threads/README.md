@@ -55,7 +55,12 @@ default order.
    `relaxed` alone promises only that the operation is one step
    (`count_relaxed`, `atomic_uint32`). Memory beside it may be touched at the
    same time: neighbouring bytes, fields and elements are places of their own
-   (`neighbours`, `neighbour_fields`).
+   (`neighbours`, `neighbour_fields`). That holds
+   - in new memory from `malloc`, `calloc` or `mmap`, whichever thread uses it first (`fresh_*`), also for a
+     `String` that is put among numbers (`texts_among_words`);
+   - for the fields and elements of a value that a pointer finds in the bytes of numbers
+     (`fields_among_words`, `elements_among_words`);
+   - for a list and its address: `Int(Pointer(to=xs[0]))` only reads `xs` (`element_address*`).
 5. **Waiting.** A loop that reads an `Atomic` sees a store of another thread
    after some time, with a `sleep` in it or without (`pass_value`,
    `sleep_zero`). `sleep(t)` and `nanosleep` hold back only the thread that

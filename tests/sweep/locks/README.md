@@ -215,6 +215,7 @@ and point 14, `g[]` counts as a change of the whole mutex.
     | 2 | the owner, a number of the machine; for `main` that of the process (`cw_owner`) |
     | 3 | the owners, 1 or 0 |
     | 4 | the kind |
+    | 5 | for the kind 3 only: how often a thread that waited looked, before it slept |
 
     - The **kind** is 0, or the number that the second argument of `pthread_mutex_init` leads to
       (`cs_1*`, `cs_2*`). Its owner can take a lock of the kind 1 again, and frees it with
@@ -237,8 +238,13 @@ and point 14, `g[]` counts as a change of the whole mutex.
       access. So the next owner knows of the whole unlock, and may replace, move, read or free the
       mutex at once (`ho_replace`, `ho_take_value`, `ho_c_copy_after`), as the last of several users
       does (`ho_last_frees`, `ho_c_last_frees`, `ho_spin_last_frees`).
-    - A thread that waits writes 2 to number 0 and nothing else, and a `trylock` in vain only reads. So the owner may
+    - A thread writes 2 to number 0 and nothing else while it waits, and a `trylock` in vain only reads. So the owner may
       read the other numbers meanwhile (`ho_c_owner_reads*`, `ho_c_try_while_owner_reads`).
+    - On the kind 3 a thread that has to wait also reads number 5, and writes it once it has the lock (`fr_kind_3`).
+      Its value depends on the clock, and the model gives a possible one.
+    - The first use of new memory is no more than that use. So threads may be the first to touch a lock in memory from
+      `calloc` or `mmap`, each may make its own lock in one block of `malloc`, and data may lie beside the lock
+      (`fr_*`).
     - These are the instructions of the C library of Linux (glibc 2.44). Reading number 0 while a thread waits is a
       race, and so is clearing the lock without having taken it. Such programs have no result, so
       `MojoGrimoireTest/Interp/LockRaces.lean` has them.

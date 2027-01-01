@@ -49,10 +49,15 @@ A number of zero bytes is 0, a Bool is `False`, and a pointer is one to the
 address 0. A list, a String or an `Optional` has no value of zero bytes.
 :::
 
-:::readable MojoGrimoire.Interp.heldIn MojoGrimoire.Interp.checkAround MojoGrimoire.Interp.makePlace
+:::readable MojoGrimoire.Interp.unnoted
+*Rule: first uses and threads.* The first use of new memory touches only the bytes that it reads or writes, so two
+threads may use different parts of it at the same time. To ask for the address of an element does not change the list.
+:::
+
+:::readable MojoGrimoire.Interp.heldIn MojoGrimoire.Interp.checkAround MojoGrimoire.Interp.noteBytes MojoGrimoire.Interp.makePlace
 *Rule: a place in raw memory.* `unsafe_write` of a value that no numbers can show, such as a list or a
 struct with a String, makes a place for it in the memory that the pointer leads into. That memory holds nothing at
-these addresses from then on. When the value of a variable or a list around the place is gone, so is the place.
+these addresses from then on, and all of it that lies elsewhere stays, also for other threads. When the value of a variable or a list around the place is gone, so is the place.
 Memory from the system is there until the program gives it back.
 :::
 

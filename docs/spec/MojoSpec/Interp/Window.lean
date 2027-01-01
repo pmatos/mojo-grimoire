@@ -35,6 +35,11 @@ type, and the structs and arrays that they make. The bytes between two fields of
 struct belong to no number.
 :::
 
+:::readable MojoGrimoire.Interp.cutParts MojoGrimoire.Interp.partsAt MojoGrimoire.Interp.Window.piecesAt
+*Definition: a part of a window.* A field or an element of the value that a window shows is made of those bytes of the
+window that lie in it.
+:::
+
 ```pins
 MojoGrimoire.Core.Number.bits 1782664826991315152
 
