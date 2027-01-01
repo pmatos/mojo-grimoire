@@ -19,13 +19,14 @@ pins their fingerprint; the build fails when the Lean changes under it.
 The names of the core calculus: those that a program writes, and those that this
 specification makes from them for the declarations of an overloaded name.
 
-:::readable MojoGrimoire.Core.Name MojoGrimoire.Core.Name.hidden MojoGrimoire.Core.Name.shown MojoGrimoire.Core.Name.ofLibrary
+:::readable MojoGrimoire.Core.Name MojoGrimoire.Core.Name.hidden MojoGrimoire.Core.Name.shown MojoGrimoire.Core.Name.libraryMark MojoGrimoire.Core.Name.ofLibrary
 *Definition: names.* A name $`x` is a string. Variables, fields, functions,
 methods and structs are all named by names, and the context says which. In a name
 that a program writes in backticks, an ASCII character that no plain name can have, such as a space or
 `*`, stands as a character of its own, so that it is never taken for a part of a
 name that this specification makes up. The text of a value shows it as written.
-A type that only the library names, in a declaration of its own, has a name that no program can write. So a
+A type that only the library names, in a declaration of its own, has a name that no program can write: it
+begins with a mark that no text has. So a
 program may declare another one with the name that the library shows.
 :::
 
@@ -79,7 +80,9 @@ MojoGrimoire.Core.Name.scanned_isIdentifier 14910468100224229618
 
 MojoGrimoire.Core.Name.shown 17334040007328276788
 
-MojoGrimoire.Core.Name.ofLibrary 13904712209708049726
+MojoGrimoire.Core.Name.ofLibrary 57204498338937364
+
+MojoGrimoire.Core.Name.libraryMark 7681441502461006302
 
 MojoGrimoire.Core.ambiguousName 18103193993341619931
 

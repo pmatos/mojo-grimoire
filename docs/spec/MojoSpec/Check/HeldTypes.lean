@@ -22,7 +22,9 @@ array of such values brings the origins of its elements.
 pointer to memory that no variable holds stays as it is.
 :::
 
-:::readable MojoGrimoire.Check.heldSlot MojoGrimoire.Check.isHeldSlot MojoGrimoire.Check.closedTypes MojoGrimoire.Check.sameUse MojoGrimoire.Check.useNumber MojoGrimoire.Check.closedText MojoGrimoire.Check.withUses MojoGrimoire.Check.holdingTy MojoGrimoire.Check.tupleOf MojoGrimoire.Check.optionalOf
+:::readable MojoGrimoire.Check.heldSlot MojoGrimoire.Check.slotNumber? MojoGrimoire.Check.isHeldSlot MojoGrimoire.Check.closedTypes MojoGrimoire.Check.sameUse MojoGrimoire.Check.useNumber MojoGrimoire.Check.closedText MojoGrimoire.Check.withUses MojoGrimoire.Check.holdingTy MojoGrimoire.Check.tupleOf MojoGrimoire.Check.optionalOf
+
+MojoGrimoire.Check.slotNumber? 11526188493718772594
 *Rule: the type of a tuple with pointers.* `(Pointer(to=a), 1)` has the type
 `Tuple[Pointer[Int, origin_of(a)], Int]`, and it is used as a value of a struct with an origin
 parameter that is given the origin of `a`:
@@ -37,7 +39,8 @@ So `a` lives as long as any part of the tuple is used, even when only the second
 move of `a` ends the tuple, and a later use of either element is an error. Two tuples whose pointers
 have different origins are of different types: after `var t = (Pointer(to=a), 1)`, the
 assignment `t = (Pointer(to=b), 1)` is rejected. `Optional[Pointer[Int, origin_of(a)]]` is a
-type in the same way, and `None` fits each such type.
+type in the same way, and `None` fits each such type. The origin parameter of such a type has a name that no
+program can write, so a struct of a program may have a parameter `held0` of its own.
 
 The representation of such a value says of each view of a list in it whether the view may change what it shows:
 `repr((xs[0:1], 1))` starts with `Tuple[Span[True, ` where `xs` may change, and with `Tuple[Span[False, ` where it is only read.
@@ -46,6 +49,7 @@ The representation of such a value says of each view of a list in it whether the
 :::readable MojoGrimoire.Check.broughtName MojoGrimoire.Check.isBrought
 *Definition: an origin that a type argument brings.* A struct or a function with a type parameter `T` has an origin
 parameter for each origin in the type that is given for `T`. Inside the declaration nothing more is known of it.
+Its name is one that no program can write, so a parameter that a program names `T_origin0` is not such a one.
 :::
 
 :::readable MojoGrimoire.Check.openedTy
@@ -75,13 +79,13 @@ MojoGrimoire.Check.broughtOrigin 9002202953568939743
 
 MojoGrimoire.Check.closedTy 3978294599532988948
 
-MojoGrimoire.Check.heldSlot 2455837872180036704
+MojoGrimoire.Check.heldSlot 14530084684494732268
 
-MojoGrimoire.Check.isHeldSlot 13344638098867928647
+MojoGrimoire.Check.isHeldSlot 9077138036761391557
 
-MojoGrimoire.Check.broughtName 9368159875766085542
+MojoGrimoire.Check.broughtName 4799081004120062774
 
-MojoGrimoire.Check.isBrought 4560648960837535783
+MojoGrimoire.Check.isBrought 14210417790684296449
 
 MojoGrimoire.Check.closedTypes 14791443892403569055
 

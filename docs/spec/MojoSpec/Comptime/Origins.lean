@@ -63,5 +63,5 @@ MojoGrimoire.Comptime.ownCopy? 17794849620575007774
 
 MojoGrimoire.Comptime.closedPack 12660895702391723932
 
-MojoGrimoire.Comptime.State.givenKind 10018365639515623425
+MojoGrimoire.Comptime.State.givenKind 906736404195114743
 ```

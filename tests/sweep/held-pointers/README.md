@@ -37,6 +37,8 @@ hold a pointer, a view, or a struct with an origin parameter.
      signature, a field, a variable and a call, and the error comes before one in the value given (`mo_*`).
      A generic struct that holds such a value is no different: `Case[K[o]]` is fine for a `[o: MutOrigin]` and
      `typeMismatch` for another one, and inside `struct Case[T]` the field `var item: Self.T` is fine (`mg_*`).
+     The name of the origin parameter says nothing: one that a program calls `src_origin0`, `T_origin0` beside a type
+     parameter `T`, or `held0` is judged like any other (`mn_*`).
    - **The variable that the origin names** is the innermost one of that name where the type stands, also inside an
      `Optional` or a tuple: the variable of a loop, `Optional[Pointer[Int, origin_of(x)]]` in `for ref x in xs`, or one that
      hides another `x` (`lv_*`). A pointer to the other `x` is then `typeMismatch` (`lv_shadow_outer`).
@@ -139,6 +141,7 @@ hold a pointer, a view, or a struct with an origin parameter.
 - `mo_FORM_USE`: a struct with a `MutOrigin` in a type that the program writes (rule 4). `USE` is `mut` with an origin that may
   be changed, `any` and `imm` with another one, and otherwise the place of the type. `mo_i_` are single cases.
 - `mg_`: a struct with a `MutOrigin` in a generic struct of the program or as the argument of a generic function.
+- `mn_FORM_USE`: origin parameters of the program with names like `T_origin0` and `held0`, in the places of `mo_`.
 - `lv_`: types that name the variable of a loop, or one that hides another (rule 4). `al_`: a `comptime` name with an origin
   parameter, and two origins in one `Optional`.
 - `rz_`: a value that a call which may raise gives, in statements that use it and that do not.
@@ -147,7 +150,7 @@ hold a pointer, a view, or a struct with an origin parameter.
 
 ## Status
 
-Steps 1 to 3 of the loop are done, and the model has rules 1 to 12. It agrees on 1,617 of the 1,685
+Steps 1 to 3 of the loop are done, and the model has rules 1 to 12. It agrees on 1,639 of the 1,707
 probes. The other 68 are in `behind.json`, each under the issue that it waits for:
 
 - an array of views compared with itself (`cq_spaneq`, #2501), and the hash of a struct with an origin parameter

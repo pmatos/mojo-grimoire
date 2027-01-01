@@ -20,7 +20,7 @@ element, and empty when it has none. Where the empty one comes from a call that 
 *Definition: the origin parameters of the type.* A type of optional values or of tuples that hold pointers has
 an origin parameter for each origin in what they hold (`holdingTy`), that of a pointer before those of the value
 that it points to, and `self` in its
-methods has the type with these parameters.
+methods has the type with these parameters. No program can write their names.
 :::
 
 :::readable MojoGrimoire.Parse.wrapped MojoGrimoire.Parse.isDictLiteral MojoGrimoire.Parse.bracedElems? MojoGrimoire.Parse.braced
@@ -82,9 +82,9 @@ MojoGrimoire.Parse.optionalDecl 9726556622423546417
 
 MojoGrimoire.Parse.construction 3532579878215618995
 
-MojoGrimoire.Parse.heldSlotsIn 6401117618203593393
+MojoGrimoire.Parse.heldSlotsIn 11767057332575443881
 
-MojoGrimoire.Parse.slotsOf 6416492894436254117
+MojoGrimoire.Parse.slotsOf 8394004235556453339
 
 MojoGrimoire.Parse.holderTy 10748918455228987052
 
