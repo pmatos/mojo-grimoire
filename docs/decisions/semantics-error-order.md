@@ -250,11 +250,10 @@ operators' methods.
 The elements of a literal
 [are typed again](#the-order-inside-declarations-and-literals) after a
 failure, but not for an error that this would find again
-(`CheckError.settled`, #335). Some shapes still double
-(#2474): `S(S(…))` for a struct or a `String`, also in a literal;
-`len([1, len([1, …])])`; a getter around such a chain;
-`a[[lm[0].me()]]` on an `Int`, also in `==` or a getter;
-`l[[1, l[[1, 1]]]]`; `t[[t[[0, 1]], 1]]`.
+(`CheckError.settled`, #335). An index or an element typed before it
+is read is not typed again then (`State.ahead`, #2474), and inference
+infers an argument once for all types expected of it (`inferForms`).
+A tuple's element as a tuple's index, `t[t[t[0]]]`, still doubles.
 [An index](semantics-error-order-place.md#a-literal-as-an-index) orders
 its own.
 

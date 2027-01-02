@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.TyEnv.literalForm MojoGrimoire.Parse.TyEnv.openLiteral
+:::readable MojoGrimoire.Parse.TyEnv.literalForm
 *Definition: the form of a literal.* A literal written with no type takes the
 type of the list or array expected there, and one written with a type keeps
 that. A type of the library, of tuples, of optional values or of variants makes
@@ -23,6 +23,4 @@ type merge to one (`literalResult`).
 ```pins
 
 MojoGrimoire.Parse.TyEnv.literalForm 8175915329845016689
-
-MojoGrimoire.Parse.TyEnv.openLiteral 8507296884563933862
 ```

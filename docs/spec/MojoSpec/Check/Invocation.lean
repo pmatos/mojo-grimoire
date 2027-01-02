@@ -55,7 +55,8 @@ a slice that fits no form of the getter leaves the call with no matching method.
 
 :::readable MojoGrimoire.Check.noneValue MojoGrimoire.Check.checkWriters MojoGrimoire.Check.checkTextWriters MojoGrimoire.Check.writableArg MojoGrimoire.Check.checkWriting (pin := MojoGrimoire.Check.printable) (pin := MojoGrimoire.Check.finishPrint)
 `String` and `print` both take a sequence of writable values. Each
-argument is evaluated before the borrowed places are read together.
+argument is evaluated before the borrowed places are read together. An error in an argument's own
+expression comes at once, and a value that cannot be written after those.
 The late getters among them wait for the operation, which checks its
 steps (`settleSteps`).
 A value lacking the writing operation gives `notPrintable` in `print`
@@ -144,7 +145,7 @@ MojoGrimoire.Check.callOrder 8785426352198096248
 
 MojoGrimoire.Check.writableArg 5339077418382903413
 
-MojoGrimoire.Check.checkWriting 16122787196996391429
+MojoGrimoire.Check.checkWriting 7043797770987505115
 
 MojoGrimoire.Check.printable 11959962396629291049
 

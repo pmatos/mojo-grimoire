@@ -37,16 +37,16 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
     checkIndices prog p
     reachWhen prog (.place p) (← requireCopyable prog (← readPlace prog p))
   | .call f args => do
-    if let .place p :: rest := args then
-      resolveCallee prog f (typePlace prog p)
-      typeFirst prog f (typePlace prog p) (rest.attach.map fun ⟨a, _⟩ => (a, typeArg prog a))
-    else resolveCallee prog f
+    let first ← if let .place p :: rest := args then do
+        resolveCallee prog f (typePlace prog p)
+        typeFirst prog f p (typePlace prog p) (rest.attach.map fun ⟨a, _⟩ => (a, typeArg prog a))
+      else do resolveCallee prog f; pure id
     requireInPlace f args
     rejectCalledVar prog f (typeArgs prog args)
     match callSig prog f with
     | .ok declared =>
       let sig ← literalResult prog f declared args
-      checkInvocation prog f sig args.length (ownArgs prog args)
+      first <| checkInvocation prog f sig args.length (ownArgs prog args)
         (do pure ((← sharedLocs prog f declared none args) ++ (← locationArgs prog sig.params args)))
         (fun fit => do
           misfitsInTurn f sig.params <| args.attach.map fun ⟨a, _⟩ p => do
@@ -55,7 +55,7 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
         (finishCall prog asRef late f (project sig) args)
     | .error err =>
       let builtin := builtinCall prog f args err (typeArgs prog args) (ownArgs prog args)
-        (printArgs prog args) (checkArgs prog .call f .call · args 1 1) (fun p _ => checkIndices prog p)
+        (plainly (printArgs prog args)) (checkArgs prog .call f .call · args 1 1) (fun p _ => checkIndices prog p)
         (fun a _ => typeArg prog a) (fun a _ => checkExprAs prog false a true)
       match f, args, err with
       | "len", [e], .unknownVariable _ =>
@@ -160,18 +160,19 @@ def checkFirst (prog : Program) (e : Expr) : CheckM Ty :=
   | e => firstValue prog e (checkExprAs prog · e true)
   termination_by (sizeOf e, 3)
 
-/-- The writable values of a call are read by reference. -/
+/-- A writable value is read by reference, its own errors marked (#2474). -/
 def printArg (prog : Program) (e : Expr) (construct := false) : CheckM Unit :=
   match e with
   | .str _ => pure ()
   | .funRef f => if isAmbiguousName f && !construct then throw (.typeMismatch (.struct "Writable") .unknown)
     else writableArg prog construct e (funRefTy prog f)
   | .withDrops (inner@(.list ..)) _ _ _ => printArg prog inner construct
-  | e => writableArg prog construct e (checkExprAs prog true e true)
+  | .list t es => writableArg prog construct e (ownMarks (checkLiteral prog true true (.list t es)))
+  | e => writableArg prog construct e (ownValue prog true e true (checkExprAs prog true e true))
   termination_by (sizeOf e, 4)
 
-/-- Check and mark each argument of a writing operation, with `sep` and `end`
-(`checkLayout`) at the places `ends`. -/
+/-- Checks each argument of a writing operation, `sep` and `end` (`checkLayout`)
+at the places `ends`. -/
 def printArgs (prog : Program) (es : List Expr) (construct := false) (ends : List Nat := []) : CheckM (List Nat) :=
   match es with
   | [] => pure []

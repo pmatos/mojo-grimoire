@@ -53,7 +53,8 @@ def chosenOperand (e : Expr) : Expr :=
 /-- The index `i` of the tuple at the place `q`, where it is an expression that is computed at
 compile time, as in `t[num(1)]`. The value of a call is not known while the declaration is
 checked: the element then has a type only if all have the same one. Otherwise nothing can be
-done with it, as with one past the end. -/
+done with it, as with one past the end. A literal of several elements is no integer, and is read
+so only once (`Scope.reread`, #2474). -/
 def computedIndex? (r : Reader) (sc : Scope) (q : Place) (i : Expr) : M (Option Expr) := do
   let chosen := chosenOperand i
   if chosen != i && (plainNorm chosen).int?.isSome then return some chosen
@@ -61,6 +62,7 @@ def computedIndex? (r : Reader) (sc : Scope) (q : Place) (i : Expr) : M (Option 
   let some t ← typeOf sc (.place q) | return none
   if isVariantType t then return none
   let some (u :: us) := tupleParts? (← get).out t | return none
+  if sc.static || sc.reread then if let .list _ (_ :: _ :: _) := i then unless us.all (· == u) || exprRunsCall i do return none
   let .value e _ ← r.meaning { sc with static := true } .int i | return none
   if let some k := (plainNorm e).int? then return some (.int k)
   if us.all (· == u) then return some (.int 0)
@@ -167,7 +169,8 @@ def placeStep (r : Reader) (sc : Scope) (p : Place) : M Place := do
       if let some k ← computedIndex? r sc q i then
         return ← if (plainNorm k).int?.isSome then pure (.index (← r.place sc q) k) else heldPlaceOf k
       let i ← ownIndex r sc (← r.place sc q) i
-      pure (.index (← r.place sc q) (← indexOf sc i (← r.place sc q) (← r.expr sc i)))
+      let inner := if i matches .list _ (_ :: _ :: _) then { sc with reread := true } else sc
+      pure (.index (← r.place sc q) (← indexOf sc i (← r.place sc q) (← r.expr inner i)))
     | .transferred q => pure (.transferred (← r.place sc q))
     | .deref k e => do
       let e ← r.expr sc e

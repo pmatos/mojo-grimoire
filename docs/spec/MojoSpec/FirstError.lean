@@ -6,6 +6,7 @@ import MojoSpec.Parse.CutStatement
 import MojoSpec.Parse.Cut
 import MojoSpec.Parse.FirstError
 import MojoSpec.Check.ElemOrder
+import MojoSpec.Check.TypedAhead
 import MojoSpec.Check.CheckTurns
 
 open Verso.Genre Manual
@@ -39,6 +40,8 @@ Within one statement, the errors of a call's arguments have an order
 {includeReadable "." MojoGrimoire.Parse.Cut "The place of a syntax error" MojoSpec.Parse.Cut (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.FirstError "Which error comes first" MojoSpec.Parse.FirstError (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.TypedAhead "What a call types first" MojoSpec.Check.TypedAhead (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.ElemOrder "The order of a literal's errors" MojoSpec.Check.ElemOrder (level := 1)}
 
