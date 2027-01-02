@@ -1,0 +1,13 @@
+{
+  "program": 85011338570043,
+  "outcome": "failed",
+  "stdout": [],
+  "class": null,
+  "diagnostic": "terminate called after throwing an instance of 'std::bad_alloc'",
+  "unoptimized": {
+    "outcome": "failed",
+    "stdout": [],
+    "class": null,
+    "diagnostic": "Stack dump without symbol names (ensure you have llvm-symbolizer in your PATH or set the environment var `LLVM_SYMBOLIZER_PATH` to point to it):"
+  }
+}

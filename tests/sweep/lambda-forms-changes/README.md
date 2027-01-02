@@ -86,9 +86,8 @@ This rule explains the recorded result of every probe in this folder.
 
 A variable whose type is an associated type of a parameter, `K.E`, cannot be captured by
 `var`, changed or not. The error has no class. By reference, or inside a `Tuple` or an
-`Optional`, it can (`ch_assoc*`, `ch_closure_of_plain_branch`). This is a likely
-compiler bug
-([record](../../../docs/conformance/compiler-bugs/issue-2504-associated-type-capture.json)).
+`Optional`, it can (`ch_assoc*`, `ch_closure_of_plain_branch`). This is a compiler bug,
+[D-0036](../../../docs/conformance/decision-log-d0036.md).
 
 ## Left out: the optimizer loses changes
 
@@ -121,8 +120,8 @@ closures, `ch_pass_*` arguments, `ch_order_*` the order of errors.
 
 The model follows the rule. `behind.json` lists what it still gets wrong:
 
-- `ch_assoc*`, `ch_closure_of_plain_branch`: the model accepts what the compiler rejects. The human ruled on
-  2026-12-30 that this is a compiler bug and that the model accepts it; the bug has no entry in the decision log yet.
+- `ch_assoc*`, `ch_closure_of_plain_branch`: a compiler bug,
+  [D-0036](../../../docs/conformance/decision-log-d0036.md). The model accepts these programs, so they wait for #177.
 - `ch_hold_span`, `ch_hold_pointer`: a closure would have to keep alive what a view that it holds leads to. The model
   marks such a program as outside the subset, and has only the `StringSpan`.
 - `ch_mem_map`, `ch_reg_map`, `ch_iter_map_mem`: `map` over a closure that holds a variable is
