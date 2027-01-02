@@ -32,7 +32,7 @@ This prints `[float32, int64] True DType.int64`. A program gets a value only fro
 order, and `Int(d)` is `noMatchingInit`. A program that declares a `DType` of
 its own has that one alone.
 A program that names a complex number has the type too, as such a number names the type of its
-parts.
+parts, and so has one that names a number helper such as `iota`.
 :::
 
 :::readable MojoGrimoire.Parse.withStructs MojoGrimoire.Core.Program.withOwnStruct MojoGrimoire.Parse.withEllipsisType
@@ -102,5 +102,5 @@ MojoGrimoire.Parse.widthSource 17533882529400417782
 
 MojoGrimoire.Parse.namedSource 12661859828583317394
 
-MojoGrimoire.Parse.usesAnyVector 18428963157432997217
+MojoGrimoire.Parse.usesAnyVector 10791416299735790771
 ```

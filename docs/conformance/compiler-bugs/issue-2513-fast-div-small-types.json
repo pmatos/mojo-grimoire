@@ -1,0 +1,31 @@
+{
+  "issue": 2513,
+  "title": "`FastDiv` divides wrongly with 8 and 16 bits unless the divisor is a power of two",
+  "ruled": null,
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "from std.utils.fast_div import FastDiv\n\n\ndef main():\n    print(254 / FastDiv[DType.uint8](3), 255 % FastDiv[DType.uint8](100))\n    print(60000 / FastDiv[DType.uint16](7))\n    print(254 / FastDiv[DType.uint32](3), 60000 / FastDiv[DType.uint32](7))\n",
+  "compiler": "prints `63 155`, `7500` and then `84 8571`, at the default level and at -O0",
+  "fixed": "prints `84 55`, `8571` and `84 8571`: 254 // 3 is 84, 255 % 100 is 55 and 60000 // 7 is 8571, which the 32-bit type gives",
+  "model": "gives the results of the pin (`Parse/NumberHelperSource.lean`), since a program can see them; the probes are `number-helpers/f_uint8`, `number-helpers/f_int8`, `number-helpers/f_uint16`, `number-helpers/f_int16`, `number-helpers/f_bool`, `number-helpers/f_big8` and `number-helpers/f_big16`",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] `FastDiv` gives wrong quotients and remainders for 8-bit and 16-bit types\n\n### Bug description\n\n`FastDiv[dtype](d)` accepts every integer type of up to 64 bits. For `DType.uint8`, `DType.int8`, `DType.uint16` and `DType.int16`, `x / FastDiv[dtype](d)` is wrong for most `x` unless `d` is a power of two. The result is always `x >> ceil(log2(d))`, as if the high half of the product `mprime * x` were 0. The fields of the divisor are right, so the multiplication seems to be missing for these widths. `%` is wrong too, since it uses the quotient, and can be larger than the divisor. With `DType.uint32` and `DType.uint64` the results are right.\n\n### Steps to reproduce\n\n```mojo\nfrom std.utils.fast_div import FastDiv\n\n\ndef main():\n    print(254 / FastDiv[DType.uint8](3), 255 % FastDiv[DType.uint8](100))\n    print(60000 / FastDiv[DType.uint16](7))\n    print(254 / FastDiv[DType.uint32](3), 60000 / FastDiv[DType.uint32](7))\n```\n\nRun `mojo run repro.mojo`.\n\n### Expected behavior\n\n```\n84 55\n8571\n84 8571\n```\n\nIf 8 and 16 bits are not meant to be supported, a compile-time error, as for `DType.uint128`, would help.\n\n### Actual behavior\n\n```\n63 155\n7500\n84 8571\n```\n\nIt is the same with `-O0`.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`.\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [],
+    "notes": "2027-01-02: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. Modular's issues were searched for `FastDiv` that day: the only result asks for another feature of it (reflected `divmod`)."
+  },
+  "notes": [
+    "2027-01-02: found by the probes of the number helpers (#2513). The reproducer was run on the pin, at the default level and at -O0."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "not ruled yet; the model gives the results of the pin"
+  }
+}

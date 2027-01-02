@@ -160,7 +160,7 @@ def libraryFiles : List (String × String) :=
    ("std.math.constants", "e log2e pi tau"),
    ("std.math.fast", "exp_approx_f32"),
    ("std.math.math",
-    "Absable Ceilable CompilationTarget ComplexSIMD DivModable FPUtils FastDiv Floorable \
+    "Absable CeilDivable Ceilable CompilationTarget ComplexSIMD DivModable FPUtils FastDiv Floorable \
      Roundable Span StaticTuple Truncable abort abs acos acosh align_down align_up asin asinh atan \
      atan2 atanh bit_width_of bitcast cbrt ceil ceildiv clamp comb copysign cos cosh \
      count_leading_zeros count_trailing_zeros divmod erf erfc exp exp2 exp_approx_f32 expm1 factorial \

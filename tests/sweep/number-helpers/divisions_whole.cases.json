@@ -1,0 +1,4 @@
+{"template": "whole.template", "cases": [
+{"name": "f_argument", "statements": ["from std.utils.fast_div import FastDiv\n\n\ndef split[d: DType](x: Int, by: FastDiv[d]) -> Tuple[Int, Int]:\n    var n = Scalar[FastDiv[d].uint_type](x)\n    return (Int(n / by), Int(n % by))\n\n\ndef main():\n    print(split(1000, FastDiv[DType.int32](7)), split(1000, FastDiv[DType.uint64](64)))\n"], "outcome": "finished", "stdout": ["(142, 6) (15, 40)"]},
+{"name": "f_struct_field", "statements": ["from std.utils.fast_div import FastDiv\n\n\nstruct Table:\n    var by: FastDiv[DType.uint32]\n\n    def __init__(out self, n: Int):\n        self.by = FastDiv[DType.uint32](n)\n\n    def slot(self, k: Int) -> Int:\n        return Int(Scalar[FastDiv[DType.uint32].uint_type](k) % self.by)\n\n\ndef main():\n    var t = Table(11)\n    print(t.slot(100), t.slot(1234567))\n"], "outcome": "finished", "stdout": ["1 4"]}
+]}

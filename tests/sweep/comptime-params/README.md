@@ -43,7 +43,7 @@ compile-time code does what the same code would do at run time.
    - In a call of a function, a parameter that the brackets do not give, by
      `_` or by leaving it out, is also told by the type of the value of a later
      one: `f[_, 3]()` and `f[v=3]()` for `def f[T: AnyType, v: T]()`. It must
-     meet its bound (`tl_*`). A struct does not take `S[_, 3]`
+     meet its bound (`tl_*`). A list literal tells the type of its elements (`list_literal_*`). A struct does not take `S[_, 3]`
      (`tl_struct_open`).
    - A default value that the call uses tells a parameter by its type (`da_*`), also
      where it names a parameter in brackets that has no value yet: for `a: X = n + 1`

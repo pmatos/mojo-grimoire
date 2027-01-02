@@ -214,6 +214,10 @@ def givenValues (r : Reader) (sc : Scope) (g : Name) (sig : CtSig) (outer : List
       if left.any (mentions ·.name text) then
         if let .value v u ← r.meaning static .unknown e then
           let u := (namedFunctionTy? (← get).out v).getD u
+          -- A list literal on its own is an array, and becomes the list that is asked for.
+          let u := match u with
+            | .array w _ => if e matches .list .. && (p.ty matches .list _ || text.startsWith "List[") then .list w else u
+            | _ => u
           let t := if p.ty == .unknown then .struct text else p.ty
           let told := (← matchTy r (own bound) 100 t (settledTy u) (.of left)).got
           for q in unnamed do

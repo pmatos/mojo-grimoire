@@ -1,0 +1,20 @@
+from std.bit.mask import is_negative, splat
+from std.math import iota, logb, mulhi, mulwide, recip, scalb, ulp
+from std.math.constants import log2e
+from std.math.polynomial import polynomial_evaluate
+from std.math.uutils import (
+    ualign_down,
+    ualign_up,
+    uceildiv,
+    udivmod,
+    udivmod_unchecked,
+    ufloordiv,
+    umod,
+)
+from std.utils.fast_div import FastDiv
+
+
+def main() raises:
+#each
+    $body
+#end

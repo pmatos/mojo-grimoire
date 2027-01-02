@@ -7,6 +7,7 @@ import MojoGrimoire.Parse.NumericSource
 import MojoGrimoire.Parse.ComplexSource
 import MojoGrimoire.Parse.BaseSource
 import MojoGrimoire.Parse.VectorMemorySource
+import MojoGrimoire.Parse.NumberHelperSource
 
 /-!
 The small functions and constants of the library (#2079), as declarations in
@@ -94,7 +95,7 @@ def source_location(line: Int, column: Int) -> SourceLocation:
 
 /-- The text of the name `x` of `smallNames`, for a program that `names` some words. -/
 def smallSource (names : Name → Bool) (x : Name) : String :=
-  if let some text := numericSources.lookup x <|> complexShortNames.lookup x <|> baseSources.lookup x <|> intrinsicsSources.lookup x then text else
+  if let some text := numericSources.lookup x <|> complexShortNames.lookup x <|> baseSources.lookup x <|> intrinsicsSources.lookup x <|> numberHelperSources.lookup x then text else
   if x == complexAbs then complexAbsSource else match x with
   | "debug_assert" => debugAssertSource
   | "breakpoint" => s!"
@@ -304,7 +305,7 @@ def smallTokens (asked : List Name) (toks : List Token) : List Token :=
       else if lockTypes.contains x && !asked.contains x then { t with tok := .ident (hiddenLock x) }
       else if (besideDynamic ++ prefetchParts).contains x && !asked.contains x then { t with tok := .ident (Name.ofLibrary x) }
       else if x == "source_location" && after.tok == .sym "(" && !asked.contains x then { t with tok := .ident ("$" ++ x) }
-      else if ["_outside", "_globalConstant", "_move_at", "_swap_at"].contains x || ["_log", "_random", "_philox", "_complex", "_library"].any (x.startsWith ·) then
+      else if ["_outside", "_globalConstant", "_move_at", "_swap_at"].contains x || x != "_log2_shift" && ["_log", "_random", "_philox", "_complex", "_library"].any (x.startsWith ·) then
         { t with tok := .ident ("$" ++ (x.drop 1).toString) }
       -- A trait is declared as a struct is, which no `$` starts (`StructDecl.sourceSyntax`).
       else if x.startsWith "_trivially" then { t with tok := .ident ("`" ++ (x.drop 1).toString) }

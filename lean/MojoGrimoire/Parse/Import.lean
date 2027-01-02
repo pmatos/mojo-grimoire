@@ -3,6 +3,7 @@ import MojoGrimoire.Core.HelperNames
 import MojoGrimoire.Check.PreludeNames
 import MojoGrimoire.Core.Dict
 import MojoGrimoire.Parse.FileConstants
+import MojoGrimoire.Parse.NumberHelperSource
 import MojoGrimoire.Parse.Parser
 import MojoGrimoire.Core.Foreign
 import MojoGrimoire.Parse.LibraryPackages
@@ -32,7 +33,7 @@ def mathConstants : List (Name × Decimal) :=
 
 /-- The constants of the library that stand for the tokens of their value. -/
 def writtenConstants : List (Name × List Tok) :=
-  mathConstants.map (fun (x, v) => (x, [.float v])) ++ openConstants ++ kindConstants
+  (mathConstants ++ ownConstants).map (fun (x, v) => (x, [.float v])) ++ openConstants ++ kindConstants
 
 /-- The names of the library that the model has and a file must import, by a
 module that has them, and some that every file has. -/
@@ -75,6 +76,7 @@ def modelled : List (String × List Name) :=
    ("std.sys.intrinsics", ["is_gpu", "llvm_intrinsic", "_RegisterPackType"] ++ adviceFunctions),
    ("std.itertools", iterationFunctions),
    ("std.math", mathFunctions ++ mathConstants.map (·.1) ++ Check.mathTraitNames),
+   ("std.math.constants", ownConstants.map (·.1)),
    ("std.algorithm", ["vectorize"]),
    ("std.algorithm.functional", ["vectorize"]),
    ("std.bit", bitFunctions),

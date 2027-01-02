@@ -191,7 +191,7 @@ def buildLibrary (toks : List Token) (asked : List Name) (helpers : List String)
     (if small.contains "Logger" then [levelSource, loggerSource]
       else if small.any ["Level", "default_level", "DEFAULT_LEVEL"].contains then [levelSource] else []) ++
     (if small.any complexNames.contains then [complexSource] else []) ++
-    drawn.filter (!helpers.contains ·) ++ lockSource small ++
+    drawn.filter (!helpers.contains ·) ++ lockSource small ++ sharedNumberSources small ++
     (if small.any ["OwnedDLHandle", openedFunction].contains && !small.contains "PathLike" then [smallSource names "PathLike"] else []) ++
     (if small.contains "PrefetchOptions" then (prefetchParts.filter (!small.contains ·)).map (smallSource names) else [])
   pure (← parseTokens (smallTokens asked (← lex ("\n".intercalate texts)))).1
