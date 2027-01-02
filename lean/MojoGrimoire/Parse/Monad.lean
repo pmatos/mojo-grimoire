@@ -123,6 +123,10 @@ structure PState where
   /-- Whether the type being read stands inside a type of tuples or of optional
   values, whose values hold what it describes. -/
   inHolder : Bool := false
+  /-- Whether the type being read is an argument in the brackets of another type, `List[V]` (#2509). -/
+  bracketed : Bool := false
+  /-- Whether the type being read is that of a parameter, in which `_` leaves an origin to what is passed. -/
+  ofParameter : Bool := false
   /-- The struct being read, if it has origin parameters. -/
   ownStruct : Name := ""
   /-- Whether a `raise` of a t-string was read (#1820). -/
@@ -249,6 +253,23 @@ def insideHolder {α : Type} (names : Bool) (p : P α) : P α := do
   modify fun s => { s with inHolder := names }
   let r ← p
   modify fun s => { s with inHolder := outer }
+  pure r
+
+/-- Reads with `p` a type that is an argument in the brackets of another when `within` holds, and one that stands by
+itself otherwise. -/
+def asArgument {α : Type} (within : Bool) (p : P α) : P α := do
+  let outer := (← get).bracketed
+  modify fun s => { s with bracketed := within }
+  let r ← p
+  modify fun s => { s with bracketed := outer }
+  pure r
+
+/-- Reads with `p` the type of a parameter of a function, or any other type when `holds` is false. -/
+def asParameter {α : Type} (p : P α) (holds : Bool := true) : P α := do
+  let outer := (← get).ofParameter
+  modify fun s => { s with ofParameter := holds }
+  let r ← p
+  modify fun s => { s with ofParameter := outer }
   pure r
 
 end MojoGrimoire.Parse

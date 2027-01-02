@@ -87,7 +87,7 @@ MojoGrimoire.Comptime.filledBy 3540292728091839363
 
 MojoGrimoire.Comptime.misfit 15505489429590470649
 
-MojoGrimoire.Comptime.checkBounds 4404571755763769488
+MojoGrimoire.Comptime.checkBounds 3564288485633040779
 
 MojoGrimoire.Comptime.argumentFor 13574276936900316669
 

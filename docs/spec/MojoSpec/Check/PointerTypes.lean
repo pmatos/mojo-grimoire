@@ -79,6 +79,11 @@ the elements of what is passed. The origins written before the parameters,
 `ref [o] a: T`, belong to the function or the method that the call names.
 :::
 
+:::readable MojoGrimoire.Check.omitsOrigin
+*Definition: a struct by its name alone.* `V` leaves out the origins of a struct `V` with origin parameters, and `V[_]`
+names them as left to the value.
+:::
+
 :::readable MojoGrimoire.Check.ownType MojoGrimoire.Check.ownDeinit
 *Definition: the struct's own type.* In a struct with origin parameters, `Self`
 is the struct with those parameters, `V[Self.o]`. This is the type of `self` in
@@ -106,6 +111,8 @@ place for `x` that cannot change. An origin that only reads, given by a place be
 MojoGrimoire.Core.OriginPart.below 8294500819164228227
 
 MojoGrimoire.Check.refOrigins 15151197226096174991
+
+MojoGrimoire.Check.omitsOrigin 8125763732990641270
 
 MojoGrimoire.Check.methodKey 3690908296505940271
 

@@ -146,6 +146,7 @@ def writableArg (prog : Program) (construct : Bool) (e : Expr) (value : CheckM T
   unless printable prog t do
     throw (if construct then .noMatchingInit .string else .notPrintable t)
   checkWriters prog t
+  requireWritten e t
 
 /-- Checks the types of the `sep` and the `end` among the arguments `args`,
 in the order of the parameters: `print` takes any text, a view too, and

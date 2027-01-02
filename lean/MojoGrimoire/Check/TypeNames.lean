@@ -180,7 +180,10 @@ gives parameters to what takes none (`needlessBrackets`), and a member
 of a type has its own errors (`memberTypeError?`). -/
 def nameError (prog : Program) (param : Bool) (s : Name) : Option CheckError :=
   match (Ty.struct s).hidden with
-  | some x => some (if param && x.startsWith "#" then typeArgumentMismatch else hiddenTypeError x)
+  | some x => some <| if !param || !x.startsWith "#" then hiddenTypeError x else
+    match unboundHead? (.struct s) with
+    | some y => if nameKind prog y == .unknown then .unknownVariable y else typeArgumentMismatch
+    | none => typeArgumentMismatch
   | none =>
     -- `Some[K]` is the type of a parameter, and a type with an open parameter elsewhere.
     if s.startsWith "Some[" then

@@ -119,6 +119,24 @@ def valueRootTy (prog : Program) (env : TyEnv) (e : Expr) : Option Ty :=
   | .listInit u _ => if showsEnd (.list u) then some (.list u) else none
   | e => (calledResult? e).map (givenTy prog env · e)
 
+/-- Whether `p` is the hidden variable `x`, or a field in it. -/
+def inTemp (x : Name) : Place → Bool
+  | .deref _ (.temp y _) => x == y
+  | .field p _ => inTemp x p
+  | _ => false
+
+/-- The temporaries `acc` once the field `f` of the place `p`, elaborated as `p'`, is read, whose value holds no
+pointer. When that is a field of the temporary made last, a value that lies in registers, the read is done with the
+whole, and the places that its type names are not used. -/
+def readField (prog : Program) (env : TyEnv) (p p' : Place) (f : Name) (acc : Nat × List (Nat × Ty)) :
+    Nat × List (Nat × Ty) :=
+  match acc.2 with
+  | (k, t@(.struct s)) :: ds =>
+    if inTemp (tempName k) p' && (findStruct prog s).any (·.registerPassable) &&
+        (placeTyOf prog env (.field p f)).any (!holdsPointer ·)
+    then (acc.1, (k, mapOrigins (fun k _ => (k, .parts [])) t) :: ds) else acc
+  | _ => acc
+
 /-- The type of the value of `e`, when its end shows (`showsEnd`). -/
 def keptTy (prog : Program) (env : TyEnv) (e : Expr) : Option Ty :=
   (exprTyAt prog (fun x => (env.lookup x).map (⟨·, .parts [⟨x, []⟩], .changing⟩)) e).filter showsEnd
@@ -265,7 +283,7 @@ def tempExpr (prog : Program) (env : TyEnv) (acc : Temps) (e : Expr) (keep : Boo
 def tempPlace (prog : Program) (env : TyEnv) (acc : Temps) (p : Place) (keep : Bool := false) : Place × Temps :=
   match p with
   | .var x => (.var x, acc)
-  | .field p f => let q := tempPlace prog env acc p keep; (.field q.1 f, q.2)
+  | .field p f => let q := tempPlace prog env acc p keep; (.field q.1 f, readField prog env p q.1 f q.2)
   | .transferred p => let q := tempPlace prog env acc p keep; (.transferred q.1, q.2)
   | .deref x e =>
     let r := tempExpr prog env acc e keep
@@ -307,9 +325,10 @@ def withTemps (s' : Stmt) (acc : Temps) : List Stmt × Nat :=
   (tempDecls acc.2 ++ [s'], acc.1)
 
 /-- The value `e'` that the statement of `e` leaves unused, in a hidden
-variable when it may stay (`keep`). -/
+variable when it may stay (`keep`), or when its end is a use of the places that its type, written
+there, names (`endUses`). -/
 def tempUnused (prog : Program) (env : TyEnv) (e e' : Expr) (acc : Temps) (keep : Bool) : Expr × Temps :=
-  let t := if keep then keptTy prog env e else none
+  let t := if keep then keptTy prog env e else (writtenTy? prog e).filter (endUses prog)
   wrapTemp prog env t e e' acc
 
 mutual

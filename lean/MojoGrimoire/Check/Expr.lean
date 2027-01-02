@@ -5,9 +5,9 @@ import MojoGrimoire.Check.NoCopy
 /-!
 The checking of expressions and of the arguments of calls.
 
-Operands are checked from left to right. `Pass` has the rules for
-locations and references, `Transfer` for transfers, `Change` for late
-reads, `ElemOrder` for the errors of literals, and `CallArms` for calls.
+Operands are checked from left to right. `Pass` has the rules for places and
+references, `Transfer` for transfers, `Change` for late reads, `ElemOrder`
+for errors of literals, and `CallArms` for calls.
 -/
 
 namespace MojoGrimoire.Check
@@ -15,9 +15,9 @@ namespace MojoGrimoire.Check
 open MojoGrimoire.Core
 
 mutual
-/-- The type of the expression `e`. Only `print` accepts a string literal. A
-reference that a call returns gives the value it points to, copied implicitly,
-unless `asRef` holds: then `ref` binds it, and a place is read. -/
+/-- The type of `e`. Only `print` takes a string literal. A reference that a call
+returns gives a copy of its value, unless `asRef` holds: then `ref` binds it, and
+a place is read. -/
 def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
     (target : Option Place := none) (scalarArg := false) (project : Signature → Signature := id) : CheckM Ty :=
   match e with
@@ -64,7 +64,7 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
           | e@(.list t es) =>
             if emptyFirst e then rejectAfter (typeArgs prog es) (.noMatchingInit .unknown)
             else if t matches .array .. then plainly (lenLiteral prog false es)
-            else checkExprAs prog false e
+            else do let u ← checkExprAs prog false e; requireWritten e u; pure u
           | e => do checkExprAs prog (← locOf prog e).isSome e
         lenCall prog args (typeArgs prog args)
           (operation read fun t => do settleOperands prog .getters args; pure t)
@@ -150,7 +150,7 @@ def checkLiteral (prog : Program) (lane late : Bool) (l : Expr) : CheckM Ty :=
   | _ => throw (.invalidType .unknown)
   termination_by (sizeOf l, 0)
 
-/-- The type of the first element `e` of a literal; its error is marked. -/
+/-- The type of a literal's first element `e`; its error is marked. -/
 def checkFirst (prog : Program) (e : Expr) : CheckM Ty :=
   match e with
   | .list t es => checkLiteral prog true true (.list t es)
@@ -201,9 +201,9 @@ def typeArgs (prog : Program) : List Expr → CheckM Unit
   | e :: es => do let _ ← typeArg prog e; typeArgs prog es
   termination_by es => (sizeOf es, 2)
 
-/-- Types the own expressions of the arguments `es` of a call (#89): a literal
-by its elements, any other but an `unsettled` one by `typeArg`, without the
-releases (#38). Those of a literal that initializes a value come `atOnce`. -/
+/-- Types the own expressions of a call's arguments `es` (#89): a literal
+by its elements, any other but an `unsettled` one by `typeArg`, without
+releases (#38). Those of a literal that makes a value come `atOnce`. -/
 def ownArgs (prog : Program) (es : List Expr) (atOnce := false) (construct := false) :
     CheckM Unit :=
   match es with
@@ -225,7 +225,7 @@ def literalArgs (prog : Program) (e : Expr) (atOnce : Bool) (any := false) : Che
   | e => if any then discard (typeArg prog e atOnce) else pure ()
   termination_by (sizeOf e, 3)
 
-/-- Builds, in order, the literals with no type among the elements `es` (#96). -/
+/-- Builds, in order, the untyped literals among the elements `es` (#96). -/
 def literalElems (prog : Program) : List Expr → CheckM Unit
   | [] => pure ()
   | e@(.list .unknown _) :: rest => do let _ ← checkExprAs prog false e; literalElems prog rest
@@ -249,21 +249,21 @@ def lenFirst (prog : Program) : Expr → CheckM Ty
   | e => checkFirst prog e
   termination_by e => (sizeOf e, 4)
 
-/-- Checks the index expressions of the place `p` (`indicesOf`), each once the
-place it indexes is typed (#142), but through a getter (`throughGetter`). -/
+/-- Checks the indices of the place `p` (`indicesOf`), each once what it indexes
+is typed (#142), but through a getter (`throughGetter`). -/
 def checkIndices (prog : Program) (p : Place) (late := false) : CheckM Unit := do
   indicesOf prog (!(← throughGetter prog p)) p late
   termination_by (sizeOf p, 3)
 
-/-- Check the root call and each index in order, then constant bounds. When
-`typed` holds the base must have an indexable type. A `late` last index
-waits (`lateLane`). -/
+/-- Checks the root call, each index in order, then constant bounds. If `typed`,
+the base must have an indexable type. A `late` last index waits (`lateLane`). -/
 def indicesOf (prog : Program) (typed : Bool) (p : Place) (late := false) : CheckM Unit := do
   match p with
   | .var _ => pure ()
   | .deref x e => checkDeref prog x e (checkExprAs prog true e (project := locating))
   | .field p f => do
     indicesOf prog typed p
+    if let .deref _ e := p then requireOwners prog e
     if isElementField f then
       let t ← placeTy prog p
       checkTupleIndex prog p f t
@@ -288,8 +288,8 @@ def indicesOf (prog : Program) (typed : Bool) (p : Place) (late := false) : Chec
     unless ← fieldOfValue prog p do discard (requireTransferable prog p)
   termination_by (sizeOf p, 2)
 
-/-- Checks the index `i` of a place of type `base`, an `Int` (`indexCheck`). That
-of a list, array or range is an argument of `__getitem__` (#377). -/
+/-- Checks the index `i`, an `Int`, of a place of type `base` (`indexCheck`). For
+a list, array or range it is an argument of `__getitem__` (#377). -/
 def checkIndex (prog : Program) (base : Option Ty) (i : Expr) (late := false) : CheckM Unit := do
   if let .list t _ := i then rejectHiddenIndex prog t
   indexCheck prog base i (literalArgs prog i false) (checkExprAs prog · i) (checkExprAs prog · i late)
@@ -321,10 +321,9 @@ def typePlace (prog : Program) : Place → CheckM Unit
   termination_by p => (sizeOf p, 0)
 
 /-- Checks `args` of a call of `callee` against `params`, in order, and
-gives the places of each, read after every argument, with the changes
-recorded when it was checked. `n` and `m` are the parameter and argument
-counts, and `fit` says how a misfit is reported. A failed match waits
-(`argRest`, `elementArg`, #335). -/
+gives the places of each, read after all of them, with the changes recorded at
+its check. `n` and `m` count the parameters and arguments, `fit` tells how to
+report a misfit. A failed match waits (`argRest`, `elementArg`, #335). -/
 def checkArgs (prog : Program) (fit : Fit) (callee : Name) (load : ArgLoad) :
     List Param → List Expr → Nat → Nat → CheckM (List (List Place × Nat))
   | [], [], _, _ => pure []
@@ -343,7 +342,7 @@ def checkArgs (prog : Program) (fit : Fit) (callee : Name) (load : ArgLoad) :
       apply Prod.Lex.left
       omega
 
-/-- Checks an argument against `prm` and gives places read late
+/-- Checks an argument against `prm`; gives places read late
 and their mark. `rest` checks what follows. An untyped literal with an
 empty one needs a list or array (#341). -/
 def checkArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (load : ArgLoad) :
@@ -374,6 +373,7 @@ def checkArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (load : 
             (elemParams u es) es es.length es.length)
         pure t
     expectLiteralArg fit callee prm es t'
+    requireWritten (.list t es) t'
     pure (← nestedLocs prog (.list t es), ← mark)
   | .transfer p, rest =>
     passTransferArg prog fit callee prm p (elementOwn callee load rest (requireOwnOrigin prog p (typePlace prog p)))

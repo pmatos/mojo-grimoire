@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.PointerValid
 import MojoGrimoire.Elab.Slots
 import MojoGrimoire.Check.AnyOrigins
 import MojoGrimoire.Check.PointerPlaces
@@ -53,6 +54,18 @@ def Slots.reach (sl : Slots) (env : List (Name × Ty)) : Slots :=
   { sl with aliases := if sl.anywhere.isEmpty then sl.aliases else
       sl.aliases.map fun (y, os) => (y, if sl.anywhere.contains y then
         union (os.filter fun q => !sl.unvalued.get.contains (splitPlace q).1) (sl.inScope env) else os) }
+
+/-- The slots that making the value of `e` for a call or a variable uses since its type is written there, with no
+argument that says so: `V[origin_of(a)](raw=1)` and `V[origin_of(a)].make(1)` may point to `a`. -/
+def Slots.written (sl : Slots) : Expr → List Place
+  | .list t _ => sl.pointed t
+  | .call f _ => (sl.callees f).flatMap sl.of
+  | _ => []
+
+/-- The places that the callee `f` names in the type of its result, as `V[origin_of(a)].make` does
+(`writtenTy?`). -/
+def namedPlaces (prog : Program) (f : Name) : List Place :=
+  ((writtenTy? prog (.call f [])).elim [] originParts).map (·.place)
 
 /-- Whether `e` makes an empty list, or the empty value of a type of optional values:
 the type names the places of a pointer that the value does not hold. -/

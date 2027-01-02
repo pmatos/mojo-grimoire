@@ -75,7 +75,6 @@ own expression before its diagnostic, even for an indexed declaration. -/
 private def inputWith (bound : State → Name → Bool) (value : Expr → CheckM Ty)
     (prog : Program) (x : Name) (t : Ty) (init : Option Expr) : CheckM Unit := do
   rejectTypeName prog t
-  if openElements t then throw (CheckError.typeMismatch (.struct "AnyType") t)
   if init.isNone && (t == .unknown || leavesOrigin t) then throw (CheckError.invalidType t)
   -- A constant and an argument in brackets are checked as variables of such a name.
   if let some e := init then

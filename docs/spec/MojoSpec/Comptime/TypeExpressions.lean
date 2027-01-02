@@ -32,7 +32,8 @@ as an argument of another type: `x: 1 + 1` against `Optional[1 + 1]`. An error o
 the expression itself comes before both, and so does a name in it that nothing declares:
 `List[N + nosuch]` is `unknownVariable`. A constant and a trait are values there, so
 `List[N]` is `typeMismatch` with `comptime N = 3` as with `comptime N = Copyable`. A value that only the running program has is
-`valueAsType` in either place.
+`valueAsType` in either place. A struct with origin parameters by its name alone is a `typeMismatch` in the brackets of
+another type, as is a generic type.
 :::
 
 :::readable MojoGrimoire.Comptime.checkCount
@@ -43,7 +44,7 @@ second argument by position is one too many there too.
 :::
 
 ```pins
-MojoGrimoire.Comptime.elementTy 8627094858790131360
+MojoGrimoire.Comptime.elementTy 9987632485796760665
 
 MojoGrimoire.Comptime.checkCount 6830528207109488270
 

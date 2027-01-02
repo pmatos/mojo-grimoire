@@ -49,6 +49,7 @@ def checkSignature (prog : Program) (fd : FunDecl) (held := false) : Except Chec
     unless validParam prog prm held || onlyUnproven prog prm.ty do throw (typeError prog prm.ty)
   if let some t := invalidError? prog fd then throw (typeError prog t)
   unless validResult prog fd held || onlyUnproven prog fd.result do throw (typeError prog fd.result)
+  if leavesOrigin fd.result then throw (.invalidType fd.result)
   if let some e := signatureOriginError prog fd then throw e
   unless held do provenTypes prog (fd.params.map (·.ty) ++ [fd.result])
 

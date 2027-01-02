@@ -141,12 +141,6 @@ def leavesOrigin : Ty → Bool
   | .struct s => (heldParts s).2.any (·.2 == .open)
   | _ => false
 
-/-- Whether `t` is the type of a list whose element type leaves its origin open. No value has such a type, not even an
-empty list: `List[V[_]]` names no type of an element. -/
-def openElements : Ty → Bool
-  | .list t => leavesOrigin t || openElements t
-  | _ => false
-
 /-- Whether every place of the origin `a` is in the origin `b`. An
 untracked origin names none. -/
 def originWithin : PointerOrigin → PointerOrigin → Bool

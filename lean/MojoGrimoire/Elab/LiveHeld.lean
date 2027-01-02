@@ -79,7 +79,7 @@ def liveHeld (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt) (after : Lis
     let used := uses sl e
     if sl.isSlot p then
       let defined := sl.defines p
-      let live := heldFrom sl (union used (sl.above p)) (diff after defined) after defined
+      let live := heldFrom sl (union used (union (sl.above p) (sl.written e))) (diff after defined) after defined
       if used.contains p then addParts live (heldBy sl [p] []) else live
     else heldFrom sl (union used (union (sl.named p) (indexUses sl p))) after after []
   | .expr e =>

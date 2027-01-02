@@ -47,6 +47,12 @@ private def readAs (ls as : List String) : Bool :=
   "    return n + x", "print(1)"]
 #guard body ["def f(xs: List[Int]) -> ref [xs] Int:", "    return xs[0]", "print(1)"]
 
+-- A struct that leaves out its origins keeps the brackets that say so inside those of another type (#2509).
+private def view : List String := ["struct V[o: ImmOrigin]:", "    var n: Int"]
+#guard ["List[V[_]]", "Optional[V[_]]", "Dict[Int, V[_]]", "Tuple[Int, V[_]]", "Span[V[_], _]", "Pointer[V[_], _]", "List[List[V[_]]]"].all
+  fun t => same (view ++ [s!"def f(x: {t}):", "    print(1)", "def main():", "    print(1)"])
+#guard same (["comptime C = V[_]"] ++ view ++ ["def f(x: List[C]):", "    print(1)", "def main():", "    print(1)"])
+
 -- Capture lists: a default, single variables, moves, and none.
 #guard body ["var x = 1", "def f() {}:", "    pass", "def g() {imm}:", "    print(x)", "def h() raises {mut x} -> Int:",
   "    return x", "def k(a: Int) {var x^, ref, var^}:", "    print(x)"]
