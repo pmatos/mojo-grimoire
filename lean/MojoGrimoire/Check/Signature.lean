@@ -106,6 +106,7 @@ def resolveSignature (prog : Program) (started : List Name) (fd : FunDecl) (writ
   if let some t := invalidError? prog fd then throw ⟨fd.name, typeError prog t⟩
   unless validResult prog fd || onlyUnproven prog fd.result do
     throw ⟨fd.name, typeError prog fd.result⟩
+  if leavesOrigin fd.result then throw ⟨fd.name, .invalidType fd.result⟩
   let started ← resolveArguments prog started fd.result
   if isView fd.result && fd.origin.isNone then throw ⟨fd.name, .invalidType fd.result⟩
   resolveConformances prog (tyStructs fd.result)

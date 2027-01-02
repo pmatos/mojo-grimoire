@@ -68,7 +68,7 @@ the struct that it is written in, so a local variable cannot hide the type.
 *Definition: calls of a type of pointers, and of a size.* After `Pointer[T, o]`
 stand the arguments that make a pointer, or `.unsafe_dangling()`, which has none. A member that an extension gives `Pointer` may stand there too.
 `size_of[T]()` and `align_of[T]()` have no arguments either, and $`T` may be a member of
-`DType`. `unsafe_alloc[T](n)` has the
+`DType`. Neither takes a type that leaves out an origin (`MojoGrimoire.Check.layoutError?`). `unsafe_alloc[T](n)` has the
 number of places, and may have an `alignment` by keyword.
 `unsafe_stack_allocation[n, T]()` has the number in brackets, and $`T` may be a member of
 `DType` too. `unsafe_memset_zero[count=n](p)` has its number there too.
@@ -144,7 +144,7 @@ MojoGrimoire.Parse.memoryArguments 8646765609993870496
 
 MojoGrimoire.Parse.stackedType 8441825354871671451
 
-MojoGrimoire.Parse.typedQuestion 17963748446067534299
+MojoGrimoire.Parse.typedQuestion 6128684174551596950
 
 MojoGrimoire.Parse.variantValues 10781400251868121173
 

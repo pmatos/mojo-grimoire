@@ -47,6 +47,7 @@ type, `def g(deinit x: S)` is `S`'s unknown trait, if it has one, and
 its declaration.
 A result that is a view must name an origin, or it is `invalidType`. Last come
 the function's decorators that Mojo knows (`decoratorErrors`).
+A result that leaves out an origin, `-> V[_]` or `-> V`, is `invalidType`.
 :::
 
 :::readable MojoGrimoire.Check.originNames MojoGrimoire.Check.methodHead MojoGrimoire.Check.methodSignature (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit)
@@ -178,7 +179,7 @@ MojoGrimoire.Check.resolveConformances 4925080503002273990
 
 MojoGrimoire.Check.resolveParams 1383269050196151704
 
-MojoGrimoire.Check.resolveSignature 12030340301752888328
+MojoGrimoire.Check.resolveSignature 5527373497304453146
 
 MojoGrimoire.Check.originNames 9412542553696051543
 

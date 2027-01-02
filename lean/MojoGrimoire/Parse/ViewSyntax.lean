@@ -72,7 +72,7 @@ def textView (x : Name) (fuel : Nat) : P Ty := do
   if (← get).inHolder || (← atKw "origin_of") then
     let (_, o) ← pointerOrigin fuel
     expectSym "]"
-    return .listIter (.struct "$text") (.held .reading o)
+    return ← boundArgument (.listIter (.struct "$text") (.held .reading o))
   let os ← viewOrigin
   expectSym "]"
   modify fun s => { s with viewOrigin := os }

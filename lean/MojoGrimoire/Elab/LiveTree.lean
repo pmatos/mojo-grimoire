@@ -82,7 +82,7 @@ def stmtSum (sl : Slots) (s : Stmt) : LiveSum :=
   | .refDecl _ e => simple sl (bindUses sl e) [] [] []
   | .assign p e =>
     if sl.isSlot p then
-      simple sl (union (uses sl e) (sl.above p)) (sl.defines p) (sl.defines p)
+      simple sl (union (uses sl e) (union (sl.above p) (sl.written e))) (sl.defines p) (sl.defines p)
         (if (uses sl e).contains p then heldBy sl [p] [] else [])
     else simple sl (union (uses sl e) (union (sl.named p) (indexUses sl p))) [] [] []
   | .expr (.place p) => simple sl (locatedUses sl p) [] [] []

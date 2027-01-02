@@ -109,7 +109,7 @@ def params (value : Nat → P Expr) (type : Nat → P Ty) (selfTy : Option Ty) (
       modify fun s => { s with paramMarkers := { s.paramMarkers with refs := s.paramMarkers.refs ++ [(x, os)] } }
     let receiver := first && !init && c != .out
     if selfTy.isSome && first && packOf? x == some "self" then fail "'self' argument must not be variadic"
-    let t ← if ← acceptSym ":" then do
+    let t ← if ← acceptSym ":" then asParameter (holds := c != .out) do
         if ← acceptSym "*" then
           if (packOf? x).isNone then fail "variadic unpacking with '*' requires a variadic argument"
           let .struct s ← type n | fail "expected the name of types after `*`"

@@ -66,7 +66,7 @@ def statementGroups (sl : Slots) : Stmt → Groups
   | .decl _ t (some e) => (reads sl e).combine (.one (sl.pointed t))
   | .refDecl _ (.place p) => .one (bindUses sl (.place p))
   | .refDecl _ e => reads sl e
-  | .assign p e => (reads sl e).combine (.one (if sl.isSlot p then sl.above p
+  | .assign p e => (reads sl e).combine (.one (if sl.isSlot p then union (sl.above p) (sl.written e)
       else union (sl.named p) (indexUses sl p)))
   | .expr (.place p) => .one (locatedUses sl p)
   | .expr e => reads sl e

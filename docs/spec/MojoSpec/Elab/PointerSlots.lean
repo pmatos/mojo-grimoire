@@ -33,7 +33,23 @@ Making a pointer without an annotation uses only the place that it is made of.
 
 :::readable MojoGrimoire.Elab.makesEmpty
 *Rule: an empty value.* An empty list and an `Optional` made of `None` hold no pointer,
-so making one uses none of the places that its type names.
+so making one uses none of the places that its type names, unless the type is written out with the value, as next.
+:::
+
+:::readable MojoGrimoire.Elab.Slots.written MojoGrimoire.Elab.namedPlaces
+*Rule: a type that names a variable.* A value may be made with its type written out, and the type may name a variable that
+no argument mentions: `V[origin_of(a)](raw=1)`, `V[origin_of(a)].make(1)` or the empty list `List[V[origin_of(a)]]()`.
+Giving such a value to a call, as an argument, an operand or a receiver, is a use of `a`, and so is storing it in a
+variable, even in one that is never read. In
+
+```
+var a = T(1)
+print(f(V[origin_of(a)](raw=1)))
+print("end")
+```
+
+`a` dies when `f` is done. A method whose result names no origin, `V[origin_of(a)].count()`, uses nothing, and neither does
+a type given in brackets, `g[V[origin_of(a)]]()`.
 :::
 
 :::readable MojoGrimoire.Elab.Slots.inScope MojoGrimoire.Elab.anyHolders MojoGrimoire.Elab.anyPointers MojoGrimoire.Elab.Slots.reach
@@ -101,4 +117,8 @@ MojoGrimoire.Elab.anyHolders 11449866133706951046
 MojoGrimoire.Elab.Slots.reach 7082563342199549585
 
 MojoGrimoire.Elab.anyPointers 15383435719006770168
+
+MojoGrimoire.Elab.Slots.written 5883113909724197114
+
+MojoGrimoire.Elab.namedPlaces 11880176127555853131
 ```

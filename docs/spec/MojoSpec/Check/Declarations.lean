@@ -35,7 +35,7 @@ declarable types (`validParam`), and its result type is declarable or $`\mathsf{
 a type in which a variable hides a name is `valueAsType`, and a type that
 names a struct the program does not declare is `unknownVariable`.
 So is an origin in one of these types that names neither a parameter nor an
-origin parameter.
+origin parameter. A result that leaves out an origin is `invalidType`.
 :::
 
 :::readable MojoGrimoire.Check.listsItself MojoGrimoire.Check.listedError? MojoGrimoire.Check.checkTraitNames
@@ -131,7 +131,7 @@ MojoGrimoire.Check.checkDistinct 4570307363609692942
 
 MojoGrimoire.Check.checkFieldNames 11235060014144060482
 
-MojoGrimoire.Check.checkSignature 18343862057514526222
+MojoGrimoire.Check.checkSignature 183645402091210820
 
 MojoGrimoire.Check.checkConformances 9495136074977550438
 

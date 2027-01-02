@@ -3,6 +3,7 @@ import MojoGrimoire.Core.Library
 import MojoGrimoire.Core.Tuple
 import MojoGrimoire.Parse.Brackets
 import MojoGrimoire.Parse.WrittenOrigins
+import MojoGrimoire.Parse.BoundArguments
 import MojoGrimoire.Check.NumberCalls
 import MojoGrimoire.Check.PointerTypes
 
@@ -312,7 +313,9 @@ def heldType? (s : Name) (slots : List HeldSlot) (value : P Expr) (type : P Ty) 
   let left := slots.filterMap fun p => p.kind.map fun k => (p.name, if k matches .same _ then .inferred else k, PointerOrigin.open)
   -- A type that leaves out what nothing gives it is none that a value has.
   if written && lacks then return .struct (heldName (s ++ "[]") (left.map (·.2)))
-  return .struct (heldName base (left.map fun (x, o) => (given.origins.lookup x).getD o))
+  let t := Ty.struct (heldName base (left.map fun (x, o) => (given.origins.lookup x).getD o))
+  if call then return t
+  boundArgument t (if written then Print.insideText t (Print.tyText t) else s) (named := !written)
 
 /-- The type of `Self` in the struct `s` being read. -/
 def selfType (s : Name) : P Ty := do

@@ -175,7 +175,7 @@ def exprText (ctx : Nat) : Expr → String
     let result := if t matches .call _ [.list .unknown _] then "" else headResultText os byRef (exprText 0 t)
     parenIf (ctx > 0) ("lambda " ++ headBrackets ks (argTexts ks) ++ "(" ++ markedText slash star (argTexts ps) ++ ")" ++ ((exprRaising? raises).elim "" raisingText) ++
       capturesText closed (cs.zip (argTexts cs)) ++ result ++ ": " ++ exprText 0 body)
-  | .call "$type" [.list t []] => tyText t
+  | .call "$type" [.list t []] => insideText t (tyText t)
   | .call "$late" [e] => "var " ++ exprText 0 e
   | .call "$expected" [.str x] => "." ++ x
   -- A number by itself stands for the ordering that a program names.
