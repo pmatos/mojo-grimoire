@@ -1,6 +1,6 @@
-# D-0036 in detail: `print` with `flush=True` changes the file
+# D-0045 in detail: `print` with `flush=True` changes the file
 
-[The D-0036 ruling](decision-log.md#d-0036-print-with-flushtrue-changes-the-file-provisional)
+[The D-0045 ruling](decision-log.md#d-0045-print-with-flushtrue-changes-the-file-provisional)
 says that `flush=True` only sends out what `print` still holds, and changes
 neither the position of the file nor the way in which it is written.
 
@@ -24,7 +24,7 @@ neither the position of the file nor the way in which it is written.
 - Decision and rationale: a flush writes out what a stream holds. It has no
   reason to move the position or to change where later writes go
   ([evidence](#evidence)). Rejected alternative: follow the compiler.
-- Upstream report: [draft](compiler-bugs/d0036.json) awaiting the human.
+- Upstream report: [draft](compiler-bugs/d0045.json) awaiting the human.
 
 ## Programs
 

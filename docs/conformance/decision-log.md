@@ -334,10 +334,10 @@ returns. The model reads the right operand of a String `+=` by origin,
 and rejects such a call (`argumentExclusivity`).
 [The entry](decision-log-d0035.md).
 
-### D-0036: `print` with `flush=True` changes the file (provisional)
+### D-0045: `print` with `flush=True` changes the file (provisional)
 
 The human ruled this a compiler bug on 2026-12-30 (#2509). `print` with
 `flush=True` and a file that is open for writing moves the file's position
 to its end and makes every later write append. In the model, `flush=True`
 leaves the position and the append flag alone.
-[The entry](decision-log-d0036.md).
+[The entry](decision-log-d0045.md).

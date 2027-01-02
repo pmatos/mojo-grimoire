@@ -57,7 +57,7 @@ which would make a result depend on the machine. The human revised this on
   `fillEmpty` (`Interp/MissingValues.lean`) puts it there first. In a tuple, `nicheOf?` says which element counts.
 - **`flush=True` makes a file append** from then on (`System.flushFile`), as the compiler does. The human ruled this a bug
   of the compiler on 2026-12-30: `flush=True` leaves the file alone. The model departs in a PR of its own, under
-  [D-0036](../conformance/decision-log-d0036.md).
+  [D-0045](../conformance/decision-log-d0045.md).
 - **Files and outputs are writers** (#1821). `f.write(…)` on a file is one write
   of one text, whose failure changes nothing, as in Mojo, also in a function of any
   writer. A failure of `write_string` ends the program, which is outside the subset.
