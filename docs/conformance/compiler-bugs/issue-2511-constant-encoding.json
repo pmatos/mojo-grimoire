@@ -1,0 +1,33 @@
+{
+  "issue": 2511,
+  "title": "`b64encode` of a text that is not empty fails at compile time",
+  "ruled": null,
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "from std.base64 import b64encode\n\n\ndef main():\n    comptime text = b64encode(\"abc\")\n    print(text)\n",
+  "compiler": "rejects the program at the default level and at -O0: \"function instantiation failed\", with the notes \"failed to compile-time evaluate function call\" and \"LLVM could not constant fold intrinsic: llvm.x86.ssse3.pshuf.b.128\". An empty text works, and so do `b16encode`, `b16decode` and `b64decode`",
+  "fixed": "accepts the program and prints `YWJj`, as it does at run time",
+  "model": "does what the pin does (`heldFunctions`): `failedEvaluation`; the probes are `base64/e_comptime`, `base64/c_comptime_if` and `base64/ct_*`",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] `b64encode` cannot be evaluated at compile time\n\n### Bug description\n\n`b64encode` of a text that is not empty fails to evaluate at compile time, since it uses an instruction of the processor. `b64decode`, `b16encode` and `b16decode` work there, and so does `b64encode(\"\")`.\n\n### Steps to reproduce\n\n```mojo\nfrom std.base64 import b64encode\n\n\ndef main():\n    comptime text = b64encode(\"abc\")\n    print(text)\n```\n\nRun `mojo run repro.mojo`.\n\n### Expected behavior\n\nThe program prints `YWJj`, as it does when `text` is a variable.\n\n### Actual behavior\n\n```\nerror: function instantiation failed\nnote: failed to compile-time evaluate function call\n[...]\nnote: LLVM could not constant fold intrinsic: llvm.x86.ssse3.pshuf.b.128\n```\n\nIt is the same with `-O0`.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`.\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [
+      "https://github.com/modular/modular/issues/7884"
+    ],
+    "notes": "2027-01-02: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. Modular's issues were searched for `base64` that day, and none reports this. modular/modular#7884 has the same note, for other vector instructions."
+  },
+  "notes": [
+    "2027-01-02: found by the probes of Base64 (#2511). The reproducer was run on the pin, at the default level and at -O0."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "not ruled yet; the model follows the pin"
+  }
+}
