@@ -1,0 +1,24 @@
+from std.sys.intrinsics import (
+    PrefetchCache,
+    PrefetchLocality,
+    PrefetchOptions,
+    PrefetchRW,
+    assume,
+    compressed_store,
+    expect,
+    gather,
+    likely,
+    masked_load,
+    masked_store,
+    prefetch,
+    scatter,
+    strided_load,
+    strided_store,
+    unlikely,
+)
+
+
+def main():
+#each
+    $body
+#end

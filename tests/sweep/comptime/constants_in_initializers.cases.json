@@ -1,0 +1,4 @@
+{"template": "constants_in_initializers.template", "cases": [
+{"name": "in_init_constant", "statements": ["self.rw = Mode.read"], "outcome": "finished", "stdout": ["0"]},
+{"name": "in_init_called", "statements": ["self.rw = Mode(0)"], "outcome": "finished", "stdout": ["0"]}
+]}

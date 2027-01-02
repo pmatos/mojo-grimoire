@@ -31,6 +31,12 @@ is one of functions with the conventions of C in the same way. For a type parame
 answer is a condition that is not known.
 :::
 
+:::readable MojoGrimoire.Comptime.isWhole
+*Definition: whole numbers for the machine.* These are the integers, `Bool`, the vectors of both, and
+`DType`. An instance of `expect` takes no others. Floating-point numbers are none, and no struct
+of a program is one, even if it holds a single integer.
+:::
+
 :::readable MojoGrimoire.Comptime.sameDType?
 *Rule: comparing values of `DType`.* `t == DType.uint32` and `t == .uint32` ask
 whether the parameter `t` is that member. In a declaration it is not known,
@@ -64,7 +70,9 @@ or `bit_width_of` is `noMatchingInit`, and a name that `DType` does not have
 :::
 
 ```pins
-MojoGrimoire.Comptime.conforms 15161344535161644228
+MojoGrimoire.Comptime.isWhole 11460971422956429358
+
+MojoGrimoire.Comptime.conforms 3076667747472444171
 
 MojoGrimoire.Comptime.sameType 1662973508812676886
 

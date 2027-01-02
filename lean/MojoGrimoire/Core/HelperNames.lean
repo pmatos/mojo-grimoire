@@ -24,8 +24,20 @@ def heldInstruction (x : Name) : Name := "_instruction_of_" ++ x
 (`MojoGrimoire.Parse.baseSources`). -/
 def baseNames : List Name := ["b64encode", "b64decode", "b16encode", "b16decode"]
 
+/-- The functions of `std.sys.intrinsics` that read or write the lanes of a vector each at its
+own place in memory (#2512), which a text of the library declares
+(`MojoGrimoire.Parse.vectorMemorySources`). -/
+def vectorMemoryNames : List Name :=
+  ["masked_load", "masked_store", "compressed_store", "strided_load", "strided_store", "gather", "scatter"]
+
+/-- The functions of `std.sys.intrinsics` that tell the optimizer something (#2512). -/
+def hintNames : List Name := ["likely", "unlikely", "expect", "assume"]
+
+/-- The types of the fields of `PrefetchOptions` (#2512). -/
+def prefetchParts : List Name := ["PrefetchRW", "PrefetchLocality", "PrefetchCache"]
+
 /-- The functions of the library whose texts call a `heldInstruction`. -/
-def heldFunctions : List Name := "b64encode" :: heldBackFunctions
+def heldFunctions : List Name := "b64encode" :: vectorMemoryNames ++ heldBackFunctions
 
 /-- The names of `std.benchmark.benchmark` (#2055): `run`, and what its report
 is made of. -/
@@ -104,7 +116,8 @@ def smallNames : List (Name × String) :=
     ["max_finite", "min_finite", "max_or_inf", "min_or_neg_inf", "inf", "neg_inf", "nan", "get_accum_type", "FPUtils"].map
       (·, "std.utils.numerics") ++
     [("Endian", "std.sys"), ("abort", "std.os"), ("getuid", "std.os"), ("PathLike", "std.os"), ("sep", "std.os"), ("dir_separator", "std.pathlib.path")] ++ randomNames.map (·, "std.random") ++
-    complexNames.map (·, "std.complex") ++ baseNames.map (·, "std.base64") ++ dynamicNames.map (·, "std.ffi") ++
+    complexNames.map (·, "std.complex") ++ baseNames.map (·, "std.base64") ++
+    (vectorMemoryNames ++ hintNames ++ prefetchParts).map (·, "std.sys.intrinsics") ++ dynamicNames.map (·, "std.ffi") ++
     spinLockNames.map (·, "std.utils.lock") ++ mutexNames.map (·, "std.experimental.sync.mutex")
 
 end MojoGrimoire.Core

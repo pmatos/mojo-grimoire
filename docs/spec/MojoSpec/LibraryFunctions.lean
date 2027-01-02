@@ -30,6 +30,7 @@ import MojoSpec.Check.MathTypes
 import MojoSpec.Parse.SmallSource
 import MojoSpec.Parse.NumericSource
 import MojoSpec.Parse.BaseSource
+import MojoSpec.Parse.VectorMemorySource
 import MojoSpec.Parse.LockSource
 import MojoSpec.Parse.LoggerSource
 import MojoSpec.Comptime.LibraryExtensions
@@ -123,6 +124,8 @@ then hold for them too.
 {includeReadable "." MojoGrimoire.Parse.NumericSource "Limits and parts of numbers" MojoSpec.Parse.NumericSource (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.BaseSource "Base64 and Base16" MojoSpec.Parse.BaseSource (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.VectorMemorySource "Masked and strided memory access" MojoSpec.Parse.VectorMemorySource (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.LockSource "Locks" MojoSpec.Parse.LockSource (level := 1)}
 

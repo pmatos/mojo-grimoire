@@ -33,9 +33,7 @@ implicitly (`withConventionTexts`): with `var x: CallingConvention`, the value `
 `typeMismatch`, and `CallingConvention()` is `noMatchingInit`. An
 `OriginSet` has no value that a program can write.
 `Ordering` has the five orderings of atomic operations as members. Two of them can be compared,
-hashed and printed, `print(Ordering.acquire)` as `acquire`. `PrefetchOptions()` says that a
-program will read the memory soon, and its methods, such as `for_write()`, give other options.
-`time_function(f)` calls $`f`, a function with no parameters and no result, and gives the
+hashed and printed, `print(Ordering.acquire)` as `acquire`. `time_function(f)` calls $`f`, a function with no parameters and no result, and gives the
 nanoseconds that it took.
 `abort()` and `abort(m)`, for a text $`m`, are of the type `Never` and end the
 program. What the machine then reports has no meaning here.
@@ -71,11 +69,11 @@ where the program is. This semantics leaves it open, and writes `?.mojo`. That o
 :::
 
 ```pins
-MojoGrimoire.Parse.smallSource 10743320036285093218
+MojoGrimoire.Parse.smallSource 10426768931942325147
 
 MojoGrimoire.Parse.besideTypes 8716083775224229678
 
-MojoGrimoire.Parse.smallTokens 17711018939028430489
+MojoGrimoire.Parse.smallTokens 12104433854404730133
 
 MojoGrimoire.Parse.unwrittenName 3460545662315623382
 

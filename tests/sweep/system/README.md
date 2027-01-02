@@ -62,7 +62,8 @@ start with `GRIMOIRE_`, and times are only compared.
      two values `arityMismatch` and another keyword `unexpectedKeyword`
      (`pfo_int`, `pfo_two`, `pfo_kwbad`).
    - `PrefetchOptions()` is a value that copies, with no `==` and no `print`
-     (`pfo_print2`, `pfo_eq`, `pfo_print`).
+     (`pfo_print2`, `pfo_eq`, `pfo_print`). Its fields and their types are in
+     [vector-memory](../vector-memory/README.md).
 
 ## In the model
 
@@ -77,8 +78,7 @@ body. The model keeps its options only to check the pointer.
 
 ## Not recorded
 
-- The fields of `PrefetchOptions`, whose types the module does not name, and a
-  closure that captures variables, given to `time_function`: the model finds
+- A closure that captures variables, given to `time_function`: the model finds
   two forms that fit alike, a gap of closures (#937).
 - `getenv` or a clock at compile time, "function instantiation failed", with
   no class.

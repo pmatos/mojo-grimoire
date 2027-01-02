@@ -29,8 +29,10 @@ def countOf? : Meaning → Option Int
 
 /-- Whether the value `v` of the options of `prefetch` says that the program will write. -/
 def advisesWriting : Meaning → Bool
-  -- The fields come last, and that one is the first of three.
-  | .value (.call "PrefetchOptions" es) _ => (es.drop (es.length - 3)).head?.any (· matches .int 1)
+  -- The fields come last, and that one is the first of three, a struct with a number.
+  | .value (.call "PrefetchOptions" es) _ => (es.drop (es.length - 3)).head?.any fun
+    | .call _ es => (es.getLast?.bind fun v => countOf? (.value v .unknown)) == some 1
+    | _ => false
   | _ => false
 
 /-- The call of the function `g` of `std.bit` or of `prefetch` with `brackets` in brackets and the arguments
