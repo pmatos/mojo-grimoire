@@ -161,13 +161,12 @@ entirely".
 
 ## Status
 
-The model agrees with 786 of the 796 probes of the three folders. The other
-ten are in the lists of the sweep. Only the last row is of this feature's own rule:
+The model agrees with 787 of the 796 probes of the three folders. The other
+nine are in the lists of the sweep. Only the last row is of this feature's own rule:
 
 | Probe | What the model lacks |
 | --- | --- |
 | `rg_bfloat16_ties` | nothing: it rounds once, as D-0030 says |
-| `pt_function_param` | a parameter in brackets of a function type is no value for a bound (`lt_parameter` of [closures-types](../closures-types/README.md)) |
 | `ow_trait_default_value`, `ow_trait_value_lambda`, `ow_trait_value_list` | a trait gives a value to a member that its parent asks for (`at_child_default` of [associated-types](../associated-types/README.md)) |
 | `tw_config_and_strategy`, `tw_conformance_and_use` | which of two errors comes first ([error-order](../error-order/README.md)) |
 | `vo_method_of_same_file`, `vo_struct_before_method`, `vo_second_struct_first` | the exact order in which methods of files read through others are checked, and so what sees `strategy` ([property-tests-names](../property-tests-names/README.md#status)) |

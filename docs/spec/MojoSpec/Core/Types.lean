@@ -121,6 +121,12 @@ too, whose name starts with `#`, which no variable's name can. It is
 argument, which must be a type (`MojoGrimoire.Check.nameError`).
 :::
 
+:::readable MojoGrimoire.Core.unboundTy MojoGrimoire.Core.unboundHead?
+*Definition: a type that leaves out an origin.* `V`, and mostly `V[_]`, name no type in the brackets of another one when
+`V` has an origin parameter (`MojoGrimoire.Parse.boundArgument`). Such an argument is marked as a literal is. In
+`V[T, _]` the name $`T` may be one that nothing declares, which is the error then. The name of an origin there is none.
+:::
+
 :::readable MojoGrimoire.Core.Ty.reprTerm MojoGrimoire.Core.FnParams.reprTerm MojoGrimoire.Core.raisesName MojoGrimoire.Core.FnParams.toList MojoGrimoire.Core.FnParams.ofList MojoGrimoire.Core.FnParams.types MojoGrimoire.Core.FnParams.types_nil MojoGrimoire.Core.FnParams.types_cons MojoGrimoire.Core.Ty.ind MojoGrimoire.Core.FnParams.ind
 *Definition: the parameters of a function type.* The parameters of a
 function type form a list, in order, of their names, conventions and
@@ -300,6 +306,10 @@ MojoGrimoire.Core.Ty.ind 17689221694077236596
 MojoGrimoire.Core.FnParams.ind 11724309391233600871
 
 MojoGrimoire.Core.literalTy 14173418266466173109
+
+MojoGrimoire.Core.unboundTy 15667313982701082480
+
+MojoGrimoire.Core.unboundHead? 12183803230611814380
 
 MojoGrimoire.Core.Ty.int 3791865907007715100
 

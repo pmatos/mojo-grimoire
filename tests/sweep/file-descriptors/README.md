@@ -239,35 +239,34 @@ The model follows the rule (`lean/MojoGrimoire/Parse/DescriptorSource.lean`, `Co
 destructors and C, found that a view of a number was taken without its origin, also for a struct of the program.
 The checks after elaboration found that a variable could not name the origin of such a view (`gn_*`).
 
-## Open: origins inside other brackets
+## Origins inside other brackets
 
-The rule, from the probes `br_*`, for a struct `V` with an origin parameter as for `BorrowedFileDescriptor`:
+The rule, from the probes `br_*`, `bs_*`, `bt_*`, `sy_*` and `sz_*`, for a struct `V` with an origin parameter as for
+`BorrowedFileDescriptor`, `Pointer`, `Span` and `StringSpan`:
 
 - The name alone, `List[V]`, `Optional[V]` or `f[V]()`, is a `typeMismatch` wherever it is written, also for a value
-  that holds nothing.
-- `V[_]` is allowed only in the type of a parameter, at any depth: `def f(xs: List[V[_]])` takes any origin. In the type of
-  a variable, a field or a result, and in the brackets of a call, it is a `typeMismatch`.
-- `size_of` and `align_of` have no matching function for either.
+  that holds nothing and when a constant gives the name.
+- `V[_]` is allowed only in the type of a parameter, at any depth, also in a function type: `def f(xs: List[V[_]])`
+  takes any origin. In the type of a variable, a field, a result or an `out` parameter, in a constant and in the brackets
+  of a call, it is a `typeMismatch`.
+- A field or a result that leaves out an origin itself, `-> V[_]`, is `invalidType`.
+- `size_of` and `align_of` have no matching function for a type that leaves out an origin.
+- The errors come in the order of the declaration, and a name of nothing inside, `Optional[Pointer[Nope, _]]`, first.
 
-The model does not follow this rule yet: 34 of the `br_*` probes are behind under #2509. It takes most of these types, or
-gives another class of error. Three attempts at the rule failed. The first did not reach the types of a program without
-compile-time code. The second also refused `V[_]` in the type of a parameter. The third left 13 probes: the parser gives
-the name alone its open origins also inside brackets (`heldType?`), and a tuple takes its origin from the value before
-the type is checked.
-Whether the feature may land like this, and whether a fourth round may follow, is asked in #2569.
+The parser marks such an argument where it reads it (`boundArgument`), and the compile-time pass finds the name alone
+behind a constant (`omitsOrigin`).
 
-Each of these probes stands for a whole class of declarations, not for one program: any parameter, field, variable or
-result whose type has such a view in brackets. One more is `def f(x: Optional[BorrowedFileDescriptor]) -> Int`, which the
-compiler refuses and the model takes.
+## Behind by rules of other features
 
-Four more probes are behind, each by a rule of another feature that also fails for a struct of the program (#2501):
+These probes are behind under #2501, each by a rule that also fails without file descriptors:
 
-- `br_function_type`: the type of a function that takes a view, `def(V) -> None`, is refused as the type of a parameter.
+- `br_function_type`, `bs_fn_list_open`, `bs_fn_result_open`: the type of a function that takes a view, `def(V) -> None`,
+  is refused as the type of a parameter.
 - `nm_owned`, `nm_owned_read_only`: after `Pointer(to=o)`, an `Optional` that must be ended counts as lost
   (`explicit-destruction/ed_optional_pointer_*`).
 - `br_open_generic_struct_argument`: a generic struct of the program, `Box[V[_]]`, does not take the origin from the argument.
+- `bs_trait_method`: a method that a trait asks for does not take `V[_]`.
+- `bt_assoc`: a member of a trait may not be `V` alone, `comptime E = V`.
 
-`br_open_two_same_origin.mojo.held` prints `6` in Mojo. The model accepts it, but rejects its elaboration (`uninitializedUse`), so the
-suite's elaboration recheck, which reads every program under `tests/`, would fail on it. It becomes a probe once the
-model is right. It happens where a call that is part of a larger expression takes a view whose origin names a variable that
-nothing uses later, `print(f(V[origin_of(a)](raw=1)))`. `var n = f(…)` is right. `main` has the same bug.
+What a view whose brackets name a variable, `V[origin_of(a)](raw=1)`, means for the life of that variable has probes and a rule
+of its own in [named-owners](../named-owners/README.md).

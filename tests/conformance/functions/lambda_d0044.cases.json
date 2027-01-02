@@ -1,0 +1,6 @@
+{"template": "../../sweep/lambda-forms/whole.template", "cases": [
+{"name": "fp_unnamed_two", "statements": ["def app[F: def[Int, Bool](Int) -> Int](f: F): print(f[2, True](3), f[4, False](3))\ndef k[w: Int, b: Bool](x: Int) -> Int: return w * x if b else x\ndef main(): app(k)\n"], "outcome": "rejected", "class": "duplicate", "diagnostic": "invalid redefinition of ''"},
+{"name": "fp_unnamed_two_thin", "statements": ["def app[f: def[Int, Bool](Int) thin -> Int](): print(f[2, True](3))\ndef k[w: Int, b: Bool](x: Int) -> Int: return w * x if b else x\ndef main(): app[k]()\n"], "outcome": "rejected", "class": "duplicate", "diagnostic": "invalid redefinition of ''"},
+{"name": "fp_unnamed_two_unused", "statements": ["def app[F: def[Int, Bool](Int) -> Int](f: F): pass\ndef main(): print(\"ok\")\n"], "outcome": "rejected", "class": "duplicate", "diagnostic": "invalid redefinition of ''"},
+{"name": "fp_unnamed_three", "statements": ["def app[F: def[Int, Int, Bool](Int) -> Int](f: F): print(f[2, 3, True](4))\ndef k[a: Int, b: Int, c: Bool](x: Int) -> Int: return a * x + b if c else 0\ndef main(): app(k)\n"], "outcome": "rejected", "class": "duplicate", "diagnostic": "invalid redefinition of ''"}
+]}

@@ -16,7 +16,7 @@ no literal, `SIMD[DType.int8, n]`, makes the code that holds it compile-time cod
 so does an array whose length is computed, `Array[Int, 1 + 2]` or `Array[Int, f(1)]`, or
 a name, `Array[Int, n]`. The size of a set of bits that is no whole number, `BitSet[2.5]`,
 and a subscript of a tuple that is computed, `t[1 + 1]`, do the same.
-So does a type with `_` in its brackets, and a type of the library that has
+So does a struct with origin parameters by its name alone as the argument of a generic function, `f[V]()`, a type with `_` in its brackets, and a type of the library that has
 parameters where they are not written, `x: SIMD`, `x: Tuple`, `x: Variant`, `List[Array]`, or written by
 name, `Dict[V=Int, ...]`. A struct or a function of the program with parameters by name,
 `f[n=1]()`, does too. So does a type that is a parameter of another value,
@@ -33,7 +33,7 @@ of a variable or of a type parameter, such as `y: x.E`.
 ```pins
 MojoGrimoire.Parse.openVectorLine 3002322603381054255
 
-MojoGrimoire.Parse.openTypeLine 11462438296962875442
+MojoGrimoire.Parse.openTypeLine 11767526059329367148
 
 MojoGrimoire.Parse.appliesToExpression 4432821150678484095
 

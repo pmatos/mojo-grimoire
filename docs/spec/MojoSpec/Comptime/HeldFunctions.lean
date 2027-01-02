@@ -13,7 +13,8 @@ open MojoSpecSite
 :::readable MojoGrimoire.Comptime.Stmt.declared MojoGrimoire.Comptime.Stmt.blockDeclared MojoGrimoire.Comptime.argumentPlace? MojoGrimoire.Comptime.holdsThin MojoGrimoire.Comptime.holdsThinFunction
 *Definition: a function held by the running program.* A variable, a parameter, a field or a conditional
 expression of a type `def(…) thin -> …` holds one, and so does a variable whose first value is the name of a function or another such
-variable. A parameter whose type is a type parameter does not.
+variable. A parameter in brackets of such a type holds one too, in the function that it belongs to, and so does a constant declared with
+such a type. A parameter whose type is a type parameter does not.
 :::
 
 :::readable MojoGrimoire.Comptime.raisesWithReference MojoGrimoire.Comptime.boundConversionError?
@@ -49,7 +50,7 @@ MojoGrimoire.Comptime.argumentPlace? 1396531792911931235
 
 MojoGrimoire.Comptime.holdsThin 1382249133387542303
 
-MojoGrimoire.Comptime.holdsThinFunction 334727024196642242
+MojoGrimoire.Comptime.holdsThinFunction 12292208095059466903
 
 MojoGrimoire.Comptime.boundConversionError? 797516075702627699
 

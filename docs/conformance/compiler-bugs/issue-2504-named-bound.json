@@ -10,7 +10,7 @@
   "reproducer": "comptime Shown = Writable & Copyable\n\ndef app[F: def[T: Writable & Copyable](T) -> None](f: F):\n    f(\"a\")\n\ndef show[T: Shown](x: T):\n    print(x)\n\ndef main():\n    app(show)\n",
   "compiler": "rejects `app(show)`: `value passed to 'f' cannot be converted from 'def show[T: Shown](x: T) thin -> None' to 'F'`",
   "fixed": "prints `a`, as it does when the name is in the function type and not in the function",
-  "model": "rejects `app(show)` with `typeMismatch`, as the compiler does",
+  "model": "does what `fixed` says",
   "upstream": {
     "status": "unfiled",
     "draft": null,

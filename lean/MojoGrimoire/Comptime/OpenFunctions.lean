@@ -34,9 +34,9 @@ def openWritten (fd : FunDecl) (m : Markers) : Ty :=
   let result := ((fd.params.find? fun p => fd.result == .struct s!"{typeOfWord}({p.name})").map (·.ty)).getD fd.result
   fd.raises.fnTy (.ofList ps) (fd.origin.elim result (referenceResult · result))
 
-/-- Whether a function with the signature `have_` fits the type `want`, a `thin` one if `thin`
-holds: a bound forgets the claims of the function. -/
-def fitsOpen (r : Reader) (want have_ : OpenSignature) (thin : Bool) : M Bool := do
+/-- Whether a function with the signature `have_` fits the type `want`: also each claim of the function has to
+follow from what the type says (D-0038). -/
+def fitsOpen (r : Reader) (want have_ : OpenSignature) : M Bool := do
   let st ← get
   let source := st.source
   let implied (ks : List Name) : List Name :=
@@ -54,8 +54,6 @@ def fitsOpen (r : Reader) (want have_ : OpenSignature) (thin : Bool) : M Bool :=
       if many != (q.kind == .variadic) then return false
       match ← paramTy r (scope a) p, ← paramTy r (scope b) q with
       | none, none =>
-        -- A bound of the function that a constant names is the same as no other, not even as itself.
-        for k in q.bounds do if (← constantOf none "" [] k).isSome then return false
         let (ks, ls) := (← boundsOf r (scope a) p, ← boundsOf r (scope b) q)
         unless (implied ks).all (implied ls).contains && (implied ls).all (implied ks).contains do return false
         let t := Ty.struct (← declareBounded "open" s!"T{i}" ks).name
@@ -92,7 +90,6 @@ def fitsOpen (r : Reader) (want have_ : OpenSignature) (thin : Bool) : M Bool :=
     let t ← r.ty wanted (free want.type)
     let u ← r.ty own (free have_.type)
     unless fits t u do return false
-    if !thin then return true
     have_.sig.claims.allM fun c => do pure (proved? wanted.facts (← claim b c) == some true)
   match test.run { st with checking := true } with
   | .ok (fit, _) => pure fit
@@ -217,7 +214,7 @@ def thinValue (r : Reader) (sc : Scope) (k : Name) (e : Expr) : M Meaning := do
         if want.sig.params.isEmpty && (← get).source.funs.any (·.name == g) then pure (.family g [] []) else refused
       | _ => refused
   let some (have_, _) ← openFunctionOf? sc m false | refused
-  if ← fitsOpen r want have_ true then pure (heldAs { type := k } m) else refused
+  if ← fitsOpen r want have_ then pure (heldAs { type := k } m) else refused
 
 /-- The values `all` of the parameters in brackets of `sig`, in the scope `sc` of these, where each function has the
 type with parameters that its own parameter says (`heldAs`), with the types of this kind that say how
@@ -264,7 +261,7 @@ def meetsOpen (r : Reader) (t : Ty) (k : Name) : M Bool := do
   let src := ((st.structs.lookup (heldStruct s)).map (·.1)).getD s
   let declared := (findStruct st.out s).any fun sd => sd.conformances.any fun c => isOpenFunction c || (st.openTypes.lookup c).isSome
   if (st.closures.lookup src).isNone && !declared then return false
-  fitsOpen r want have_ false
+  fitsOpen r want have_
 
 /-- What the function types that bound type parameters of `sig` tell of the open
 parameters (#1918): with `[Q: AnyType, F: def() raises Q]` the function type of what

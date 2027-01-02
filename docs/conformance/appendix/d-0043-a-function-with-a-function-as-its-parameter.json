@@ -1,0 +1,7 @@
+{
+  "program": 273561599858396,
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "typeMismatch",
+  "diagnostic": "invalid call to 'app': value passed to 'f' cannot be converted from 'def twice[g: def(Int) thin -> Int](x: Int) thin -> Int' to 'F'"
+}

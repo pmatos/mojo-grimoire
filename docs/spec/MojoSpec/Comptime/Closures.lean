@@ -19,7 +19,8 @@ another may have parameters in brackets, a `where` and decorators, as any functi
 :::readable MojoGrimoire.Comptime.lambdaBody MojoGrimoire.Comptime.withResult
 *Rule: the result of a `lambda`.* `lambda (a: Int) -> Int: e` gives the value of
 `e`. Without `->` the result has the type of `e`, and there is none when `e` has
-none. A type that names a parameter in brackets of the `lambda` has to be written.
+none. Where the type names a parameter in brackets of the `lambda`, as in
+`lambda [n: Int](x: Int): Array[Int, n](fill=x)`, each call has the type of `e` with its own brackets.
 :::
 
 :::readable MojoGrimoire.Comptime.declarePlain
@@ -68,7 +69,7 @@ MojoGrimoire.Comptime.checkedParams 8336624959164994808
 
 MojoGrimoire.Comptime.addHead 15077201295524241430
 
-MojoGrimoire.Comptime.lambdaBody 1942175919383893267
+MojoGrimoire.Comptime.lambdaBody 3006069603040335572
 
 MojoGrimoire.Comptime.declarePlain 11659730426642275487
 
@@ -88,5 +89,5 @@ MojoGrimoire.Comptime.makeClosure 17122813771366737706
 
 MojoGrimoire.Comptime.addHeadCopy 8124509257834843103
 
-MojoGrimoire.Comptime.withResult 13699122995250309641
+MojoGrimoire.Comptime.withResult 2753420364391837351
 ```

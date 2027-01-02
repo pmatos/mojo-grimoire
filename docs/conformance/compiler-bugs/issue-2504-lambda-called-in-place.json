@@ -1,0 +1,31 @@
+{
+  "issue": 2504,
+  "title": "a lambda with parameters in brackets and no result type cannot be given its parameters where it stands",
+  "ruled": null,
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "def main():\n    print((lambda [n: Int](a: Int): a + n)[3](4))\n",
+  "compiler": "rejects the brackets with `'def[n: Int](a: Int) -> Int' is not subscriptable, it does not implement the `__getitem__`/`__setitem__` methods`",
+  "fixed": "prints `7`, as it does with `-> Int` written, or with the lambda in a variable first",
+  "model": "prints `7`; the probes `lg_direct_bracket*` of tests/sweep/lambda-forms/ are listed in behind.json",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] A generic lambda without a result type is \"not subscriptable\" when its parameters are given in place\n\n### Bug description\n\nA lambda with a parameter list may be called where it stands, `(lambda [n: Int](a: Int) -> Int: a + n)[3](4)`. Without `-> Int` the same expression is rejected: the brackets are read as a subscript of a value. The message names the type with the result that the compiler inferred, `def[n: Int](a: Int) -> Int`.\n\nThe program works when the lambda is stored first, `var f = lambda [n: Int](a: Int): a + n` and `f[3](4)`, also as a `comptime` constant. It works too when the brackets are left out because the parameter has a default value, `(lambda [n: Int = 1](a: Int): a + n)(4)`. It fails for a type parameter, for a lambda with captures, and for a body that does not use the parameter.\n\n### Steps to reproduce\n\n```mojo\ndef main():\n    print((lambda [n: Int](a: Int): a + n)[3](4))\n```\n\nRun `mojo build repro.mojo && ./repro`.\n\n### Actual behavior\n\n```console\nrepro.mojo:2:55: error: 'def[n: Int](a: Int) -> Int' is not subscriptable, it does not implement the `__getitem__`/`__setitem__` methods\nmojo: error: failed to parse the provided Mojo source module\n```\n\n### Expected behavior\n\nThe program prints `7`, as it does with `-> Int` written.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [],
+    "notes": "2027-01-02: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. A web search that day found no report of this; the issue tracker itself was not searched."
+  },
+  "notes": [
+    "2027-01-02: found by random programs that combine the forms of lambdas (#2504)."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "waits for the human's ruling; the model takes the program until then, as the compiler takes each form beside it"
+  }
+}

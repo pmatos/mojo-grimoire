@@ -40,6 +40,16 @@ even `p == p`.
 A pointer that is given a new target is valid again.
 :::
 
+:::readable MojoGrimoire.Check.writtenTy? MojoGrimoire.Check.endUses MojoGrimoire.Check.requireWritten MojoGrimoire.Check.requireOwners
+*Rule: a type that names a place with no value.* A value made with its type written out, `V[origin_of(a)](raw=1)` or
+`V[origin_of(a)].make(1)`, needs `a` to hold a value, though nothing in the value leads there.
+
+- Given to a call, it is `uninitializedUse` when `a` was moved away or never set.
+- Stored in a variable, it is `partiallyDestroyed`.
+- Thrown away, or when only one field of it is read, it uses `a` by its end alone: `partiallyDestroyed`, or no error
+  when its struct is `TrivialRegisterPassable`.
+:::
+
 :::readable MojoGrimoire.Check.requireWhole
 *Rule: a reference to a target.* `ref r = p[]` needs the whole target: when a
 part of it was moved away, it is `partiallyDestroyed`, whichever part `r`
@@ -82,4 +92,12 @@ MojoGrimoire.Check.originIndexError 10455486141502450013
 MojoGrimoire.Check.walksValues 14168775318762598025
 
 MojoGrimoire.Check.showsHoles 3016398925361167430
+
+MojoGrimoire.Check.writtenTy? 13574112014638893190
+
+MojoGrimoire.Check.endUses 12187490618996511394
+
+MojoGrimoire.Check.requireWritten 6775800022592124934
+
+MojoGrimoire.Check.requireOwners 15105939002821966789
 ```

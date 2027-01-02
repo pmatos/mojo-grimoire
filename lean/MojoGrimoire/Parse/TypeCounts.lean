@@ -77,7 +77,7 @@ def listTerm (type : P Ty) (types : P (List Ty)) (values args : P (List Expr))
   unless ← acceptSym "[" do
     return .place (.var "List")
   if ← acceptSym "]" then return ← countedTerm "List" (appliedTy "List" []) values args value
-  let t := typeArgument (← heldType type)
+  let t := typeArgument (← heldType (asArgument true type))
   if ← acceptSym "," then
     let ts ← types
     unless ts.isEmpty do return ← countedTerm "List" (appliedTy "List" (t :: ts)) values args value

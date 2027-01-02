@@ -1,14 +1,14 @@
 # D-0041 in detail: a function bounded by a `comptime` name given for a function type
 
-[The D-0041 ruling](decision-log.md#d-0041-a-function-bounded-by-a-comptime-name-given-for-a-function-type-provisional)
-lands before the change of the model that follows it, which lists the programs.
+[The D-0041 ruling](decision-log.md#d-0041-a-function-bounded-by-a-comptime-name-given-for-a-function-type-provisional),
+with its programs and the evidence.
 
 ## Summary
 
 - Date: 2026-12-30, written down on 2027-01-02
 - Mojo release and commit: nightly 1.4.0.dev2026121305 (`bc7fccf2`)
-- Programs: `fp_bound_named`, `fp_bound_named_both`, `fp_bound_named_single` and
-  `fp_bound_named_thin` of [lambda-forms-types](../../tests/sweep/lambda-forms-types/README.md).
+- Programs: the 5 of [lambda_d0041.cases.json](../../tests/conformance/functions/lambda_d0041.cases.json), which
+  `known.json` lists.
 - Compiler: rejects a function whose parameter has a bound written as a `comptime` name
   for a function type with the same traits, as a bound and as a `thin` type, and even when the
   type uses the same name.

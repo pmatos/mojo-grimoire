@@ -44,7 +44,7 @@ a pointer or of a struct with an origin parameter, written in brackets, names it
 type of a type, `f[type_of(Int)]`. For `f[n: IntLiteral]` the value must be a literal, and `n` is
 one wherever it stands: after `f[300]`, `var x: Int8 = n` gives `44`.
 A conditional in brackets expects nothing of its arms, so `f[.a if c else .b]` is
-`caseWithoutType`.
+`caseWithoutType`, and a `lambda` in an arm that leaves out a type is `invalidType`.
 :::
 
 :::readable MojoGrimoire.Comptime.Start MojoGrimoire.Comptime.openFrom MojoGrimoire.Comptime.namesAround MojoGrimoire.Comptime.givenValues MojoGrimoire.Comptime.bindParams
@@ -87,9 +87,9 @@ MojoGrimoire.Comptime.filledBy 3540292728091839363
 
 MojoGrimoire.Comptime.misfit 15505489429590470649
 
-MojoGrimoire.Comptime.checkBounds 4404571755763769488
+MojoGrimoire.Comptime.checkBounds 3564288485633040779
 
-MojoGrimoire.Comptime.argumentFor 13574276936900316669
+MojoGrimoire.Comptime.argumentFor 1913232556811416652
 
 MojoGrimoire.Comptime.bindParams 17004154727280696439
 

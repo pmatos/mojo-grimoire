@@ -131,6 +131,12 @@ keeps under `key`, `S.m` for a method. -/
 def refOrigins (prog : Program) (key : Name) : List (Name × List OriginPart) :=
   ((prog.markers.lookup key).map (·.refs)).getD []
 
+/-- Whether `t` names a struct with origin parameters and nothing for them, `V`. As an argument in the brackets of
+another type it names no type that a value has (#2509). -/
+def omitsOrigin (prog : Program) : Ty → Bool
+  | .struct s => (heldParts s).2.isEmpty && !(refOrigins prog s).isEmpty
+  | _ => false
+
 /-- The name that the program keeps the method `m` of a value of the type `t`
 under. -/
 def methodKey (t : Ty) (m : Name) : Name :=

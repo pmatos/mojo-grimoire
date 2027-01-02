@@ -23,7 +23,7 @@ parameter `*ns` stands for. An argument may follow the
 name of its parameter and `=`. No name may be given twice.
 :::
 
-:::readable MojoGrimoire.Parse.spellToken MojoGrimoire.Parse.endsValue MojoGrimoire.Parse.spaced MojoGrimoire.Parse.spell MojoGrimoire.Parse.closedBrackets MojoGrimoire.Parse.appliedArgumentLine MojoGrimoire.Parse.bracketText MojoGrimoire.Parse.typeSuffix
+:::readable MojoGrimoire.Parse.spellToken MojoGrimoire.Parse.endsValue MojoGrimoire.Parse.spaced MojoGrimoire.Parse.spell MojoGrimoire.Parse.closedBrackets MojoGrimoire.Parse.keyCallName MojoGrimoire.Parse.appliedArgumentLine MojoGrimoire.Parse.bracketText MojoGrimoire.Parse.typeSuffix
 *Definition: names with arguments.* A name with arguments in brackets, such
 as `Box[Int]` or `f[n + 1, b=True]`, is a name of its own, whose text has one
 spelling whatever spaces the file has. Two spellings of one argument are the
@@ -136,7 +136,9 @@ MojoGrimoire.Parse.appliedGenerics 9236024867036075726
 
 MojoGrimoire.Parse.appliesHere 11055070640883273546
 
-MojoGrimoire.Parse.appliedArgumentLine 6450200167069116119
+MojoGrimoire.Parse.appliedArgumentLine 11081199459748249478
+
+MojoGrimoire.Parse.keyCallName 1928303414632636586
 
 MojoGrimoire.Parse.sizedArguments 1682631670841422246
 

@@ -92,7 +92,7 @@ def addHead (h : NestedHead) (sig defaults : Name) (markers : Markers) : M Unit 
 /-- The body `e` of a `lambda` as statements, and the type of its result, which
 the head may give. `fd` is the function that it makes, in the scope `names`,
 where the closures that it uses refer to `refs`, and `sig` its parameters in brackets, of
-which no value is known here: the type of a result that names one of them is left out. -/
+which no value is known here: a result whose type may name one of them has the type of `e` in each call (D-0040). -/
 def lambdaBody (r : Reader) (names : List (Name × Meaning)) (refs : List (Name × List Place)) (sig : CtSig) (fd : FunDecl)
     (e : Expr) : M (Ty × List Stmt) := do
   let st ← get
@@ -107,20 +107,19 @@ def lambdaBody (r : Reader) (names : List (Name × Meaning)) (refs : List (Name 
   let sc : Scope := { names := bodyNames own names, within := { own with body := [] } }
   let sc := { sc with names := (← withPackNames r sc fd.params []).1 }
   let t ← typeOf sc (← r.expr sc e)
-  let out := (← get).out
   set st
-  if sig != {} && t.any fun t => (Ty.structNames t).any (isArchetype out) then
-    outside "a `lambda` whose result has the type of a parameter in brackets, and does not say so"
   match t with
   | none | some .noneType => pure (.noneType, [exprStmt e])
-  | some t => pure (settledTy t, [.ret (some e)])
+  | some t => pure (if sig == {} then settledTy t else resultOf t e, [.ret (some e)])
 
 /-- The function `fd` that the `lambda` with the head `h` makes, with the body `body` and a
 result of the type `t`, in the scope `names`. A type that the head writes is read as any other of the head. -/
 def withResult (h : NestedHead) (t : Ty) (body : List Stmt) (names : List (Name × Meaning)) (fd : FunDecl) :
     List (Name × Meaning) × FunDecl :=
   if h.result != .unknown then (names, { fd with body }) else
-    ((typeName "result", .type t) :: names, { fd with result := .struct (typeName "result"), body })
+  if let .struct x := t then if isTypeOf x then (names, { fd with result := t, body }) else written else written
+where
+  written := ((typeName "result", .type t) :: names, { fd with result := .struct (typeName "result"), body })
 
 /-- Declares the plain function with the head `h` inside the function around
 `sc`. Its body is `body`, or the expression of a `lambda`. Gives its name in

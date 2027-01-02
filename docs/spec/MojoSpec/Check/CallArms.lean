@@ -59,6 +59,12 @@ the call is an error: a `typeMismatch` when `x` has another type than they have,
 constraint, which is violated, or unproven for the type of a type parameter.
 :::
 
+:::readable MojoGrimoire.Check.layoutError?
+*Rule: the size of what is no type.* `size_of[T]()` and `align_of[T]()` are `noMatchingInit` when $`T` is a number or a
+trait, or a type that leaves out an origin: `size_of[V]()`, `size_of[V[_]]()` and `size_of[StringSpan]()`. One inside the
+brackets of another type, `size_of[List[V]]()`, is a `typeMismatch` as anywhere.
+:::
+
 :::readable MojoGrimoire.Check.checkMethodCall
 *Rule: a method call.* The indices of the receiver are checked first.
 $`p.\mathsf{\_\_init\_\_}(e)` on a list $`p` makes a new list from $`e`;
@@ -75,7 +81,9 @@ type names (`settledSig`).
 :::
 
 ```pins
-MojoGrimoire.Check.checkMethodCall 16010692014915389496
+MojoGrimoire.Check.checkMethodCall 16017539599771862514
+
+MojoGrimoire.Check.layoutError? 2843684867421469906
 
 MojoGrimoire.Check.builtinCall 17586243476971358477
 

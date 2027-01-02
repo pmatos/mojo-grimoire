@@ -1,0 +1,7 @@
+{
+  "program": 68572366636580,
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "typeMismatch",
+  "diagnostic": "invalid call to 'app': value passed to 'f' cannot be converted from 'def show[T: Shown](x: T) thin -> None' to 'F'"
+}

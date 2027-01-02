@@ -1,14 +1,14 @@
 # D-0040 in detail: a `lambda` whose result names its parameter
 
-[The D-0040 ruling](decision-log.md#d-0040-a-lambda-whose-result-names-its-parameter-provisional)
-lands before the change of the model that follows it, which lists the programs.
+[The D-0040 ruling](decision-log.md#d-0040-a-lambda-whose-result-names-its-parameter-provisional),
+with its programs and the evidence.
 
 ## Summary
 
 - Date: 2026-12-30, written down on 2027-01-02
 - Mojo release and commit: nightly 1.4.0.dev2026121305 (`bc7fccf2`)
-- Programs: none recorded, since the error comes after the checks and has no class. The
-  record has the reproducer.
+- Programs: the 5 of [lambda_d0040.cases.json](../../tests/conformance/functions/lambda_d0040.cases.json), which
+  `known.json` lists.
 - Compiler: fails with `redeclaration of parameter "n"` on
   `var f = lambda [n: Int](x: Int): Array[Int, n](fill=x)`, or rejects every call of
   `lambda [T: …](x: T): x`.

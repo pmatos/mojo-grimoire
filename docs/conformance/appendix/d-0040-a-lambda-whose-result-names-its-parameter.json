@@ -1,0 +1,11 @@
+{
+  "program": 172449605643122,
+  "outcome": "rejected",
+  "stdout": [],
+  "class": null,
+  "diagnostic": "redeclaration of parameter \"n\"",
+  "located": {
+    "line": 2,
+    "diagnostic": "redeclaration of parameter \"n\""
+  }
+}
