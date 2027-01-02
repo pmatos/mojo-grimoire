@@ -107,6 +107,9 @@ This rule explains the recorded result of every probe in this folder.
    `fw_type_bound_and_clause`). Arithmetic is not used: `w > 8` or `w == 2` does not give `w > 0`
    (`fw_fn_more`, `fw_equal_proves`, `fw_or_type`, `fw_arith_moved`). Else `typeMismatch`.
    A function with no clause fits every type (`fw_fn_less`).
+   A function with a `where` and no brackets is a value as any other is where its clause holds, also by a clause of the
+   function around it (`fw_plain_true_*`). Where it does not, it fits no `thin` type, and a call through a variable
+   that holds it is `violatedConstraint` (`fw_plain_false_*`).
    The body of a `lambda` knows nothing of the clauses of the type: `lambda [w](x): need[w](x)`
    is `unprovenConstraint` when `need` asks for `w > 0` (`fw_lambda_*body_needs`).
 4. **A parameter `f: K` given on for a `J`** is the same test: the clauses of `K` must follow from
@@ -168,8 +171,8 @@ The model follows the rule. `behind.json` lists what it still gets wrong:
 - A value of such a type outside brackets, under #2501: `fp_list_*`, `fp_var_named_given_thin`, `fw_runtime`,
   `fw_result_not_called`, `fw_var_with_where`. For the last two a `where` that does not hold is an error only at the
   call, and the model says so where the type stands.
-- A plain function with a `where` given for a bound, `fw_nonthin_plain_*`. Three attempts failed, and #2570 says
-  what they were and asks how to go on.
+- A function with no brackets and a `where` that does not hold: given for a bound, `fw_nonthin_plain_false`, which waits
+  for D-0038, and called through a variable, `fw_plain_false_call`, where the model has another class (#2501).
 - An argument whose type is a function type that is not `thin`, `fp_trait_param_plain`: an error only where it is called, under #2501.
 - What `main` gets wrong without such types too (#2501): a `ref` name of a value in registers whose type is a parameter
   (`fp_two_ref_names`, `fp_place_ref`), a struct that declares a function type which no other declaration writes (`fp_two_callable_struct`),

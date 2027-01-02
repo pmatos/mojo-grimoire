@@ -28,10 +28,10 @@
     "lambda-forms-types/fw_message_function_not_literal": 2504,
     "lambda-forms-types/fw_message_not_literal": 2504,
     "lambda-forms-types/fw_message_pair_not_literal": 2504,
-    "lambda-forms-types/fw_nonthin_plain_claimed": 2504,
     "lambda-forms-types/fw_nonthin_plain_false": 2504,
     "lambda-forms-types/fw_order_message_syntax": 2504,
     "lambda-forms-types/fw_order_nonthin_syntax": 2501,
+    "lambda-forms-types/fw_plain_false_call": 2501,
     "lambda-forms-types/fw_result_not_called": 2501,
     "lambda-forms-types/fw_runtime": 2501,
     "lambda-forms-types/fw_var_with_where": 2501
