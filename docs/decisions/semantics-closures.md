@@ -110,6 +110,8 @@ freed memory, so the ruling is provisional until Modular answers
   (`declareTyped`).
 - An argument of an open type, `def(Some[K])`, is rewritten to a parameter with no name, `def[](Some[K])`,
   before the pass (`withOpenForms`), so fitting has one form to compare (`fitsOpen`).
+- An origin in the brackets of a function type is read as the `_` that means the same (`withOpenOrigins`), since
+  `CtParam` has no place for an origin. Where its order matters, the type is outside the subset (`originsComeFirst`).
 - A call follows the names, the defaults and the markers of the type, not those of the function
   (`throughType`). A function with parameters keeps the type that it was declared with among its given values
   (`typedAs`, `HeldAs`), so the type goes where the function goes: into a struct, under a new name, and through brackets

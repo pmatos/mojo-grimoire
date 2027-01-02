@@ -24,8 +24,8 @@ where the function stands, whatever its other entries are.
 
 :::readable MojoGrimoire.Parse.withOwnParams MojoGrimoire.Parse.nestedRaising MojoGrimoire.Parse.nestedRest MojoGrimoire.Parse.nestedHead
 *Definition: a `def` in a block.*
-$$`\mathit{nested} ::= \mathit{decorator}^*~\mathsf{def}~f~\mathit{tparams}^?(\mathit{param}^*)~\mathit{effects}~\mathit{captures}^?~(\to \mathit{result})^?~(\mathsf{where}~e)^?~\mathit{block}`
-Its parameters are in scope in its result and its body, `*xs` as `xs`, and its name
+$$`\mathit{nested} ::= \mathit{decorator}^*~\mathsf{def}~f~\mathit{tparams}^?(\mathit{param}^*)~\mathit{effects}~\mathit{captures}^?~(\to \mathit{result})^?~(\mathsf{where}~\mathit{claim})^*~\mathit{block}`
+A claim may have a message, as in any function. Its parameters are in scope in its result and its body, `*xs` as `xs`, and its name
 in the statements after it. Its effects are `raises` and `abi(s)`, as those of any
 function.
 :::
@@ -48,7 +48,7 @@ MojoGrimoire.Parse.withOwnParams 9510285066001483666
 
 MojoGrimoire.Parse.nestedRest 5851663868101671587
 
-MojoGrimoire.Parse.nestedHead 989750767601217484
+MojoGrimoire.Parse.nestedHead 2094566305208741745
 
 MojoGrimoire.Parse.bareParams 14536777340411631128
 

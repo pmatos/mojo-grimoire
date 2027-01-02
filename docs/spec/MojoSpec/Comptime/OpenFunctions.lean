@@ -13,7 +13,7 @@ open MojoSpecSite
 :::readable MojoGrimoire.Comptime.OpenSignature MojoGrimoire.Comptime.openWritten MojoGrimoire.Comptime.fitsOpen MojoGrimoire.Comptime.openSignature?
 *Rule: fitting.* A function fits a function type with parameters in brackets when it has as many of them, of the same kinds,
 in the same order, each with the same type, or with bounds that say the same with all that they imply, and when the rest fits as for a function
-type without brackets. A later parameter may name an earlier one. The names, the default values and the markers do not count. Where the bound or the type of a
+type without brackets. A result `type_of(x)` has the type of the parameter `x`. A later parameter may name an earlier one. The names, the default values and the markers do not count. Where the bound or the type of a
 parameter in the brackets is itself a function type, its names count. `Movable` may be left out beside `Copyable`, which implies it. A function with a bound
 that a `comptime` name stands for fits no type.
 
@@ -48,9 +48,9 @@ in the brackets of the function.
 ```pins
 MojoGrimoire.Comptime.OpenSignature 15143199250772650038
 
-MojoGrimoire.Comptime.openWritten 5806945168842151028
+MojoGrimoire.Comptime.openWritten 14021857836199040574
 
-MojoGrimoire.Comptime.fitsOpen 16124728383675398939
+MojoGrimoire.Comptime.fitsOpen 12206219684495413706
 
 MojoGrimoire.Comptime.openSignature? 2668955911436790277
 

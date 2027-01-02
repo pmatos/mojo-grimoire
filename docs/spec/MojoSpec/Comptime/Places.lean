@@ -37,7 +37,7 @@ without operations.
 :::
 
 ```pins
-MojoGrimoire.Comptime.partCall 13793635316268968782
+MojoGrimoire.Comptime.partCall 834245006069980661
 
 MojoGrimoire.Comptime.readPart? 13667450907525241015
 

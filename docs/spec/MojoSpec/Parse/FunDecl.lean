@@ -130,7 +130,7 @@ MojoGrimoire.Parse.withShared 7201669554107178135
 
 MojoGrimoire.Parse.keywordInit 10003084560155904936
 
-MojoGrimoire.Parse.takeOrigins 4007202715278478917
+MojoGrimoire.Parse.takeOrigins 3669453605662994947
 
 MojoGrimoire.Parse.receiverFirst 5668360509658459748
 

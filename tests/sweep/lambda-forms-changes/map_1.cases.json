@@ -1,0 +1,7 @@
+{"template": "whole.template", "cases": [
+{"name": "ch_map_var_loop", "statements": ["def main():\n    var k = 3\n    def f(x: Int) {var k} -> Int: return x + k\n    var xs: List[Int] = [1, 2, 3]\n    for y in map(xs, f): print(y)\n"], "outcome": "finished", "stdout": ["4", "5", "6"]},
+{"name": "ch_map_var_lambda", "statements": ["def main():\n    var k = 3\n    var xs: List[Int] = [1, 2, 3]\n    print(List(map(xs, lambda (x: Int) {var k} -> Int: x + k)))\n"], "outcome": "finished", "stdout": ["[4, 5, 6]"]},
+{"name": "ch_map_nothing_held", "statements": ["def main():\n    def f(x: Int) {} -> Int: return x + 1\n    var xs: List[Int] = [1, 2, 3]\n    print(List(map(xs, f)))\n"], "outcome": "finished", "stdout": ["[2, 3, 4]"]},
+{"name": "ch_map_untyped", "statements": ["def main():\n    var k = 3\n    var xs: List[Int] = [1, 2, 3]\n    print(List(map(xs, lambda x: x + k)))\n"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'map'"},
+{"name": "ch_map_imm", "statements": ["def main():\n    var k = 3\n    def f(x: Int) {imm k} -> Int: return x + k\n    var xs: List[Int] = [1, 2, 3]\n    print(List(map(xs, f)))\n"], "outcome": "finished", "stdout": ["[4, 5, 6]"]}
+]}

@@ -23,14 +23,16 @@ structure OpenSignature where
   type : Ty
   names : List (Name × Meaning) := []
 
-/-- The function type of `fd`, whose parameters have no names there but for their kinds. -/
+/-- The function type of `fd`, whose parameters have no names there but for their kinds. A result `type_of(x)` of a
+parameter `x` is the type of that one. -/
 def openWritten (fd : FunDecl) (m : Markers) : Ty :=
   let name (p : Param) (i : Nat) : Option Name :=
     if (packOf? p.name).isSome then
       ({ name := "", kind := if p.name.startsWith keywordsMark then .keywords else .variadic } : Formal).encode
     else if m.keywordOnly i then ({ name := p.name, kind := .keyword } : Formal).encode else none
   let ps := (fd.params.filter (·.conv != .out)).zipIdx.map fun (p, i) => (name p i, p.conv, p.ty)
-  fd.raises.fnTy (.ofList ps) (fd.origin.elim fd.result (referenceResult · fd.result))
+  let result := ((fd.params.find? fun p => fd.result == .struct s!"{typeOfWord}({p.name})").map (·.ty)).getD fd.result
+  fd.raises.fnTy (.ofList ps) (fd.origin.elim result (referenceResult · result))
 
 /-- Whether a function with the signature `have_` fits the type `want`, a `thin` one if `thin`
 holds: a bound forgets the claims of the function. -/
@@ -84,16 +86,14 @@ def fitsOpen (r : Reader) (want have_ : OpenSignature) (thin : Bool) : M Bool :=
           (if f.takesMany then ({ name := "", kind := f.kind } : Formal).encode else none, c, u))
         .fn (qs.raised.elim ps (ps.raising ·)) res effect
       | t => t
-    let t ← r.ty (scope a) (free want.type)
-    let u ← r.ty (scope b) (free have_.type)
+    let claim (names : List (Name × Meaning)) (c : Expr) : M Claim := do conditionClaim (← r.expr (scope names) c)
+    let wanted ← withFacts r (scope a) (← want.sig.claims.mapM (claim a))
+    let own ← withFacts r (scope b) (← have_.sig.claims.mapM (claim b))
+    let t ← r.ty wanted (free want.type)
+    let u ← r.ty own (free have_.type)
     unless fits t u do return false
     if !thin then return true
-    let claim (names : List (Name × Meaning)) (c : Expr) : M Claim := do
-      let c ← r.expr (scope names) c
-      pure (claimOf (← get).table (joinChains (← evaluatedOutside c)))
-    let facts ← want.sig.claims.mapM (claim a)
-    let facts := withParents (← get) facts
-    have_.sig.claims.allM fun c => do pure (proved? facts (← claim b c) == some true)
+    have_.sig.claims.allM fun c => do pure (proved? wanted.facts (← claim b c) == some true)
   match test.run { st with checking := true } with
   | .ok (fit, _) => pure fit
   | .error _ => pure false

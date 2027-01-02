@@ -221,6 +221,11 @@ def functionParts (value : P Expr) (argument : Name → P Ty → P Ty) (line : N
         some <$> readParams value (bareTy value argument fuel) (ty value argument fuel) fuel .either (inType := true)
       else pure none
     let own := (brackets.getD []).map (·.name)
+    -- The arguments give the origins, as those of a function do.
+    let (origins, others) := splitOrigins (brackets.getD [])
+    let around := (← get).originParams
+    let rest := (← get).toks
+    modify fun s => { s with originParams := origins ++ around }
     unless ← acceptSym "(" do throw ⟨line, "expected '(' for argument list"⟩
     let (ps, _) ← insideHolder false (withLocals own (fnParams value argument false none fuel))
     let (thin, effect, raised, _) ← effects true do
@@ -230,6 +235,7 @@ def functionParts (value : P Expr) (argument : Name → P Ty → P Ty) (line : N
         if ["thin", "raises", "where", "if", "else", "for", "and", "or", "in", "is"].contains x || x == "abi" && (← peek2) == some (.sym "(") then pure none
         else some <$> ty value argument fuel
       | _ => pure none
+    let ps := if origins.isEmpty then ps else .ofList (ps.toList.map fun (x, c, t) => (x, c, withOpenOrigins origins t))
     let ps := raised.elim ps (ps.raising ·)
     let r ← if ← acceptSym "->" then
         withLocals (own ++ ps.toList.filterMap (typeParamName? ·.1)) do
@@ -239,8 +245,11 @@ def functionParts (value : P Expr) (argument : Name → P Ty → P Ty) (line : N
             let os ← refPlaces [] fuel
             pure (referenceResult os (← result))
       else pure .noneType
+    let named := (rest.take (rest.length - (← get).toks.length)).map (·.tok)
+    unless originsComeFirst origins others named do fail "a function type with origins in this order"
+    modify fun s => { s with originParams := around }
     let claims ← claimsOf value fuel
-    return (brackets, claims, thin, .fn ps r effect)
+    return (brackets.bind fun ps => if !ps.isEmpty && others.isEmpty then none else some others, claims, thin, .fn ps r effect)
 
 /-- Reads what stands in a place for a type: a type (`bareTy`), or another
 expression (`typeOrExpression`). -/
@@ -290,6 +299,7 @@ def fnParams (value : P Expr) (argument : Name → P Ty → P Ty) (star : Bool) 
       if slash then fail "a second `/` in a parameter list"
       return (ps, true)
     let c? ← fnConv
+    if c? == some .ref then refOrigin
     let c := c?.getD .read
     let pack ← fnPack
     let x ← match ← peek, ← peek2 with

@@ -101,9 +101,9 @@ the program crashes when it runs.
 
 The model follows the rule. `behind.json` lists what it still gets wrong:
 
-- As the default value of something else than a plain parameter: `ld_getitem` (the brackets of `s[3]` call a method
-  with brackets of its own), `ld_variadic` (`*xs` without a type), `ld_mut_param` (the body uses `x.__iadd__`).
-- `ld_f_given`: `f[type_of(h)](4, h)` names the type of a function.
+- `ld_getitem`, `ld_getitem_typed`: the brackets of `s[3]` call a method that leaves out a `lambda`. `s.__getitem__(3)` and
+  a `lambda` that is given work (`ld_getitem_method`, `ld_getitem_given`). `ld_mut_param`: the body uses
+  `x.__iadd__` of a number. Both under #2501.
 - Another class, or an error that comes later than another one:
-  `ld_nested_bad_order_second`, `ld_nested_captures`, `ld_self_ref`, `ld_named_context_*`. The message of
-  `ld_mut_arg_default` has no class.
+  `ld_nested_bad_order_second`, `ld_nested_captures`, `ld_self_ref`, under #2501, and `ld_named_context_append`.
+  `ld_mut_arg_default` is a syntax error for the model too.

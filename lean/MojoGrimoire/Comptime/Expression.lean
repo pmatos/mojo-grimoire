@@ -160,6 +160,18 @@ def checkArgument (r : Reader) (sc : Scope) (a : Expr) : M Unit := do
     | _ => false
   unless untyped || (markIn? [a]).isSome do addExtra (.discard a)
 
+/-- Rejects a call that gives the brackets `args` the type of a function of the program for a parameter of `own`, where
+the value of this type is a `lambda` that the call leaves out: each function has a type of its own (#2504). `params` are
+the values of the parameters, `filled` the arguments with their types and `defaults` the default values of `ps`. -/
+def refuseDefaults (sc : Scope) (own : List CtParam) (args : List BracketArg) (params : List (Name × Meaning)) (ps : List Param)
+    (filled : List (Ty × Expr)) (defaults : List (Name × Expr)) : M Unit := do
+  let written := (assignArgs "" own args).toOption.getD []
+  for (x, e) in defaults do
+    let some q := ps.find? (·.name == x) | continue
+    let .struct f := q.ty | continue
+    if e matches .place _ || filled.any (·.1 == q.ty) || !written.any (fun (p, es) => p.name == paramName f && !es.isEmpty) then continue
+    if let some (.type t@(.fn ..)) := params.lookup (paramName f) then reject sc (.typeMismatch t .unknown)
+
 /-- Calls the function `g` of the program, one of whose declarations has
 parameters, with `brackets` in brackets after what
 `start` has: the one that fits best, where `call` is
@@ -178,6 +190,7 @@ def callOpen (r : Reader) (sc : Scope) (g : Name) (start : Start) (call : Name)
     let params ← bindParams r sc g sig [] brackets (start := start) (ps := fd.params) fun f =>
       inferCall r sc own (key i) fd.params args (telling given) f (outer := [])
     fitsOpened r sc fd.params (params ++ own.names) given
+    unless brackets.isEmpty do refuseDefaults sc (openFrom sig start) brackets params fd.params given ((source.defaults.lookup (key i)).getD [])
     pure params
   let run (i : Nat) (params : List (Name × Meaning)) : M Expr := do
     let x ← requestFun r i params

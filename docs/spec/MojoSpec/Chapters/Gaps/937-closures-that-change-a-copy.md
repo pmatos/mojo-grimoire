@@ -15,7 +15,7 @@ closure in memory, or read a value that has been destroyed.
 
 The specification defines functions inside functions, closures and `lambda`.
 It marks a program that holds one of these as outside the subset
-([#937](https://github.com/pmatos/mojo-grimoire/issues/937)):
+([#2501](https://github.com/pmatos/mojo-grimoire/issues/2501)):
 
 - A closure that captures the variable of an `except` by `var`.
 - A closure whose result is a reference to a variable of a type that is used by
@@ -24,11 +24,15 @@ It marks a program that holds one of these as outside the subset
 - A closure that captures by `var` a `Span` or a pointer, though not a `StringSpan`.
 - A `lambda` with parameters in brackets whose result has a type that names one of these, when `->` does not say so.
 
-It rejects some programs that Mojo accepts
-([#2504](https://github.com/pmatos/mojo-grimoire/issues/2504)): a function type with an origin among its
-parameters in brackets, `def[o: Origin](Pointer[Int, o]) -> Int`, where the origin of the function is written
-in another way; a variable or a result whose type is a function type with a `where`; and a function with a
-`where` and no parameters in brackets, given where `F: def(Int) -> Int` bounds the type of the argument.
+It marks a function type as outside the subset when an origin in its brackets is not the only parameter there, or
+stands after an origin with no name
+([#2501](https://github.com/pmatos/mojo-grimoire/issues/2501)): `def[o: Origin, n: Int](Pointer[Int, o]) -> Int`.
+
+It rejects some programs that Mojo accepts: a variable or a result whose type is a function type with a `where` that does not
+hold, where nothing calls the value ([#2501](https://github.com/pmatos/mojo-grimoire/issues/2501)); `s[3]` where the method
+`__getitem__` has a parameter whose default value is a `lambda`; `map` over a closure that refers to a variable; and a function with a
+`where` and no parameters in brackets, given where `F: def(Int) -> Int` bounds the type of the argument
+([#2504](https://github.com/pmatos/mojo-grimoire/issues/2504)).
 
 One more thing differs: when `var g = f` is the last use of a closure `f`, or a
 closure is put in a tuple or an `Optional`, Mojo does not run the move

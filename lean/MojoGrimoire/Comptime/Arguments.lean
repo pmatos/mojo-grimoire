@@ -4,7 +4,7 @@ import MojoGrimoire.Comptime.MadeStructs
 import MojoGrimoire.Comptime.HeldFunctions
 import MojoGrimoire.Comptime.Match
 import MojoGrimoire.Comptime.LambdaTypes
-import MojoGrimoire.Comptime.OpenFunctions
+import MojoGrimoire.Comptime.OpenValues
 import MojoGrimoire.Comptime.TypeArguments
 import MojoGrimoire.Core.Tuple
 import MojoGrimoire.Check.Binding
@@ -86,12 +86,6 @@ def heldArgument? (r : Reader) (sc : Scope) (e : Expr) : M (Option Meaning) := d
   | .type (.struct x) => pure (some (.type (.struct (withOrigins x origins))))
   | _ => pure none
 
-/-- The type of the value `e` of compile time, when it is the name of a function of the program `out`. -/
-def namedFunctionTy? (out : Program) (e : Expr) : Option Ty :=
-  match e with
-  | .place (.var f) => (findFun out f).map (functionTy out)
-  | _ => none
-
 /-- What the argument `e`, in the scope `sc`, gives the parameter `p`, whose
 bounds are read in the scope `own`. -/
 def argumentFor (r : Reader) (sc own : Scope) (p : CtParam) (e : Expr) : M Meaning := do
@@ -104,7 +98,7 @@ def argumentFor (r : Reader) (sc own : Scope) (p : CtParam) (e : Expr) : M Meani
     if e == .place (.var "None") then reject sc (.typeMismatch (.struct "AnyType") .noneType)
     match ← (← heldArgument? r sc e).elim (r.meaning sc .unknown e) pure with
     | .type t =>
-      let t := ordinaryType t
+      let t ← typeAsBound r sc own p (ordinaryType t)
       -- `type_of(Int)` is a type that no value has, and none for a parameter either.
       if (← get).instances.any fun (k, x) => t == .struct x && (k.startsWith "AnyStruct[" || k.startsWith "AnyTrait[") then
         reject sc (.typeMismatch (.struct "AnyType") t)

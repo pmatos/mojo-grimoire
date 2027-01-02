@@ -19,11 +19,24 @@ namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
 
-/-- The type `t` of the parameter `x` of a function, in the type of the function: an origin that the caller
-gives has no name there, `Pointer[T, _]`. -/
-def unnamedOrigin (x : Name) : Ty → Ty :=
-  mapOrigins fun k o =>
-    if o == .parts [⟨openRoot x, []⟩] then (if k == .same [openRoot x] then .inferred else k, .open) else (k, o)
+/-- The origin that the function with the signature `sig` names in brackets, where its type leaves the origin to the
+argument as it does for `Pointer[T, _]` (#2504): the only one named so, which stands in one place, before every
+origin with no name. -/
+def givenByArgument? (sig : Signature) : Option Name :=
+  let given := sig.params.flatMap fun p => (originParts p.ty).filterMap fun x =>
+    if isOpenRoot x.root then some (x.root, x.root == openRoot p.name) else none
+  match given with
+  | (r, false) :: rest =>
+    if rest.all (·.2) && !(originParts sig.result).any (·.root == r) then some r else none
+  | _ => none
+
+/-- The type `t` of the parameter `x` of a function, in the type of the function: an origin that the
+caller gives has no name there, `Pointer[T, _]`, nor has the one in `named` (`givenByArgument?`). -/
+def unnamedOrigin (x : Name) (named : Option Name) : Ty → Ty :=
+  mapOrigins fun k o => match o with
+    | .parts [⟨r, []⟩] =>
+      if r == openRoot x || named == some r then (if k == .same [r] then .inferred else k, .open) else (k, o)
+    | _ => (k, o)
 
 /-- The type of the function `fd` used as a value (#418): its parameters
 but an `out` one, with their names and conventions, how each takes an
@@ -40,7 +53,7 @@ def funTy (prog : Program) (fd : FunDecl) : Ty :=
     -- The place that a reference comes from names its parameter as the function does.
     name := if p.name == "$self" && fd.origin.isNone then "self" else p.name
     default := p.default.map fun e => if (defaultText? e).isNone then keptDefault key p.name else e }
-  fd.raises.fnTy (.ofList ((sig.params.zip ps).map fun (p, f) => (f.encode, p.conv, unnamedOrigin p.name p.ty))) sig.result
+  fd.raises.fnTy (.ofList ((sig.params.zip ps).map fun (p, f) => (f.encode, p.conv, unnamedOrigin p.name (givenByArgument? sig) p.ty))) sig.result
 
 /-- The type of the function `fd` as a value, with its result as a reference if it is one.
 One with a `ref` parameter is no value of a program that runs, whatever its result (#934). -/

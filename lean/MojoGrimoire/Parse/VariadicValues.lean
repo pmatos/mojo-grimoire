@@ -134,7 +134,7 @@ def programTypes (prog : Program) : List Ty :=
   (programBodies prog).flatMap (fun fd => fd.result :: fd.params.map (·.ty) ++ Stmt.blockWrittenTypes fd.body) ++
     prog.structs.flatMap fun sd => sd.fields.map (·.2) ++ Stmt.blockWrittenTypes (sd.deinit.getD [])
 
-/-- The functions of the program that some expression names as a value and that take any number of
+/-- The functions of the program that some expression, a default value too, names as a value and that take any number of
 arguments, name a type of such functions or return a reference, or that stand beside one of the latter: neither overloaded, but for the copies that
 `withOverloadedValues` makes, nor generic. -/
 def calledValues (prog : Program) : List FunDecl :=
@@ -149,6 +149,7 @@ def calledValues (prog : Program) : List FunDecl :=
   if many.isEmpty then [] else
     let bodies := prog.funs.map (·.body) ++ prog.structs.flatMap fun sd =>
       sd.deinit.toList ++ (sd.replacedInits ++ sd.init.toList ++ sd.methods).map (·.body)
+    let bodies := bodies ++ prog.defaults.map fun (_, ds) => ds.map fun (_, e) => .expr e
     many.filter fun fd => fd.name.startsWith overloadMark || bodies.any (namedIn fd.name)
 
 /-- The struct that stands for the function type `t`, called `s`. Its values are the functions `fs`, each with its

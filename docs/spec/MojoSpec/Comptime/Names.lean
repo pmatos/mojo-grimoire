@@ -91,6 +91,11 @@ one that the program writes.
 call through a type parameter that has the trait.
 :::
 
+:::readable MojoGrimoire.Comptime.traitError?
+*Rule: the error of a constant that is a function type.* A name in it that nothing declares is `unknownVariable`, also
+where nothing uses the constant.
+:::
+
 ```pins
 MojoGrimoire.Comptime.isPlainType 9481613131335148780
 
@@ -114,7 +119,7 @@ MojoGrimoire.Comptime.memberOf 16028227444949239675
 
 MojoGrimoire.Comptime.isMemberName 715303134459108059
 
-MojoGrimoire.Comptime.unknownIn 4915507254868261332
+MojoGrimoire.Comptime.unknownIn 9750710948695645217
 
 MojoGrimoire.Comptime.notType 4433336072651923507
 
@@ -132,7 +137,7 @@ MojoGrimoire.Comptime.forceOf 8211945508216084212
 
 MojoGrimoire.Comptime.compute 1872923467671664553
 
-MojoGrimoire.Comptime.checkerOf 1257199760162353769
+MojoGrimoire.Comptime.checkerOf 5867721180809704521
 
 MojoGrimoire.Comptime.markedUse 11389480625134654546
 
@@ -149,4 +154,6 @@ MojoGrimoire.Comptime.State.nestedSight 3830979797541197215
 MojoGrimoire.Comptime.seeing 8470793841358516674
 
 MojoGrimoire.Comptime.State.constantPlace 13891336326144690342
+
+MojoGrimoire.Comptime.traitError? 10757799704277178163
 ```

@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.thinText MojoGrimoire.Comptime.traitType? MojoGrimoire.Comptime.traitMarkers MojoGrimoire.Comptime.traitParam MojoGrimoire.Comptime.traitOf
+:::readable MojoGrimoire.Comptime.traitMarkers MojoGrimoire.Comptime.traitParam MojoGrimoire.Comptime.traitOf
 *Definition: the trait of a function type.* `def(Int) -> Int`, without `thin`, is
 a trait. It promises the call that the type describes, and that its values can be
 moved and destroyed. `F: def() & Copyable` asks for a copy too. A function type
@@ -27,7 +27,8 @@ the errors must be the same: none converts to another, and a function declared
 `raises Never` fits only `raises Never`. A parameter
 that is only read fits one that the trait passes by `var`, `mut` or `ref`. No other convention fits a different
 one: a function with a `ref` parameter meets only a trait with `ref` there. The names of
-parameters matter only where one of the two takes an argument by its name alone.
+parameters matter only where one of the two takes an argument by its name alone, and so do those of a
+function type that is the type of a parameter.
 A function that returns a reference fits a trait whose result is one into as many places or more, and one whose
 result is the value. For the former, the parameters that its reference points into are passed in the same way in
 both, or are `ref` in the trait and only read in the function. `*xs` always has the same convention in both.
@@ -65,13 +66,9 @@ method around it.
 ```pins
 MojoGrimoire.Comptime.bodyNames 16964592694057375469
 
-MojoGrimoire.Comptime.thinText 6169799324351638182
-
-MojoGrimoire.Comptime.traitType? 10406916454954086934
-
 MojoGrimoire.Comptime.traitOf 5096191825968847989
 
-MojoGrimoire.Comptime.fits 2177421993773888286
+MojoGrimoire.Comptime.fits 18373467678496095853
 
 MojoGrimoire.Comptime.callTypes 4733091899004550059
 

@@ -1,10 +1,9 @@
 {
   "note": "Probes of tests/sweep/lambda-forms/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "lambda-forms/fa_len_trait": 2504,
-    "lambda-forms/fa_values_trait": 2504,
+    "lambda-forms/fa_len_trait": 2501,
+    "lambda-forms/fa_values_trait": 2501,
     "lambda-forms/fw_claimed_by_name": 2504,
-    "lambda-forms/lg_mixed_kinds": 2504,
-    "lambda-forms/lg_target_returned": 2504
+    "lambda-forms/lg_target_returned": 2501
   }
 }

@@ -57,13 +57,21 @@ def readOpenType (r : Reader) (k : Name) : M Unit := do
   let sc := scope names
   -- What a reading marks as wrong is the error of the type.
   let refuse (x : Name) : M Unit := do if let some why := (← get).marks.lookup x then reject sc why
+  let mut facts := []
   for c in sig.claims do
     for x in exprUses [] c do if (sc.names.lookup x).isNone then
       if let some x ← undeclared? (.struct x) then reject sc (.unknownVariable x)
-    if let some (.call x _) := markIn? [← r.expr sc c] then refuse x
+    let c ← r.expr sc c
+    if let some (.call x _) := markIn? [c] then refuse x
+    facts := facts ++ [← conditionClaim c]
   let .fn ps res _ := t | return
   if badOrderInParams false ps then reject sc (.invalidType (.struct k))
-  for u in ps.types ++ [res] do (Ty.structNames (← r.ty sc u)).forM refuse
+  -- The types may rely on what the type claims.
+  let sc ← withFacts r sc facts
+  for u in ps.types ++ [res] do
+    for x in Ty.structNames u do if (sc.names.lookup x).isNone then
+      if let some x ← undeclared? (.struct x) then reject sc (.unknownVariable x)
+    (Ty.structNames (← r.ty sc u)).forM refuse
 
 /-- The error of the function type `k`, when it is one with parameters in brackets that nothing has
 checked yet. -/
