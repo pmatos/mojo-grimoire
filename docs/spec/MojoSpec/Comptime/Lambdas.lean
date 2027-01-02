@@ -18,6 +18,9 @@ a plain function, and only then can it be a constant, as in
 `comptime add = lambda (a: Int, b: Int) -> Int: a + b`. The type of each parameter
 must be known. Its result is the value of its expression, so one declared `-> ref[x] Int` is
 `typeMismatch`.
+
+A `lambda` is a temporary value. Where a value is taken, in a variable, a field or a `var` argument, the closure is moved there
+with all that it holds, which needs no copy.
 :::
 
 :::readable MojoGrimoire.Comptime.lambdaFor MojoGrimoire.Comptime.expectedOf
@@ -33,7 +36,7 @@ captures nothing. As a constant it is a function of the program that has these p
 :::
 
 ```pins
-MojoGrimoire.Comptime.lambdaStep 10414502713839706820
+MojoGrimoire.Comptime.lambdaStep 10976590450513485726
 
 MojoGrimoire.Comptime.expectedOf 7713058078637482968
 

@@ -6,9 +6,9 @@ import MojoGrimoire.Parse.FunctionConversions
 What a function type that bounds a type parameter takes beyond the types of the calls (#1917).
 
 `def(Int) -> Int` takes a function by its name, a closure, a constant and a value whose own type is
-such a parameter. It takes no value of the type `def(Int) thin -> Int` that the running program holds: a
-variable, a parameter, a field or a conditional expression of that type. And the function given may be
-one that converts to the function type only in a way that fails (`MojoGrimoire.Parse.conversion?`).
+such a parameter. It takes no value of the type `def(Int) thin -> Int` whose function is not known: a
+variable, a parameter, one in brackets too, a field or a conditional expression of that type. And
+the function given may be one that converts to the function type only in a way that fails (`MojoGrimoire.Parse.conversion?`).
 -/
 
 namespace MojoGrimoire.Comptime
@@ -48,7 +48,7 @@ def holdsThin (named : Name → Bool) (ps : List Param) (ds : List (Name × Ty �
     | _, _ => false
 
 /-- Whether the argument `e` is a place that holds a function of the type `def(…) thin` in the running program,
-not one whose own type is a type parameter, or a conditional expression. -/
+not one whose own type is a type parameter, a parameter in brackets of such a type, or a conditional expression. -/
 def holdsThinFunction (sc : Scope) (e : Expr) : M Bool := do
   let given := sc.names.filterMap fun (_, m) => if let .type t := m then some t else none
   let params := sc.within.params.filter fun p => !given.contains p.ty
@@ -59,7 +59,10 @@ def holdsThinFunction (sc : Scope) (e : Expr) : M Bool := do
   | some (.field q a) =>
     let some (.struct s) ← typeOf sc (.place q) | return false
     pure (((← sourceStruct? (familyOf s)).bind (·.fields.lookup a)).any (· matches .fn ..))
-  | _ => pure (match e with | .call f _ => f == condCall | _ => false)
+  | _ =>
+    -- The value of a parameter in brackets is not known where its function is checked.
+    let st ← get
+    pure (match e with | .call f _ => f == condCall || (st.norms.lookup f).isSome | _ => false)
 
 /-- Whether a function of the type `t` is declared `raises`, whatever it raises, and returns a reference. The call that
 a function type as a trait asks for gives a value then, so no such trait takes it (#1918). -/

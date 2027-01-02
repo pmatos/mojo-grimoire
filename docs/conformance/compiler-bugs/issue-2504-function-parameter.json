@@ -10,7 +10,7 @@
   "reproducer": "def app[F: def[g: def(Int) thin -> Int](Int) -> Int](f: F):\n    print(f[inc](2))\n\ndef twice[g: def(Int) thin -> Int](x: Int) -> Int:\n    return g(g(x))\n\ndef inc(x: Int) -> Int:\n    return x + 1\n\ndef main():\n    app(twice)\n",
   "compiler": "rejects `app(twice)`: `value passed to 'f' cannot be converted from 'def twice[g: def(Int) thin -> Int](x: Int) thin -> Int' to 'F'`",
   "fixed": "prints `4`, as it does with the `thin` type and with a lambda",
-  "model": "rejects `app(twice)` with `typeMismatch`, as the compiler does",
+  "model": "does what `fixed` says",
   "upstream": {
     "status": "unfiled",
     "draft": null,

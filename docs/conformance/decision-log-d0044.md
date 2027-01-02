@@ -1,14 +1,14 @@
 # D-0044 in detail: two unnamed parameters in a function type
 
-[The D-0044 ruling](decision-log.md#d-0044-two-unnamed-parameters-in-a-function-type-provisional)
-lands before the change of the model that follows it, which lists the programs.
+[The D-0044 ruling](decision-log.md#d-0044-two-unnamed-parameters-in-a-function-type-provisional),
+with its programs and the evidence.
 
 ## Summary
 
 - Date: 2026-12-30, written down on 2027-01-02
 - Mojo release and commit: nightly 1.4.0.dev2026121305 (`bc7fccf2`)
-- Programs: `fp_unnamed_two`, `fp_unnamed_two_thin` and `fp_unnamed_two_unused` of
-  [lambda-forms-types](../../tests/sweep/lambda-forms-types/README.md).
+- Programs: the 4 of [lambda_d0044.cases.json](../../tests/conformance/functions/lambda_d0044.cases.json), which
+  `known.json` lists.
 - Compiler: rejects a function type with two unnamed parameters in brackets, used or
   not, with `invalid redefinition of ''`.
 - Model: accepts it. Such a parameter is given by position only, as one alone is.

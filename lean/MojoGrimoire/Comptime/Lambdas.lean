@@ -45,8 +45,7 @@ def lambdaStep (r : Reader) (sc : Scope) (es : List Expr) : M Expr := do
   modify fun st => { st with kept := st.kept ++ places.map (c, ·) }
   let made : Expr := .call c ((cs.filter (!·.way.refers)).map fun v =>
     if v.way == .copy then .place v.place else .transfer v.place)
-  -- Where a value is taken, the closure is copied from the place that holds it, unless `^` moves it.
-  if (findStruct (← get).out c).any (·.copying == .implicit) then pure made else .place <$> heldPlaceOf made
+  pure made
 
 /-- What the expression `e` is at compile time when it is a `lambda` with parameters in brackets:
 a function of the program that has them open. -/

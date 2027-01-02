@@ -1,14 +1,14 @@
 # D-0043 in detail: a function with a function as its parameter given for a bound
 
-[The D-0043 ruling](decision-log.md#d-0043-a-function-with-a-function-as-its-parameter-given-for-a-bound-provisional)
-lands before the change of the model that follows it, which lists the programs.
+[The D-0043 ruling](decision-log.md#d-0043-a-function-with-a-function-as-its-parameter-given-for-a-bound-provisional),
+with its programs and the evidence.
 
 ## Summary
 
 - Date: 2026-12-30, written down on 2027-01-02
 - Mojo release and commit: nightly 1.4.0.dev2026121305 (`bc7fccf2`)
-- Programs: `fp_function_param`, `fp_function_param_named_type` and `fp_function_param_none` of
-  [lambda-forms-types](../../tests/sweep/lambda-forms-types/README.md).
+- Programs: the 3 of [lambda_d0043.cases.json](../../tests/conformance/functions/lambda_d0043.cases.json), which
+  `known.json` lists.
 - Compiler: rejects a function whose parameter in brackets is a function, for the bound
   that has the same text.
 - Model: accepts it.

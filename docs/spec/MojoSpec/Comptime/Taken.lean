@@ -10,10 +10,10 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.typeName MojoGrimoire.Comptime.paramFor MojoGrimoire.Comptime.hiddenFor
+:::readable MojoGrimoire.Comptime.typeName MojoGrimoire.Comptime.resultOf MojoGrimoire.Comptime.paramFor MojoGrimoire.Comptime.hiddenFor
 *Definition: names of captures.* Each variable that a closure captures has a name in
 it, which is that of the variable, and a name for its type. Where one of the captures is a pointer, the parameters
-for what the closure refers to have names of their own.
+for what the closure refers to have names of their own. The result of a `lambda` whose type may name a parameter in brackets is `type_of(e)`, for its expression `e`.
 :::
 
 :::readable MojoGrimoire.Comptime.Taken MojoGrimoire.Comptime.addTaken MojoGrimoire.Comptime.takenBy
@@ -34,6 +34,7 @@ list, but it has no member and no operator, and converts to no other type.
 
 ```pins
 MojoGrimoire.Comptime.typeName 16823587165906650300
+MojoGrimoire.Comptime.resultOf 6855757192430835549
 
 MojoGrimoire.Comptime.paramFor 3293596612488652
 

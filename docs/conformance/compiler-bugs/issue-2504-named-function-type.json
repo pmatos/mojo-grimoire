@@ -10,7 +10,7 @@
   "reproducer": "comptime Fold = def(Int, Int) thin -> Int\n\ndef fold(a: Int, b: Int, merge: Fold) -> Int:\n    return merge(a, b)\n\ndef main():\n    print(fold(1, 2, lambda x, y: x + y))\n",
   "compiler": "rejects the lambda: `value passed to 'merge' cannot be converted from lambda expression to 'Fold'`, with the note that 'Fold' is aka 'def(Int, Int) thin -> Int'",
   "fixed": "prints `3`, as it does with the type written out",
-  "model": "rejects the lambda with `typeMismatch`, as the compiler does",
+  "model": "does what `fixed` says",
   "upstream": {
     "status": "unfiled",
     "draft": null,

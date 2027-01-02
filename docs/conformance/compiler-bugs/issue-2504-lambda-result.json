@@ -10,7 +10,7 @@
   "reproducer": "def main():\n    var f = lambda [n: Int](x: Int): Array[Int, n](fill=x)\n    print(f[2](7))\n",
   "compiler": "fails after checking, with `redeclaration of parameter \"n\"`; as a `comptime` constant, with `'pop.stack_allocation' op invalid use of parameter with no declaration \"n\"`",
   "fixed": "prints `[7, 7]`, as it does with `-> Array[Int, n]` written",
-  "model": "rejects the program with `typeMismatch`, as the compiler does",
+  "model": "does what `fixed` says",
   "upstream": {
     "status": "unfiled",
     "draft": null,

@@ -1,0 +1,7 @@
+{
+  "program": 181462646963110,
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "implicitCopy",
+  "diagnostic": "value of type 'def() -> Int' cannot be implicitly copied, it does not conform to 'ImplicitlyCopyable'"
+}

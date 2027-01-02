@@ -10,7 +10,7 @@
   "reproducer": "def main():\n    var xs: List[Int] = [1, 2]\n    var count = lambda {var xs^} -> Int: len(xs)\n    print(count())\n",
   "compiler": "rejects the program: `value of type 'def() -> Int' cannot be implicitly copied, it does not conform to 'ImplicitlyCopyable'`",
   "fixed": "prints `2`, as it does with `var count = (lambda {var xs^} -> Int: len(xs))^` and with a nested `def`",
-  "model": "rejects the program with `implicitCopy`, as the compiler does",
+  "model": "does what `fixed` says",
   "upstream": {
     "status": "unfiled",
     "draft": null,

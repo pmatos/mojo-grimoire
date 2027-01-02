@@ -60,21 +60,17 @@ said there of a `lambda`, a closure or a generic function in general is not repe
    list says (`lg_capture`, `lg_capture_mut`, `lg_mut_capture_twice`,
    `lg_empty_captures`, `lg_exclusivity`, `lg_capture_dies`). A parameter in the brackets
    is no capture, and hides an outer name (`lg_shadow`, `lg_capture_names_param`).
-5. **A `lambda` is copied, not moved, where a value is taken**: in a `var`, for a `var`
-   argument, in a field, an `Optional` or a list literal. So one that owns something that is
-   not `ImplicitlyCopyable`, such as `{var xs^}` of a `List`, is `implicitCopy`
-   there (`lg_capture_move`, `lg_move_list_plain`, `lg_move_list_optional`,
-   `lg_plain_list_var_arg`, `lg_plain_list_field_var`, `lg_owner_fieldwise`,
-   `lg_owner_default_capture`, `lg_owner_unique_reg*`). A `^` after it moves it,
-   `var f = (lambda {var xs^}: len(xs))^` (`lg_owner_*_tail*`,
+5. **A `lambda` is a new value, which moves where a value is taken**: in a `var`, for a `var`
+   argument, in a field, an `Optional` or a list literal. The compiler copies it there, so for it
+   one that owns something not `ImplicitlyCopyable`, such as `{var xs^}` of a `List`, is `implicitCopy`,
+   a compiler bug ([D-0039](../../../docs/conformance/decision-log-d0039.md), [programs](../../conformance/functions/lambda_d0039.cases.json)).
+   A `^` after it does nothing more, `var f = (lambda {var xs^}: len(xs))^` (`lg_owner_*_tail*`,
    `lg_plain_list_var_arg_tail`). It is fine called where it stands, as a read, `mut` or `ref`
    argument, in a `ref`, or thrown away (`lg_move_list_direct`,
    `lg_capture_move_passed`, `lg_owner_mut_arg`, `lg_owner_ref_arg`,
    `lg_move_list_ref`, `lg_owner_discard`), and so is the same `def`
    (`lg_capture_move_def`, `lg_def_list_var_arg`). This holds with and without brackets,
    and when the copy is allowed none is seen to run (`lg_var_arg_string_copies`).
-   A likely compiler bug
-   ([record](../../../docs/conformance/compiler-bugs/issue-2504-lambda-owner-copied.json)).
 6. **The body** is checked where the `lambda` stands, used or not
    (`lg_body_error_unused`, `lg_order_*`). A constant in a function is checked when it
    is first used, or at the end of the function, as any constant
@@ -134,12 +130,16 @@ said there of a `lambda`, a closure or a generic function in general is not repe
 
 ## Left out
 
-A likely compiler bug with a record:
-a `lambda` with no `-> R` whose result names a parameter of its brackets,
-`lambda [T: K](x: T): x`
-([record](../../../docs/conformance/compiler-bugs/issue-2504-lambda-result.json)):
-the compiler makes invalid code, or rejects every call. With the result written,
-or taken from the context, it works.
+A `lambda` with no `-> R` whose result names a parameter of its brackets, `lambda [T: K](x: T): x`: the
+compiler makes invalid code, or rejects every call, a compiler bug ([D-0040](../../../docs/conformance/decision-log-d0040.md),
+[programs](../../conformance/functions/lambda_d0040.cases.json)). For the model it has the type of its body, as if it were written.
+With the result written, or taken from the context, it works for both.
+
+A `lambda` with brackets and no `-> R` whose brackets are given where it stands,
+`(lambda [n: Int](a: Int): a + n)[3](4)`: the compiler calls it "not subscriptable", a likely compiler bug
+([record](../../../docs/conformance/compiler-bugs/issue-2504-lambda-called-in-place.json)). With `-> Int`, with the
+`lambda` in a variable or a constant first, or with a default value for `n` and no brackets, it
+works (`lg_direct_bracket*`).
 
 ## Forms the parser rejects
 
@@ -170,8 +170,7 @@ no type, which is `typeMismatch` after the errors of the names in it, also in a 
 
 All five steps of the loop are done for most of the rules A to E. `behind.json` here and in the four other
 directories lists what the model still gets wrong, and the status of each directory says why.
-Here that is four probes. `fw_claimed_by_name` gives a plain function with a
-`where` for a bound, as `fw_nonthin_plain_*` of [lambda-forms-types](../lambda-forms-types/README.md) do.
+Here that is eight probes. Five, `lg_direct_bracket*`, are the last bug under "Left out" (#177).
 `fa_len_trait` and `fa_values_trait` write a list of a trait inside an expression,
 `len(List[Copyable]())`, which the model accepts, or rejects for its values, as it did before
-this feature. `lg_target_returned` has another first error than that of the syntax. These three wait under #2501.
+this feature. `lg_target_returned` has another first error than that of the syntax. The other three wait under #2501.

@@ -1,16 +1,14 @@
 # D-0042 in detail: a `lambda` without types for a function type given by a name
 
-[The D-0042 ruling](decision-log.md#d-0042-a-lambda-without-types-for-a-function-type-given-by-a-name-provisional)
-lands before the change of the model that follows it, which lists the programs.
+[The D-0042 ruling](decision-log.md#d-0042-a-lambda-without-types-for-a-function-type-given-by-a-name-provisional),
+with its programs and the evidence.
 
 ## Summary
 
 - Date: 2026-12-30, written down on 2027-01-02
 - Mojo release and commit: nightly 1.4.0.dev2026121305 (`bc7fccf2`)
-- Programs: `ld_named_thin_call`, `ld_named_thin_param`, `ld_named_bound_thin`, `ld_named_bound`,
-  `ld_named_bound_call`, `ld_named_bound_default_only`, `ld_named_context_some`,
-  `ld_named_context_and_names`, `ld_named_context_field` and `ld_named_context_append` of
-  [lambda-forms-defaults](../../tests/sweep/lambda-forms-defaults/README.md).
+- Programs: the 18 of [lambda_d0042.cases.json](../../tests/conformance/functions/lambda_d0042.cases.json), which
+  `known.json` lists.
 - Compiler: rejects a `lambda` with no types for an argument of type `Fold`, for a bound
   `F: Fold`, for a parameter in brackets and as the default value of an argument bounded by `F: Fold`.
 - Model: gives the `lambda` the types of the function type that the name stands for.

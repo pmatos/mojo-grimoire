@@ -102,10 +102,10 @@ def openType (_r : Reader) (sc : Scope) (k : Name) : M Name := do
   -- A claim of the type is about its brackets.
   if let .fn ps .. := t then if let some p := ps.formals.find? fun p => p.name != "" && sig.claims.any (Expr.names p.name) then
     reject sc (.valueAsType p.name)
-  if (sig.params.countP (·.name.startsWith "$p")) > 1 then reject sc (.duplicate "")
-  -- A parameter with no name is given by position only, so it stands alone or before a `/`.
-  if sig.params.length > 1 then if let some p := sig.params.find? fun p => p.name.startsWith "$p" && p.kind != .positional then
-    reject sc (.invalidParameter p.name)
+  -- A parameter with no name is given by position only, so no other has a name, or it stands before a `/`.
+  let unnamed (p : CtParam) : Bool := p.name.startsWith "$p"
+  if let some p := sig.params.find? fun p => unnamed p && p.kind != .positional then
+    if p.kind != .either || !sig.params.all unnamed then reject sc (.invalidParameter p.name)
   let around := around.foldl (fun acc (x, m) => if acc.any (·.1 == x) then acc else acc ++ [(x, m)]) []
   let key := if around.isEmpty then k else
     s!"{k}{aroundMark}{", ".intercalate (around.map fun (x, m) => s!"{x} = {meaningText st.table m}")}"

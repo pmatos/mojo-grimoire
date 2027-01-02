@@ -62,19 +62,21 @@ This rule explains the recorded result of every probe in this folder.
 6. The default is made anew for each call and its body runs when `g` is called
    (`ld_default_calls_global`, `ld_order`).
 
-## A name for a function type gives no types in a call
+## A name for a function type
 
-With `comptime Fold = def(Int, Int) thin -> Int`, a `lambda` with no types is
-accepted for a variable, a result, a default value or the element of a list of type `Fold`
-(`ld_named_thin_variable`, `ld_named_context_result`,
-`ld_named_thin_default_only`, `ld_named_context_list`), but not as an argument of
-type `Fold` or bound `F: Fold`, nor as the default of an argument of bound `F: Fold`
-(`ld_named_thin_call`, `ld_named_context_append`, `ld_named_bound_call`,
-`ld_named_bound_default_only`). `F: Fold & Copyable` gives them again
-(`ld_named_context_and`, `ld_named_and_bound`), unless that is behind a name too
-(`ld_named_context_and_names`). A `lambda` with its types is always accepted. This is
-a likely compiler bug
-([record](../../../docs/conformance/compiler-bugs/issue-2504-named-function-type.json)).
+With `comptime Fold = def(Int, Int) thin -> Int`, a `lambda` with no types takes them from `Fold` wherever
+the type itself would give them: for a variable, a result, a default value, the element of a list
+(`ld_named_thin_variable`, `ld_named_context_result`, `ld_named_thin_default_only`, `ld_named_context_list`), a bound
+`F: Fold & Copyable` (`ld_named_context_and`, `ld_named_and_bound`), an argument of type `Fold` or bound `F: Fold`, and
+the default of one. The compiler rejects the last three, and a name for `Fold & Copyable`, a compiler bug
+([D-0042](../../../docs/conformance/decision-log-d0042.md), [programs](../../conformance/functions/lambda_d0042.cases.json)).
+
+## Arguments
+
+`append` and `insert` of a `List[def(Int, Int) thin -> Int]`, and the constructor of a struct or a list,
+give the types as any call does (`ld_append`, `ld_insert`, `ld_list_argument`). A conditional value does not: with a
+`lambda` that leaves out a type in a branch, it is `invalidType` as an argument, in parentheses or brackets, though a
+declared variable gives the types (`ld_conditional_*`).
 
 ## Errors
 
@@ -105,5 +107,5 @@ The model follows the rule. `behind.json` lists what it still gets wrong:
   a `lambda` that is given work (`ld_getitem_method`, `ld_getitem_given`). `ld_mut_param`: the body uses
   `x.__iadd__` of a number. Both under #2501.
 - Another class, or an error that comes later than another one:
-  `ld_nested_bad_order_second`, `ld_nested_captures`, `ld_self_ref`, under #2501, and `ld_named_context_append`.
+  `ld_nested_bad_order_second`, `ld_nested_captures`, `ld_self_ref`, under #2501.
   `ld_mut_arg_default` is a syntax error for the model too.
