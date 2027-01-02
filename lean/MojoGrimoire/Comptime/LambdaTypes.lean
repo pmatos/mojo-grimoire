@@ -29,14 +29,24 @@ def usesName (x : Name) (e : Expr) : Bool :=
   Expr.names x e || e.lambda?.any fun (h, _) =>
     (h.result :: h.raises.type :: h.params.map (·.ty)).any (Print.tyText · |> mentions x)
 
-/-- The function type that the constant `k` of the file of `p` names, if it is one. -/
-def functionConstant? (p : Program) (k : Name) : Option Ty := do
-  let c ← p.constants.find? fun c => c.owner.isNone && c.name == k && c.sig.params.isEmpty
-  match ← c.value with
-  | .call "$type" [.list (.struct x) []] => traitType? x
-  | .call "$type" [.list t []] => guard (t matches .fn ..); some t
-  | .place (.var x) => traitType? x
-  | _ => none
+/-- The function type that the constant `k` of the file of `p` names, itself, through another constant or beside
+other traits, if it names one. -/
+def functionConstant? (p : Program) (k : Name) : Option Ty := go 100 k
+where
+  go : Nat → Name → Option Ty
+    | 0, _ => none
+    | n + 1, k => do
+      let c ← p.constants.find? fun c => c.owner.isNone && c.name == k && c.sig.params.isEmpty
+      match ← c.value with
+      | .call "$type" [.list t@(.fn ..) []] => some t
+      | .call "$type" [.list (.struct x) []] | .place (.var x) => traitType? x <|> go n x
+      | _ => ((traitsIn p 100 (.place (.var k))).getD []).findSome? traitType?
+
+/-- The type `t` of a parameter of a declaration with the parameters in brackets `sig`, with the function types that
+constants in it name in place of their names (D-0042). -/
+def withNamedFunctions (p : Program) (sig : CtSig) (t : Ty) : Ty :=
+  let named := ((Ty.structNames t).filter fun x => !sig.params.any (·.name == x)).filterMap fun x => (functionConstant? p x).map (x, ·)
+  if named.isEmpty then t else Ty.substStructs named t
 
 /-- The `lambda` `e` with what the function type `t`, which is expected of it, gives: the types and
 the conventions of its parameters, its result and what it raises, each where the `lambda` leaves it
@@ -96,10 +106,9 @@ def openText? (sig : CtSig) (t : Ty) : Option Name :=
   | _ => none
 
 /-- The function type that bounds the parameter in brackets of `sig` that the
-type `t` is, if one does. A constant that names it counts only beside another trait. -/
+type `t` is, if one does, also by the name of a constant (D-0042). -/
 def boundType (p : Program) (sig : CtSig) (t : Ty) : Option Ty :=
-  let read (ks : List Name) : Option Ty :=
-    ks.findSome? fun k => traitType? k <|> if ks.length > 1 then functionConstant? p k else none
+  let read (ks : List Name) : Option Ty := ks.findSome? fun k => traitType? k <|> functionConstant? p k
   match t with
   | .struct x => do
     if let some ks := someBounds? x then return ← read ks
@@ -113,10 +122,7 @@ declaration gives it. -/
 def typedDefault (p : Program) (sig : CtSig) (t : Ty) (e : Expr) : Expr :=
   if !leavesTypes e then e else
   if let some k := openText? sig t then withOpenTypes k e else
-  let named? := match t with
-    | .struct x => functionConstant? p x
-    | _ => none
-  withTypes ((boundType p sig t <|> named?).getD t) e
+  withTypes ((boundType p sig t).getD (withNamedFunctions p sig t)) e
 
 /-- The default values `ds` of the parameters `ps` of such a declaration. -/
 def typedDefaults (p : Program) (sig : CtSig) (ps : List Param) (ds : List (Name × Expr)) : List (Name × Expr) :=

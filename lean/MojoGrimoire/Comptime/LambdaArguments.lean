@@ -44,7 +44,8 @@ expects where the parameter has the type `t`, and the parameters in brackets of 
 tells. -/
 def expectedLambda (r : Reader) (sc : Scope) (c : LambdaCallee) (filled : List (Ty × Expr)) (t : Ty) :
     M (Ty × List Name) := do
-  let t := (boundType (← get).source c.sig t).getD t
+  let source := (← get).source
+  let t := (boundType source c.sig t).getD (withNamedFunctions source c.sig t)
   let open_ := (c.sig.params.map (·.name)).filter fun x => Print.tyText t |> mentions x
   if open_.isEmpty && c.known.isEmpty then return (t, [])
   let known ← toldBy r sc c filled
@@ -54,17 +55,6 @@ def expectedLambda (r : Reader) (sc : Scope) (c : LambdaCallee) (filled : List (
   match (r.ty own t).run (← get) with
   | .ok (t, _) => pure (t, [])
   | .error _ => pure (t, open_)
-
-/-- Whether a function type stands behind the name of a constant as the type `t` of a parameter, or
-as the only bound of it: that gives a `lambda` no types. -/
-def behindName (p : Program) (sig : CtSig) (t : Ty) : Bool :=
-  let isNamed (k : Name) : Bool := (functionConstant? p k).isSome ||
-    ((traitsIn p 100 (.place (.var k))).getD []).any isFunctionTrait
-  match t with
-  | .struct x => match someBounds? x with
-    | some ks => ks.any isNamed
-    | none => (functionConstant? p x).isSome || (sig.params.find? (·.name == paramName x)).any (·.bounds.any isNamed)
-  | _ => false
 
 /-- The function type with parameters in brackets that bounds the type `t` of a parameter of `c`, if
 one does, in the call that `toldBy` describes. -/
@@ -136,6 +126,8 @@ def withLambdas (r : Reader) (sc : Scope) (callees : M (List LambdaCallee)) (arg
       let written := ((← get).openTypes.lookup k).elim 0 fun (sig, _) => sig.params.countP (!isOpened ·.name)
       if h.brackets.length != written then reject sc (.typeMismatch t .unknown)
     if !leavesTypes e then return a
+    -- A conditional value gets no types from the parameter that it is for.
+    if e matches .call "$if" _ then reject sc (.invalidType .unknown)
     if st.opens then if let some k ← openBound? r sc c given t then
       let names := (((← get).openTypes.lookup k).map (·.2.2.2)).getD []
       let e := withOpenTypes (writtenOpen k) e names
@@ -145,7 +137,7 @@ def withLambdas (r : Reader) (sc : Scope) (callees : M (List LambdaCallee)) (arg
       return x.elim e (keywordArg · e)
     let (want, unknown) ← expectedLambda r sc c given t
     let e := withTypes want e unknown
-    if leavesTypes e && (e.lambda?.isSome || behindName source c.sig t || isInit c) then
+    if leavesTypes e && (e.lambda?.isSome || isInit c) then
       reject sc (if isInit c then .noMatchingInit (.struct c.owner) else .typeMismatch t .unknown)
     pure (x.elim e (keywordArg · e))
   let some (c, given) := fitting.head? | do
@@ -257,16 +249,21 @@ def methodsOf (m : Name) (t : Option Ty) : M (List LambdaCallee) := do
     | some (s, _) => source.structs.filter (·.name == s)
     | none => source.structs
   pure <| structs.flatMap fun sd =>
+    let around := ((signature? source sd.name).getD {}).params
+    -- A call through the type has no value to tell what `Self` is.
+    let known := if own?.isEmpty && around.isEmpty then [("Self", .type (.struct sd.name))] else own?
     ((sd.methods.filter (·.name == m)).zipIdx.map fun (fd, k) =>
       let own := (signature? source (signatureKey (some sd.name) m k)).getD {}
       { key := sd.name ++ "." ++ overloadName m k, owner := sd.name
         params := if sd.statics.contains (overloadName m k) then fd.params else fd.params.drop 1
-        sig := { own with params := own.params ++ ((signature? source sd.name).getD {}).params }
-        known := own? })
+        sig := { own with params := own.params ++ around }
+        known })
 
 /-- The declarations that the call `p.m` may run with a receiver of the type `t`, if that is known: the
 methods `m`, or the constant `m` of a type, as `withLambdas` takes them. -/
 def memberCallees (r : Reader) (sc : Scope) (p : Place) (m : Name) (t : Option Ty) : M (List LambdaCallee) := do
+  if let some (.list u) := t then
+    return ((Check.listMethod u m 1).map fun s => { key := "", owner := "", params := s.params : LambdaCallee }).toList
   let methods ← methodsOf m t
   if !methods.isEmpty then return methods
   constantCallees r sc (← r.known { sc with static := true } (.field p m))

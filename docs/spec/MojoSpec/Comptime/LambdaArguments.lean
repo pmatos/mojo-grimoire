@@ -17,7 +17,9 @@ and these would give the `lambda` different types, the call is `ambiguousCall`, 
 constant that names a function, or is a `lambda`, gives the types as that function does. A function with parameters in brackets is
 an argument where a function type with brackets bounds the type of the parameter. A `lambda` given for one writes as many parameters in brackets as
 the type does, or it is `typeMismatch`: `def(Some[K])` writes none. So is a `lambda` that leaves out a type where the parameter has no function type, or one with
-another number of arguments. Where several declarations may run and none takes it, or it fits no initializer of a struct, it is `noMatchingInit`.
+another number of arguments. Where several declarations may run and none takes it, or it fits no initializer of a struct, it is `noMatchingInit`. The methods of a list, such as
+`append`, give types as those of a struct do. A conditional value takes none from a parameter: `f(a if c else b)` with a `lambda` that leaves out
+a type is `invalidType`.
 :::
 
 :::readable MojoGrimoire.Comptime.toldBy MojoGrimoire.Comptime.expectedLambda
@@ -25,21 +27,16 @@ another number of arguments. Where several declarations may run and none takes i
 `def m[T: Copyable, F: def(T) -> T](x: T, f: F)`. The brackets of the call and its other arguments give these. A `lambda` takes no type that names one that nothing tells.
 :::
 
-:::readable MojoGrimoire.Comptime.behindName
-*Rule: a name for the function type.* A `comptime` name of a function type, as the type of the parameter or as its only bound, gives
-a `lambda` no types: one that leaves out a type is `typeMismatch` there, and `noMatchingInit` for an initializer.
-:::
-
 ```pins
 MojoGrimoire.Comptime.LambdaCallee 13427912119416321599
 
-MojoGrimoire.Comptime.withLambdas 2374444038178012090
+MojoGrimoire.Comptime.withLambdas 7111472068507624518
 
 MojoGrimoire.Comptime.calleesOf 4640516600052240885
 
 MojoGrimoire.Comptime.familyCallees 9735989061935863579
 
-MojoGrimoire.Comptime.methodsOf 9964644053478164836
+MojoGrimoire.Comptime.methodsOf 17821025028375298133
 
 MojoGrimoire.Comptime.typeCallees 14987668841689679266
 
@@ -51,15 +48,14 @@ MojoGrimoire.Comptime.openBound? 9541348052446652852
 
 MojoGrimoire.Comptime.toldBy 5252826062120771963
 
-MojoGrimoire.Comptime.expectedLambda 7756634016799727902
+MojoGrimoire.Comptime.expectedLambda 608289613399130552
 
-MojoGrimoire.Comptime.behindName 1429515041498752300
 
 MojoGrimoire.Comptime.namedCallees 277092177679903134
 
 MojoGrimoire.Comptime.constantCallees 16200261562953700964
 
-MojoGrimoire.Comptime.memberCallees 17225215129383734893
+MojoGrimoire.Comptime.memberCallees 16162821877494737870
 
 MojoGrimoire.Comptime.Typed 11017299865104783062
 

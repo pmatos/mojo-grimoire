@@ -16,8 +16,8 @@ brackets, `f[3](4)`. It is a bound, alone or joined to others by `&`. `def[n: In
 value of it. The type of a variable, a field or an element cannot be one, an `arityMismatch`. A type or a constant around it may be named in it, and its value is
 then a part of the type. The name of a parameter where it is declared, and the words of a message or of a text, name nothing.
 
-Only a `thin` one may have a `where`, which is about its brackets: one that names an argument is `valueAsType`. A parameter may have no name and is then given by position. Of several parameters, one with no name stands before a `/`, and
-two with no name are `duplicate`.
+Only a `thin` one may have a `where`, which is about its brackets: one that names an argument is `valueAsType`. A parameter may have no name and is then given by position. Beside a parameter with a name, one with no name stands
+before a `/`, or it is `invalidParameter`.
 :::
 
 :::readable MojoGrimoire.Comptime.declareTyped
@@ -37,7 +37,7 @@ of the type must hold for it, as those of a declared function must.
 ```pins
 MojoGrimoire.Comptime.openFunction? 3140236968881404769
 
-MojoGrimoire.Comptime.openType 2720384396065001746
+MojoGrimoire.Comptime.openType 4406805278834309232
 
 MojoGrimoire.Comptime.typeParams 10017344842503435706
 

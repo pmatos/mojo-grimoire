@@ -1,0 +1,7 @@
+{"template": "../../sweep/lambda-forms/whole.template", "cases": [
+{"name": "lg_result_array_left", "statements": ["def main():\n    var f = lambda [n: Int](x: Int): Array[Int, n](fill=x)\n    print(f[2](7))\n"], "outcome": "rejected", "diagnostic": "redeclaration of parameter \"n\""},
+{"name": "lg_result_type_left", "statements": ["def main():\n    var same = lambda [T: ImplicitlyCopyable & Deinitable & Writable](x: T): x\n    print(same(3), same(\"a\"))\n"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__call__': value passed to 'x' cannot be converted from 'IntLiteral[3]' to 'T'"},
+{"name": "lg_result_open_copy", "statements": ["def main():\n    var same = lambda (x: Some[Copyable & Writable & Deinitable]): x.copy()\n    print(same(3))\n"], "outcome": "rejected", "diagnostic": "redeclaration of parameter \"x.T`2x\""},
+{"name": "lg_result_type_list", "statements": ["def main():\n    var two = lambda [T: Copyable & Deinitable & Writable](x: T): [x.copy(), x.copy()]\n    print(two(3), two(String(\"a\")))\n"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__call__': value passed to 'x' cannot be converted from 'IntLiteral[3]' to 'T'"},
+{"name": "lg_result_capture", "statements": ["def main():\n    var k = 5\n    var f = lambda [n: Int](x: Int) {imm k}: Array[Int, n](fill=x + k)\n    print(f[2](7))\n"], "outcome": "rejected", "diagnostic": "redeclaration of parameter \"n\""}
+]}

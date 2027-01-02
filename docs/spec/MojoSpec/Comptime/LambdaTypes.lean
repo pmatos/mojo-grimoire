@@ -10,11 +10,12 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.isUntyped MojoGrimoire.Comptime.leavesTypes MojoGrimoire.Comptime.withTypes MojoGrimoire.Comptime.functionConstant? MojoGrimoire.Comptime.boundType
+:::readable MojoGrimoire.Comptime.isUntyped MojoGrimoire.Comptime.leavesTypes MojoGrimoire.Comptime.withTypes MojoGrimoire.Comptime.functionConstant? MojoGrimoire.Comptime.withNamedFunctions MojoGrimoire.Comptime.boundType
 *Rule: the types that a function type gives.* `lambda (a): e` takes the types that it
 leaves out from the function type that is expected: also the convention of each parameter, the result, and
 whether it raises. It has as many parameters as that type, or it takes nothing. The type expected is that of the parameter that
-it is an argument for, or the function type that bounds this type. In a conditional value and in a list each `lambda` takes them.
+it is an argument for, or the function type that bounds this type.
+A `comptime` name for a function type is that type everywhere. In a conditional value and in a list each `lambda` takes them.
 :::
 
 :::readable MojoGrimoire.Comptime.openText? MojoGrimoire.Comptime.withOpenTypes MojoGrimoire.Comptime.withNames
@@ -38,9 +39,10 @@ argument takes the type of the `lambda` for `F`.
 ```pins
 MojoGrimoire.Comptime.withTypes 7548411102362999568
 
-MojoGrimoire.Comptime.functionConstant? 9035600921841657377
+MojoGrimoire.Comptime.functionConstant? 7895669051878271184
+MojoGrimoire.Comptime.withNamedFunctions 11510869198014592381
 
-MojoGrimoire.Comptime.boundType 13700230784461901342
+MojoGrimoire.Comptime.boundType 3608058673732990294
 
 MojoGrimoire.Comptime.openText? 10511293695253586435
 
@@ -48,7 +50,7 @@ MojoGrimoire.Comptime.withOpenTypes 3905335788928819686
 
 MojoGrimoire.Comptime.withNames 3640020111782439259
 
-MojoGrimoire.Comptime.typedDefault 9171022187048158234
+MojoGrimoire.Comptime.typedDefault 6945421114719421681
 
 MojoGrimoire.Comptime.typedDefaults 17258149989317116274
 

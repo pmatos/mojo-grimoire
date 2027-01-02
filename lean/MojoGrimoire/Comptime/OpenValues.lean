@@ -17,11 +17,9 @@ that captures nothing and runs its body. Gives none when it does not fit. -/
 def openValue? (r : Reader) (sc : Scope) (m : Meaning) (k : Name) : M (Option Expr) := do
   let some (want, _) ← openSignature? k | return none
   let some (have_, g, fd) ← openFunctionOf? sc m true | return none
-  -- A parameter in brackets that is a function fits no bound (`fp_function_param`).
-  let around : Scope := { names := have_.names, within := declScope g, static := true }
+  -- A parameter in brackets of a `thin` type is no closure.
   if (← get).typedFuns.contains g then return none
-  if ← have_.sig.params.anyM fun p => return (← paramTy r around p) matches some (.fn ..) then return none
-  if !(← fitsOpen r want have_ false) then return none
+  if !(← fitsOpen r want have_) then return none
   let st ← get
   let key := k ++ " " ++ meaningText st.table m
   if let some c := st.openValues.lookup key then return some (.call c [])

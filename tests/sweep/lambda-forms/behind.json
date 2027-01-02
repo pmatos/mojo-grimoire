@@ -3,7 +3,11 @@
   "behind": {
     "lambda-forms/fa_len_trait": 2501,
     "lambda-forms/fa_values_trait": 2501,
-    "lambda-forms/fw_claimed_by_name": 2504,
+    "lambda-forms/lg_direct_bracket": 177,
+    "lambda-forms/lg_direct_bracket_capture": 177,
+    "lambda-forms/lg_direct_bracket_none": 177,
+    "lambda-forms/lg_direct_bracket_plain": 177,
+    "lambda-forms/lg_direct_bracket_type": 177,
     "lambda-forms/lg_target_returned": 2501
   }
 }

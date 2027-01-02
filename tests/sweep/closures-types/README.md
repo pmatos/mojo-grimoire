@@ -215,8 +215,8 @@ A syntax error has no class, so these are not recorded here.
 
 ## Status
 
-See [closures](../closures/README.md#status). Of the 1,178 probes here, the
-model agrees with 1,156. The others are in this folder's `behind.json`. Those of a
+See [closures](../closures/README.md#status). Of the 1,129 probes here, the
+model agrees with 1,108. The others are in this folder's `behind.json`. Those of a
 `lambda` without types (#2501) need one thing that the model lacks: in a program with
 compile-time code, a type parameter told by a conversion, `T` by `3` for an
 `Optional[T]` (`lu_converted`, `lu_nested_list`, `da_converted_optional` of
