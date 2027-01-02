@@ -2,7 +2,7 @@
   "issue": 2504,
   "title": "a function with a `where` clause converts to a function-type bound that has none, and the clause is never checked",
   "ruled": "2026-12-30",
-  "decision_log": null,
+  "decision_log": "D-0038",
   "reference": {
     "release": "1.4.0.dev2026121305",
     "commit": "bc7fccf2"
@@ -27,6 +27,6 @@
   ],
   "confirmation": {
     "status": "pending",
-    "notes": "the human ruled on 2026-12-30, on #2504, that this is a compiler bug and that the model does what `fixed` says, once the bug has an entry in the decision log; provisional, until the human has discussed it with Modular"
+    "notes": "the human ruled on 2026-12-30, on #2504, that this is a compiler bug and that the model does what `fixed` says (D-0038); provisional, until the human has discussed it with Modular"
   }
 }

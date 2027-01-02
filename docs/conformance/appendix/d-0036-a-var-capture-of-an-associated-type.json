@@ -1,0 +1,11 @@
+{
+  "program": 140716981524127,
+  "outcome": "rejected",
+  "stdout": [],
+  "class": null,
+  "diagnostic": "cannot capture item because its type is not a parameter reference.",
+  "located": {
+    "line": 20,
+    "diagnostic": "cannot capture item because its type is not a parameter reference."
+  }
+}
