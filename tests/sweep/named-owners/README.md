@@ -42,3 +42,9 @@ use of `a`.
 
 In the model, `Slots.written` gives the places that such a type names to the live places of a statement, and
 `requireWritten` and `requireOwners` check that they hold a value.
+
+## Behind by a rule of another feature
+
+`no_param_generic` is behind under #2501: a generic function, `def g[T: Copyable](x: T)`, that finds `T` from its argument
+does not take a struct whose origin is a variable. It fails for a variable `v` of that type too, and is fine when the
+call names the type, `g[V[origin_of(a)]](…)`.
