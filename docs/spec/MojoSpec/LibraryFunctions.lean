@@ -30,6 +30,7 @@ import MojoSpec.Check.MathTypes
 import MojoSpec.Parse.SmallSource
 import MojoSpec.Parse.NumericSource
 import MojoSpec.Parse.BaseSource
+import MojoSpec.Parse.VectorMemorySource
 import MojoSpec.Parse.LockSource
 import MojoSpec.Parse.LoggerSource
 import MojoSpec.Comptime.LibraryExtensions
