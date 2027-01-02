@@ -68,6 +68,45 @@ def mutBound? (o : Name) (t : Ty) : Option (PointerKind × Option Name) :=
     | m => if Name.isIdentifier m then some (.same [openRoot o], some m) else none
   | _ => none
 
+/-- The origin parameters, `[o: Origin]`, among the parameters in brackets `ps`, each with what a
+pointer with it may do, and the others. The parameter `m` of `[m: Bool, //, o: Origin[mut=m]]` goes with them. -/
+def splitOrigins (ps : List CtParam) : List (Name × PointerKind) × List CtParam :=
+  let bound (p : CtParam) : Option (PointerKind × Option Name) :=
+    if p.default.isSome then none
+    else if p.ty == .unknown then (originBound? p.name p.bounds).map (·, none) else mutBound? p.name p.ty
+  let muts := ps.filterMap fun p => (bound p).bind (·.2)
+  (ps.filterMap fun p => (bound p).map (p.name, ·.1),
+    ps.filter fun p => (bound p).isNone && !(muts.contains p.name && p.bounds == ["Bool"]))
+
+/-- Reads the origin in brackets after the `ref` of a parameter of a function type, if one is written: `_`, or a
+parameter of the type. -/
+def refOrigin : P Unit := do
+  unless ← acceptSym "[" do return
+  let .ident x ← next | fail "an origin that is no name"
+  unless x == "_" || ((← get).originParams.lookup x).isSome do fail s!"the origin `{x}` in a function type"
+  expectSym "]"
+
+/-- Whether a function type with the parameters `origins` and `others` in brackets means the same with `_` for each
+origin, where `written` is what follows the brackets. The parameters with no name come after those in brackets, so the
+only origin in brackets stands in one place, before every `_` and every other `ref`. -/
+def originsComeFirst (origins : List (Name × PointerKind)) (others : List CtParam) (written : List Tok) : Bool :=
+  match origins with
+  | [] => true
+  | [(o, _)] =>
+    let before := written.takeWhile (· != .ident o)
+    let before := match before.reverse with
+      | .sym "[" :: .ident "ref" :: rest => rest
+      | rest => rest
+    others.isEmpty && written.count (.ident o) ≤ 1 && !before.contains (.ident "_") && !before.contains (.ident "ref")
+  | _ => false
+
+/-- The type `t` of a parameter of a function type with the origin parameters `own`, each of which is left
+to the argument, as `_` is. -/
+def withOpenOrigins (own : List (Name × PointerKind)) (t : Ty) : Ty :=
+  Check.mapOrigins (fun k o => match o with
+    | .parts [⟨x, _⟩] => if own.any (openRoot ·.1 == x) then (if k matches .same _ then .inferred else k, .open) else (k, o)
+    | o => (k, o)) t
+
 /-- Reads the rest of the name of an origin that starts with `x`: `Self.o` is
 the origin parameter `o` of the struct being read, and so is `self.o` with nothing after it. -/
 def originName (x : Name) : P Name := do

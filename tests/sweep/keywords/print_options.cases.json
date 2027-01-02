@@ -1,0 +1,17 @@
+{"template": "whole.template", "cases": [
+{"name": "po_static_sep_end", "statements": ["def main():\n    var s: StaticString = \"-\"\n    print(1, 2, sep=s, end=s)\n    print()\n    print(String(1, 2, sep=s))\n"], "outcome": "finished", "stdout": ["1-2-", "1-2"]},
+{"name": "po_no_slice_method", "statements": ["def main():\n    var s = String(\"a-b\")\n    print(1, 2, sep=s.as_string_slice())\n"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'String' value has no attribute 'as_string_slice'"},
+{"name": "po_view_sep", "statements": ["def main():\n    var s = String(\"a-b\")\n    print(1, 2, sep=s[byte=1:2])\n"], "outcome": "finished", "stdout": ["1-2"]},
+{"name": "po_string_in_string", "statements": ["def main():\n    var s = String(\"a-b\")\n    print(String(1, 2, sep=s))\n"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "po_view_in_string", "statements": ["def main():\n    var s = String(\"a-b\")\n    print(String(1, 2, end=s[byte=1:2]))\n"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "po_number_sep", "statements": ["def main():\n    print(1, 2, sep=3)\n"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'print': value passed to 'sep' cannot be converted from 'IntLiteral[3]' to 'StringSpan[sep.origin]', it depends on an unresolved parameter 'origin_of(sep.origin)'"},
+{"name": "po_element_sep", "statements": ["def main():\n    var s = [StaticString(\"x\"), \"y\"]\n    print(1, 2, sep=s[0], end=s[1])\n"], "outcome": "finished", "stdout": ["1x2y"]},
+{"name": "po_constant_sep", "statements": ["comptime s: StaticString = \"-\"\ndef main(): print(1, 2, sep=s)\n"], "outcome": "finished", "stdout": ["1-2"]},
+{"name": "po_param_sep", "statements": ["def g[s: StaticString](): print(1, 2, sep=s)\ndef main(): g[\"-\"]()\n"], "outcome": "finished", "stdout": ["1-2"]},
+{"name": "po_param_default_sep", "statements": ["def g[s: StaticString = \"-\"](): print(1, 2, sep=s)\ndef main(): g()\n"], "outcome": "finished", "stdout": ["1-2"]},
+{"name": "po_argument_sep", "statements": ["def g[n: Int](s: StaticString): print(1, 2, sep=s)\ndef main(): g[1](\"-\")\n"], "outcome": "finished", "stdout": ["1-2"]},
+{"name": "po_param_default_end", "statements": ["def g[s: StaticString = \"-\"](): print(1, 2, end=s)\ndef main(): g()\n"], "outcome": "finished", "stdout": ["1 2-"]},
+{"name": "po_param_variable", "statements": ["def g[s: StaticString = \"-\"]():\n    var t = s\n    print(1, 2, sep=t)\n    print(s, s.byte_length())\ndef main(): g()\n"], "outcome": "finished", "stdout": ["1-2", "- 1"]},
+{"name": "po_string_param_sep", "statements": ["def g[s: String = \"-\"](): print(1, 2, sep=s)\ndef main(): g()\n"], "outcome": "finished", "stdout": ["1-2"]},
+{"name": "po_named_param_sep", "statements": ["def g[n: Int, *, sep: StaticString = \"-\"](x: Int): print(x, n, sep=sep)\ndef main():\n    g[2](1)\n    g[3, sep=\"+\"](4)\n"], "outcome": "finished", "stdout": ["1-2", "4+3"]}
+]}

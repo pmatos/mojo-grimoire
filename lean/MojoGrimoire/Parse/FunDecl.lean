@@ -55,15 +55,11 @@ def receiverFirst (own : Conv) (m : Markers) (ps : List Param) : List Param × M
 /-- Takes the origin parameters, `[o: Origin]`, from the parameters in
 brackets `ps`, and records what a pointer with each may do
 (`PState.originParams`, #1822). A call gives them by the places and the
-pointers that it passes. The parameter `m` of
-`[m: Bool, //, o: Origin[mut=m]]` goes with them. -/
+pointers that it passes. -/
 def takeOrigins (ps : List CtParam) : P (List CtParam) := do
-  let bound (p : CtParam) : Option (PointerKind × Option Name) :=
-    if p.default.isSome then none
-    else if p.ty == .unknown then (originBound? p.name p.bounds).map (·, none) else mutBound? p.name p.ty
-  let muts := ps.filterMap fun p => (bound p).bind (·.2)
-  modify fun s => { s with originParams := (ps.filterMap fun p => (bound p).map (p.name, ·.1)) ++ s.ownOrigins }
-  pure (ps.filter fun p => (bound p).isNone && !(muts.contains p.name && p.bounds == ["Bool"]))
+  let (own, others) := splitOrigins ps
+  modify fun s => { s with originParams := own ++ s.ownOrigins }
+  pure others
 
 /-- The origin `os` of a function's result, in full. A reference to what is
 passed for a parameter with an origin of its own, among `refs`, is one to any

@@ -54,6 +54,13 @@ Without the decorator the last line is `noMatchingInit`, though the function giv
 number.
 :::
 
+:::readable MojoGrimoire.Comptime.conditionClaim
+*Definition: the claim of a condition.* It is what the condition says once its evaluated calls are replaced. A chain of
+comparisons claims each of them. In the branch that `comptime if c` chooses, `c`
+is known to hold, and in the other its opposite. After `comptime assert c`, `c`
+is known.
+:::
+
 ```pins
 MojoGrimoire.Comptime.placedAs 7507263692841700956
 
@@ -82,4 +89,6 @@ MojoGrimoire.Comptime.evaluatedIn 11805752353738814042
 MojoGrimoire.Comptime.namesIn 6812166051244423420
 
 MojoGrimoire.Comptime.evaluatedCalls 7375805816225359277
+
+MojoGrimoire.Comptime.conditionClaim 10348683468773387926
 ```

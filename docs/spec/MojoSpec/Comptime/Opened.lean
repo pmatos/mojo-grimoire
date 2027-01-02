@@ -70,6 +70,11 @@ a struct of its name, so in `def f[P: AnyType](x: P)` nothing is open.
 *Definition: the parameters of `Self`.* `Self.n` in a struct is the value that its parameter `n` has.
 :::
 
+:::readable MojoGrimoire.Comptime.openedClaims
+*Rule: what an open type asks.* A struct with a claim, `struct B[n: Int]() where n > 0`, may leave its parameter open in the
+type of an argument, `x: B[_]`. A value that is passed has met the claim, so the function may rely on it.
+:::
+
 ```pins
 MojoGrimoire.Comptime.selfParameters 6252740975843261584
 
@@ -103,7 +108,7 @@ MojoGrimoire.Comptime.openTy 1249163689553076385
 
 MojoGrimoire.Comptime.openedSig 4971939548240568913
 
-MojoGrimoire.Comptime.openedParams 8447450428033568161
+MojoGrimoire.Comptime.openedParams 3189898265552959906
 
 MojoGrimoire.Comptime.openedDecls 9956368010921736144
 
@@ -118,4 +123,6 @@ MojoGrimoire.Comptime.opensLibrary 4147736950007317273
 MojoGrimoire.Comptime.defaultedLibrary 10127242466798157981
 
 MojoGrimoire.Comptime.namesIndexType 7856463836393091816
+
+MojoGrimoire.Comptime.openedClaims 6979873566711137480
 ```

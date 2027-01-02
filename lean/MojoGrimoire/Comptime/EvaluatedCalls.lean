@@ -199,4 +199,8 @@ def evaluatedOutside (e : Expr) : M Expr := do
   let st ← get
   pure (evaluatedCalls { prog := st.source, envs := st.envs } e)
 
+/-- The claim that the condition `c`, which names nothing of compile-time
+code any more, makes. A chain of comparisons claims each of them. -/
+def conditionClaim (c : Expr) : M Claim := do pure (claimOf (← get).table (joinChains (← evaluatedOutside c)))
+
 end MojoGrimoire.Comptime

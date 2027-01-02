@@ -85,7 +85,11 @@ goes on with the statement before it in these cases:
 : when it is deeper
 
   after `return`, `raise`, `where`, a comma or an assignment, with any token; at a token
-  that carries on; and at a string after a string.
+  that carries on; and at a string after a string;
+
+: at the column of a `comptime` constant
+
+  at a string, where its value goes on: after an operator or right after the `=`.
 
 A line that starts with `;` goes on with the statement before it when it stands
 to the right of the limit of the block. Nothing goes on after a docstring or a
@@ -171,7 +175,7 @@ MojoGrimoire.Parse.Layout.opensSignature 2171511210049586809
 
 MojoGrimoire.Parse.Layout.needs 4839941292920532069
 
-MojoGrimoire.Parse.Layout.goesOn 7091561530870958465
+MojoGrimoire.Parse.Layout.goesOn 2675275368083490209
 
 MojoGrimoire.Parse.Layout.goesOnInGroup 15089466842149060909
 

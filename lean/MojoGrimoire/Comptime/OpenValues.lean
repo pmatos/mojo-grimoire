@@ -37,6 +37,8 @@ def openValue? (r : Reader) (sc : Scope) (m : Meaning) (k : Name) : M (Option Ex
     { name := c, fields := [], copying := .implicit, fieldwiseInit := false, init := some made, deinit := none
       methods := [call], registerPassable := true, conformances := [trivialTrait] }
   let method := c ++ ".__call__"
+  -- What the types of the arguments ask of the parameters that they leave open stays.
+  let claims := have_.sig.claims.filter fun c => (exprUses [] c).any isOpened
   let copied {α : Type} (table : List (Name × α)) : List (Name × α) := ((table.lookup g).map (method, ·)).toList
   let shift (m : Markers) : Markers := { m with slash := m.slash.map (· + 1), star := m.star.map (· + 1) }
   modify fun st => { st with
@@ -45,7 +47,7 @@ def openValue? (r : Reader) (sc : Scope) (m : Meaning) (k : Name) : M (Option Ex
     refs := (c, []) :: st.refs
     source := Program.indexed { st.source with
       structs := st.source.structs ++ [sd]
-      signatures := (method, { have_.sig with claims := [] }) :: st.source.signatures
+      signatures := (method, { have_.sig with claims }) :: st.source.signatures
       defaults := st.source.defaults ++ copied st.source.defaults
       markers := st.source.markers ++ (copied st.source.markers).map fun (x, m) => (x, shift m) } }
   let c ← requestStruct r c []
@@ -131,5 +133,26 @@ def openArgument? (r : Reader) (sc : Scope) (e : Expr) (k : Name) : M (Option Ex
   if (heldType? m).2.isSome then reject sc (.typeMismatch (.struct k) .unknown)
   let some e ← openValue? r sc m k | reject sc (.typeMismatch (.struct k) .unknown)
   pure (some e)
+
+/-- The type of the value `e` of compile time, when it is the name of a function of the program `out`. -/
+def namedFunctionTy? (out : Program) (e : Expr) : Option Ty :=
+  match e with
+  | .place (.var f) => (findFun out f).map (functionTy out)
+  | _ => none
+
+/-- The type `t`, written in brackets in the scope `sc`, as the parameter `p` has it, whose bounds are read in the
+scope `own`: where a function type bounds `p`, the type of a function of the program, `type_of(f)`, is that of `f` as a
+value of this function type (#2504). -/
+def typeAsBound (r : Reader) (sc own : Scope) (p : CtParam) (t : Ty) : M Ty := do
+  let some f := typedFunction? t | return t
+  let f : Expr := .place (.var f)
+  let ks ← boundsOf r own p
+  let st ← get
+  if let some k := ks.find? fun k => (st.openTypes.lookup k).isSome then
+    if let some (.call c _) ← openArgument? r { sc with names := [] } f k then return .struct c
+  else if ks.any isFunctionTrait then
+    let _ ← r.meaning { sc with names := [] } .unknown f
+    return (namedFunctionTy? (← get).out f).getD t
+  pure t
 
 end MojoGrimoire.Comptime

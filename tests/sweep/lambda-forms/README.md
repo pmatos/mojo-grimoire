@@ -170,9 +170,8 @@ no type, which is `typeMismatch` after the errors of the names in it, also in a 
 
 All five steps of the loop are done for most of the rules A to E. `behind.json` here and in the four other
 directories lists what the model still gets wrong, and the status of each directory says why.
-Here that is five probes: `lg_mixed_kinds` prints with `sep` of the type `StaticString` in brackets, which
-no function with brackets can do yet, a `lambda` or not. `fw_claimed_by_name` gives a plain function with a
+Here that is four probes. `fw_claimed_by_name` gives a plain function with a
 `where` for a bound, as `fw_nonthin_plain_*` of [lambda-forms-types](../lambda-forms-types/README.md) do.
 `fa_len_trait` and `fa_values_trait` write a list of a trait inside an expression,
 `len(List[Copyable]())`, which the model accepts, or rejects for its values, as it did before
-this feature. `lg_target_returned` has another first error than that of the syntax.
+this feature. `lg_target_returned` has another first error than that of the syntax. These three wait under #2501.
