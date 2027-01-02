@@ -18,14 +18,15 @@ are not known, the value is one of which only the normal form is known. A
 function is a value too. A value that a declaration gives whose signature has an error has that error.
 :::
 
-:::readable MojoGrimoire.Comptime.headOf MojoGrimoire.Comptime.memberMeaning MojoGrimoire.Comptime.knownStep
+:::readable MojoGrimoire.Comptime.claimedFunction MojoGrimoire.Comptime.headOf MojoGrimoire.Comptime.memberMeaning MojoGrimoire.Comptime.knownStep
 *Rule: names with brackets and members.* A name is looked up in the function,
 from the inside out, then among the constants, the structs, the traits and the
 functions of the file. A parameter of the struct around is `Self.x` and never `x`,
 which is an `unknownVariable` there even if the file declares an `x`.
 What follows a name is read from the left. When several
 functions share a name, brackets after it name one that has parameters in
-brackets: `f[Int]`. Several indices, or one by keyword, after a constant that is a value are
+brackets: `f[Int]`. A single function with a `where` and no brackets is a value
+as any other function is, where its claims hold. Several indices, or one by keyword, after a constant that is a value are
 a subscript, which the running program evaluates. A field of a
 constant is a constant: `N.x` makes a value of the field alone, so `N` need not
 be copied. The number in `Array[T, n]`, `StaticTuple[T, n]`,
@@ -64,7 +65,8 @@ parameter has none: `x.E` and `x.k` are `unknownAttribute` where `x` has the typ
 ```pins
 MojoGrimoire.Comptime.valueOf 6755069324284207447
 
-MojoGrimoire.Comptime.headOf 5985947019758891640
+MojoGrimoire.Comptime.headOf 17199562294145057165
+MojoGrimoire.Comptime.claimedFunction 3085407600989252249
 
 MojoGrimoire.Comptime.knownStep 7736659216731295821
 
