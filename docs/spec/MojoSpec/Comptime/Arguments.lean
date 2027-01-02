@@ -47,7 +47,7 @@ A conditional in brackets expects nothing of its arms, so `f[.a if c else .b]` i
 `caseWithoutType`.
 :::
 
-:::readable MojoGrimoire.Comptime.Start MojoGrimoire.Comptime.openFrom MojoGrimoire.Comptime.namesAround MojoGrimoire.Comptime.namedFunctionTy? MojoGrimoire.Comptime.givenValues MojoGrimoire.Comptime.bindParams
+:::readable MojoGrimoire.Comptime.Start MojoGrimoire.Comptime.openFrom MojoGrimoire.Comptime.namesAround MojoGrimoire.Comptime.givenValues MojoGrimoire.Comptime.bindParams
 *Rule: the parameters of a call.* What brackets have given before, as in
 `comptime g = f[3, _]`, stays. Then each parameter takes the first of these
 that there is: its argument in brackets, what inference finds, its default
@@ -89,7 +89,7 @@ MojoGrimoire.Comptime.misfit 15505489429590470649
 
 MojoGrimoire.Comptime.checkBounds 3564288485633040779
 
-MojoGrimoire.Comptime.argumentFor 14927839737204835828
+MojoGrimoire.Comptime.argumentFor 13574276936900316669
 
 MojoGrimoire.Comptime.bindParams 17004154727280696439
 
@@ -104,8 +104,6 @@ MojoGrimoire.Comptime.namesAround 5183501685315468305
 MojoGrimoire.Comptime.givenValues 15867656559686745183
 
 MojoGrimoire.Comptime.noBrackets 16671860234782589311
-
-MojoGrimoire.Comptime.namedFunctionTy? 12657558430978544564
 
 MojoGrimoire.Comptime.filledAt 17828967540209415453
 ```

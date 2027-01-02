@@ -56,6 +56,7 @@ import MojoSpec.Parse.ViewNames
 import MojoSpec.Parse.PointerInfer
 import MojoSpec.Parse.PointerOrigins
 import MojoSpec.Parse.WrittenOrigins
+import MojoSpec.Parse.BoundArguments
 import MojoSpec.Parse.PointerTemps
 import MojoSpec.Parse.GetterCalls
 import MojoSpec.Parse.MethodReferences
@@ -299,6 +300,8 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.PointerInfer "The types of pointers" MojoSpec.Parse.PointerInfer (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.WrittenOrigins "Reading what is no origin" MojoSpec.Parse.WrittenOrigins (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.BoundArguments "An origin left out inside brackets" MojoSpec.Parse.BoundArguments (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.PointerOrigins "Origins that a function declares" MojoSpec.Parse.PointerOrigins (level := 1)}
 

@@ -117,8 +117,8 @@ read or assigned.
 :::
 
 :::readable MojoGrimoire.Check.checkLayout MojoGrimoire.Check.finishText
-*Rule: the types of `sep` and `end`.* `print` takes a String or a string literal
-for each, and `String` a string literal alone, so no form of `String` matches a
+*Rule: the types of `sep` and `end`.* `print` takes a String, a `StaticString` or a part of a text
+for each, and `String` a string literal or a `StaticString`, so no form of `String` matches a
 String there. `sep` is checked before `end`, and both after the values, which may not
 be views and places that change one another (`checkViewAccess`).
 :::
@@ -168,7 +168,7 @@ MojoGrimoire.Check.checkWriters 1423773812322231888
 
 MojoGrimoire.Check.tupleIndexError 12100855453900809343
 
-MojoGrimoire.Check.checkLayout 15620758898923091229
+MojoGrimoire.Check.checkLayout 8036847945987260363
 
 MojoGrimoire.Check.finishText 8957734610484268520
 

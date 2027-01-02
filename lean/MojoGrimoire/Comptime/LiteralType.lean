@@ -39,6 +39,11 @@ def functionType (g : Name) : Ty :=
   -- The function that stands for one of the prelude (`MojoGrimoire.Parse.libraryValue`) has the type of that one.
   .struct s!"FunctionLiteral[{(g.dropSuffix? "__value").elim g (·.toString)}]"
 
+/-- The function of the program whose type is `t`, if it is the type of one (`functionType`). -/
+def typedFunction? (t : Ty) : Option Name := match t with
+  | .struct s => (s.dropPrefix? "FunctionLiteral[").bind fun rest => (rest.toString.dropSuffix? "]").map (·.toString)
+  | _ => none
+
 /-- The type of `None`, which is another one than `NoneType`. -/
 def typeOfNone : Ty := functionType "None"
 

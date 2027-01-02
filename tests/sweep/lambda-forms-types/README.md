@@ -165,13 +165,12 @@ it ran: 40 of 40 programs agree, and 16 are recorded.
 
 The model follows the rule. `behind.json` lists what it still gets wrong:
 
-- An origin among the parameters, as in [lambda-forms-open](../lambda-forms-open/README.md): `fp_origin_param`,
-  `fp_pointer_origin`, `fp_result_ref_unnamed`.
-- A value of such a type outside brackets: `fp_list_*`, `fp_var_named_given_thin`, `fw_runtime`, `fw_result_not_called`,
-  `fw_var_with_where`.
+- A value of such a type outside brackets, under #2501: `fp_list_*`, `fp_var_named_given_thin`, `fw_runtime`,
+  `fw_result_not_called`, `fw_var_with_where`. For the last two a `where` that does not hold is an error only at the
+  call, and the model says so where the type stands.
 - A plain function with a `where` given for a bound, `fw_nonthin_plain_*`. Three attempts failed, and #2570 says
-  what they were and asks how to go on. The type of a function in brackets,
-  `fp_explicit_type`; an argument whose type is a function type that is not `thin`, `fp_trait_param_plain`.
+  what they were and asks how to go on.
+- An argument whose type is a function type that is not `thin`, `fp_trait_param_plain`: an error only where it is called, under #2501.
 - What `main` gets wrong without such types too (#2501): a `ref` name of a value in registers whose type is a parameter
   (`fp_two_ref_names`, `fp_place_ref`), a struct that declares a function type which no other declaration writes (`fp_two_callable_struct`),
   and `k if c else j` of two functions with brackets as a constant (`fp_const_conditional`).
@@ -184,6 +183,6 @@ The model follows the rule. `behind.json` lists what it still gets wrong:
   outside the subset when one of them is more than a literal or a variable (`fp_order_*positional_only`), as they are for a closure on `main`.
 - A constant of such a type that names an overloaded function is `ambiguousCall`, for the use of the name, where the compiler
   says `typeMismatch` (`fp_held_const_overloads_ty`).
-- The text after an `else` at the end of a line at file scope, `fw_line_else_text`.
-- Another first error: `fw_first_error`, `fp_two_result_and_trait`. The messages of `fw_message_*`,
-  `fw_order_*`, `fw_nonthin_unused` and `fp_default_for_bound_is_a_type` have no class.
+- Another first error: `fw_first_error*`, `fp_two_result_and_trait`, `fw_order_nonthin_syntax`, under #2501, and
+  `fp_default_for_bound_is_a_type`, which the model accepts.
+- `fw_message_*` and `fw_order_message_syntax` are syntax errors for the model too, which this folder cannot say.

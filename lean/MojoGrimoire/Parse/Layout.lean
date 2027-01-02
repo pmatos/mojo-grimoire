@@ -211,7 +211,9 @@ the statement, outside brackets. -/
 def Layout.goesOn (st : Layout) (c : Nat) (next : Tok) : Bool :=
   if st.last == .newline || st.last == .sym ";" || st.opened.isSome || st.docstring then false
   else if next == .sym ";" then !((if st.oneLine then st.limit else st.blocks.head?.bind (·.limit)).any (c ≤ ·))
-  else if st.limit.any (c ≤ ·) then false
+  else if st.limit.any (c ≤ ·) then
+    -- A text may start a line at the column of a constant, whose value it goes on with.
+    st.head == .constant && c == st.column && (next matches .str _) && (st.needs next || st.last == .sym "=")
   else if st.head == .imports || st.head == .names || st.last == .ident "except" && next == .sym ":" || st.opensSignature next ||
       st.names && next != .sym "(" then false
   else

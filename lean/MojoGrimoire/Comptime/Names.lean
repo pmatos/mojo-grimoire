@@ -154,12 +154,29 @@ def compute (r : Reader) (sc : Scope) (m : Meaning) : M Meaning := do
   modify fun st => { st with open_ := st.open_.erase key, computed := (key, m) :: st.computed }
   pure m
 
+/-- The first name in the type `t` that nothing declares. -/
+def unknownIn (st : State) (t : Ty) : Option Name :=
+  (Ty.structNames t).find? fun s =>
+    s != "_" && s.all (fun c => c.isAlphanum || c == '_') && !st.source.structs.any (·.name == s) &&
+      nameError st.out true s matches some (.unknownVariable _)
+
+/-- The error of the function type `k`, which is a trait and the value of a constant in the scope `sc`:
+that of what it says, or a name in it that nothing declares. -/
+def traitError? (r : Reader) (sc : Scope) (k : Name) : M (Option CheckError) := do
+  if isOpenFunction k then
+    let .struct k := ← r.ty sc (.struct k) | return none
+    return ((← get).marks.lookup k).or (← r.typeError k)
+  let some t := traitType? k | return none
+  let st ← get
+  pure ((Ty.structNames t).findSome? fun x =>
+    if (sc.names.lookup x).isSome then none else (unknownIn st (.struct x)).map .unknownVariable)
+
 /-- Declares the function that checks the constant `m`, if there is none yet,
 and gives its name. A type that names a struct of the program is checked as
 that of a variable, but for `Never` and that of a literal, which nothing declares, and
 `type_of(e)`, which is checked where the variables of `e` are in scope. -/
 def checkerOf (r : Reader) (sc : Scope) (m : Meaning) : M Name := do
-  let .later key _ _ _ within _ := m | pure ""
+  let .later key _ _ names within _ := m | pure ""
   if let some f := (← get).checkers.lookup key then return f
   let around ← takeExtra
   let (f, i) ← declareCheck within.name .used []
@@ -174,8 +191,7 @@ def checkerOf (r : Reader) (sc : Scope) (m : Meaning) : M Name := do
           addExtra (.decl "check__type" (mapOrigins (fun k o => (k, if o matches .parts _ then .any else o)) t) none)
         if let .struct k := t then if let some e ← r.typeError k then addExtra (.expr (.call (← marked e) []))
       | .traits ks =>
-        for k in ks do if isOpenFunction k then
-          if let some e ← r.typeError (← (match ← r.ty sc (.struct k) with | .struct k => pure k | _ => pure k)) then addExtra (.expr (.call (← marked e) []))
+        for k in ks do if let some e ← traitError? r { sc with names } k then addExtra (.expr (.call (← marked e) []))
       | .value e .unknown => if ← isCheck e then addExtra (.expr e)
       | _ => pure ()
       pure []) fun e => do pure [Stmt.expr (.call (← marked e) [])]
@@ -275,12 +291,6 @@ def isMemberName (k : Name) : M Bool := do
   let p := (← get).source
   pure <| p.constants.any (fun c => c.owner.isSome && declaresName c.name k) ||
     p.signatures.any fun (s, sig) => p.structs.any (·.name == s) && sig.params.any (·.name == k)
-
-/-- The first name in the type `t` that nothing declares. -/
-def unknownIn (st : State) (t : Ty) : Option Name :=
-  (Ty.structNames t).find? fun s =>
-    s.all (fun c => c.isAlphanum || c == '_') && !st.source.structs.any (·.name == s) &&
-      nameError st.out true s matches some (.unknownVariable _)
 
 /-- Rejects the expression `e`, which stands where a type is expected and is
 none: a name that nothing declares is unknown. -/

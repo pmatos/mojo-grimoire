@@ -14,6 +14,7 @@ open MojoSpecSite
 *Rule: a generic function as an argument.* Where a function type with parameters in brackets bounds the type of a parameter, a function with parameters in brackets is a value: one that
 holds nothing, whose call runs the function. The body is made for each value of the brackets that is used, with its own errors.
 A parameter in brackets that is itself such a function is no value there, a `typeMismatch`, and neither is a function one of whose parameters in brackets is a function, nor a constant declared with a `thin` type.
+The function keeps what a struct asks of the parameters that an argument leaves open, as in `def k(x: B[_])`.
 :::
 
 :::readable MojoGrimoire.Comptime.throughType MojoGrimoire.Comptime.throughFunction MojoGrimoire.Comptime.throughValue MojoGrimoire.Comptime.typeFormals MojoGrimoire.Comptime.bracketsFor?
@@ -22,8 +23,13 @@ type stands where the call gives none, and none of the function given does. It m
 A constant declared with such a type is called in this way too.
 :::
 
+:::readable MojoGrimoire.Comptime.namedFunctionTy? MojoGrimoire.Comptime.typeAsBound
+*Rule: the type of a function in brackets.* Where a function type bounds the parameter `F`, `app[type_of(k)](k)` gives
+`F` the type that the value `k` has when it is passed for `F`.
+:::
+
 ```pins
-MojoGrimoire.Comptime.openValue? 12938709416278268995
+MojoGrimoire.Comptime.openValue? 16591806376603426094
 
 MojoGrimoire.Comptime.openArgument? 17963221700682392264
 
@@ -38,4 +44,8 @@ MojoGrimoire.Comptime.throughValue 1538794661386988432
 MojoGrimoire.Comptime.bracketsFor? 10998616735892851493
 
 MojoGrimoire.Comptime.typeFormals 564486455812663530
+
+MojoGrimoire.Comptime.namedFunctionTy? 12657558430978544564
+
+MojoGrimoire.Comptime.typeAsBound 18366743910058974041
 ```

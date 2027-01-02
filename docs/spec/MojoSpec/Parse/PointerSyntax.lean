@@ -46,7 +46,7 @@ $$`\begin{array}{lcl}
 What a cast does not name stays as it is.
 :::
 
-:::readable MojoGrimoire.Parse.originBound? MojoGrimoire.Parse.mutBound? MojoGrimoire.Parse.paramPlace
+:::readable MojoGrimoire.Parse.originBound? MojoGrimoire.Parse.mutBound? MojoGrimoire.Parse.splitOrigins MojoGrimoire.Parse.paramPlace
 *Definition: origin parameters.* A function takes an origin with
 `[o: Origin]`, `[o: MutOrigin]` or `[o: ImmOrigin]`. A pointer with the origin
 $`o` can then change its target when the caller's pointer can, always or
@@ -97,22 +97,6 @@ brackets leave out. In the struct, `Self` has the struct's own origins. An origi
 can change, whatever the parameter that takes it asks for.
 :::
 
-:::readable MojoGrimoire.Parse.boundArgument MojoGrimoire.Parse.layoutArgument
-*Rule: an origin left out inside brackets.* Let `V` be a pointer, a view or a struct with an origin parameter, and let it
-be an argument in the brackets of another type or of a function.
-
-- Its name alone is a `typeMismatch` wherever it stands: `List[V]`, `Optional[V]`, `f[V]()`. So it is when a constant
-  gives the name, `comptime W = V`, and when the value holds nothing.
-- `V[_]` may stand in the type of a parameter, at any depth, also in that of a method, of a `lambda` and of a parameter
-  of a function type. `xs: List[V[_]]` takes a list of views of any origin.
-- Anywhere else `V[_]` is a `typeMismatch`: in the type of a variable, a field, a result or an `out` parameter, in a
-  constant, and in the brackets of a call.
-
-These errors come in the order of the types in the declaration. In `V[T, _]`, a name $`T` that nothing declares comes
-first, as `unknownVariable`. The brackets of `size_of` and `align_of` are no brackets of a type, and have a rule of their
-own (`MojoGrimoire.Check.layoutError?`).
-:::
-
 :::readable MojoGrimoire.Parse.foreignPointer? MojoGrimoire.Parse.bracketsFollow MojoGrimoire.Parse.foreignHere MojoGrimoire.Parse.foreignMade
 *Definition: pointers of C.* `CStringSpan[o]` is the type of a text for C with the
 origin `o`. `OpaquePointer[o]`, `MutOpaquePointer[o]` and `ImmOpaquePointer[o]` are
@@ -124,6 +108,13 @@ variable has it.
 :::readable MojoGrimoire.Parse.castNext
 *Definition: the conversion `cast`.* `x.cast[DType.t]()` is the conversion
 `SIMD[DType.t](x)` unless the program declares a method `cast` of its own.
+:::
+
+:::readable MojoGrimoire.Parse.refOrigin MojoGrimoire.Parse.originsComeFirst MojoGrimoire.Parse.withOpenOrigins
+*Rule: origins of a function type.* `def[o: Origin](Pointer[Int, o]) -> Int` is the same type as
+`def(Pointer[Int, _]) -> Int`, and an argument with `ref [o]` is one with `ref`. The parameters with no name come after
+those in brackets, so this needs the origin $`o` to stand before every `_` and every other `ref`. A type with two origins in brackets, with
+an origin and another parameter there, or with one origin in two places is outside this semantics.
 :::
 
 ```pins
@@ -171,10 +162,6 @@ MojoGrimoire.Parse.heldArgs 10227455194917444721
 
 MojoGrimoire.Parse.heldType? 5843330293599533813
 
-MojoGrimoire.Parse.boundArgument 9490673382736240190
-
-MojoGrimoire.Parse.layoutArgument 6826322552908724427
-
 MojoGrimoire.Parse.selfType 9597787737876792744
 
 MojoGrimoire.Parse.namedByParam 11087768444378545322
@@ -185,4 +172,11 @@ MojoGrimoire.Parse.viewApplied 13923033560290463498
 
 MojoGrimoire.Parse.HeldArgs 17155694401469565018
 
+MojoGrimoire.Parse.splitOrigins 7679906600929423406
+
+MojoGrimoire.Parse.refOrigin 5474574466136231110
+
+MojoGrimoire.Parse.originsComeFirst 16052730246044370239
+
+MojoGrimoire.Parse.withOpenOrigins 1079427254010776408
 ```

@@ -7,12 +7,11 @@
     "lambda-forms-changes/ch_assoc_self": 177,
     "lambda-forms-changes/ch_assoc_unchanged": 177,
     "lambda-forms-changes/ch_closure_of_plain_branch": 177,
-    "lambda-forms-changes/ch_hold_pointer": 2504,
-    "lambda-forms-changes/ch_hold_span": 2504,
-    "lambda-forms-changes/ch_in_field": 2504,
-    "lambda-forms-changes/ch_iter_map_mem": 2504,
+    "lambda-forms-changes/ch_hold_pointer": 2501,
+    "lambda-forms-changes/ch_hold_span": 2501,
+    "lambda-forms-changes/ch_in_field": 2501,
     "lambda-forms-changes/ch_kind_ref_names_lambda": 2501,
-    "lambda-forms-changes/ch_mem_map": 2504,
-    "lambda-forms-changes/ch_reg_map": 2504
+    "lambda-forms-changes/ch_map_imm": 2501,
+    "lambda-forms-changes/ch_map_untyped": 2501
   }
 }

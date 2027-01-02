@@ -40,6 +40,15 @@ def typeOrTraits? (r : Reader) (sc : Scope) (e : Expr) : M (Option Meaning) := d
   | .call "$type" [.list t []] => if (openApplied? t).isSome then pure none else some <$> .type <$> r.ty sc t
   | _ => pure none
 
+/-- The traits that the bound `k` stands for, where it gives a constant of the file the arguments in brackets that it
+has parameters for: `L[Int]` after `comptime L[R: AnyType] = def(Int) -> R` (#2504). -/
+def appliedBound? (r : Reader) (sc : Scope) (k : Name) : M (Option (List Name)) := do
+  let some (c, [.brackets _]) := nameParts k | return none
+  if (sc.names.lookup c).isSome || !(← get).source.constants.any (fun d => d.owner.isNone && d.name == c) then return none
+  match ← r.known { sc with static := true } (.var k) with
+  | some (.traits ks) => pure (some ks)
+  | _ => pure none
+
 /-- The traits that bound the type parameter `p`: a bound may be a constant
 that names several. -/
 def boundsOf (r : Reader) (sc : Scope) (p : CtParam) : M (List Name) := do
@@ -48,7 +57,7 @@ def boundsOf (r : Reader) (sc : Scope) (p : CtParam) : M (List Name) := do
     | some m => match ← force r sc m with
       | .traits ks => pure ks
       | _ => pure [k]
-    | none => pure [k]
+    | none => return (← appliedBound? r sc k).getD [k]
   parts.flatten.mapM (readTrait r sc)
 
 /-- Whether the parameter `p`, in the scope `sc`, is a type, whose bounds are
@@ -68,7 +77,7 @@ def paramTy (r : Reader) (sc : Scope) (p : CtParam) : M (Option Ty) := do
   | [k] =>
     if isFunctionTrait k || (isOpenFunction k && !isThinText k) then return none
     if namesLiterals (← get).source k && (sc.names.lookup k).isNone then return some (.struct k)
-    if (← sourceStruct? k).any (·.trait) || preludeTraits.contains k then return none
+    if (← sourceStruct? k).any (·.trait) || preludeTraits.contains k || (← appliedBound? r sc k).isSome then return none
     match sc.names.lookup k <|> (← constantOf none "" [] k) with
     | some m => match ← force r sc m with
       | .traits _ => pure none

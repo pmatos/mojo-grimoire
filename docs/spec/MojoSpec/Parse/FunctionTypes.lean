@@ -33,7 +33,7 @@ MojoGrimoire.Parse.abiEffect 2234155583639611677
 
 MojoGrimoire.Parse.effects 6701622690528043456
 
-MojoGrimoire.Parse.claimsOf 327959981033280393
+MojoGrimoire.Parse.claimsOf 3530176365330693264
 
 MojoGrimoire.Parse.functionTrait 17049494224781683363
 

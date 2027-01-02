@@ -98,7 +98,7 @@ MojoGrimoire.Parse.ty 4319558573732215246
 
 MojoGrimoire.Parse.typeArgument 2682898168490991389
 
-MojoGrimoire.Parse.fnParams 6103032844972468822
+MojoGrimoire.Parse.fnParams 5560399567500495813
 
 MojoGrimoire.Parse.typeArgs 17867739809052970397
 
@@ -108,5 +108,5 @@ MojoGrimoire.Parse.writtenParams 8662959270407215196
 
 MojoGrimoire.Parse.bareTy 16128900154110417216
 
-MojoGrimoire.Parse.functionParts 32060074511157439
+MojoGrimoire.Parse.functionParts 11385508394001465675
 ```

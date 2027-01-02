@@ -69,7 +69,7 @@ MojoGrimoire.Parse.TyEnv.leafSteps 3285129004769645753
 
 MojoGrimoire.Parse.iterated? 9983428792546604273
 
-MojoGrimoire.Parse.TyEnv.steps 9340368550184703911
+MojoGrimoire.Parse.TyEnv.steps 1745011672403291218
 
 MojoGrimoire.Parse.iteratorLeaves 16012816725639989862
 

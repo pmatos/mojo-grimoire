@@ -3,6 +3,7 @@ import MojoGrimoire.Core.Library
 import MojoGrimoire.Core.Tuple
 import MojoGrimoire.Parse.Brackets
 import MojoGrimoire.Parse.WrittenOrigins
+import MojoGrimoire.Parse.BoundArguments
 import MojoGrimoire.Check.NumberCalls
 import MojoGrimoire.Check.PointerTypes
 
@@ -67,6 +68,45 @@ def mutBound? (o : Name) (t : Ty) : Option (PointerKind × Option Name) :=
     | "False" => some (.reading, none)
     | m => if Name.isIdentifier m then some (.same [openRoot o], some m) else none
   | _ => none
+
+/-- The origin parameters, `[o: Origin]`, among the parameters in brackets `ps`, each with what a
+pointer with it may do, and the others. The parameter `m` of `[m: Bool, //, o: Origin[mut=m]]` goes with them. -/
+def splitOrigins (ps : List CtParam) : List (Name × PointerKind) × List CtParam :=
+  let bound (p : CtParam) : Option (PointerKind × Option Name) :=
+    if p.default.isSome then none
+    else if p.ty == .unknown then (originBound? p.name p.bounds).map (·, none) else mutBound? p.name p.ty
+  let muts := ps.filterMap fun p => (bound p).bind (·.2)
+  (ps.filterMap fun p => (bound p).map (p.name, ·.1),
+    ps.filter fun p => (bound p).isNone && !(muts.contains p.name && p.bounds == ["Bool"]))
+
+/-- Reads the origin in brackets after the `ref` of a parameter of a function type, if one is written: `_`, or a
+parameter of the type. -/
+def refOrigin : P Unit := do
+  unless ← acceptSym "[" do return
+  let .ident x ← next | fail "an origin that is no name"
+  unless x == "_" || ((← get).originParams.lookup x).isSome do fail s!"the origin `{x}` in a function type"
+  expectSym "]"
+
+/-- Whether a function type with the parameters `origins` and `others` in brackets means the same with `_` for each
+origin, where `written` is what follows the brackets. The parameters with no name come after those in brackets, so the
+only origin in brackets stands in one place, before every `_` and every other `ref`. -/
+def originsComeFirst (origins : List (Name × PointerKind)) (others : List CtParam) (written : List Tok) : Bool :=
+  match origins with
+  | [] => true
+  | [(o, _)] =>
+    let before := written.takeWhile (· != .ident o)
+    let before := match before.reverse with
+      | .sym "[" :: .ident "ref" :: rest => rest
+      | rest => rest
+    others.isEmpty && written.count (.ident o) ≤ 1 && !before.contains (.ident "_") && !before.contains (.ident "ref")
+  | _ => false
+
+/-- The type `t` of a parameter of a function type with the origin parameters `own`, each of which is left
+to the argument, as `_` is. -/
+def withOpenOrigins (own : List (Name × PointerKind)) (t : Ty) : Ty :=
+  Check.mapOrigins (fun k o => match o with
+    | .parts [⟨x, _⟩] => if own.any (openRoot ·.1 == x) then (if k matches .same _ then .inferred else k, .open) else (k, o)
+    | o => (k, o)) t
 
 /-- Reads the rest of the name of an origin that starts with `x`: `Self.o` is
 the origin parameter `o` of the struct being read, and so is `self.o` with nothing after it. -/
@@ -186,18 +226,6 @@ def namedByParam (fuel : Nat) (text : Bool := false) : P (Option (PointerKind ×
   expectSym "]"
   let reads := !text || k == .reading
   return some (k, if reads then o else .parts (o.places.map fun p => { p with steps := p.steps ++ [.mut false] }))
-
-/-- The type `t` of a pointer, a view or a struct with origin parameters where it is read, written as `text`. An argument in
-brackets has to give each origin, `List[V[o]]`. Only in the type of a parameter may `_` leave one to what is
-passed, `xs: List[V[_]]`, and the name alone may not even there (`named`, #2509). -/
-def boundArgument (t : Ty) (text : String := Print.tyText t) (named : Bool := false) : P Ty := do
-  let st ← get
-  if !st.bracketed || st.library || !leavesOrigin t || (st.ofParameter && !named) then return t
-  return unboundTy text
-
-/-- The type `t` in the brackets of `size_of[T]` and `align_of[T]`, hidden when it leaves out an origin (#2509). -/
-def layoutArgument (st : PState) (t : Ty) : Ty :=
-  if !st.library && (leavesOrigin t || t == textSpan) then unboundTy (Print.tyText t) else t
 
 /-- Reads the arguments of a pointer type after its `[` and up to its `]`:
 `inner` reads the type of the target, and `written` says what the pointer's

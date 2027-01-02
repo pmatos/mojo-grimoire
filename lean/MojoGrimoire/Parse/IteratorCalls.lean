@@ -150,7 +150,8 @@ def TyEnv.iteratorCall (prog : Program) (env : TyEnv) (f : Name) (rs : List (Exp
   | "zip", [] => some (.call (ambiguousName f) [], none)
   | "zip", _ :: _ => do made (← rs.mapM typed) [] fun ts => .struct (tupleName (ts.map Print.tyText))
   | "map", [r, (g, some h)] => do
-    let .fn (.cons _ _ u .nil) v false := h | none
+    let (c, u, v) ← mapperOf? prog h
+    guard (c == .read || c == .owned)
     let r ← typed r
     guard (iterated? prog r.2 == some u && !isView u)
     made [r] [typedArgument h g] fun _ => v
