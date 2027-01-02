@@ -60,6 +60,7 @@ import MojoSpec.Parse.PointerTemps
 import MojoSpec.Parse.GetterCalls
 import MojoSpec.Parse.MethodReferences
 import MojoSpec.Parse.ReferenceArguments
+import MojoSpec.Parse.CallForms
 import MojoSpec.Parse.InferExpr
 import MojoSpec.Parse.LiteralForms
 import MojoSpec.Parse.GenericValues
@@ -214,6 +215,8 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.ReferenceArguments "Methods as arguments without a call" MojoSpec.Parse.ReferenceArguments (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.LiteralForms "The form of a literal" MojoSpec.Parse.LiteralForms (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.CallForms "The forms of an argument" MojoSpec.Parse.CallForms (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.InferExpr "Type inference in expressions" MojoSpec.Parse.InferExpr (level := 1)}
 

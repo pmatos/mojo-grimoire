@@ -176,6 +176,8 @@ stands, so that it builds each literal among its elements in its turn
 so when a list or an array type is expected of it (`standingLiteral`),
 and `builtInTurn` says which of its elements are such literals, a literal
 `[a]` of one $`\mathsf{Int}` being read as `a` is (`intSingle?`).
+Two more say that what is checked was typed `ahead`, and that the literals in it were `matched`
+with their types then.
 Another says whether the operand being checked is one of an operation
 that calls its late getters once all its operands are evaluated
 (`slotted`, `withSlotted`); the changes of such getters wait for their
@@ -294,7 +296,7 @@ MojoGrimoire.Check.Path 3423132348887796262
 
 MojoGrimoire.Check.VarState 5423415296378895444
 
-MojoGrimoire.Check.State 11023826533939562827
+MojoGrimoire.Check.State 7971911923057819208
 
 MojoGrimoire.Check.CheckM 11609401921472024557
 
