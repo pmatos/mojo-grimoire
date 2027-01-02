@@ -1,0 +1,10 @@
+{
+  "note": "Probes of tests/sweep/vector-memory/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
+  "behind": {
+    "vector-memory/c_infer_fill": 2501,
+    "vector-memory/k_const_float_expect": 2501,
+    "vector-memory/s_three": 2501,
+    "vector-memory/v_value_load": 2501,
+    "vector-memory/x_origin_none": 2501
+  }
+}

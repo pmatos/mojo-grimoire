@@ -1,0 +1,5 @@
+{"template": "main.template", "cases": [
+{"name": "v_value", "statements": ["var f = likely", "print(f(True))"], "outcome": "finished", "stdout": ["True"]},
+{"name": "v_value_expect", "statements": ["var f = expect[3]", "print(f(4))"], "outcome": "finished", "stdout": ["4"]},
+{"name": "v_value_load", "statements": ["var f = masked_load[dtype=DType.int32, 4]", "print(1)"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "cannot use parametric function as a runtime closure"}
+]}

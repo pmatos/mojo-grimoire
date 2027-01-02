@@ -44,5 +44,5 @@ MojoGrimoire.Comptime.bracketCall? 1478279745262324322
 
 MojoGrimoire.Comptime.countOf? 15427391772231717276
 
-MojoGrimoire.Comptime.advisesWriting 12331002630477371316
+MojoGrimoire.Comptime.advisesWriting 13283232586305892770
 ```

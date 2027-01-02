@@ -36,7 +36,7 @@ the chapter on execution. What it prints is lost. A change that a closure makes 
 lasts to its next call, whatever the closure holds. A run that raises, that
 indexes out of bounds, that crashes (`crashReport`), that shifts by a count outside
 the width of the type, that divides an integer by zero with `/`, that takes the square root of a number
-that is negative, infinite or NaN, that reaches an operation on indices without a result, `keep` or `black_box`, that encodes a byte with `b64encode`, or that fails in any other
+that is negative, infinite or NaN, that reaches an operation on indices without a result, `keep` or `black_box`, that encodes a byte with `b64encode`, that reads or writes several lanes with a function such as `masked_load`, or that fails in any other
 way is `failedEvaluation`. A function with a `ref` parameter is no value that such a function could return. As a constant it
 stays the function that the expression names, and the type expected chooses one of several of a name.
 :::
