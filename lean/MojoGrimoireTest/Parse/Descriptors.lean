@@ -142,6 +142,10 @@ private def io : List String := ["from std.io import FileDescriptor", "from std.
   (io ++ ["def say(n: Int) -> Int:", "    print(n)", "    return n",
     "def out() -> BorrowedFileDescriptor[ImmStaticOrigin]:", "    print(2)", "    return stdout"])
 
+-- Flushing leaves the file alone: its position, and where it is written (D-0045).
+#guard prints ["bc", "Xbcdef"] ["var f = open(\"a\", \"rw\")", "f.write(\"abcdef\")", "_ = f.seek(1)", "print(end=\"\", file=f, flush=True)",
+  "print(f.read(2))", "_ = f.seek(0)", "f.write(\"X\")", "_ = f.seek(0)", "print(f.read())"]
+
 -- A pipe that nobody can read ends the program, whoever writes and when, and one with no room is outside the subset.
 private def ends (body : List String) : Option (Outcome) :=
   let source := "\n".intercalate (["from std.ffi import external_call, c_int", "def main() raises:", "    var fds = List[Int32](length=2, fill=0)",

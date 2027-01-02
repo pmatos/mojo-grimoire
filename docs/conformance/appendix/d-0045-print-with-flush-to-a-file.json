@@ -1,0 +1,13 @@
+{
+  "program": 276523230276871,
+  "outcome": "finished",
+  "stdout": [
+    "",
+    "abcdefX"
+  ],
+  "class": null,
+  "diagnostic": null,
+  "wrote": {
+    "a.txt": "abcdefX"
+  }
+}

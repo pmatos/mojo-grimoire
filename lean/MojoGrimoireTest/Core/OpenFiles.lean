@@ -64,9 +64,7 @@ private def taken (sizes : List Nat) : Nat :=
 #guard taken (List.replicate 40 2048) == 32
 #guard taken (List.replicate 40 2049) == 16
 
--- `flush=True` makes a file append from then on.
-#guard text (bind (start.openFile "a" both) fun (d, s) => bind (s.write d "J".toUTF8) fun s =>
-  bind ((s.flushFile d).write d "!".toUTF8) fun s => bind (s.openFile "a" both) fun (n, s) => s.read n 9) == .inl "Jello!"
+-- Each write goes on where the one before ended.
 #guard text (bind (start.openFile "a" both) fun (d, s) => bind (s.write d "J".toUTF8) fun s =>
   bind (s.write d "!".toUTF8) fun s => bind (s.openFile "a" both) fun (n, s) => s.read n 9) == .inl "J!llo"
 
