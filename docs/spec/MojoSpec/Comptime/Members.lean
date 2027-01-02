@@ -44,7 +44,7 @@ MojoGrimoire.Comptime.writtenType 16645999583005569827
 
 MojoGrimoire.Comptime.settledType 10504745173822976338
 
-MojoGrimoire.Comptime.traitsIn 12629043869405416121
+MojoGrimoire.Comptime.traitsIn 11384911697562782879
 
 MojoGrimoire.Comptime.memberBounds 4103574645642412449
 
