@@ -1,0 +1,10 @@
+{"template": "whole.template", "cases": [
+{"name": "fw_line_type", "statements": ["comptime K = def[w: Int](Int) thin -> Int where\n  w > 0 else\n  \"positive\"\ndef app[f: K]() -> Int:\n    return f[2](3)\ndef go[n: Int](x: Int) -> Int:\n    return x * n\ndef main():\n    print(app[go]())\n"], "outcome": "finished", "stdout": ["6"]},
+{"name": "fw_line_function", "statements": ["def go[n: Int](x: Int) -> Int where\n    n > 0:\n    return x * n\ndef main():\n    print(go[2](3))\n"], "outcome": "finished", "stdout": ["6"]},
+{"name": "fw_line_function_else", "statements": ["def go[n: Int](x: Int) -> Int where n > 0 else\n    \"positive\":\n    return x * n\ndef main():\n    print(go[2](3))\n"], "outcome": "finished", "stdout": ["6"]},
+{"name": "fw_line_struct", "statements": ["struct S[n: Int] where\n    n > 0:\n    pass\ndef main():\n    print(\"ok\")\n"], "outcome": "finished", "stdout": ["ok"]},
+{"name": "fw_line_constant", "statements": ["comptime C[n: Int] where\n    n > 0 = n\ndef main():\n    print(C[2])\n"], "outcome": "finished", "stdout": ["2"]},
+{"name": "fw_line_local", "statements": ["def main():\n    comptime K = def[w: Int](Int) thin -> Int where\n        w > 0\n    print(\"ok\")\n"], "outcome": "finished", "stdout": ["ok"]},
+{"name": "fw_line_local_unused_false", "statements": ["def go[n: Int](x: Int) -> Int: return x * n\ndef main():\n    comptime K = def[w: Int](Int) thin -> Int where\n        False\n    comptime g: K = go\n    print(\"ok\")\n"], "outcome": "finished", "stdout": ["ok"]},
+{"name": "fw_line_else_text", "statements": ["comptime K = def[w: Int](Int) thin -> Int where w > 0 else\n\"a\"\ndef main():\n    print(\"ok\")\n"], "outcome": "finished", "stdout": ["ok"]}
+]}

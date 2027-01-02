@@ -4,7 +4,9 @@ import MojoGrimoire.Comptime.ValueBrackets
 import MojoGrimoire.Comptime.OrderingValues
 import MojoGrimoire.Comptime.Clauses
 import MojoGrimoire.Comptime.Rebind
-import MojoGrimoire.Comptime.LambdaTypes
+import MojoGrimoire.Comptime.LambdaArguments
+import MojoGrimoire.Comptime.LambdaOrder
+import MojoGrimoire.Comptime.Lambdas
 import MojoGrimoire.Comptime.PackValues
 import MojoGrimoire.Comptime.RefusedCalls
 import MojoGrimoire.Comptime.Globals
@@ -12,6 +14,7 @@ import MojoGrimoire.Comptime.HeldArguments
 import MojoGrimoire.Comptime.OpenCalls
 import MojoGrimoire.Comptime.ValueCalls
 import MojoGrimoire.Comptime.CasePatterns
+import MojoGrimoire.Comptime.TypeExpressions
 import MojoGrimoire.Comptime.PatternValues
 import MojoGrimoire.Comptime.LibraryBrackets
 import MojoGrimoire.Comptime.LibraryExtensions
@@ -72,10 +75,11 @@ def callStep (r : Reader) (sc : Scope) (f : Name) (args : List Expr) : M Expr :=
   if (loopBinding? f).isSome then
     if let [bound, source, rest] := args then return ← clauseStep r sc f bound source rest
   let f := sc.real f
-  let (called, given) := match bracketed? (.var f) with
+  let (called, after) := match bracketed? (.var f) with
     | some (g, given) => (sc.real g, given)
     | none => (f, [])
-  let args ← withLambdas r sc (calleesOf called given) args
+  let args ← lambdasInOrder r sc (mayRun called after) args
+  let args ← withLambdas r sc (namedCallees r sc called after) args
   let args' := args.mapM (r.expr sc)
   if let some g ← tableMaker? r sc f then return .call g (← args')
   if f != "Self" && baseName f == "Self" then
@@ -84,7 +88,7 @@ def callStep (r : Reader) (sc : Scope) (f : Name) (args : List Expr) : M Expr :=
       return .call (x ++ (f.drop 4).toString) (← args')
   if let some e ← casePattern? r sc f args then return e
   let e : Expr := .call f args
-  if f.startsWith "$" && (sc.names.lookup f).isNone then
+  if f.startsWith "$" && called != addressCallee && (sc.names.lookup f).isNone then
     -- A function of the library under a name that no program can write (#1821).
     requestPlain r f
     return knownChain f (← args')
@@ -99,20 +103,18 @@ def callStep (r : Reader) (sc : Scope) (f : Name) (args : List Expr) : M Expr :=
   | _ => pure ()
   let open_ : M (Option Expr) := do
     let some (m, brackets) ← openCallee r sc (.var f) | return none
-    let args ← args'
-    return some (← (markIn? args).elim (callFamily r sc (Print.exprText 0 e) 100 m brackets args) pure)
+    return some (← callNamed r sc called (Print.exprText 0 e) m brackets (← args'))
   match bracketed? (.var f) with
   | some (g, brackets) =>
     if ← callsForeign sc g then return ← foreignCall r sc brackets args
+    if g == addressCallee then return ← addressCall r sc brackets args
     if ← callsGlobal sc g then return ← globalCall r sc brackets args
     if let some e ← rebindCall? r sc g brackets args then return e
     if let some e ← libraryCall? r sc f g brackets args then return e
     if let some e ← bracketCall? r sc g brackets args then return e
     let g := sc.real g
-    match sc.names.lookup g with
-    | some .dynamic => if ← isOpenClosure sc (.var g) then return ← callValueAt r sc (.var g) brackets args
-    | some (.held p) => if ← isOpenClosure sc p then return ← callValueAt r sc p brackets args
-    | _ => pure ()
+    if sc.static && (sc.names.lookup g).any (·.isVariable) then return ← erroneous sc (dynamicError g)
+    if let some p ← openClosure? r sc (.var g) then return ← callValueAt r sc p brackets args
     if let some g ← anyLengthCallee? r sc f then return .call g (← args')
     if let some e ← open_ then return e
     if let some e ← refusedBrackets sc g brackets then return ← erroneous sc e

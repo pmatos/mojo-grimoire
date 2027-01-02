@@ -13,7 +13,7 @@ open MojoSpecSite
 :::readable MojoGrimoire.Comptime.askFunction MojoGrimoire.Comptime.reflectedFunction MojoGrimoire.Comptime.reflectFunctionWord MojoGrimoire.Comptime.functionHandlePrefix MojoGrimoire.Comptime.handledFunction? MojoGrimoire.Comptime.methodNamed
 *Rule: the name of a function.* `reflect_fn[f].display_name()` of
 `std.reflection` is the name of the function $`f` as it is declared, without its
-struct and its parameters in brackets. $`f` may be a method, `S.m`, a generic function with its
+struct, its parameters in brackets and any backticks. $`f` may be a method, `S.m`, a generic function with its
 values, `g[Int]`, or a parameter or a constant that holds a function. The type of that parameter may be another
 one, `f: T`, and then an instance whose $`f` is no function fails. The name must
 stand for one function: that of several is an `ambiguousCall`, and so is `S.__init__` for a
@@ -49,7 +49,7 @@ def main():
     print(get_linkage_name[S.f]())  # main::S::f(::String$,b:::Bool)
 ```
 
-A type of the prelude follows `::` and a struct of the program the name of its file.
+A type of the prelude follows `::` and a struct of the program the name of its file. No name has backticks here.
 A `$` says that the function takes its argument over, and a parameter that only a
 keyword gives has its name in front. The result and an `out` parameter are not in it. The
 full name of a function with parameters in brackets has no text here.
@@ -58,7 +58,7 @@ full name of a function with parameters in brackets has no text here.
 ```pins
 MojoGrimoire.Comptime.libraryMethod? 5171604235190823938
 
-MojoGrimoire.Comptime.askFunction 10788831053457349001
+MojoGrimoire.Comptime.askFunction 2026858980903192922
 
 MojoGrimoire.Comptime.reflectedFunction 15325742960729568715
 
@@ -68,9 +68,9 @@ MojoGrimoire.Comptime.functionHandlePrefix 5080675251256842831
 
 MojoGrimoire.Comptime.handledFunction? 1887461288573779867
 
-MojoGrimoire.Comptime.linkageName 16693371120722575353
+MojoGrimoire.Comptime.linkageName 17495075516090043234
 
-MojoGrimoire.Comptime.linkageType 9102099312296888525
+MojoGrimoire.Comptime.linkageType 8611281232994760665
 
 MojoGrimoire.Comptime.methodNamed 16213154748959309044
 

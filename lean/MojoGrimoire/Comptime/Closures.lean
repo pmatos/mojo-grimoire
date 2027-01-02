@@ -18,14 +18,6 @@ namespace MojoGrimoire.Comptime
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 
-/-- A number that no other declaration inside a function has. -/
-def nextNumber : M Nat := modifyGet fun st => (st.fresh, { st with fresh := st.fresh + 1 })
-
-/-- The names in scope in a function inside the one around `sc`, where `own`
-says what its own ones stand for. -/
-def innerNames (sc : Scope) (own : List (Name × Meaning)) : List (Name × Meaning) :=
-  own ++ ("self", .uncaptured) :: sc.names.map fun (x, m) => (x, if m.isVariable then .uncaptured else m)
-
 /-- The function `fd` as a free one that holds copies of its statements: its
 receiver has a value there. -/
 def asFree (fd : FunDecl) : FunDecl :=
@@ -36,22 +28,36 @@ def asFree (fd : FunDecl) : FunDecl :=
           | c => c } }
 
 /-- Puts a copy of the function around `sc` before it, with the statements that
-stand before the current one there, and `last` after them. -/
+stand before the current one there, and `last` after them. No path of it comes to its end,
+where a result could be missing. -/
 def addHeadCopy (sc : Scope) (last : List Stmt) : M Unit := do
   let name := s!"before__c{← nextNumber}"
   modify fun st => { st with
     headCopies := name :: st.headCopies
     out := { st.out with
-      funs := st.out.funs ++ [{ asFree sc.within with name, body := sc.wrap last }]
+      funs := st.out.funs ++ [{ asFree sc.within with name, body := sc.wrap last ++ stubBody }]
       order := st.out.order ++ [.func st.out.funs.length] } }
   turnInMethod name
 
 /-- Runs `x`, which gives a declaration inside the function around `sc`. In the
 pass that checks every declaration, it and what checks it come before that
-function, after a copy of the statements that stand before it there. -/
+function, after a copy of the statements that stand before it there. The function that a
+constant is has the turn of the constant. -/
 def inOrder {α : Type} (sc : Scope) (x : M (α × Decl)) : M α := do
   let st ← get
   if !st.checking then return (← x).1
+  if let (true, some held) := (sc.static, st.holding) then
+    let around ← takeExtra
+    let (a, d) ← x
+    let checks ← takeExtra
+    let own ← if checks.isEmpty then pure [] else do pure [(← declareCheck "" .used checks).1]
+    let funs := (← get).out.funs
+    let name : Option Name := match d with
+      | .func i => (funs[i]?).map FunDecl.name
+      | _ => none
+    name.forM (setTurn · .used)
+    modify fun st' => { st' with extra := around, own := st.own, holding := some (held ++ own ++ name.toList) }
+    return a
   addHeadCopy sc stubBody
   modify fun st => { st with extra := [] }
   let (a, d) ← x
@@ -65,8 +71,9 @@ that stand for them in the pass that checks every declaration, and what its
 claims tell. -/
 def checkedParams (r : Reader) (sc : Scope) (key : Name) (h : NestedHead) (names : List (Name × Meaning)) :
     M (List (Name × Meaning) × List Claim) := do
-  let sig : CtSig := { params := h.brackets, claims := h.claims }
+  let sig := h.sig
   if sig == {} then return ([], sc.facts)
+  if let some p := h.params.find? fun p => h.brackets.any (·.name == p.name) then addError (.duplicate p.name)
   let params ← unknownParams r key sig names
   let facts ← declaredClaims r key sig params names sc.facts h.params
   modify fun st => { st with own := params.map (·.1) }
@@ -75,9 +82,8 @@ def checkedParams (r : Reader) (sc : Scope) (key : Name) (h : NestedHead) (names
 /-- Adds what the head `h` says beside its types, its decorators included, to the
 program as written, for the declaration with the names `sig` and `defaults` there. -/
 def addHead (h : NestedHead) (sig defaults : Name) (markers : Markers) : M Unit :=
-  modify fun st => { st with source := { st.source with
-    signatures := if h.brackets.isEmpty && h.claims.isEmpty then st.source.signatures else
-      (sig, { params := h.brackets, claims := h.claims }) :: st.source.signatures
+  modify fun st => { st with opens := st.opens || namesOpenFunctions { structs := [], funs := [], signatures := [(sig, h.sig)] }, source := { st.source with
+    signatures := if h.sig == {} then st.source.signatures else (sig, h.sig) :: st.source.signatures
     defaults := if h.defaults.isEmpty then st.source.defaults else st.source.defaults ++ [(defaults, h.defaults)]
     markers := if markers == {} then st.source.markers else st.source.markers ++ [(defaults, markers)]
     decorators := if h.decorators.isEmpty then st.source.decorators else
@@ -85,21 +91,36 @@ def addHead (h : NestedHead) (sig defaults : Name) (markers : Markers) : M Unit 
 
 /-- The body `e` of a `lambda` as statements, and the type of its result, which
 the head may give. `fd` is the function that it makes, in the scope `names`,
-where the closures that it uses refer to `refs`. -/
-def lambdaBody (r : Reader) (names : List (Name × Meaning)) (refs : List (Name × List Place)) (fd : FunDecl)
+where the closures that it uses refer to `refs`, and `sig` its parameters in brackets, of
+which no value is known here: the type of a result that names one of them is left out. -/
+def lambdaBody (r : Reader) (names : List (Name × Meaning)) (refs : List (Name × List Place)) (sig : CtSig) (fd : FunDecl)
     (e : Expr) : M (Ty × List Stmt) := do
-  if let .call "$set" [.place p, e] := e then return (.noneType, [.assign p e])
-  if fd.result != .unknown then
-    return (fd.result, [if fd.result == .noneType then .expr e else .ret (some e)])
   let st ← get
+  let prints := e matches .call "print" _ && (names.lookup "print").isNone && !st.source.funs.any (·.name == "print")
+  if prints && (fd.result matches .noneType | .unknown) then return (.noneType, [exprStmt e])
+  if fd.result != .unknown then return (fd.result, [.ret (some e)])
+  let names ← if sig == {} then pure names else do
+    modify fun st => { st with checking := true }
+    pure ((← unknownParams r (fd.name ++ "#result") sig names [{ fd with body := [.expr e] }]) ++ names)
   let own ← stub r names { fd with result := .noneType }
   modify fun st => { st with refs, kept := [] }
   let sc : Scope := { names := bodyNames own names, within := { own with body := [] } }
+  let sc := { sc with names := (← withPackNames r sc fd.params []).1 }
   let t ← typeOf sc (← r.expr sc e)
+  let out := (← get).out
   set st
+  if sig != {} && t.any fun t => (Ty.structNames t).any (isArchetype out) then
+    outside "a `lambda` whose result has the type of a parameter in brackets, and does not say so"
   match t with
-  | none | some .noneType => pure (.noneType, [.expr e])
+  | none | some .noneType => pure (.noneType, [exprStmt e])
   | some t => pure (settledTy t, [.ret (some e)])
+
+/-- The function `fd` that the `lambda` with the head `h` makes, with the body `body` and a
+result of the type `t`, in the scope `names`. A type that the head writes is read as any other of the head. -/
+def withResult (h : NestedHead) (t : Ty) (body : List Stmt) (names : List (Name × Meaning)) (fd : FunDecl) :
+    List (Name × Meaning) × FunDecl :=
+  if h.result != .unknown then (names, { fd with body }) else
+    ((typeName "result", .type t) :: names, { fd with result := .struct (typeName "result"), body })
 
 /-- Declares the plain function with the head `h` inside the function around
 `sc`. Its body is `body`, or the expression of a `lambda`. Gives its name in
@@ -118,14 +139,14 @@ def declarePlain (r : Reader) (sc : Scope) (h : NestedHead) (body : List Stmt �
   let (names, fd) ← match body with
     | .inl body => pure (names, { fd with body })
     | .inr e => do
-      let (t, body) ← lambdaBody r names [] fd e
-      pure ((typeName "result", .type t) :: names, { fd with result := .struct (typeName "result"), body })
+      let (t, body) ← lambdaBody r names [] h.sig fd e
+      pure (withResult h t body names fd)
   if named then onlyOnce r sc names fd h.name (h.brackets.map (·.name)) false
   let st ← get
   let i := st.source.funs.length
   let k := st.source.funs.countP (·.name == g)
   modify fun st => { st with
-    envs := (g, { names }) :: st.envs
+    envs := (g, { names, number := h.number }) :: st.envs
     source := Program.indexed { st.source with
       funs := st.source.funs ++ [fd]
       decorators := st.source.decorators ++ st.nestedSight [overloadName g k, signatureKey none g k].eraseDups } }
@@ -185,14 +206,15 @@ def declareClosure (r : Reader) (sc : Scope) (h : NestedHead) (body : List Stmt 
   let kept := cs.filter (!·.way.refers)
   let out := (← get).out
   let trivial := cs.all (isTrivial out ·.ty)
-  let copying : Copying := if kept.all (madeImplicitly out ·.ty) then .implicit
+  let (register, declared) ← heldInRegisters sc h.number cs
+  let copying : Copying := if kept.all (copiedByCapture out ·.ty) then .implicit
     else if kept.all (conformsTo out ·.ty "Copyable") then .explicit else .none
   let sd (call : FunDecl) : StructDecl :=
     { name := c, fields := cs.map fun v => (v.name, .struct (if v.way.refers then heldReference else typeName (paramFor v.name)))
       copying
       fieldwiseInit := false, init := some (closureInit c cs owned), deinit := none, methods := [call]
-      registerPassable := trivial
-      conformances := if trivial then [trivialTrait] else match copying with
+      registerPassable := trivial && register
+      conformances := if trivial && register then [trivialTrait] else (if declared then [registerTrait] else []) ++ match copying with
         | .implicit => ["ImplicitlyCopyable"]
         | .explicit => ["Copyable"]
         | .none => [] }
@@ -205,14 +227,14 @@ def declareClosure (r : Reader) (sc : Scope) (h : NestedHead) (body : List Stmt 
     | .inl body => pure (names, { call with body })
     | .inr e => do
       -- The types of its parameters come first, and need no value of it.
-      let (t, body) ← lambdaBody r (names ++ [("Self", .type (.struct c))]) inner call e
-      pure ((typeName "result", .type t) :: names, { call with result := .struct (typeName "result"), body })
+      let (t, body) ← lambdaBody r (names ++ [("Self", .type (.struct c))]) inner h.sig call e
+      pure (withResult h t body names call)
   let shift (n : Option Nat) := n.map (· + 1)
   let star := shift h.markers.star <|> if hidden.isEmpty then none else some (1 + h.params.length)
   let refs := if origin.isNone then [] else originMarkers taken
   addHead h (signatureKey (some c) "__call__" 0) key { slash := shift h.markers.slash, star, refs }
   modify fun st => { st with
-    envs := (c, { names, refs := inner }) :: st.envs, made := c :: st.made
+    envs := (c, { names, refs := inner, number := h.number }) :: st.envs, made := c :: st.made
     source := Program.indexed { st.source with structs := st.source.structs.map fun s => if s.name == c then sd call else s } }
   let c ← inOrder sc do
     let c ← requestStruct r c []
@@ -221,9 +243,8 @@ def declareClosure (r : Reader) (sc : Scope) (h : NestedHead) (body : List Stmt 
     let all := names ++ [("Self", Meaning.type (.struct c))]
     let init := closureInit c cs owned
     readTask r { slot := .init i, source := init, names := bodyNames init all }
-    let sig : CtSig := { params := h.brackets, claims := h.claims }
     let (params, facts) ← checkedParams r sc key h all
-    let m ← if sig == {} then pure "__call__" else requestMethod r c 0 params
+    let m ← if h.sig == {} then pure "__call__" else requestMethod r c 0 params
     let some done := (← get).out.structs[i]? | outside "a closure with no struct"
     readTask r { slot := .method i (done.methods.findIdx (·.name == m)), source := call
                  names := bodyNames call (params ++ all), facts, refs := inner }
@@ -296,7 +317,7 @@ def makeClosure (r : Reader) (sc : Scope) (h : NestedHead) (list : List Capture)
     M Read := do
   let block := sc.names.take (sc.names.length - sc.around)
   if (block.lookup h.name).isSome then reject sc (.duplicate h.name)
-  let cs ← capturedBy sc list (blockUses (h.name :: h.params.map (·.name)) body)
+  let cs ← capturedBy sc list (blockUses (h.name :: h.ownNames) body)
   onlyOnce r sc (innerNames sc []) ⟨h.name, h.params, h.result, [], h.origin, h.raises⟩ h.name (h.brackets.map (·.name)) true
   -- The variable of a loop over numbers is the loop's: a closure changes a copy.
   let counters := (cs.filter fun v => v.way == .mut && (loopOf sc v.place)).map (·.name)

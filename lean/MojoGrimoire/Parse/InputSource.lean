@@ -298,7 +298,9 @@ def inputLibrary (toks : List Token) (prog : Program) : Program × Bool :=
   let files := opens || path || handle || !system.isEmpty
   let descriptors := descriptorTexts ks (fun x => !taken x && if ["FileDescriptor", "Pipe"].contains x then imports.contains x else ks.contains (.ident x))
     files (outputs.map (·.1)) logs
-  let likePath := if imports.contains "PathLike" && !taken "PathLike" then pathSource.replace "Boolable):" "Boolable, PathLike):" else pathSource
+  -- The trait of paths is declared where the program or the text of an open library names it (`buildLibrary`).
+  let likePath := if ["PathLike", "OwnedDLHandle", openedFunction].any imports.contains then
+    pathSource.replace "Boolable):" s!"Boolable, {if imports.contains "PathLike" then "PathLike" else Name.ofLibrary "PathLike"}):" else pathSource
   let sources := (if stops then [stopSource] else []) ++
     (if imports.contains "EmptyDictError" && !taken "EmptyDictError" then [emptyErrorSource "EmptyDictError()"] else []) ++
     (if files then

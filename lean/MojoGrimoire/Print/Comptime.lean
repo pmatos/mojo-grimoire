@@ -11,24 +11,13 @@ namespace MojoGrimoire.Print
 
 open MojoGrimoire.Core
 
-/-- The text of a parameter in brackets: its name, its bounds or its type,
-and its default value. -/
+/-- The text of a parameter in brackets. -/
 def ctParamText (p : CtParam) : String :=
-  let bound := if !p.bounds.isEmpty then ": " ++ " & ".intercalate p.bounds
-    else if p.ty == .unknown then "" else ": " ++ tyText p.ty
-  (if p.kind == .variadic then "*" else "") ++ p.name ++ bound ++ (p.default.map (" = " ++ exprText 0 ·)).getD ""
+  bracketParamText p.kind p.name p.bounds p.ty (p.default.map (exprText 0))
 
-/-- The texts of the parameters `ps` after one of the kind `last`, with the
-marks `//`, after those that take no argument in brackets, `/`, after those
-that take theirs only by position, and `*`, before
-those that take theirs by name. -/
-def ctParamTexts (last : CtKind) : List CtParam → List String
-  | [] => if last == .inferred then ["//"] else if last == .positional then ["/"] else []
-  | p :: ps =>
-    (if last == .inferred && p.kind != .inferred then ["//"] else []) ++
-    (if last == .positional && p.kind != .positional then ["/"] else []) ++
-    (if p.kind == .keyword && last != .keyword && last != .variadic then ["*"] else []) ++
-    ctParamText p :: ctParamTexts p.kind ps
+/-- The texts of the parameters `ps` after one of the kind `last`, with the marks between them. -/
+def ctParamTexts (last : CtKind) (ps : List CtParam) : List String :=
+  markedKinds last (ps.map fun p => (p.kind, ctParamText p))
 
 /-- The parameters of the signature `sig` in brackets; nothing when it has
 none. -/
@@ -38,6 +27,11 @@ def bracketsText (sig : CtSig) : String :=
 /-- The claims of the signature `sig`, after `where`. -/
 def claimsText (sig : CtSig) : String :=
   String.join (sig.claims.map (" where " ++ exprText 0 ·))
+
+/-- The text `result` of a result and the claims of `sig`. A function type stands in brackets before
+a `where`, which would be its own. -/
+def claimedText (result : String) (sig : CtSig) : String :=
+  (if sig.claims.isEmpty || !result.startsWith " -> def" then result else " -> (" ++ (result.drop 4).toString ++ ")") ++ claimsText sig
 
 /-- The text of the constant named `x`, with its parameters, the traits that
 bound it, its type, claims and

@@ -179,7 +179,7 @@ words and the order of errors.
     uninitialized variables included (`ty_type_of_shadow`, `i1509_range`).
 
 11. **Names and literals.** Backticks make a name of any text
-    (`id_backtick_*`, `bt_*`, `bq_*`). Beyond the words of the
+    (`id_backtick_*`, `bt_*`, `bq_*`) and do not print. Beyond the words of the
     [table](../../../docs/decisions/conformance-parse-rejections.md),
     `guard`, `enum` and `union` are reserved, and `type_of`, `origin_of` and
     `conforms_to` need a `(`. `where`, `raises`, `mut`, `out`, `read`,
@@ -312,7 +312,7 @@ types, the program stays here with no class.
 
 ## Status
 
-Steps 1 to 3 of the loop are done, with 1,343 probes here and 728 in
+Steps 1 to 3 of the loop are done, with 1,368 probes here and 728 in
 `tests/parse/`, all recorded. Step 4, the model, comes in three parts:
 
 - Lines and blocks (points 1 to 6 and 13, `Parse/Layout.lean`, and the first

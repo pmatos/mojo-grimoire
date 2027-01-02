@@ -33,7 +33,7 @@ def nestedText (h : NestedHead) : String :=
     markedText slash star (h.params.map fun p => exprText 0 (paramExpr h.defaults p)) ++ ")" ++
     raisingText h.raises ++
     capturesText h.captures.isSome ((h.captures.getD []).map fun c => (.call c.mode [], exprText 0 (.call c.mode c.target.toList))) ++
-    result ++ claimsText { claims := h.claims }
+    claimedText result { claims := h.claims }
 
 /-- The text of the target of a `with` that the statements `taken` bind
 (`bindEntered`), after its manager: nothing when the program names none. -/
@@ -242,12 +242,14 @@ def funLines (d : Nat) (fd : FunDecl) (sig : CtSig := {})
   let special := fd.name == copyInitName || fd.name == moveInitName
   let name := if special then "__init__" else fd.name
   let star := if special then some 1 else (m.written fd.params).star
+  -- Of two parameters with one name, the last ones have the default values.
+  let given (p : Param) (i : Nat) := (ds.filter (·.1 == p.name)).reverse[(fd.params.drop (i + 1)).countP (·.name == p.name)]?
   let ps := fd.params.zipIdx.flatMap fun (p, i) =>
     (if star == some i then ["*"] else []) ++
-      [paramText m.refs p ++ ((ds.lookup p.name).elim "" (" = " ++ exprText 0 ·))] ++
+      [paramText m.refs p ++ ((given p i).elim "" (" = " ++ exprText 0 ·.2))] ++
       (if m.slash == some (i + 1) then ["/"] else [])
   line d ("def " ++ name ++ bracketsText sig ++ "(" ++ ", ".intercalate ps ++ ")" ++
-    raisingText fd.raises ++ resultText m.refs fd ++ claimsText sig ++ ":") ++ blockLines (d + 1) fd.body
+    raisingText fd.raises ++ claimedText (resultText m.refs fd) sig ++ ":") ++ blockLines (d + 1) fd.body
 
 /-- The lines at the depth `d` of the decorators that `prog` keeps for the
 declaration under `key`, the `i`th of its name. -/

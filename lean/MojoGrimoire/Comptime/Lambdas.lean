@@ -1,5 +1,8 @@
 import MojoGrimoire.Comptime.Closures
 import MojoGrimoire.Comptime.Construct
+import MojoGrimoire.Comptime.LambdaTypes
+import MojoGrimoire.Comptime.Places
+import MojoGrimoire.Comptime.OpenedHeads
 
 /-!
 Functions without a name (#937). A `lambda` that captures nothing is a plain
@@ -12,15 +15,24 @@ namespace MojoGrimoire.Comptime
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 
-/-- One step of the reading of a `lambda`. Its result is the value of its
-expression, which is not converted to a reference. -/
-def lambdaStep (r : Reader) (sc : Scope) (es : List Expr) : M Expr := do
+/-- What the `lambda` with the parts `es` captures, after the errors of its head, with the head
+and the body. A list may name a parameter in brackets, which is no capture. -/
+def readLambda (sc : Scope) (es : List Expr) : M (NestedHead × Expr × List Captured) := do
   let some (h, body) := (Expr.call lambdaCall es).lambda? | outside "a `lambda` with no body"
-  if h.params.any (·.ty == .unknown) then
-    reject sc (.invalidType .unknown)
+  let h := typedHead (← get).source h
+  if isUntyped h then reject sc (.invalidType .unknown)
   if h.origin.isSome then reject sc (.typeMismatch h.result h.result)
-  let cs ← capturedBy sc (h.captures.getD [{ mode := "imm" }]) (exprUses (h.params.map (·.name)) body)
-  if h.captures == some [] || (h.captures.isNone && cs.isEmpty) then
+  let own : Capture → Bool := fun c => h.brackets.any fun p => c.target == some (.place (.var p.name))
+  let h ← openedHead sc h
+  pure (h, body, ← capturedBy sc ((h.captures.getD [{ mode := "imm" }]).filter (!own ·)) (exprUses h.ownNames body))
+
+/-- One step of the reading of a `lambda`. Its result is the value of its
+expression, which is not converted to a reference. One with parameters in brackets is
+a closure also when it captures nothing: only a constant is a function with open
+parameters (`lambdaConstant?`). -/
+def lambdaStep (r : Reader) (sc : Scope) (es : List Expr) : M Expr := do
+  let (h, body, cs) ← readLambda sc es
+  if h.sig == {} && (h.captures == some [] || (h.captures.isNone && cs.isEmpty)) then
     let g ← declarePlain r sc h (.inr body)
     requestPlain r g
     return .place (.var g)
@@ -31,42 +43,44 @@ def lambdaStep (r : Reader) (sc : Scope) (es : List Expr) : M Expr := do
   let c ← declareClosure r sc h (.inr body) cs true
   let places := ((← get).refs.lookup c).getD []
   modify fun st => { st with kept := st.kept ++ places.map (c, ·) }
-  pure (.call c ((cs.filter (!·.way.refers)).map fun v =>
-    if v.way == .copy then .place v.place else .transfer v.place))
+  let made : Expr := .call c ((cs.filter (!·.way.refers)).map fun v =>
+    if v.way == .copy then .place v.place else .transfer v.place)
+  -- Where a value is taken, the closure is copied from the place that holds it, unless `^` moves it.
+  if (findStruct (← get).out c).any (·.copying == .implicit) then pure made else .place <$> heldPlaceOf made
 
-/-- Whether the `lambda` with the head `h` leaves out the type of a parameter or of its result. -/
-def leavesTypes (h : NestedHead) : Bool := h.result == .unknown || h.params.any (·.ty == .unknown)
+/-- What the expression `e` is at compile time when it is a `lambda` with parameters in brackets:
+a function of the program that has them open. -/
+def lambdaConstant? (r : Reader) (sc : Scope) (e : Expr) (t : Ty := .unknown) : M (Option Meaning) := do
+  let e := match t with
+    | .struct k => withOpenTypes (writtenOpen k) e
+    | _ => e
+  let .call "$lambda" es := e | return none
+  if (← e.lambda?.mapM (openedHead sc ·.1)).all (·.sig == {}) then return none
+  let (h, body, cs) ← readLambda sc es
+  if let some x := cs.head? then reject sc (dynamicError (placeRoot x.place))
+  pure (some (.family (← declarePlain r sc h (.inr body)) [] []))
 
-/-- The `lambda` `e` with what it leaves out as the function type `t`, which is
-expected of it, gives it: the types of its parameters, that of its result, and what it may raise. One that
-writes all its types says itself what it raises. A result that is a reference or `None` is no type for its value. -/
-def withTypes (t : Ty) (e : Expr) : Expr :=
-  match e.lambda?, t with
-  | some (h, body), .fn all result _ =>
-    let ps := all.unraised.toList
-    if ps.length != h.params.length || !leavesTypes h then e else
-    let typed (p : Param) (q : Option Name × Conv × Ty) : Param :=
-      if p.ty == .unknown then { p with conv := q.2.1, ty := q.2.2 } else p
-    let asGiven := h.result != .unknown || result == .noneType || (referenceResult? result).isSome
-    let raises := Raising.ofFnTy t
-    lambdaExpr { h with
-      params := List.zipWith typed h.params ps
-      result := if asGiven then h.result else result
-      raises := if h.raises == .none && raises.written then raises else h.raises } body
-  | _, _ => e
-
-/-- The program `p` where a `lambda` that is the default value of a parameter has the types that
-the parameter gives it. -/
-def withDefaultLambdas (p : Program) : Program :=
-  if !p.defaults.any (·.2.any (·.2.lambda?.isSome)) then p else
-  { p with defaults := p.defaults.map fun (key, ds) =>
-      let ps := (defaultParams p key).1
-      (key, ds.map fun (x, e) => (x, ((ps.find? (·.name == x)).map fun q => withTypes q.ty e).getD e)) }
+/-- The value `e` where the type `t` is expected in the scope `sc`: each `lambda` in it has the types
+that `t` gives, also when `t` names a function type. -/
+def lambdaFor (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Expr := do
+  if !leavesTypes e then return withTypes t e
+  let named (t : Ty) : M Ty := do
+    let .struct x := t | return t
+    match ← r.known { sc with static := true } (.var x) with
+    | some (.type t@(.fn ..)) => pure t
+    | some (.type t@(.struct k)) => pure (if isOpenFunction k then t else .struct x)
+    | _ => pure t
+  let t ← match t with
+    | .list t => .list <$> named t
+    | .array t n => (.array · n) <$> named t
+    | t => named t
+  if let .struct k := t then return withOpenTypes (writtenOpen k) e
+  pure (withTypes t e)
 
 /-- The type `t` that the declaration of a variable or a constant with the value `e` gives, but none
 where `e` is a `lambda` that `t` leaves without the types of its parameters (`withTypes`): that is
 the error, whatever `t` is. -/
 def expectedOf (t : Ty) (e : Option Expr) : Ty :=
-  if (e.bind (·.lambda?)).any fun (h, _) => h.params.any (·.ty == .unknown) then .unknown else t
+  if (e.bind (·.lambda?)).any fun (h, _) => isUntyped h then .unknown else t
 
 end MojoGrimoire.Comptime

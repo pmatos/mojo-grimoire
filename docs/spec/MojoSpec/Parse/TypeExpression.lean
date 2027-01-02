@@ -18,7 +18,7 @@ So `x: Int if big else Bool` picks one of two types, and `x: 1 + 1` is well form
 with an error of its meaning. What reads as a type is one, unless an operator,
 a parenthesis, a bracket or a word such as `if` goes on after it. A string, a
 `-`, `True` or `var` begins no type, but an expression.
-A `&` after the result of a function's type joins that type to a trait, as in
+A `&` after the result of a function's type belongs to the result, as in
 `def(Int) -> Int & Copyable`.
 :::
 
@@ -28,7 +28,6 @@ for an array, an `Optional` and a view. Any other member is kept for its error.
 :::
 
 ```pins
-
 MojoGrimoire.Parse.isTypeExpression 17574304678563685724
 
 MojoGrimoire.Parse.startsNoType 8154683213498832120
@@ -37,7 +36,7 @@ MojoGrimoire.Parse.goesOnAfterType 8260850694207305695
 
 MojoGrimoire.Parse.expressionAsType 6010622337313572941
 
-MojoGrimoire.Parse.typeOrExpression 6575421846800350431
+MojoGrimoire.Parse.typeOrExpression 945864357492463279
 
 MojoGrimoire.Parse.memberOfType 8837598511422581403
 ```

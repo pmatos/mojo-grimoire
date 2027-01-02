@@ -1,5 +1,11 @@
-# Names of the Mojo standard library that the spell checker takes for mistakes.
+# Names of the Mojo standard library and of the C library that the spell checker takes for mistakes.
 [default.extend-identifiers]
 CeilDivable = "CeilDivable"
 CeilDivableRaising = "CeilDivableRaising"
 DivModable = "DivModable"
+__finitel = "__finitel"
+_nss_files_parse_etherent = "_nss_files_parse_etherent"
+_nss_files_parse_servent = "_nss_files_parse_servent"
+_thread_db_sizeof_td_thr_events_t = "_thread_db_sizeof_td_thr_events_t"
+_thread_db_td_thr_events_t_event_bits = "_thread_db_td_thr_events_t_event_bits"
+finitel = "finitel"

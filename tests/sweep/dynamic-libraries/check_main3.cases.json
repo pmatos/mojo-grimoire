@@ -1,0 +1,8 @@
+{"template": "main.template", "cases": [
+{"name": "at_close", "statements": ["var h = OwnedDLHandle(\"libc.so.6\")\nh.close()"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'OwnedDLHandle' value has no attribute 'close'"},
+{"name": "at_handle", "statements": ["var h = OwnedDLHandle(\"libc.so.6\")\n_ = h.handle"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'OwnedDLHandle' value has no attribute 'handle'"},
+{"name": "at_set", "statements": ["var h = OwnedDLHandle(\"libc.so.6\")\nh.name = \"x\""], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'OwnedDLHandle' value has no attribute 'name'"},
+{"name": "at_with", "statements": ["with OwnedDLHandle(\"libc.so.6\") as h:\n    print(h.check_symbol(\"abs\"))"], "outcome": "rejected", "class": "missingMethod", "diagnostic": "'OwnedDLHandle' does not implement the '__enter__' method"},
+{"name": "at_for", "statements": ["var h = OwnedDLHandle(\"libc.so.6\")\nfor x in h:\n    print(\"x\")"], "outcome": "rejected", "class": "missingMethod", "diagnostic": "'OwnedDLHandle' does not implement the '__iter__' method"},
+{"name": "at_get", "statements": ["var h = OwnedDLHandle(\"libc.so.6\")\n_ = h.get(\"abs\")"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'OwnedDLHandle' value has no attribute 'get'"}
+]}

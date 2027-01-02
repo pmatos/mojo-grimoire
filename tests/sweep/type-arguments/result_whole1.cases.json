@@ -1,0 +1,4 @@
+{"template": "../dynamic-libraries/whole.template", "cases": [
+{"name": "fn_result_only", "statements": ["def f[T: ImplicitlyCopyable & Defaultable & Deinitable]() -> T:\n    var y = T()\n    return y\ndef main():\n    var h = 3\n    print(Bool(f[Optional[Pointer[Int, origin_of(h)]]]()))"], "outcome": "finished", "stdout": ["False"]},
+{"name": "method_result_only", "statements": ["struct S:\n    def __init__(out self):\n        pass\n    def g[T: ImplicitlyCopyable & Defaultable & Deinitable](self) -> T:\n        var y = T()\n        return y\ndef main():\n    var h = 3\n    print(Bool(S().g[Optional[Pointer[Int, origin_of(h)]]]()))"], "outcome": "finished", "stdout": ["False"]}
+]}

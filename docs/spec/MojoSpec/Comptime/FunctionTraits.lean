@@ -10,16 +10,11 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.thinText MojoGrimoire.Comptime.traitType? MojoGrimoire.Comptime.traitMarkers MojoGrimoire.Comptime.traitParam MojoGrimoire.Comptime.traitOf MojoGrimoire.Comptime.readTrait
+:::readable MojoGrimoire.Comptime.thinText MojoGrimoire.Comptime.traitType? MojoGrimoire.Comptime.traitMarkers MojoGrimoire.Comptime.traitParam MojoGrimoire.Comptime.traitOf
 *Definition: the trait of a function type.* `def(Int) -> Int`, without `thin`, is
 a trait. It promises the call that the type describes, and that its values can be
 moved and destroyed. `F: def() & Copyable` asks for a copy too. A function type
 itself, `f[def() thin](g)`, does not have the trait.
-:::
-
-:::readable MojoGrimoire.Comptime.rejectUndeclaredIn
-*Rule: names in such a type.* The trait `def(A) -> B` is no type, so `Box[def(A) -> B]` is
-`typeMismatch` where `Box` takes one. A name in it that nothing declares comes first, `unknownVariable`.
 :::
 
 :::readable MojoGrimoire.Comptime.callParams MojoGrimoire.Comptime.fits MojoGrimoire.Comptime.callTypes MojoGrimoire.Comptime.meets
@@ -40,7 +35,7 @@ As a type argument, the type of one function or of `None` fits where the bounds 
 values can be moved, copied and destroyed.
 :::
 
-:::readable MojoGrimoire.Comptime.calledAs? MojoGrimoire.Comptime.asBound MojoGrimoire.Comptime.calledPrefix MojoGrimoire.Comptime.calledNames MojoGrimoire.Comptime.Scope.callsByBound MojoGrimoire.Comptime.ownArgs
+:::readable MojoGrimoire.Comptime.calledAs? MojoGrimoire.Comptime.asBound MojoGrimoire.Comptime.calledPrefix MojoGrimoire.Comptime.calledBy MojoGrimoire.Comptime.calledEntries MojoGrimoire.Comptime.calledNames MojoGrimoire.Comptime.declarationsOf MojoGrimoire.Comptime.calledKey MojoGrimoire.Comptime.noteCalled MojoGrimoire.Comptime.calledAt? MojoGrimoire.Comptime.Scope.callsByBound MojoGrimoire.Comptime.filledArgs? MojoGrimoire.Comptime.ownArgs
 *Rule: calls through a bound.* Where the type of `f` is a parameter
 `F: def(a: Int, b: Int = 3) -> Int`, a call of `f` follows that text, and not the
 declaration of the function given for it. The call may raise what the text says, also
@@ -48,6 +43,17 @@ where the function raises nothing. `f(b=2, a=1)` passes 1 for the first
 parameter of that function, whatever its name, and `f(1)` passes 3 for the
 second, even where the function has another default value or none.
 Where the text gives a value and the function a reference, the call gives a copy.
+
+The parameter is the one that the declaration writes. With `f: F` and `g: G`, whose texts differ, each call follows
+its own text, also in an instance where `F` and `G` are the type of one closure, and also through a variable or a field of that type,
+and through the result of a call, `pick(g)(y=1)`. Two variables with one name in different blocks are two: each follows the text of the value that
+its own declaration gives.
+:::
+
+:::readable MojoGrimoire.Comptime.writtenArgs? MojoGrimoire.Comptime.argumentsFor? MojoGrimoire.Comptime.typedArgs
+*Rule: calls through a declared type.* A constant or a parameter in brackets that is declared with a function type, `comptime f: def(y: Int, x: Int = 1) thin -> Int = k`, is
+called by the names, the markers and the default values of this type, whatever those of `k` are. The arguments run
+in the order in which the call writes them: `f(x=a(), y=b())` runs `a` first.
 :::
 
 :::readable MojoGrimoire.Comptime.bodyNames
@@ -65,8 +71,6 @@ MojoGrimoire.Comptime.traitType? 10406916454954086934
 
 MojoGrimoire.Comptime.traitOf 5096191825968847989
 
-MojoGrimoire.Comptime.readTrait 1394838552975469055
-
 MojoGrimoire.Comptime.fits 2177421993773888286
 
 MojoGrimoire.Comptime.callTypes 4733091899004550059
@@ -83,13 +87,31 @@ MojoGrimoire.Comptime.asBound 1737698281369123983
 
 MojoGrimoire.Comptime.calledPrefix 9377487113368037994
 
-MojoGrimoire.Comptime.calledNames 3531964384330283691
+MojoGrimoire.Comptime.calledNames 15276442990407400766
 
 MojoGrimoire.Comptime.Scope.callsByBound 12188827149027972283
 
-MojoGrimoire.Comptime.ownArgs 18239551223877081781
+MojoGrimoire.Comptime.ownArgs 17948968851748998677
 
 MojoGrimoire.Comptime.traitParam 13309020182023050972
 
-MojoGrimoire.Comptime.rejectUndeclaredIn 17529265718802606385
+MojoGrimoire.Comptime.calledBy 12726134007503943549
+
+MojoGrimoire.Comptime.calledEntries 18195081822978674910
+
+MojoGrimoire.Comptime.calledKey 425497063516012862
+
+MojoGrimoire.Comptime.noteCalled 14444927542401472115
+
+MojoGrimoire.Comptime.calledAt? 14151798180341697609
+
+MojoGrimoire.Comptime.declarationsOf 16094234828819414550
+
+MojoGrimoire.Comptime.argumentsFor? 17013060516496645075
+
+MojoGrimoire.Comptime.typedArgs 7838056330664780459
+
+MojoGrimoire.Comptime.filledArgs? 6088043101795258259
+
+MojoGrimoire.Comptime.writtenArgs? 2655981910658821531
 ```

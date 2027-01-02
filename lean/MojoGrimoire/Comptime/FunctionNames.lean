@@ -162,7 +162,7 @@ def linkageType (prog : Program) : Nat → Ty → Option String
     | .struct s => do
       let _ ← findStruct prog s
       guard (prog.generics.lookup s).isNone
-      pure s!"{prog.moduleOf s}::{writtenName prog.mark s}"
+      pure s!"{prog.moduleOf s}::{Name.shown (writtenName prog.mark s)}"
     | _ => none
 
 /-- The full name of the function `fd` of the program `prog`, a method of the
@@ -176,8 +176,8 @@ def linkageName (prog : Program) (owner : Option Name) (fd : FunDecl) : Option S
     let t ← linkageType prog 64 p.ty
     pure ((if markers.keywordOnly i then p.name ++ ":" else "") ++ t ++
       if p.conv == .owned || p.conv == .deinit then "$" else "")
-  let struct := owner.elim "" fun s => writtenName prog.mark s ++ "::"
-  pure s!"{prog.moduleOf (owner.getD fd.name)}::{struct}{writtenName prog.mark fd.name}({",".intercalate types})"
+  let struct := owner.elim "" fun s => Name.shown (writtenName prog.mark s) ++ "::"
+  pure s!"{prog.moduleOf (owner.getD fd.name)}::{struct}{Name.shown (writtenName prog.mark fd.name)}({",".intercalate types})"
 
 /-- What the call `reflect_fn[g].m()` is. -/
 def askFunction (sc : Scope) (g m : Name) (brackets : List BracketArg) (args : List Expr) : M Expr := do
@@ -187,7 +187,7 @@ def askFunction (sc : Scope) (g m : Name) (brackets : List BracketArg) (args : L
   let text ← match m with
     | "display_name" =>
       let source := (st.instances.find? (·.2 == g)).elim g fun (key, _) => (key.splitOn "#").headD g
-      pure (some (writtenName p.mark ((source.splitOn ".").getLastD source)))
+      pure (some (Name.shown (writtenName p.mark ((source.splitOn ".").getLastD source))))
     | "linkage_name" => pure (match g.splitOn "." with
       | [s, f] => do
         let sd ← p.structs.find? (·.name == s)

@@ -91,6 +91,18 @@ def foreignCall (r : Reader) (sc : Scope) (brackets : List BracketArg) (args : L
     | e@(.unknownVariable _) | e@(.unknownStruct _) => erroneous sc e
     | e => do pure (call "" .int (args ++ [← erroneous sc e]))
 
+/-- The name by which the library's own text calls the function at an address (#2506,
+`MojoGrimoire.Parse.dynamicSource`). -/
+def addressCallee : Name := "$libraryCall"
+
+/-- Reads the call `addressCallee[R](address, args)`: one of the C function there, for a
+result of the type `R`, which passes `args` as `external_call` does. -/
+def addressCall (r : Reader) (sc : Scope) (brackets : List BracketArg) (args : List Expr) : M Expr := do
+  let args ← args.mapM (r.expr sc)
+  let [(_, e)] := brackets | outside "a call of a function at an address with no type"
+  let some (.type t) ← typeOrTraits? r sc e | outside "a call of a function at an address with no type"
+  pure (.callValue (.fn .nil t .abiC) (.funRef (foreignName addressedFunction)) args)
+
 /-- Reads `external_call[NAME, R]` with no call: a function that takes nothing,
 since what a C function takes is known only from its call. -/
 def foreignFunction (r : Reader) (sc : Scope) (brackets : List BracketArg) : M Expr := do

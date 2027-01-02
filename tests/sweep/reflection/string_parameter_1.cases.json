@@ -1,0 +1,3 @@
+{"template": "whole.template", "cases": [
+{"name": "nm_string_parameter", "statements": ["@fieldwise_init\nstruct `a b`[s: StringLiteral](Copyable, Writable):\n    var n: Int\ndef main():\n    print(`a b`[\"`q r`\"](3))"], "outcome": "finished", "stdout": ["a b[<unprintable>, {}](n=3)"]}
+]}

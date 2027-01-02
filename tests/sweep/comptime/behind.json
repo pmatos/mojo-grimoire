@@ -3,6 +3,7 @@
   "behind": {
     "comptime/dw_empty_empty": 2501,
     "comptime/dw_none_call": 2501,
+    "comptime/fc_brackets": 2501,
     "comptime/kv_default_constant": 2501,
     "comptime/kv_pack_swapped": 2501,
     "comptime/lp_none": 2501,

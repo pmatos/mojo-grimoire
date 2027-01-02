@@ -14,7 +14,8 @@ open MojoSpecSite
 *Rule: a getter or a setter with parameters in brackets.* `q[i]` runs the declaration of
 `__getitem__` that fits best, and `q[i] = e` that of `__setitem__`, as a call of the method
 by name does. The index and the value give the parameters. The same holds for an
-attribute. A declaration whose `where` is false is not among those that may fit. When none of several fits, the error is `noMatchingMethod`. The name of a method that nothing calls, `x.m`, is no part of `x` but a name without a value.
+attribute. A declaration whose `where` is false is not among those that may fit. When none of several fits, the error is `noMatchingMethod`. A closure with parameters in brackets is only called: `f[3]` by itself is
+`unsupportedBoundMethod`. The name of a method that nothing calls, `x.m`, is no part of `x` but a name without a value.
 :::
 
 :::readable MojoGrimoire.Comptime.isVariantType MojoGrimoire.Comptime.heldPlaceOf MojoGrimoire.Comptime.indexOf MojoGrimoire.Comptime.packPart? MojoGrimoire.Comptime.chosenOperand MojoGrimoire.Comptime.computedIndex? MojoGrimoire.Comptime.placeStep
@@ -38,7 +39,7 @@ without operations.
 ```pins
 MojoGrimoire.Comptime.partCall 13793635316268968782
 
-MojoGrimoire.Comptime.readPart? 14370628478032847665
+MojoGrimoire.Comptime.readPart? 13667450907525241015
 
 MojoGrimoire.Comptime.isVariantType 10844200516059690277
 

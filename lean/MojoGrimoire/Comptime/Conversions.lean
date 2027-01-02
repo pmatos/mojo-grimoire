@@ -87,4 +87,10 @@ def settleConversionsOf (r : Reader) (t : Ty) (e : Expr) (read : M Unit) : M Uni
   let asked : FunDecl := { declScope askedVariable with body := [.decl askedVariable t (some e)] }
   settleConversions r [asked] read roundLimit
 
+/-- The type as which the constant `e` is evaluated where a `t` is expected. A call that gives a
+`StaticString` runs, as that of any function does, and a `String` converts to one. -/
+def evaluatedAt (sc : Scope) (t : Ty) (e : Expr) : M Ty := do
+  if !isStaticString t then return t
+  pure (if (← typeOf sc e) == some .string then .string else staticText)
+
 end MojoGrimoire.Comptime

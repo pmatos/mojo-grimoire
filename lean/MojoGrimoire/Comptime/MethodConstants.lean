@@ -77,6 +77,7 @@ def methodApplied? (r : Reader) (sc : Scope) (p : Place) (args : List BracketArg
     let whole (params : List (Name × Meaning)) : M Meaning := do
       let some v ← functionOfMethod x (← requestMethod r x c.1 params) | outside s!"the method `{m}` as a value"
       pure v
+    rejectLeftPack sc c.2 args
     match ← boundTo r sc m c.2 (around, []) args whole with
     | .family .. => reject sc (.arityMismatch m c.2.params.length args.length)
     | v => pure v
@@ -127,6 +128,7 @@ def uncalledReference? (r : Reader) (sc : Scope) (p : Place) (writes : Bool := f
   if writes then return some (← erroneous sc (.immutablePlace p))
   if i.isSome then
     if opened.isNone then return some (← erroneous sc (.arityMismatch m 0 1))
+    if let some [(_, sig)] := opened then rejectLeftPack sc sig ((i.map indexArgs).getD [])
   pure (some (.funRef (methodReference (i.isSome || count == 1) (.struct x) m)))
 
 /-- Rejects the place `p`, the value of a constant, when it is a method with parameters in brackets that

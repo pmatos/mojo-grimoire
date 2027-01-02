@@ -1,0 +1,14 @@
+{
+  "note": "Probes of tests/sweep/lambda-forms-defaults/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
+  "behind": {
+    "lambda-forms-defaults/ld_f_given": 2504,
+    "lambda-forms-defaults/ld_getitem": 2504,
+    "lambda-forms-defaults/ld_mut_arg_default": 2504,
+    "lambda-forms-defaults/ld_mut_param": 2504,
+    "lambda-forms-defaults/ld_named_context_append": 2504,
+    "lambda-forms-defaults/ld_nested_bad_order_second": 2504,
+    "lambda-forms-defaults/ld_nested_captures": 2504,
+    "lambda-forms-defaults/ld_self_ref": 2504,
+    "lambda-forms-defaults/ld_variadic": 2504
+  }
+}

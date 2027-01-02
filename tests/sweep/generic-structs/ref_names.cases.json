@@ -1,0 +1,7 @@
+{"template": "whole.template", "cases": [
+{"name": "gr_ref_number", "statements": ["def ap(x: Int):\n    ref h = x\n    print(h)\ndef main():\n    ap(3)\n"], "outcome": "rejected", "class": "escapingReference", "diagnostic": "value of type 'Int' doesn't have a memory origin in 'ref' binding"},
+{"name": "gr_ref_text", "statements": ["def ap(x: String):\n    ref h = x\n    print(h)\ndef main():\n    ap(\"a\")\n"], "outcome": "finished", "stdout": ["a"]},
+{"name": "gr_ref_parameter", "statements": ["def ap[T: Writable](x: T):\n    ref h = x\n    print(h)\ndef main():\n    ap(3)\n"], "outcome": "finished", "stdout": ["3"]},
+{"name": "gr_ref_closure", "statements": ["def ap[F: def(Int) -> Int](f: F):\n    ref h = f\n    print(h(1))\ndef main():\n    var k = 1\n    def c(a: Int) {var k} -> Int: return a + k\n    ap(c)\n"], "outcome": "finished", "stdout": ["2"]},
+{"name": "gr_ref_closure_memory", "statements": ["def ap[F: def(Int) -> Int](f: F):\n    ref h = f\n    print(h(1))\ndef main():\n    var k = String(\"a\")\n    def c(a: Int) {var k} -> Int: return a + k.byte_length()\n    ap(c)\n"], "outcome": "finished", "stdout": ["2"]}
+]}

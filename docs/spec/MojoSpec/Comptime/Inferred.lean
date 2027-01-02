@@ -15,7 +15,7 @@ open MojoSpecSite
 with the type of the parameter that it fills, and each tells what its type tells.
 For `*a: *Ts`, each argument gives `*Ts` one more type. An argument that is an error
 comes before `None` that lacks a trait. A call that is an error, and so has no type to tell, gives
-the error of its own. Not so `{}` and `{v=1}`, whose type is that of the parameter: the
+the error of its own, also when it fills `*a: *Ts`. Not so `{}` and `{v=1}`, whose type is that of the parameter: the
 other arguments determine it.
 
 A function given by its name has a type of its own, which has the traits that describe
@@ -51,7 +51,7 @@ MojoGrimoire.Comptime.matchConverted 1916700896962298025
 
 MojoGrimoire.Comptime.matchOrConvert 17965780051111282240
 
-MojoGrimoire.Comptime.inferFrom 11753593587281974329
+MojoGrimoire.Comptime.inferFrom 18348685047357514670
 
 MojoGrimoire.Comptime.severalNamed? 13150563740012141447
 

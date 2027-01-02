@@ -73,6 +73,15 @@ def boundTo (r : Reader) (sc : Scope) (g : Name) (sig : CtSig) (start : Start) (
   if rest.any (·.default.isNone) then reject sc (.arityMismatch g left.length args.length)
   return .family g (bound ++ namesAround sig start) (rest.map (·.name) ++ start.2)
 
+/-- Rejects a function or a method with the parameters `sig` that has the arguments `args` in brackets and no
+call, when these leave out `*Ts` while a parameter before it has a default value: Mojo gives `*Ts` a value of
+its own then, which has no type. -/
+def rejectLeftPack (sc : Scope) (sig : CtSig) (args : List BracketArg) : M Unit := do
+  let before := sig.params.takeWhile (·.kind != .variadic)
+  if before.length < sig.params.length && before.any (·.default.isSome) &&
+      (args.filter (·.1.isNone)).length ≤ before.length then
+    reject sc (.typeMismatch .unknown .unknown)
+
 /-- What the constant `c` is with the values `params` of its parameters, where
 `start` has the names around it. -/
 def constantWith (r : Reader) (sc : Scope) (c : CtConst) (start : Start) (params : List (Name × Meaning)) :
@@ -133,6 +142,29 @@ def askedMember (r : Reader) (sc : Scope) (a k : Name) (c : CtConst) (args : Lis
   let t ← r.ty { sc with names := params ++ self } c.ty
   return .value (← symbolFor (unknownNorm t key) t) t
 
+/-- What the function `m`, which was declared with the type `h`, is with the arguments `args` in brackets. They are for
+the parameters of the type. When these all have a value, it is a function of the type that is left. -/
+def appliedAs (r : Reader) (sc : Scope) (m : Meaning) (h : HeldAs) (args : List BracketArg) : M Meaning := do
+  let st ← get
+  let some (sig, _, t, around) := st.openTypes.lookup h.type | outside s!"the function type `{h.type}`"
+  let scope (names : List (Name × Meaning)) : Scope := { names := names ++ around, within := declScope h.type, static := true }
+  match ← boundTo r sc h.type sig (h.given, h.closed) args fun params => pure (.family "" params []) with
+  | .family "" params _ =>
+    let .family g given closed := settledHeld st m { h with given := params } | return m
+    let [(i, _, own)] ← candidates g | return m
+    let f ← requestFun r i (← bindParams r sc g own [] [] (start := (given, closed)))
+    return .value (.place (.var f)) (← r.ty (scope params) t)
+  | .family _ given closed =>
+    -- A parameter that is not mentioned has its default value from here on.
+    let mut given := given
+    let mut left : List Name := []
+    for p in sig.params.filter (closed.contains ·.name) do
+      let some e := p.default | continue
+      if sig.params.any fun q => (given.lookup q.name).isNone && Expr.names q.name e then left := left ++ [p.name] else
+      given := given ++ [(p.name, ← argumentFor r (scope given) (scope given) p e)]
+    return heldAs { h with given, closed := left } m
+  | m => return m
+
 /-- What the declaration `m` is with the arguments `args` in brackets. -/
 def applied (r : Reader) (sc : Scope) (m : Meaning) (args : List BracketArg) : M Meaning := do
   match m, args with
@@ -154,6 +186,7 @@ def applied (r : Reader) (sc : Scope) (m : Meaning) (args : List BracketArg) : M
       | .value (.place _) _ => noBrackets "" false args
       | .type _ => .arityMismatch "" 0 args.length
       | _ => .valueAsType "")
+  if let (m, some h) := heldType? m then return ← appliedAs r sc m h args
   if g == reflectWord then return ← reflected r sc args
   if g == reflectFunctionWord then return ← reflectedFunction r sc args
   if let some (a, k, c) ← askedFamily? g then return ← askedMember r sc a k c args
@@ -167,8 +200,9 @@ def applied (r : Reader) (sc : Scope) (m : Meaning) (args : List BracketArg) : M
   match constantAt? p g with
   | some c => boundTo r sc g c.sig start args (constantWith r sc c start)
   | none =>
-    let one (c : Nat × FunDecl × CtSig) : M Meaning := boundTo r sc g c.2.2 start args fun params => do
-      pure (.value (.place (.var (← requestFun r c.1 params))) .unknown)
+    let one (c : Nat × FunDecl × CtSig) : M Meaning := do
+      rejectLeftPack sc c.2.2 args
+      boundTo r sc g c.2.2 start args fun params => do pure (.value (.place (.var (← requestFun r c.1 params))) .unknown)
     let all ← candidates g
     -- Brackets that fit none of several functions leave the name of all of them.
     let others := if all.length > 1 then [none] else []

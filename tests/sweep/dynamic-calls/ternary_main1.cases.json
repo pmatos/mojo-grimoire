@@ -1,0 +1,3 @@
+{"template": "../dynamic-libraries/main.template", "cases": [
+{"name": "lf_ternary_values", "statements": ["var h = OwnedDLHandle(\"libm.so.6\")\nvar f = h.get_function[Float64](\"floor\")\nvar g = h.get_function[Float64](\"ceil\")\nprint((f if h else g)(2.5), (g if h else f)(2.5))\nvar k = g if h.check_symbol(\"nosuch\") else f\nprint(k(1.5))"], "outcome": "finished", "stdout": ["2.0 3.0", "1.0"]}
+]}

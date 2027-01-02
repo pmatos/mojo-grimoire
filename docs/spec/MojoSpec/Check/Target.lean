@@ -51,7 +51,7 @@ of a type of the library, or a subscript of one, has the error of `lackedTarget?
 is no place, so an assignment to a subscript of it, `s.m[0] = 1`, is `immutablePlace` after the errors of its index expressions.
 :::
 
-:::readable MojoGrimoire.Check.augmentsSelf MojoGrimoire.Check.checkAlone MojoGrimoire.Check.typeValueFirst MojoGrimoire.Check.rejectDeclaration MojoGrimoire.Check.rejectDeclaration_fails
+:::readable MojoGrimoire.Check.augmentsSelf MojoGrimoire.Check.checkAlone MojoGrimoire.Check.typeValueFirst MojoGrimoire.Check.rejectDeclaration
 *Rule: rejecting a declaration as a target.* A value augments the
 name $`x` when it is $`x` with an arithmetic or a bitwise operator and $`e'`, as an augmented
 assignment reads. When a declaration $`x` is assigned the
@@ -61,6 +61,14 @@ its types, and of the implicit copies inside it. A place alone is not copied, so
 `None = c` is the error of `None` whatever the type of `c`. Then comes the error
 that $`x` may not change.
 
+:::
+
+:::readable MojoGrimoire.Check.literalTarget
+*Rule: a literal as a target.* `3 = e` is `immutablePlace` after the errors of $`e`, and `3 += e` before them. A `lambda` before
+the `=` is such a target too.
+:::
+
+:::readable MojoGrimoire.Check.rejectDeclaration_fails
 *Fact: rejecting a declaration fails.* Rejecting a declaration as a target
 never succeeds.
 :::
@@ -85,4 +93,6 @@ MojoGrimoire.Check.rejectDeclaration 8643775487440674167
 MojoGrimoire.Check.rejectDeclaration_fails 9971762176883140962
 
 MojoGrimoire.Check.checkAlone 16388768655899631664
+
+MojoGrimoire.Check.literalTarget 10140839437882085453
 ```

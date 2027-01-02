@@ -25,9 +25,10 @@ trait of its struct (`checkRegisterField`). For `TrivialRegisterPassable`
 the field must have a declarable type used by value, such as $`\mathsf{Int}`,
 $`\mathsf{Bool}`, a vector, a thin function type or a struct
 declaring that trait. For `RegisterPassable` the field may also be a
-struct declaring `RegisterPassable` (`registerPassableStruct`). A String,
+struct declaring `RegisterPassable` (`registerPassableStruct`), a view, or a `Variant` of such types. A String,
 list or array satisfies neither trait, though a static tuple and a `StaticString` do. An optional value satisfies
-`RegisterPassable` when what it holds does, and never `TrivialRegisterPassable`. A mismatch is `traitConformance`.
+`RegisterPassable` when what it holds does, and never `TrivialRegisterPassable`. A mismatch is `traitConformance`. A closure
+declares nothing: what it captures tells whether it has these traits.
 
 A struct declaring `TrivialRegisterPassable` is destroyed trivially.
 Declaring a destructor, `__deinit__` or its older name `__del__`, also
@@ -102,9 +103,9 @@ MojoGrimoire.Check.trivialTrait 13609108610680532505
 
 MojoGrimoire.Check.checkTrivialDestructor 9742492289978301405
 
-MojoGrimoire.Check.registerPassableStruct 5754870570023639569
+MojoGrimoire.Check.registerPassableStruct 10139921266011760746
 
-MojoGrimoire.Check.checkRegisterField 13543438418853676106
+MojoGrimoire.Check.checkRegisterField 14536329775072004294
 
 MojoGrimoire.Check.registerOrigin 4808087664886146748
 

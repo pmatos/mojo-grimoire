@@ -26,7 +26,8 @@ writes itself, a trait that only an extension gives does not count (`conformsIn`
 *Rule: trivial types.* `is_trivially_copyable[T]` holds when the type $`T` is `Copyable` and
 a copy of its value copies the bits, in every part of it
 (`MojoGrimoire.Parse.triviallyFlag`). `is_trivially_movable[T]` and `is_trivially_deinitable[T]` say the
-same of `Movable` and a move, and of `Deinitable` and the end of a value. For a type parameter the
+same of `Movable` and a move, and of `Deinitable` and the end of a value. A borrowed handle of a library asks whether a type
+is one of functions with the conventions of C in the same way. For a type parameter the
 answer is a condition that is not known.
 :::
 
@@ -48,6 +49,7 @@ is a condition that is not known.
 *Rule: the size of a number type by its `DType`.* `size_of[dt]()` and
 `align_of[dt]()` are those of `Scalar[dt]`, for a parameter `dt`, a constant or
 `x.dtype`. A type of fewer than eight bits takes one byte.
+An origin in a type says nothing about its size, so the type may name a variable whose value was moved away.
 :::
 
 :::readable MojoGrimoire.Comptime.laneMember?
@@ -62,7 +64,7 @@ or `bit_width_of` is `noMatchingInit`, and a name that `DType` does not have
 :::
 
 ```pins
-MojoGrimoire.Comptime.conforms 17675891151990995644
+MojoGrimoire.Comptime.conforms 15161344535161644228
 
 MojoGrimoire.Comptime.sameType 1662973508812676886
 
@@ -74,7 +76,7 @@ MojoGrimoire.Comptime.askedDType? 14383887338481923064
 
 MojoGrimoire.Comptime.laneMember? 12503673959923911647
 
-MojoGrimoire.Comptime.dtypeLayout 6355444816100564403
+MojoGrimoire.Comptime.dtypeLayout 4607526129559595959
 
 MojoGrimoire.Comptime.layoutMisfit? 1483580142784942163
 

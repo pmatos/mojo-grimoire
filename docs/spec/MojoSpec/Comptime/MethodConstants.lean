@@ -42,6 +42,7 @@ def main():
     var g = A.plus[3]
     print(g(A(), 2))       # 7
 ```
+Brackets that say nothing of a `*Ts` after a parameter with a default value are a `typeMismatch`.
 Of several methods of the name, it is the first that takes the brackets. Without brackets, or with too few values,
 it is `arityMismatch`, and `ambiguousCall` when several have the name. After a value, `a.times[4]` is
 `unsupportedBoundMethod`, and after a type that lacks its own parameters it is `arityMismatch`. A
@@ -54,7 +55,8 @@ has parameters or not. For `x.m` and `x.m[2]` the error depends on where the nam
 the value of a variable or an element of a list, `typeMismatch` for an argument, and `noMatchingMethod` for the
 right operand of `1 + x.m`. One of several methods without its brackets is `ambiguousCall` where the only one is
 `unsupportedBoundMethod`. `x.m = e` is `immutablePlace` before the errors of `e`, and `x.m^` is
-`transferFromElement`. Brackets after a method that takes none are `arityMismatch`. An unknown name in the brackets
+`transferFromElement`. Brackets after a method that takes none are `arityMismatch`, and those that leave out `*Ts` after a
+parameter with a default value are `typeMismatch` (`rejectLeftPack`). An unknown name in the brackets
 comes before all these.
 :::
 
@@ -65,11 +67,11 @@ MojoGrimoire.Comptime.functionOfMethod 7260168980731716200
 
 MojoGrimoire.Comptime.openMethods? 1347209909285743864
 
-MojoGrimoire.Comptime.methodApplied? 7684016512267616373
+MojoGrimoire.Comptime.methodApplied? 4292600318890776363
 
 MojoGrimoire.Comptime.openMethodError? 5626293688869419652
 
 MojoGrimoire.Comptime.rejectOpenMethod 16737837087690108027
 
-MojoGrimoire.Comptime.uncalledReference? 8064269205573957466
+MojoGrimoire.Comptime.uncalledReference? 17988814896969261759
 ```

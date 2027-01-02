@@ -1,0 +1,5 @@
+{"template": "../dynamic-libraries/main.template", "cases": [
+{"name": "cb_comptime_name", "statements": ["comptime BASE: StaticString = \"floor\"\nvar h = OwnedDLHandle(\"libm.so.6\")\nprint(h.call[BASE + \"f\", Float32](Float32(2.5)))"], "outcome": "finished", "stdout": ["2.0"]},
+{"name": "cb_fn_bracket_wrong", "statements": ["var h = OwnedDLHandle(\"libc.so.6\")\nvar f = h.get_function[Int](\"labs\")\nprint(f[String](-3))"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__call__': value passed to 'args' cannot be converted from 'IntLiteral[-3]' to 'String'"},
+{"name": "cb_uninit_null", "statements": ["var h = OwnedDLHandle(unsafe_uninitialized=True)\nprint(h.check_symbol(\"abs\"), h.check_symbol(\"nosuch\"))"], "outcome": "finished", "stdout": ["True False"]}
+]}

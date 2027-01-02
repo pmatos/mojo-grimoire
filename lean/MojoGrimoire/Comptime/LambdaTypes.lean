@@ -1,155 +1,157 @@
-import MojoGrimoire.Comptime.Lambdas
-import MojoGrimoire.Comptime.OpenCalls
+import MojoGrimoire.Comptime.FunctionTraits
+import MojoGrimoire.Comptime.OpenTypes
+import MojoGrimoire.Comptime.Match
+import MojoGrimoire.Comptime.Members
+import MojoGrimoire.Parse.WriteTo
 
 /-!
-The types that a `lambda` leaves out where it is an argument of a call (#937, #2508).
-
-They are those of the parameter that it fills, or of the function type that bounds the type of this. If
-one names a parameter in brackets, the call must have told it by then: the brackets, the type of the receiver,
-or the arguments and the default values of the parameters before this one
-(`tests/sweep/closures-types/README.md`, point 10).
+The types that a `lambda` takes from the function type that is expected of it (#937), also as
+the default value of a parameter (#2504, `tests/sweep/lambda-forms-defaults/README.md`).
 -/
 
 namespace MojoGrimoire.Comptime
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 
-/-- A declaration that a call may run: its name in `Program.defaults`, its parameters, those in brackets
-that the call has to give, the scope around it, and what the call has of these before its arguments. -/
-structure MayRun where
-  key : Name
-  params : List Param
-  sig : CtSig := {}
-  own : Scope
-  start : Start := ([], [])
-  brackets : List BracketArg := []
+/-- Whether the `lambda` with the head `h` leaves out the type of a parameter. -/
+def isUntyped (h : NestedHead) : Bool :=
+  h.params.any (·.ty == .unknown) || h.brackets.any fun p => p.ty == .unknown && p.bounds.isEmpty
 
-/-- The scope around `c` once its parameters in brackets have the values `known`: `Self` has them too. -/
-def MayRun.scope (c : MayRun) (known : List (Name × Meaning)) : Scope :=
-  let names := c.own.names.map fun
-    | ("Self", .family g given closed) =>
-      ("Self", .family g (known.filter (fun (x, _) => (given.lookup x).isNone) ++ given) (closed.filter fun x => (known.lookup x).isNone))
-    | m => m
-  { c.own with names := known ++ names, static := true }
+/-- Whether `e` is a `lambda` that leaves out the type of a parameter, or a conditional value or a
+list that holds one. -/
+def leavesTypes : Expr → Bool
+  | .call "$if" [_, a, b] => leavesTypes a || leavesTypes b
+  | .list _ es => es.attach.any fun ⟨e, _⟩ => leavesTypes e
+  | e => e.lambda?.any fun (h, _) => isUntyped h
 
-/-- The function type that bounds the parameter in brackets of `sig` that the
-type `t` is, if one does. -/
-def boundType (sig : CtSig) (t : Ty) : Option Ty :=
-  match t with
-  | .struct x => do
-    let q ← sig.params.find? fun q => q.name == paramName x
-    q.bounds.findSome? traitType?
+/-- Whether the expression `e` names `x`, also in a type that a `lambda` writes. -/
+def usesName (x : Name) (e : Expr) : Bool :=
+  Expr.names x e || e.lambda?.any fun (h, _) =>
+    (h.result :: h.raises.type :: h.params.map (·.ty)).any (Print.tyText · |> mentions x)
+
+/-- The function type that the constant `k` of the file of `p` names, if it is one. -/
+def functionConstant? (p : Program) (k : Name) : Option Ty := do
+  let c ← p.constants.find? fun c => c.owner.isNone && c.name == k && c.sig.params.isEmpty
+  match ← c.value with
+  | .call "$type" [.list (.struct x) []] => traitType? x
+  | .call "$type" [.list t []] => guard (t matches .fn ..); some t
+  | .place (.var x) => traitType? x
   | _ => none
 
-/-- What a call of `c` has told of its parameters in brackets when it comes to the next argument: `before`
-are the parameters before that, each with its argument, or none where it takes its default value. -/
-def toldBefore (r : Reader) (sc : Scope) (c : MayRun) (before : List (Param × Option Expr)) : M (List (Name × Meaning)) := do
-  let bound ← givenValues r sc c.key c.sig c.own.names c.brackets c.start
-  let own := c.scope bound
-  let left := c.sig.params.filter fun p => (bound.lookup p.name).isNone
-  let f ← toldInOrder r sc own c.key c.own.names before (.of left bound)
-  pure ((← throughBounds r own c.sig bound f).got ++ bound)
+/-- The `lambda` `e` with what the function type `t`, which is expected of it, gives: the types and
+the conventions of its parameters, its result and what it raises, each where the `lambda` leaves it
+out. A result that names one of `unknown` gives none. It gives nothing to one with another number of
+parameters, or with another convention where the type is left out. -/
+def withTypes (t : Ty) (e : Expr) (unknown : List Name := []) : Expr :=
+  match e, t with
+  | .call "$if" [c, a, b], t => .call condCall [c, withTypes t a unknown, withTypes t b unknown]
+  | .list u es, .list t | .list u es, .array t _ => .list u (es.attach.map fun ⟨e, _⟩ => withTypes t e unknown)
+  | e, t =>
+  match e.lambda?, t with
+  | some (h, body), .fn ps r _ =>
+    if (appliedGeneric? r).isSome then e else
+    let ps : List (Option Name × Conv × Ty) := ps.toList
+    let other (p : Param) (q : Option Name × Conv × Ty) : Bool := p.ty == .unknown && p.conv != .read && p.conv != q.2.1
+    if ps.length != h.params.length || (h.params.zip ps).any fun (p, q) => other p q then e else
+    let typed (p : Param) (q : Option Name × Conv × Ty) : Param :=
+      if p.ty == .unknown then { p with conv := q.2.1, ty := q.2.2 } else p
+    let given := !unknown.any fun x => Print.tyText r |> mentions x
+    lambdaExpr { h with
+      params := List.zipWith typed h.params ps
+      result := if h.result == .unknown && given then r else h.result
+      raises := if h.raises == .none then .ofFnTy t else h.raises } body
+  | _, _ => e
 
-/-- The error of a call of `c` with an argument that needs a parameter in brackets which `before`, the
-parameters before it with their arguments, have not told: that of the first of these arguments
-that has one or that does not tell its own type, and else that of the argument itself. `known` are the parameters that are told. -/
-def untold (r : Reader) (sc : Scope) (c : MayRun) (known : List (Name × Meaning)) (before : List (Param × Option Expr)) :
-    M CheckError := do
-  for (q, e) in before do
-    let some e := e | continue
-    -- `[]` has no type by itself, which is no error of its own.
-    if let some why := (← r.wrong sc e).filter (!· matches .invalidType _) then return why
-    if c.sig.params.any fun x => (known.lookup x.name).isNone && mentions x.name (Print.tyText q.ty) then
-      return .typeMismatch q.ty .unknown
-  return .invalidType .unknown
+/-- The type `t` with the names that `names` gives in place of others, also inside its texts, and with the
+types `types` for the names that they have. -/
+def withNames (names : List (Name × String)) (t : Ty) (types : List (Name × Ty) := []) : Ty :=
+  Ty.substStructs ((Ty.structNames t).map fun x => (x, (types.lookup x).getD (.struct (renameTypes names [] x.toList)))) t
 
-/-- The function type `t` that is expected of the `lambda` with the head `h`, where each type that this leaves
-out is what it stands for once the call of `c` has `before`, the parameters before this one with their arguments. One
-that names a parameter in brackets which these do not tell is an error, but for the type of the errors, `Never` then. -/
-def expectedTypes (r : Reader) (sc : Scope) (c : MayRun) (before : M (List (Param × Option Expr))) (h : NestedHead) (t : Ty) : M Ty := do
-  let .fn all result effect := t | return t
-  let ps := all.unraised.toList
-  if ps.length != h.params.length then return t
-  let names (u : Ty) (x : Name) : Bool := mentions x (Print.tyText u)
-  let isOpen (u : Ty) : Bool := c.sig.params.any (names u ·.name) || names u "Self"
-  let left := (h.params.zip ps).map fun (p, q) => p.ty == .unknown && isOpen q.2.2
-  let leavesResult := h.result == .unknown && isOpen result
-  let raised := all.raised
-  if !leavesResult && !left.contains true && !raised.any isOpen then return t
-  let before ← before
-  let known ← toldBefore r sc c before
-  let unknown (u : Ty) : Bool := c.sig.params.any fun q => names u q.name && (known.lookup q.name).isNone
-  let own := c.scope known
-  let read (u : Ty) : M Ty := do
-    if unknown u then reject sc (← untold r sc c known before)
-    r.ty own u
-  let ps ← (ps.zip left).mapM fun ((x, conv, u), left) => return (x, conv, ← if left then read u else pure u)
-  let result ← if leavesResult then read result else pure result
-  let ps := FnParams.ofList ps
-  match raised with
-  | none => return .fn ps result effect
-  | some u => return .fn (ps.raising (← if unknown u then pure neverType else r.ty own u)) result effect
+/-- The `lambda` `e` with what the function type with the text `k`, which has parameters in brackets,
+gives (#2504): also the types and the bounds of these, by position, whatever their names. It gives
+nothing to one with other parameters in brackets. -/
+def withOpenTypes (k : Name) (e : Expr) (around : List (Name × Meaning) := []) : Expr := Option.getD (dflt := e) do
+  let (sig, _, t) ← openFunction? k
+  let (h, body) ← e.lambda?
+  let many (p : CtParam) : Bool := p.kind == .variadic
+  guard (h.brackets.length == sig.params.length && (h.brackets.zip sig.params).all fun (p, q) => many p == many q)
+  -- A type that is written may name none of its parameters whose kind is left out.
+  let bare := (h.brackets.filter fun p => p.ty == .unknown && p.bounds.isEmpty).map (·.name)
+  guard (!h.params.any fun p => p.ty != .unknown && bare.any (mentions · (Print.tyText p.ty)))
+  let types := around.filterMap fun (x, m) => match m with
+    | .type u => if sig.params.any (·.name == x) then none else some (x, u)
+    | _ => none
+  let names := (sig.params.zip h.brackets).map (fun (q, p) => (q.name, p.name)) ++ types.map fun (x, u) => (x, Print.tyText u)
+  let typed (p q : CtParam) : CtParam := if p.ty != .unknown || !p.bounds.isEmpty then p else
+    { p with ty := withNames names q.ty types, bounds := q.bounds.map fun k => renameTypes names [] k.toList }
+  some (withTypes (withNames names t types) (lambdaExpr { h with brackets := List.zipWith typed h.brackets sig.params } body))
 
-/-- The arguments `args` of a call that may run one of `callees`, the first that they fill, where each `lambda`
-has the types that the parameter that it is for gives it. -/
-def withLambdas (r : Reader) (sc : Scope) (callees : M (List MayRun)) (args : List Expr) : M (List Expr) := do
-  let left? (e : Expr) : Option NestedHead := ((splitKeyword e).2.lambda?.map (·.1)).filter leavesTypes
-  if !args.any (left? · |>.isSome) then return args
-  let source := (← get).source
-  let names := args.map (splitKeyword · |>.1)
-  let filled := (← callees).findSome? fun c =>
-    let params := spreadKeywords names (spreadFormals names (formalParams source c.key c.params))
-    (bindArgs (params.map (·.2)) names).toOption.map fun places => (c, (params.map (·.1)).zip places)
-  let some (c, filled) := filled | return args
-  let mut args := args
-  let mut before : List (Param × Option Expr) := []
-  for (p, i) in filled do
-    let some (i, a) := i.bind fun i => (args[i]?).map (i, ·) | before := before ++ [(p, none)]
-    let (x, e) := splitKeyword a
-    let mut e := e
-    if let some h := left? e then
-      let read := before.mapM fun (q, e) => return (q, ← e.mapM (r.expr sc))
-      e := withTypes (← expectedTypes r sc c read h ((boundType c.sig p.ty).getD p.ty)) e
-      args := args.set i (x.elim e (keywordArg · e))
-    before := before ++ [(p, some e)]
-  return args
+/-- The text of the function type with parameters in brackets that the type `t` of a parameter of a
+declaration with the signature `sig` is, or that bounds it. -/
+def openText? (sig : CtSig) (t : Ty) : Option Name :=
+  match t with
+  | .struct x => if isOpenFunction x then some x else do
+    if let some ks := someBounds? x then return ← ks.find? isOpenFunction
+    (← sig.params.find? fun q => q.name == paramName x).bounds.find? isOpenFunction
+  | _ => none
 
-/-- The declarations that a call of `g` with `brackets` may run, where `start` says what it had before. -/
-def calleesOf (g : Name) (brackets : List BracketArg := []) (start : Start := ([], [])) : M (List MayRun) := do
-  let source := (← get).source
-  match ← sourceStruct? g with
-  | some sd =>
-    let sig := (signature? source g).getD {}
-    let inits := initSignatures source sd
-    pure <| (initParams sd).map fun (key, params) =>
-      let more := ((inits.zipIdx.find? fun (_, i) => overloadName (g ++ ".__init__") i == key).map (·.1.2.params)).getD []
-      { key, params, sig := { sig with params := sig.params ++ more }, own := structScope g, start, brackets }
-  | none => do
-    let own : Scope := { names := (← envOf g).names, within := declScope g }
-    pure ((← candidates g).zipIdx.map fun ((_, fd, sig), k) => { key := overloadName g k, params := fd.params, sig, own, start, brackets })
+/-- The function type that bounds the parameter in brackets of `sig` that the
+type `t` is, if one does. A constant that names it counts only beside another trait. -/
+def boundType (p : Program) (sig : CtSig) (t : Ty) : Option Ty :=
+  let read (ks : List Name) : Option Ty :=
+    ks.findSome? fun k => traitType? k <|> if ks.length > 1 then functionConstant? p k else none
+  match t with
+  | .struct x => do
+    if let some ks := someBounds? x then return ← read ks
+    let q ← sig.params.find? fun q => q.name == paramName x
+    read q.bounds
+  | _ => none
 
-/-- The methods named `m` that a call of `p` with `brackets` may run: those of the type of `p`, if this is a struct of
-the program, and else all of that name. -/
-def methodsOf (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List BracketArg) : M (List MayRun) := do
-  let source := (← get).source
-  let of (sd : StructDecl) (own : Scope) (start : Start) (type : Bool) (open_ : List CtParam) : List MayRun :=
-    ((sd.methods.zipIdx.filter (·.1.name == m)).zipIdx.map fun ((fd, i), k) =>
-      let sig := (signature? source (signatureKey (some sd.name) m k)).getD {}
-      { key := sd.name ++ "." ++ overloadName m k, params := if type || sd.staticAt i then fd.params else fd.params.drop 1
-        sig := { sig with params := sig.params ++ open_ }, own, start, brackets })
-  let every := source.structs.flatMap fun sd => of sd (structScope sd.name) ([], []) false ((signature? source sd.name).getD {}).params
-  if !source.structs.any (·.methods.any (·.name == m)) then return []
-  let (t, type) ← match ← receiverMeaning r sc p with
-    | some (.family s given closed) =>
-      let some sd ← sourceStruct? s | return every
-      return of sd (structScope s) (given, closed) true ((signature? source s).getD {}).params
-    | some (.type t) => pure (some t, true)
-    | _ => pure (← typeOf sc (.place (← r.place sc p)), false)
-  let some (.struct x) := t | return every
-  let x := heldStruct x
-  let some (s, _) := (← get).structs.lookup x | return every
-  let some sd ← instanceDecl? x s | return every
-  let names := (← envOf s).names ++ [("Self", Meaning.type ((← get).ownStruct x))]
-  return of sd { names, within := declScope s } ([], []) type []
+/-- The default value `e` of a parameter of the type `t` of a declaration with the parameters in
+brackets `sig`. A `lambda` in it, also in one branch of a conditional value, has the types that the
+declaration gives it. -/
+def typedDefault (p : Program) (sig : CtSig) (t : Ty) (e : Expr) : Expr :=
+  if !leavesTypes e then e else
+  if let some k := openText? sig t then withOpenTypes k e else
+  let named? := match t with
+    | .struct x => functionConstant? p x
+    | _ => none
+  withTypes ((boundType p sig t <|> named?).getD t) e
+
+/-- The default values `ds` of the parameters `ps` of such a declaration. -/
+def typedDefaults (p : Program) (sig : CtSig) (ps : List Param) (ds : List (Name × Expr)) : List (Name × Expr) :=
+  ds.map fun (x, e) => (x, ((ps.find? (·.name == x)).map fun q => typedDefault p sig q.ty e).getD e)
+
+/-- The parameters in brackets `sig` with the types of the `lambda`s among their default values. -/
+def typedSig (p : Program) (sig : CtSig) : CtSig :=
+  { sig with params := sig.params.map fun q => { q with default := q.default.map fun e =>
+      match q.bounds with
+      | [k] => typedDefault p sig (.struct k) e
+      | _ => typedDefault p sig q.ty e } }
+
+/-- The head `h` with the types of the `lambda`s among its default values. -/
+def typedHead (p : Program) (h : NestedHead) : NestedHead :=
+  { h with brackets := (typedSig p h.sig).params, defaults := typedDefaults p h.sig h.params h.defaults }
+
+/-- The signature in brackets of the declaration with the name `key` in `Program.defaults`. -/
+def signatureOf (p : Program) (key : Name) : Option CtSig :=
+  let (owner, f) := match key.splitOn "." with
+    | [s, m] => (some s, m)
+    | _ => (none, key)
+  let base := baseName f
+  signature? p (signatureKey owner base (if f == base then 0 else (f.drop (base.length + 1)).toNat?.getD 0))
+
+/-- The program `p` where each `lambda` that is a default value has the types that its parameter
+gives it. -/
+def withDefaultLambdas (p : Program) : Program :=
+  let sigOf (key : Name) : CtSig :=
+    let own := (signatureOf p key).getD {}
+    { own with params := own.params ++ match key.splitOn "." with
+        | [s, _] => ((signature? p s).getD {}).params
+        | _ => [] }
+  let signatures := if !p.signatures.any (·.2.params.any (·.default.isSome)) then p.signatures else
+    p.signatures.map fun (key, sig) => (key, typedSig p sig)
+  { p with signatures, defaults := p.defaults.map fun (key, ds) =>
+      if ds.any (·.2 matches .call ..) then (key, typedDefaults p (sigOf key) (defaultParams p key).1 ds) else (key, ds) }
 
 end MojoGrimoire.Comptime

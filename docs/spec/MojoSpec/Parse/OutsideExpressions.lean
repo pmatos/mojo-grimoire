@@ -160,7 +160,7 @@ MojoGrimoire.Parse.TypedScope.foreignTextOutside 7949066395535238544
 
 MojoGrimoire.Parse.staticOutside 7632616465781930213
 
-MojoGrimoire.Parse.hiddenView 6072872825453639538
+MojoGrimoire.Parse.hiddenView 15055265496895356410
 
 MojoGrimoire.Parse.TyEnv.truthOutside 5393544791862279097
 ```

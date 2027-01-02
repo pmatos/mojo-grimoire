@@ -17,7 +17,8 @@ statements that it belongs to hold a `return`.
 
 :::readable MojoGrimoire.Elab.settledParam
 *Rule: a filled `deinit` parameter dies whole.* The fields of a `deinit` parameter die one by one, each after its last use. If a `finally`
-fills the parameter after a `return`, they do not: the value is whole again at the end of the cleanup, and it dies there as a `var` parameter does.
+fills the parameter after a `return`, they do not: the value is whole again at the end of the cleanup, and it dies there as a `var` parameter does. The closure itself does not die in its body: it keeps what the body
+puts in it.
 :::
 
 ```pins
@@ -33,5 +34,5 @@ MojoGrimoire.Elab.Stmt.refills 5720354138982356801
 
 MojoGrimoire.Elab.blockRefills 4001654110575205940
 
-MojoGrimoire.Elab.settledParam 8243182570923441532
+MojoGrimoire.Elab.settledParam 1594370326667031594
 ```

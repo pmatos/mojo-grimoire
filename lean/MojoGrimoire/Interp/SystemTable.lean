@@ -85,7 +85,8 @@ def startAgain (arguments variables : Nat) : EvalM Int := do
   let files := ((← get).system.map (·.opened)).getD []
   if files.any (!·.2.target matches .input | .output _) || (← get).threads.others > 0 then
     throw (.outside "open files and threads of a program that starts again")
-  modify fun m => { m with system := m.system.map fun s => { s with arguments, environment, foreign := {}, random := {} } }
+  modify fun m => { m with system := m.system.map fun s => { s with
+    arguments, environment, libraryPath := (environment.lookup "LD_LIBRARY_PATH").getD "", foreign := {}, random := {} } }
   throw .restarted
 
 /-- `execve(path, arguments, variables)`. No file of the model is a program, but for the

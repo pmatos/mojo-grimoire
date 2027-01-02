@@ -22,7 +22,9 @@ the caller, which the generic function cannot name.
 2. **Two parameters of one `T`** have one origin. The first argument decides it, and
    `h(Pointer(to=a), Pointer(to=b))` is `typeMismatch` (`f_h_two_*`, `f_h_eq_*`).
 3. **An argument in brackets** gives the origin (`m_exp_*`): with `f[Pointer[Int, origin_of(b)]]` a
-   pointer to `a` is `typeMismatch`, and `origin_of(a, b)` takes one to either.
+   pointer to `a` is `typeMismatch`, and `origin_of(a, b)` takes one to either. The place may be one that only the
+   type of the result names, as in `f[Optional[Pointer[Int, origin_of(h)]]]()` (`*_result_only`): the model is
+   behind there (#2501).
 4. **Exclusive use** is that of a pointer argument (`m_exc_*`): `f(Pointer(to=a), a)` with a second
    parameter `mut y` is `argumentExclusivity`.
 5. **A struct** `B[T]` at such a type is a struct with an origin parameter (`s_*`, `f_s_*`): a

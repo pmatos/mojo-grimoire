@@ -1,0 +1,5 @@
+{"template": "whole.template", "cases": [
+{"name": "fp_method_unbound_overloaded", "statements": ["struct A:\n    def __init__(out self): pass\n    def mul[w: Int](self, x: Int) -> Int: return w * x\n    def mul[w: Bool](self, x: Int) -> Int: return x\ndef app[F: def[w: Int](A, Int) -> Int](f: F) -> Int: return f[2](A(), 3)\ndef main(): print(app(A.mul))\n"], "outcome": "rejected", "class": "ambiguousCall", "diagnostic": "cannot form a reference to overloaded declaration of 'mul'"},
+{"name": "fp_method_of_generic_struct", "statements": ["struct A[n: Int]:\n    def __init__(out self): pass\n    def mul[w: Int](self, x: Int) -> Int: return Self.n * w * x\ndef app[F: def[w: Int](A[5], Int) -> Int](f: F) -> Int: return f[2](A[5](), 3)\ndef main(): print(app(A[5].mul))\n"], "outcome": "finished", "stdout": ["30"]},
+{"name": "fp_default_for_bound_is_a_type", "statements": ["def f[n: Int, F: def(Int) -> Int = def(Int) thin -> Int](x: Int) -> Int: return n\ndef main(): print(f[7](3))\n"], "outcome": "rejected", "diagnostic": "cannot bind MLIR type 'def(Int) thin -> Int' to trait 'def(Int) -> Int'"}
+]}

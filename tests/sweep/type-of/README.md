@@ -108,6 +108,35 @@ In one sentence: `type_of(e)` is a type, the one `e` has as an expression;
       (`lt_error_first`). Only a conversion gives the parameter a value:
       `var x: FloatLiteral = 1` is the literal `1.0` (`lt_float_of_int`).
 
+11. **The order of declarations does not matter** (`od_*`). A signature that asks for
+    the type of a call needs the signature of what it calls, which may stand later in
+    the file, in another struct, or ask for a type itself (`od_same_up`, `od_same_down`,
+    `od_chain3`, `od_fun_later`, `od_static_later`, `od_trait`). So with a subscript, an operator and
+    `len` (`od_index`, `od_op`, `od_len`).
+    - All functions or methods of one name are read together, since a call chooses among
+      them. So a method that asks for the type of a call of its own name is
+      `recursiveStruct`, though another overload is meant (`od_over_self`), and one
+      with overloads that ask for something else is fine (`od_over_other`, `od_over_read`,
+      `od_over_fun_later`).
+    - Signatures that need one another are `recursiveStruct` too (`od_rec*`, `od_fun_rec`,
+      `od_fun_self`).
+    - Any other error is the one that the expression has once all is read (`od_wrong_*`). A signature that needs
+      one with an error has that error too, through any number of others (`oc_err_*`).
+    - **Constants.** The value of a constant may need such a signature, and a field, a parameter, a result or
+      another signature may need the constant: `comptime N = dim(2)` with `def dim(n: Int) -> type_of(n)`, in
+      `def f(b: Buf[N])`. The three may stand in any order, and the call may stand in the brackets itself (`oc_*`).
+    - **Calls without a name.** An expression also needs the methods that it calls without their names: `__call__` for
+      `Adder(2)(3)`, `__bool__` for a condition, `and` and `not`, `__contains__` for `in`, `__lt__` for `a > b` and
+      `max(a, b)`, `__len__`, `__int__`, `__abs__` and the operators (`im_*`). Such a method may stand later in the file
+      and ask for a type itself (`im_call_chain`, `im_lt_needs_call`).
+    - A struct that conforms to `Comparable` may have a `__lt__` whose signature asks for the type of an expression on
+      `self`: `-> type_of(self.by < o.by)` (`im_lt_*`). It may even use `max(self, o)` or `self > o` (`im_max_recursive_lt`,
+      `im_gt_recursive_lt`), but `self < o` is `recursiveStruct` (`im_self_recursive_lt`).
+    - **Inside one struct** a later method may need such a method for its own signature, by a constant in brackets or the
+      call of a static method: `-> type_of(self.data[0])` above `-> Matrix[Self.cols, Self.rows]` (`st_*`).
+    - The methods of an [extension](../extensions/README.md) follow the same rule (`ex_*`). A signature that is needed early
+      still sees only the extensions that are known where it stands (`ex_writable_above`).
+
 Points 3 to 5 were tested on random expressions: for 150 of them,
 `var y: type_of(e) = e` and `var y = e` behaved alike in all, 20 of which are
 `random_*`.
@@ -130,5 +159,28 @@ without types are errors of syntax (`ta_noparen`, `ta_star`, `ta_walrus`,
 
 `use_*`: where it stands and what `e` may be; `ev_*`: what does not
 happen; `lit_*`, `lv_*`, `ta_*`: literals and forms; `ty_*`: which type;
-`lt_*`: parameters of the types of literals; `tn_*`: the name.
+`lt_*`: parameters of the types of literals; `tn_*`: the name; `od_*`: signatures
+that need others, `_first` and `_later` for where the other stands; `oc_*`: constants, fields and
+signatures that need such signatures; `im_*`: methods that are called without their names;
+`st_*`: methods of one struct that need one another; `ex_*`: the same with
+extensions.
 Most name their types with [reflection](../reflection/README.md).
+
+## Status
+
+`behind.json` has what the model still gets wrong, among it (#2501):
+
+- `type_of` of a call in a constant of the file (`od_alias`), where the call's own result is a `type_of`;
+- a result that is the type of a literal (`od_fun_none`, `ex_writable`);
+- the type of a pointer to a variable of the function around, for a parameter of a nested
+  function (`od_vari_ptr`, `od_one_ptr`);
+- `type_of(3 if V(3) == V(3) else 4)`, whose condition is known: the model takes it for the type of a literal (`im_eq_ask`),
+  and the member `_mlir_value` of a number (`im_index`), both outside the subset;
+- `type_of(m[0, 0])`, a subscript with several indices, which the model takes for a type with arguments, a
+  `valueAsType` (`st_pair_*`);
+- `type_of(Int(self))` in the signature of `__int__` itself, and the same for `len(self)` and `Bool(self)`: the compiler
+  knows the type of such a call without the method, and the model looks for the method (`st_int_of_self`, `st_len_of_self`,
+  `st_bool_of_self`, `st_len_and_int`). `not self` in `__bool__` is `recursiveStruct` in both (`st_not_self`);
+- `__eq__` whose result is the type of a literal, outside the subset (`st_eq_of_method`);
+- which of two errors comes first, when a method of one struct needs one of another that has an error of its own
+  (`im_two_errors`).

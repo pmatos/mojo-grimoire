@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.twoStars MojoGrimoire.Parse.ctParams MojoGrimoire.Parse.boundName MojoGrimoire.Parse.paramBound MojoGrimoire.Parse.markInferred MojoGrimoire.Parse.plainTypeParams? MojoGrimoire.Parse.ctClaims MojoGrimoire.Parse.addSignature
+:::readable MojoGrimoire.Parse.ctParams MojoGrimoire.Parse.boundName MojoGrimoire.Parse.plainTypeParams? MojoGrimoire.Parse.ctClaims MojoGrimoire.Parse.addSignature
 *Definition: parameters in brackets.*
 $$`\begin{array}{lcl}
 \mathit{tparams} & ::= & [\,(\mathit{tparam}~,)^*~\mathit{tparam}^?\,] \\
@@ -22,19 +22,12 @@ call's arguments and of the values of later parameters, and those after `*`, or 
 name. So there is one `*` at most, and a parameter `*ns` has no default value.
 `//` stands at most once, and after a parameter. Whether a single name after `:` is a trait or the type of a value
 depends on its declaration. A bound `K` may also be a function type that is
-not `thin`, as in `F: def(Int) -> Int & Copyable`. A declaration whose parameters are only types
+not `thin`, as in `F: Copyable & def(Int) -> Int`. A `&` after such a type belongs to its result. A declaration whose parameters are only types
 with their bounds is a generic one, and the program keeps any other's
 parameters with the claims after its `where`. There may be several, `where a
 where b`, and all must hold. A claim may have a message for its error, a string
 literal, as in `where (n > 0, "too small")`, or a text after it, `where c else "…"`.
 The claims of a constant stand between its type and its `=`.
-:::
-
-:::readable MojoGrimoire.Parse.namesNoTrait
-*Definition: a bound that joins other things than traits.* `A & B` as a bound is a composition of
-traits when both may be traits. When one is the name of a type, a function or a constant
-whose value is a literal, the bound is an expression with the operator `&`, which is an error of
-that operator: `[T: Copyable & Int]` is `missingMethod`.
 :::
 
 :::readable MojoGrimoire.Parse.discardSubscript
@@ -81,19 +74,15 @@ the `try`, and each is tried when those before it do not take the error.
 :::
 
 ```pins
-MojoGrimoire.Parse.ctParams 1683798067019079137
-
-MojoGrimoire.Parse.paramBound 12869956692898168348
-
-MojoGrimoire.Parse.markInferred 9555874257694227439
+MojoGrimoire.Parse.ctParams 348223286202302658
 
 MojoGrimoire.Parse.plainTypeParams? 12091027679321870816
 
-MojoGrimoire.Parse.ctClaims 14070582922303390594
+MojoGrimoire.Parse.ctClaims 12785665046128393563
 
 MojoGrimoire.Parse.addSignature 6130417844818587582
 
-MojoGrimoire.Parse.constValue 2755937416957426551
+MojoGrimoire.Parse.constValue 14832670687770623298
 
 MojoGrimoire.Parse.constDecl 17109234022922140101
 
@@ -105,15 +94,13 @@ MojoGrimoire.Parse.handlerHead 15676983590536673082
 
 MojoGrimoire.Parse.lineDocstring 6830251554830353584
 
-MojoGrimoire.Parse.boundName 855300544683062555
+MojoGrimoire.Parse.boundName 2766492365626840568
 
 MojoGrimoire.Parse.bracketedType 15833847410797050199
 
 MojoGrimoire.Parse.handlers 9848611166754325890
 
-MojoGrimoire.Parse.twoStars 6543026915955548496
-
-MojoGrimoire.Parse.constType 6468045576978324897
+MojoGrimoire.Parse.constType 17296238815744995189
 
 MojoGrimoire.Parse.ConstPattern 8733826477108907775
 
@@ -122,8 +109,6 @@ MojoGrimoire.Parse.constPatterns 16184551394515538265
 MojoGrimoire.Parse.constParts 14387815948141352046
 
 MojoGrimoire.Parse.constPattern 3698693186609579741
-
-MojoGrimoire.Parse.namesNoTrait 17634681122930743825
 
 MojoGrimoire.Parse.discardSubscript 17780350595105485812
 ```

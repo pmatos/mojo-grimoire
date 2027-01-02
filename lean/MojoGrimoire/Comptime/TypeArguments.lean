@@ -1,5 +1,6 @@
-import MojoGrimoire.Comptime.Grant
+import MojoGrimoire.Comptime.StructNeeds
 import MojoGrimoire.Comptime.Match
+import MojoGrimoire.Comptime.OpenTypes
 
 /-!
 The arguments in brackets that are types or traits.
@@ -21,7 +22,7 @@ def typeOrTraits? (r : Reader) (sc : Scope) (e : Expr) : M (Option Meaning) := d
         -- `IntLiteral` leaves its parameter open.
         if namesLiterals (← get).source x then reject sc (.invalidType (.struct x))
         pure <| (preludeType? x).map .type <|>
-          if preludeTraits.contains x then some (.traits [x])
+          if preludeTraits.contains x || isFunctionTrait x || (isOpenFunction x && !isThinText x) then some (.traits [x])
           else if x == defaultHasher && imported.contains x then some (.type (.struct hasherName)) else none
       | .index (.var "List") (.list t []) => if t == .struct "_" then pure none else some <$> .type <$> r.ty sc t
       | _ => pure none
@@ -49,5 +50,31 @@ def boundsOf (r : Reader) (sc : Scope) (p : CtParam) : M (List Name) := do
       | _ => pure [k]
     | none => pure [k]
   parts.flatten.mapM (readTrait r sc)
+
+/-- Whether the parameter `p`, in the scope `sc`, is a type, whose bounds are
+traits, or else the type of the value that it is. -/
+def paramTy (r : Reader) (sc : Scope) (p : CtParam) : M (Option Ty) := do
+  if let some s := selfNeeding? (← get).source p then reject sc (.recursiveStruct s)
+  let openTy? (k : Name) : M (Option Ty) := do
+    if (sc.names.lookup k).isNone && !isOpenFunction k && (← sourceStruct? k).isSome then return none
+    match ← r.known sc (.var k) with
+    | some (.type t@(.struct x)) => pure (if ((← get).openTypes.lookup x).isSome then some t else none)
+    | _ => pure none
+  if p.ty != .unknown then
+    if let .struct k := p.ty then if (← get).opens then if let some t ← openTy? k then return some t
+    return some (← r.ty sc p.ty)
+  match p.bounds with
+  | [] => pure none
+  | [k] =>
+    if isFunctionTrait k || (isOpenFunction k && !isThinText k) then return none
+    if namesLiterals (← get).source k && (sc.names.lookup k).isNone then return some (.struct k)
+    if (← sourceStruct? k).any (·.trait) || preludeTraits.contains k then return none
+    match sc.names.lookup k <|> (← constantOf none "" [] k) with
+    | some m => match ← force r sc m with
+      | .traits _ => pure none
+      | .type t => pure (some t)
+      | _ => reject sc (.valueAsType k)
+    | none => if isStaticType k && (← sourceStruct? k).all (fun sd => isLibraryDType sd || isLibraryLength sd) then pure (some (.struct k)) else pure (some (← r.ty sc (preludeType? k |>.getD (.struct k))))
+  | _ => pure none
 
 end MojoGrimoire.Comptime

@@ -16,19 +16,22 @@ another with the name of a method of `SIMD` that takes brackets. `x.cast[t]()` i
 type of $`x`.
 :::
 
-:::readable MojoGrimoire.Comptime.calledStruct? MojoGrimoire.Comptime.calledValue?
+:::readable MojoGrimoire.Comptime.calledStruct? MojoGrimoire.Comptime.calledValue? MojoGrimoire.Comptime.entryFields
 *Rule: parameters of `__call__`.* When the struct of $`f` declares a `__call__`
 with parameters in brackets, `f(x)` is the method call `f.__call__(x)`, whose
 arguments give the parameters. `f[3](x)` is `f.__call__[3](x)` when the struct
 has no `__getitem__`. When it has one, `f[3]` is that subscript, and its value
-is called. A closure is called by its own rule, which passes the variables that it
+is called. `v.f(x)` calls the value in the field `f` of `v` in the same way, also in an entry of a
+dictionary, `e.key(x)` and `e.value(x)`. A closure is called by its own rule, which passes the variables that it
 refers to.
 :::
 
 ```pins
-MojoGrimoire.Comptime.calledStruct? 8544660765774679619
+MojoGrimoire.Comptime.calledStruct? 13234214788839782969
 
-MojoGrimoire.Comptime.calledValue? 16095696348268000590
+MojoGrimoire.Comptime.calledValue? 13169083952396014731
 
-MojoGrimoire.Comptime.onVector 1032791339596534275
+MojoGrimoire.Comptime.entryFields 5168432970270601140
+
+MojoGrimoire.Comptime.onVector 15567750397076993637
 ```

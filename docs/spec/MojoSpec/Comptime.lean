@@ -3,6 +3,7 @@ import MojoSpecSite.ReadableElab
 import MojoSpec.Parse.ComptimeLine
 import MojoSpec.Comptime.Norm
 import MojoSpec.Comptime.Claims
+import MojoSpec.Comptime.Meanings
 import MojoSpec.Comptime.Scope
 import MojoSpec.Comptime.Slots
 import MojoSpec.Comptime.Bind
@@ -59,6 +60,7 @@ import MojoSpec.Comptime.Calls
 import MojoSpec.Comptime.SystemCall
 import MojoSpec.Comptime.Made
 import MojoSpec.Comptime.Meaning
+import MojoSpec.Comptime.TypeStep
 import MojoSpec.Comptime.UnknownValues
 import MojoSpec.Comptime.PrintedName
 import MojoSpec.Comptime.Levels
@@ -91,9 +93,9 @@ import MojoSpec.Comptime.Parameters
 import MojoSpec.Comptime.Declared
 import MojoSpec.Comptime.RepeatedNames
 import MojoSpec.Comptime.Declaration
+import MojoSpec.Comptime.Signatures
 import MojoSpec.Comptime.Symbolic
 import MojoSpec.Comptime.Expand
-import MojoSpec.Comptime.NamedMethods
 import MojoSpec.Comptime.Program
 import MojoSpec.Comptime.Conformance
 import MojoSpec.Comptime.Requirements
@@ -148,7 +150,9 @@ struct of the program, as the next chapter says.
 
 {includeReadable "." MojoGrimoire.Comptime.Claims "What proves a claim" MojoSpec.Comptime.Claims (level := 1)}
 
-{includeReadable "." MojoGrimoire.Comptime.Scope "What a name of compile time stands for" MojoSpec.Comptime.Scope (level := 1)}
+{includeReadable "." MojoGrimoire.Comptime.Meanings "What a name of compile time stands for" MojoSpec.Comptime.Meanings (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.Scope "The state of compile time" MojoSpec.Comptime.Scope (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Slots "The place of a body" MojoSpec.Comptime.Slots (level := 1)}
 
@@ -259,6 +263,8 @@ struct of the program, as the next chapter says.
 
 {includeReadable "." MojoGrimoire.Comptime.Meaning "What an expression means at compile time" MojoSpec.Comptime.Meaning (level := 1)}
 
+{includeReadable "." MojoGrimoire.Comptime.TypeStep "What a type means at compile time" MojoSpec.Comptime.TypeStep (level := 1)}
+
 {includeReadable "." MojoGrimoire.Comptime.UnknownValues "Values that are not known" MojoSpec.Comptime.UnknownValues (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.PrintedName "The name that a struct with parameters writes" MojoSpec.Comptime.PrintedName (level := 1)}
@@ -327,9 +333,9 @@ struct of the program, as the next chapter says.
 
 {includeReadable "." MojoGrimoire.Comptime.Requirements "What a struct gives its traits" MojoSpec.Comptime.Requirements (level := 1)}
 
-{includeReadable "." MojoGrimoire.Comptime.Symbolic "Checking every declaration" MojoSpec.Comptime.Symbolic (level := 1)}
+{includeReadable "." MojoGrimoire.Comptime.Signatures "Signatures that need others" MojoSpec.Comptime.Signatures (level := 1)}
 
-{includeReadable "." MojoGrimoire.Comptime.NamedMethods "Methods named without a call" MojoSpec.Comptime.NamedMethods (level := 1)}
+{includeReadable "." MojoGrimoire.Comptime.Symbolic "Checking every declaration" MojoSpec.Comptime.Symbolic (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Expand "The program without compile-time code" MojoSpec.Comptime.Expand (level := 1)}
 

@@ -150,6 +150,9 @@ vector on the left. An error inside an operand comes first, the left one's befor
 right one's, also when the operator has several declarations, and then `noMatchingMethod`
 (`wv_u*`, `wv_y15`).
 
+A generic `__call__` runs too when the value is in a field, `b.f(1)`, or is captured by a
+closure (`generic_call_*`).
+
 ## Not recorded
 
 - An error that has no class yet: a chain whose comparisons give a struct
@@ -159,7 +162,7 @@ right one's, also when the operator has several declarations, and then `noMatchi
 
 ## In the model
 
-The model agrees with 419 of the 420 probes and with 2,800 random programs
+The model agrees with 421 of the 422 probes and with 2,800 random programs
 that combine overloads, parameters in brackets, conventions and conversions.
 The `ct_*` probes are programs with compile-time code, which resolves such
 operators in another pass. A method whose `where` does not hold fits no

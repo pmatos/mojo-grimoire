@@ -14,7 +14,7 @@ open MojoSpecSite
 *Definition: the parts of expansion.* Reading an expression, a place, a type
 and a block gives what stands for each in the program without compile-time
 code. Reading an expression at compile time gives what it means, and an expression by
-itself may be an error.
+itself may be an error. Before the type of an expression is found, the signatures that it needs are read.
 :::
 
 :::readable MojoGrimoire.Comptime.sourceStruct? MojoGrimoire.Comptime.declScope MojoGrimoire.Comptime.constMeanings MojoGrimoire.Comptime.declaresName MojoGrimoire.Comptime.constantOf
@@ -49,7 +49,8 @@ that statement needs: in `f(zz, N)` the unknown `zz` comes before an error in
 the value of `N`. So `comptime A = B` reports the error of `B` before its own.
 A constant that is wrong is an error only once, however often it is used.
 A constant can be any type, `Never` too: a function that raises such a constant
-raises nothing.
+raises nothing. It can be a type with an origin too: after `comptime T = type_of(p)` the name `T` is
+the type of the pointer `p`, with the origin that `p` has.
 :::
 
 :::readable MojoGrimoire.Comptime.memberOf MojoGrimoire.Comptime.isMemberName
@@ -95,7 +96,7 @@ MojoGrimoire.Comptime.isPlainType 9481613131335148780
 
 MojoGrimoire.Comptime.isBasic 6723348988203480327
 
-MojoGrimoire.Comptime.Reader 253276997090287296
+MojoGrimoire.Comptime.Reader 13875946631357960932
 
 MojoGrimoire.Comptime.sourceStruct? 9385721607632723159
 
@@ -131,7 +132,7 @@ MojoGrimoire.Comptime.forceOf 8211945508216084212
 
 MojoGrimoire.Comptime.compute 1872923467671664553
 
-MojoGrimoire.Comptime.checkerOf 8285619375324889740
+MojoGrimoire.Comptime.checkerOf 1257199760162353769
 
 MojoGrimoire.Comptime.markedUse 11389480625134654546
 
@@ -148,5 +149,4 @@ MojoGrimoire.Comptime.State.nestedSight 3830979797541197215
 MojoGrimoire.Comptime.seeing 8470793841358516674
 
 MojoGrimoire.Comptime.State.constantPlace 13891336326144690342
-
 ```

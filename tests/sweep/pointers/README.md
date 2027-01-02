@@ -277,6 +277,9 @@ move.
 - `rp_`: `ref s = f()` where `f` gives a pointer with no tracked origin, which the model accepts (#2501).
 - `sp_bytes_*`, `sp_numbers_*`: a `Span` over memory at another type than that of its values. The model has no
   such view yet (#2501).
+- `given_`: a pointer that a function gives for its argument, in a comprehension, and the type of one as a constant, whose size is known after `x^` too. A constant
+  type written with `origin_of(n)` is valid too, which the model misses (`given_constant_written`, #2501).
+- `reference_to_pointer*`: a use of `ref r = p` needs what `p` leads to.
 - `tx_`: the text of a pointer. `ut_`: pointers with no tracked origin.
 
 ## Status

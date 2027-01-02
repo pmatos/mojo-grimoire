@@ -89,7 +89,7 @@ string literal in a body, alone on its line or not, is a syntax error,
 the places that a pointer may point to is outside the subset.
 :::
 
-:::readable MojoGrimoire.Parse.traitMembers MojoGrimoire.Parse.traitDecl MojoGrimoire.Parse.takeMemberGenerics MojoGrimoire.Parse.addStruct MojoGrimoire.Parse.plainSig MojoGrimoire.Parse.addFun MojoGrimoire.Parse.declaration MojoGrimoire.Parse.decls MojoGrimoire.Parse.parseTokens MojoGrimoire.Parse.parseLines MojoGrimoire.Parse.parseRaw
+:::readable MojoGrimoire.Parse.traitMembers MojoGrimoire.Parse.traitDecl MojoGrimoire.Parse.takeMemberGenerics MojoGrimoire.Parse.addStruct MojoGrimoire.Parse.plainSig MojoGrimoire.Parse.addFun MojoGrimoire.Parse.declaration MojoGrimoire.Parse.decls MojoGrimoire.Parse.libraryHeld MojoGrimoire.Parse.parseTokens MojoGrimoire.Parse.parseLines MojoGrimoire.Parse.parseRaw
 *Definition: programs.* An error in the text of the file or at file scope
 is reported before any other syntax error of the program
 (`firstFileError`). The others are reported in the order of the file. A program is a
@@ -149,7 +149,7 @@ MojoGrimoire.Parse.decls 12647250792182697583
 
 MojoGrimoire.Parse.parseLines 10106175752027009632
 
-MojoGrimoire.Parse.parseTokens 10694238879737043368
+MojoGrimoire.Parse.parseTokens 1641627457452897845
 
 MojoGrimoire.Parse.parseRaw 4844021390991998508
 
@@ -164,4 +164,6 @@ MojoGrimoire.Parse.addDecorators 1798540361119791506
 MojoGrimoire.Parse.declaration 17694157202079896695
 
 MojoGrimoire.Parse.plainSig 7042137521594667599
+
+MojoGrimoire.Parse.libraryHeld 6953716655695316787
 ```

@@ -22,8 +22,16 @@ open, so its name alone is `invalidType`, as those of the other types of literal
 constant that names several traits.
 :::
 
+:::readable MojoGrimoire.Comptime.paramTy
+*Definition: what a parameter takes.* A parameter in brackets with traits after its `:` takes a type, and any other takes
+a value of the type that stands there. A function type is a trait there when it is not `thin`, and otherwise the type of a value.
+A constant may name either.
+:::
+
 ```pins
-MojoGrimoire.Comptime.typeOrTraits? 12493373624501968371
+MojoGrimoire.Comptime.typeOrTraits? 5088641921437410320
 
 MojoGrimoire.Comptime.boundsOf 4054138674746791987
+
+MojoGrimoire.Comptime.paramTy 6149511370660629209
 ```

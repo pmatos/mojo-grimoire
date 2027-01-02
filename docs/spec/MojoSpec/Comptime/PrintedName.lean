@@ -26,7 +26,8 @@ pairs of braces. A `DType` is `DType.int8`, and a `SIMDLength` is its number alo
 *Rule: the name says the parameters.* A struct with parameters writes its name
 with the values of all of them in brackets, those with defaults too. A type is
 written as it is two types deep in a representation, so a struct of the program
-says its file: `Box[P]`, both of the file `main.mojo`, is `Box[main.P]`. A
+says its file: `Box[P]`, both of the file `main.mojo`, is `Box[main.P]`. A name declared in backticks
+is written without them. A
 function is `<unprintable>`, and the values of a parameter that takes any number
 of them are `<unprintable>, {}`. A
 program in which a struct would write a name with no text here is outside the
@@ -48,13 +49,14 @@ as the structs of the program are the same. No answer depends on this.
 ```pins
 MojoGrimoire.Comptime.valueText 14048140340784886592
 
-MojoGrimoire.Comptime.printedName 13125462710927445532
+MojoGrimoire.Comptime.printedName 16170336147104392843
 
 MojoGrimoire.Comptime.writesNoName 469397283117725036
 
 MojoGrimoire.Comptime.withLibraryTypes 3613664945581698405
 
 MojoGrimoire.Comptime.meetsBound 15617649085828169430
+
 MojoGrimoire.Comptime.lengthText 8178280225905775468
 
 MojoGrimoire.Comptime.State.told? 17876876163712565817

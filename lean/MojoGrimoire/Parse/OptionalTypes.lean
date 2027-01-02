@@ -23,24 +23,22 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
-/-- The origin parameters `Self.heldK` that the name of a type of the library's
+/-- The origin parameters that the name of a type of the library's
 tokens `toks` holds (`heldSlot`), in the order of their numbers: a pointer to what holds
 another names its own origin last. -/
 def heldSlotsIn (toks : List Token) : List Name :=
   let count := toks.foldl (init := 0) fun n t => match t.tok with
-    | .ident x => if x.startsWith "held" then max n (((x.drop 4).toString.toNat?.map (· + 1)).getD 0) else n
+    | .ident x => max n (((slotNumber? ("Self." ++ x)).map (· + 1)).getD 0)
     | _ => n
   (List.range count).map heldSlot
 
 /-- The origin parameters of the struct of the library named `s`, in the order of their
 numbers. That of a pointer comes before those of what it points to, which the name writes
-first: `Pointer[V[Self.held1], Self.held0]`. -/
+first. -/
 def slotsOf (s : Name) : List Name :=
-  if (s.splitOn "Self.held").length < 2 then [] else
+  if (s.splitOn heldSlotStart).length < 2 then [] else
   let slots := heldSlotsIn ((lex s).toOption.getD [])
-  slots.mergeSort fun a b => slotNumber a ≤ slotNumber b
-where
-  slotNumber (x : Name) : Nat := (x.drop "Self.held".length).toNat?.getD 0
+  slots.mergeSort fun a b => (slotNumber? a).getD 0 ≤ (slotNumber? b).getD 0
 
 /-- The type of `self` in the struct of tuples or of optional values named `s`:
 the struct with its own origin parameters. -/
