@@ -1,0 +1,10 @@
+def main() raises:
+    var f = open("a.txt", "rw")
+    f.write("abcdef")
+    _ = f.seek(1)
+    print(end="", flush=True, file=f)
+    print(f.read(2))
+    f.write("X")
+    print(f.seek(0, 1), f.read() == "")
+    _ = f.seek(0)
+    print(f.read())

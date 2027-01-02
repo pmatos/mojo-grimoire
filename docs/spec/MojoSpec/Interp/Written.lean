@@ -35,8 +35,8 @@ before a handler runs.
 then reads them, and writes the line of their values
 narrowed to their type, and of its string literals as they are, separated
 by spaces, piece by piece (the section on writers). The line goes to the file that the call names (`Written.output`), or
-else to the number 1, and with `flush=True` that file is flushed after it. A `flush` that is no literal is evaluated in
-its place among the arguments. The String constructor reads the same writable operands
+else to the number 1. Nothing of it is held back, so `flush=True` changes nothing. A `flush` that is no literal is
+evaluated in its place among the arguments. The String constructor reads the same writable operands
 with the same timing and joins their text with no separator. It writes all
 of them to a counter, to find the length of the text, and then writes them again, so a
 `print` inside `write_to` comes out twice. A text of more than 23 bytes
@@ -63,9 +63,9 @@ MojoGrimoire.Interp.Written.value 12968925437488313329
 
 MojoGrimoire.Interp.writtenParts 9411293297850018739
 
-MojoGrimoire.Interp.writtenLine 481347155193424867
+MojoGrimoire.Interp.writtenLine 11067941827705394700
 
 MojoGrimoire.Interp.endWritten 7205836696309732677
 
-MojoGrimoire.Interp.Written.output 17088724105431444457
+MojoGrimoire.Interp.Written.output 16591826927733059123
 ```

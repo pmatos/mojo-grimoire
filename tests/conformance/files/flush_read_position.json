@@ -1,0 +1,13 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "",
+    "7 True",
+    "abcdefX"
+  ],
+  "class": null,
+  "diagnostic": null,
+  "wrote": {
+    "a.txt": "abcdefX"
+  }
+}

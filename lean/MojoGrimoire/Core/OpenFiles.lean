@@ -208,13 +208,4 @@ def System.write (s : System) (d : Nat) (bytes : ByteArray) : Answer System :=
     | .input => .outside "a write to standard input"
     | .directory _ => .failed .badDescriptor
 
-/-- What `print` with `flush=True` does to the file of the descriptor `d`, which is open for writing: it
-appends from then on, and its position moves to the end (#2509). -/
-def System.flushFile (s : System) (d : Nat) : System :=
-  match s.opened.lookup d with
-  | some { target := .file i, access, .. } =>
-    if !access.writes || access.appends then s
-    else (s.changeOpen d fun f => { f with access := { f.access with appends := true } }).moveTo d (s.contents (.file i)).size
-  | _ => s
-
 end MojoGrimoire.Core
