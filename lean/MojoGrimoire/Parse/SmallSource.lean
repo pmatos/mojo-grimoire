@@ -6,6 +6,7 @@ import MojoGrimoire.Parse.DynamicSource
 import MojoGrimoire.Parse.NumericSource
 import MojoGrimoire.Parse.ComplexSource
 import MojoGrimoire.Parse.BaseSource
+import MojoGrimoire.Parse.VectorMemorySource
 
 /-!
 The small functions and constants of the library (#2079), as declarations in
@@ -93,7 +94,7 @@ def source_location(line: Int, column: Int) -> SourceLocation:
 
 /-- The text of the name `x` of `smallNames`, for a program that `names` some words. -/
 def smallSource (names : Name → Bool) (x : Name) : String :=
-  if let some text := numericSources.lookup x <|> complexShortNames.lookup x <|> baseSources.lookup x then text else
+  if let some text := numericSources.lookup x <|> complexShortNames.lookup x <|> baseSources.lookup x <|> intrinsicsSources.lookup x then text else
   if x == complexAbs then complexAbsSource else match x with
   | "debug_assert" => debugAssertSource
   | "breakpoint" => s!"
@@ -144,23 +145,6 @@ struct CallingConvention(TrivialRegisterPassable, Equatable):
     comptime mojo = Self(0, 0)
     comptime c = Self(1, 0)
 "
-  | "PrefetchOptions" => "
-@fieldwise_init
-struct PrefetchOptions(TrivialRegisterPassable):
-    var _writes: Int
-    var _near: Int
-    var _data: Int
-
-    def __init__(out self):
-        self = Self(0, 3, 1)
-" ++ String.join ([("for_read", "0, self._near, self._data"), ("for_write", "1, self._near, self._data"),
-      ("no_locality", "self._writes, 0, self._data"), ("low_locality", "self._writes, 1, self._data"),
-      ("medium_locality", "self._writes, 2, self._data"), ("high_locality", "self._writes, 3, self._data"),
-      ("to_data_cache", "self._writes, self._near, 1"), ("to_instruction_cache", "self._writes, self._near, 0")].map
-    fun (m, fields) => s!"
-    def {m}(self) -> Self:
-        return Self({fields})
-")
   | "time_function" => String.join <| ["", " raises"].map fun raises => s!"
 def time_function[F: def(){raises} -> None](func: F){raises} -> Int:
     var start = perf_counter_ns()
@@ -307,8 +291,8 @@ between backticks ends before the end of its line. -/
 def hiddenLock (x : Name) : Name := s!"`{x}{Name.hidden '\n'}`"
 
 /-- The tokens of a text of `smallSource`, for a program that asks for the names
-`asked`, with the names that no program can write: those of `besideTypes` and `besideDynamic` that
-it does not ask for, `source_location`, and others that start with `_`. Those of `propertyNames` that
+`asked`, with the names that no program can write: those of `besideTypes`, `besideDynamic` and
+`prefetchParts` that it does not ask for, `source_location`, and others that start with `_`. Those of `propertyNames` that
 still end in `_` (`propertySources`) have an `unwrittenName`, and so do the functions beside them. A call of `_outside` stops the program, since
 what it does then is outside the subset. -/
 def smallTokens (asked : List Name) (toks : List Token) : List Token :=
@@ -318,7 +302,7 @@ def smallTokens (asked : List Name) (toks : List Token) : List Token :=
       if hidden then { t with tok := .ident (appliedName x []) }
       else if x == "ComplexSIMD" then { t with tok := .ident (complexStruct asked) }
       else if lockTypes.contains x && !asked.contains x then { t with tok := .ident (hiddenLock x) }
-      else if besideDynamic.contains x && !asked.contains x then { t with tok := .ident (Name.ofLibrary x) }
+      else if (besideDynamic ++ prefetchParts).contains x && !asked.contains x then { t with tok := .ident (Name.ofLibrary x) }
       else if x == "source_location" && after.tok == .sym "(" && !asked.contains x then { t with tok := .ident ("$" ++ x) }
       else if ["_outside", "_globalConstant", "_move_at", "_swap_at"].contains x || ["_log", "_random", "_philox", "_complex", "_library"].any (x.startsWith ·) then
         { t with tok := .ident ("$" ++ (x.drop 1).toString) }

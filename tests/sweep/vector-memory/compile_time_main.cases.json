@@ -1,0 +1,7 @@
+{"template": "main.template", "cases": [
+{"name": "k_hints", "statements": ["comptime a = likely(True)", "comptime b = unlikely(True)", "comptime c = expect[3](4)", "print(a, b, c)"], "outcome": "finished", "stdout": ["True True 4"]},
+{"name": "k_likely", "statements": ["comptime a = likely(True)", "print(a)"], "outcome": "finished", "stdout": ["True"]},
+{"name": "k_expect", "statements": ["comptime a = expect[3](4)", "print(a)"], "outcome": "finished", "stdout": ["4"]},
+{"name": "k_if", "statements": ["comptime if likely(True):\n    print(1)"], "outcome": "finished", "stdout": ["1"]},
+{"name": "k_assert", "statements": ["comptime assert unlikely(True)", "print(1)"], "outcome": "finished", "stdout": ["1"]}
+]}

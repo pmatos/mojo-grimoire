@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.dtypeSource MojoGrimoire.Parse.usesDType MojoGrimoire.Parse.usesComplex MojoGrimoire.Parse.withDType
+:::readable MojoGrimoire.Parse.dtypeSource MojoGrimoire.Parse.usesDType MojoGrimoire.Parse.usesAnyVector MojoGrimoire.Parse.withDType
 *Rule: `DType` is a type like others.* A value of `DType` names a number type.
 It is copied implicitly, kept in variables, fields, lists and optional values,
 passed and returned, compared with `==` and `!=`, and used as a key:
@@ -76,7 +76,7 @@ member that the text $`s` names, as `int8` or `DType.int8`, and none for another
 ```pins
 MojoGrimoire.Parse.dtypeSource 14713396254084544584
 
-MojoGrimoire.Parse.usesDType 15048032893764775065
+MojoGrimoire.Parse.usesDType 6946150292947180301
 
 MojoGrimoire.Parse.withDType 18399805414426084430
 
@@ -102,5 +102,5 @@ MojoGrimoire.Parse.widthSource 17533882529400417782
 
 MojoGrimoire.Parse.namedSource 12661859828583317394
 
-MojoGrimoire.Parse.usesComplex 17394007669298068569
+MojoGrimoire.Parse.usesAnyVector 18428963157432997217
 ```

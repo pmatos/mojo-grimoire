@@ -92,6 +92,11 @@ same way: `smallSource` declares each as a text in the language.
   such texts. `b64encode` calls a `heldInstruction` for each group of bytes, since the
   compiler cannot evaluate it at compile time. `b64decode` stops at an `=` in silence, as the
   pin does; both are [drafts of bugs](../conformance/compiler-bugs/issue-2511-padding.json).
+- The functions of `std.sys.intrinsics` for lanes of memory, its hints and the types of the options
+  of `prefetch` (`VectorMemorySource`, #2512, [their rule](../../tests/sweep/vector-memory/README.md))
+  are texts too. A load or a store is a loop over the lanes, which calls a `heldInstruction`
+  when there is more than one, since the compiler has no such instruction at compile time. A false
+  `assume` is outside the subset, as it has no defined result.
 - `x.as_bytes[endian=e]()` and `T.from_bytes[endian=e](bs)` are operations on
   vectors. The order is a number in the operation's name, which compile-time code
   works out when it is a parameter (`byteOrderCallee`).

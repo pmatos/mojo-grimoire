@@ -1,0 +1,29 @@
+from std.sys.intrinsics import (
+    PrefetchCache,
+    PrefetchLocality,
+    PrefetchOptions,
+    PrefetchRW,
+    assume,
+    compressed_store,
+    expect,
+    gather,
+    likely,
+    masked_load,
+    masked_store,
+    prefetch,
+    scatter,
+    strided_load,
+    strided_store,
+    unlikely,
+)
+
+
+def main():
+    var xs: List[Int32] = [10, 11, 12, 13, 14, 15, 16, 17]
+    var p = xs.unsafe_ptr()
+    var m: SIMD[DType.bool, 4] = [True, False, True, False]
+    var v: SIMD[DType.int32, 4] = [1, 2, 3, 4]
+#each
+    $body
+#end
+    print(xs, m, v)

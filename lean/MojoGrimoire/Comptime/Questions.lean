@@ -37,11 +37,17 @@ def conformsTrivially (t : Ty) (base m : Name) : M Expr := do
   let some holds := triviallyFlag st.out m (st.out.structs.length + 20) t | outside "whether this type is trivial"
   pure (.bool holds)
 
+/-- Whether the values of the type `t` are whole numbers, or vectors of these, for the machine: those that
+`expect` takes (#2512). -/
+def isWhole (t : Ty) : Bool :=
+  t == .bool || t == dtypeTy || t.vector?.any (!·.lane matches .float _)
+
 /-- `conforms_to(t, K)` for the traits `ks`, joined by `&`. For a type parameter
 whose bounds do not give the trait it is not known. The question stands in the declaration `inside`. -/
 def conforms (t : Ty) (ks : List Name) (inside : Name := "") : M Expr := do
   if ks == ["`triviallyForC"] then
     if t matches .fn .. then return .bool (t matches .fn _ _ .abiC)
+  if ks == ["`triviallyWhole"] && !(← get).isOpenType t then return .bool (isWhole t)
   -- The type of one function has no declaration to name a trait.
   if isFunctionType t then return .bool false
   let parts ← (ks.flatMap namedTraits).mapM fun k => do

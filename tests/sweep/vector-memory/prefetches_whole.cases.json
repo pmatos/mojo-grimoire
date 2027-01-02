@@ -1,0 +1,3 @@
+{"template": "whole.template", "cases": [
+{"name": "o_param", "statements": ["from std.sys.intrinsics import PrefetchLocality\n\n\ndef f[near: PrefetchLocality]():\n    comptime if near.value == PrefetchLocality.high.value:\n        print(\"high\")\n    else:\n        print(\"not high\", near.value)\n\n\ndef main():\n    f[PrefetchLocality.high]()\n    f[PrefetchLocality.low]()"], "outcome": "finished", "stdout": ["high", "not high 1"]}
+]}
