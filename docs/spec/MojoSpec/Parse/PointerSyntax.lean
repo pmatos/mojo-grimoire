@@ -46,7 +46,7 @@ $$`\begin{array}{lcl}
 What a cast does not name stays as it is.
 :::
 
-:::readable MojoGrimoire.Parse.originBound? MojoGrimoire.Parse.mutBound? MojoGrimoire.Parse.paramPlace
+:::readable MojoGrimoire.Parse.originBound? MojoGrimoire.Parse.mutBound? MojoGrimoire.Parse.splitOrigins MojoGrimoire.Parse.paramPlace
 *Definition: origin parameters.* A function takes an origin with
 `[o: Origin]`, `[o: MutOrigin]` or `[o: ImmOrigin]`. A pointer with the origin
 $`o` can then change its target when the caller's pointer can, always or
@@ -110,6 +110,13 @@ variable has it.
 `SIMD[DType.t](x)` unless the program declares a method `cast` of its own.
 :::
 
+:::readable MojoGrimoire.Parse.refOrigin MojoGrimoire.Parse.originsComeFirst MojoGrimoire.Parse.withOpenOrigins
+*Rule: origins of a function type.* `def[o: Origin](Pointer[Int, o]) -> Int` is the same type as
+`def(Pointer[Int, _]) -> Int`, and an argument with `ref [o]` is one with `ref`. The parameters with no name come after
+those in brackets, so this needs the origin $`o` to stand before every `_` and every other `ref`. A type with two origins in brackets, with
+an origin and another parameter there, or with one origin in two places is outside this semantics.
+:::
+
 ```pins
 MojoGrimoire.Parse.mutBound? 5005030129648347289
 
@@ -165,4 +172,11 @@ MojoGrimoire.Parse.viewApplied 13923033560290463498
 
 MojoGrimoire.Parse.HeldArgs 17155694401469565018
 
+MojoGrimoire.Parse.splitOrigins 7679906600929423406
+
+MojoGrimoire.Parse.refOrigin 5474574466136231110
+
+MojoGrimoire.Parse.originsComeFirst 16052730246044370239
+
+MojoGrimoire.Parse.withOpenOrigins 1079427254010776408
 ```

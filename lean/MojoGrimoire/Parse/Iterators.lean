@@ -131,7 +131,7 @@ def TyEnv.steps (prog : Program) : Nat → TyEnv → List (Name × Ty) → Expr 
       pure { all with got := .call tuple gots, elem := elem }
     | "map", [a, .callValue f fn []] => do
       let (a, u) ← typed a
-      let .fn (.cons _ conv _ .nil) r _ := f | none
+      let (conv, _, r) ← mapperOf? prog f
       let s := (← env.steps prog fuel used a u).moved 1
       let fnName := "$function" ++ toString s.env.vars.length
       let arg := if conv == .owned then s.got else match s.got with
@@ -139,7 +139,8 @@ def TyEnv.steps (prog : Program) : Nat → TyEnv → List (Name × Ty) → Expr 
         | e => e
       pure { s with
         setup := s.setup ++ [.decl fnName f (some fn)]
-        got := .callValue f (.place (.var fnName)) [arg], elem := r, env := s.env.push fnName f }
+        got := if f matches .fn .. then .callValue f (.place (.var fnName)) [arg] else .method (.var fnName) "__call__" [arg]
+        elem := r, env := s.env.push fnName f }
     | "filter", [a, .callValue f fn []] => do
       -- An element that is left out starts the round again, so nothing else
       -- may have been taken in it.

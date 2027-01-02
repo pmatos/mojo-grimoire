@@ -254,6 +254,21 @@ def openedSig (p : Program) (owner : Option Name) (sig : CtSig) : CtSig :=
       let (ty, qs) := openTy p owner 100 true s!"_{k}p" t
       if qs.isEmpty then [q] else qs ++ [{ q with bounds := [], ty }] }
 
+/-- What the structs that the type `t` of an argument names ask of their parameters, where `t` leaves some open: a value
+that is passed has met it, so the function may rely on it (#2504). -/
+def openedClaims (p : Program) (t : Ty) : List Expr :=
+  (Ty.structNames t).flatMap fun s => ((do
+    let (g, lists) ← nameParts s
+    guard (lists.all (· matches .brackets _))
+    let sig ← signature? p g
+    -- The parameters that `t` leaves open come by name, after its own brackets.
+    let given := lists.flatMap fun | .brackets args => args.zipIdx.filterMap (fun ((x, e), i) =>
+        if e == .place (.var "_") || e == .place (.var "...") then none else (x.or ((sig.params[i]?).map (·.name))).map (·, e)) | _ => []
+    guard (sig.params.all fun q => (given.lookup q.name).isSome)
+    pure (sig.claims.map (Parse.Expr.mapIn id fun
+      | .place (.var x) => (given.lookup x).getD (.place (.var x))
+      | e => e))) : Option (List Expr)).getD []
+
 /-- The function `fd` with the signature `sig`, where the types of its
 arguments, and of its parameters in brackets, leave parameters open: these
 are parameters of `fd` then, which only its arguments give. So is the type
@@ -262,9 +277,10 @@ function type bounds comes after the parameters of `fd`, which that type may nam
 def openedParams (p : Program) (owner : Option Name) (fd : FunDecl) (sig : CtSig) : FunDecl × CtSig :=
   let args := fd.params.zipIdx.map fun (a, k) =>
     let (ty, qs) := if isParamOf sig.params a.ty then (a.ty, []) else openTy p owner 100 true s!"_{k}" a.ty
-    (if qs.isEmpty then a else { a with ty }, qs)
-  let (last, first) := (args.flatMap (·.2)).partition (·.bounds.any fun k => isFunctionTrait k || isOpenFunction k)
-  ({ fd with params := args.map (·.1) }, { sig with params := first ++ (openedSig p owner sig).params ++ last })
+    (if qs.isEmpty then a else { a with ty }, qs, if qs.isEmpty then [] else openedClaims p ty)
+  let (last, first) := (args.flatMap (·.2.1)).partition (·.bounds.any fun k => isFunctionTrait k || isOpenFunction k)
+  ({ fd with params := args.map (·.1) }, { sig with
+    params := first ++ (openedSig p owner sig).params ++ last, claims := sig.claims ++ args.flatMap (·.2.2) })
 
 /-- The declarations `fds` of the struct `owner`, or of the file, with the
 parameters that `openedParams` finds, and the new signatures. The receiver of

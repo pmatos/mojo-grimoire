@@ -22,12 +22,6 @@ each text that is an index of it. In the body, the claims are known to hold, and
 so they are in the signature itself.
 :::
 
-:::readable MojoGrimoire.Comptime.conditionClaim
-*Rule: claims in branches.* In the branch that `comptime if c` chooses, `c`
-is known to hold, and in the other its opposite. After `comptime assert c`, `c`
-is known.
-:::
-
 :::readable MojoGrimoire.Comptime.errorStmt MojoGrimoire.Comptime.addError MojoGrimoire.Comptime.declareChecks
 *Definition: the place of an error.* An error of a parameter or of a claim
 stands where the declaration does, and one of a constant where it is first used.
@@ -46,8 +40,6 @@ MojoGrimoire.Comptime.onlyOnce 8166044225239448937
 MojoGrimoire.Comptime.unknownParams 6084203185074022624
 
 MojoGrimoire.Comptime.declaredClaims 14752197055530345703
-
-MojoGrimoire.Comptime.conditionClaim 10348683468773387926
 
 MojoGrimoire.Comptime.errorStmt 1357262150539369039
 

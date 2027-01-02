@@ -184,10 +184,12 @@ def originConverts (k : PointerKind) (a : PointerOrigin) (l : PointerKind) (b : 
 
 /-- Whether a pointer of type `actual` converts to the pointer type
 `expected`, or a struct that holds pointers to the same struct with wider
-origins. -/
+origins. An origin that `expected` leaves to the argument, as the type of a function does, is any, where
+the pointer may do what `expected` says, but not in a view (#2504). -/
 def pointerConverts (actual expected : Ty) : Bool :=
   match pointerTy? actual, pointerTy? expected with
-  | some (t, k, a), some (u, l, b) => t == u && originConverts k a l b && !widensView actual expected
+  | some (t, k, a), some (u, l, b) => t == u && !widensView actual expected &&
+      (originConverts k a l b || b == .open && !isHeldView expected && (l != .changing || k == .changing))
   | none, none => match actual, expected with
     | .struct s, .struct u => !(heldParts s).2.isEmpty && heldStruct s == heldStruct u &&
       ((heldParts s).2.zip (heldParts u).2).all fun ((k, a), (l, b)) => k == l && originWithin a b

@@ -171,13 +171,13 @@ still be positional-only. `lb_*` and `pr_*` hold the calls.
 
 | Callee | Parameters |
 |---|---|
-| `print` | `*values`, then `sep`, `end`, `flush`; `sep` and `end` take a String or a literal, `flush` a `Bool`, and all three are arguments like any other. A wrong type is `typeMismatch`, after a value that cannot be printed (`pr_order`, `lb_print_*`, `pv_*`) |
+| `print` | `*values`, then `sep`, `end`, `flush`; `sep` and `end` take a String, a literal or any part of a text (`po_*`), `flush` a `Bool`, and all three are arguments like any other. A wrong type is `typeMismatch`, after a value that cannot be printed (`pr_order`, `lb_print_*`, `pv_*`) |
 | `len`, `abs`, `reversed`, `Int`, `Bool`, `Error` | `value`; `len`, `Int`, `Bool` and `Error` have several forms, so any other keyword matches none (`ln_*_unknown`) |
 | `range` | `end`; `start, end`; `start, end, step` |
 | `divmod` | `numerator, denominator` |
 | `List[T]` | `capacity`; `*, length, fill`; `*, copy`; `*, move` |
 | `Array[T, n]` | `fill`; `*, copy`; `*, move` |
-| `String` | `*values, sep, end`, with no `value` (`lb_string_value`); `sep` and `end` take a literal, not a String (`ln_text_*`) |
+| `String` | `*values, sep, end`, with no `value` (`lb_string_value`); `sep` and `end` take a literal or a `StaticString`, not a String (`ln_text_*`, `po_static_sep_end`, `po_*_in_string`) |
 | list `count`, `index`, `try_index` | `value` |
 | list `pop`; `extend`; `reserve`; `shrink` | `i`; `other`, `elements` or `value`; `capacity`; `new_length` |
 | list `resize` | `length, fill`; `unsafe_uninit_length` |
@@ -245,9 +245,10 @@ message of rule 9 on the new value have a class of their own,
 
 ## The model
 
-The model agrees with 1,280 of the 1,282 probes. This folder's own `behind.json`
+The model agrees with 1,294 of the 1,299 probes. This folder's own `behind.json`
 lists the others under the issues that they wait for: a member of a `String` that it lacks
-(`lb_string_more`, #2501) and the class of an error (`kn_n`, #2501).
+(`lb_string_more`, #2501), the class of an error (`kn_n`, `pv_flush_unknown_*`, #2501) and an element of a list
+literal as `sep` (`po_element_sep`, #2501).
 
 A call of a value, `g(b=e1, a=e2)`, follows the rules for a function's name: the arguments run in
 the order of the text (`kv_*`). The names come from the type of the value, so one

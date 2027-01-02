@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.literalText? MojoGrimoire.Comptime.literalTypes MojoGrimoire.Comptime.literalType? MojoGrimoire.Comptime.functionType MojoGrimoire.Comptime.isFunctionType MojoGrimoire.Comptime.isLiteralType MojoGrimoire.Comptime.literalOf? MojoGrimoire.Comptime.isValueOf
+:::readable MojoGrimoire.Comptime.literalText? MojoGrimoire.Comptime.literalTypes MojoGrimoire.Comptime.literalType? MojoGrimoire.Comptime.functionType MojoGrimoire.Comptime.typedFunction? MojoGrimoire.Comptime.isFunctionType MojoGrimoire.Comptime.isLiteralType MojoGrimoire.Comptime.literalOf? MojoGrimoire.Comptime.isValueOf
 *Definition: the type of a literal.* `type_of(3)` is `IntLiteral[3]`, a type
 whose one value is `3`; `1 + 2` has it too. `2.5` and `"a"` have such types as
 well. The type of a function, of the program or of the library, has that function as its one value:
@@ -86,4 +86,6 @@ MojoGrimoire.Comptime.madeLiteral 766526189803315223
 MojoGrimoire.Comptime.readFieldTy 15471073012157841972
 
 MojoGrimoire.Comptime.isFunctionType 8685806874943101515
+
+MojoGrimoire.Comptime.typedFunction? 5146195029339127278
 ```

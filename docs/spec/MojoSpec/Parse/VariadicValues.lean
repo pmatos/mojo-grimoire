@@ -64,7 +64,7 @@ MojoGrimoire.Parse.programBodies 13989646426065393865
 
 MojoGrimoire.Parse.programTypes 275326631887361994
 
-MojoGrimoire.Parse.calledValues 17604391290002692566
+MojoGrimoire.Parse.calledValues 3692168668396752302
 
 MojoGrimoire.Parse.calledFunctions 7346851019595327727
 

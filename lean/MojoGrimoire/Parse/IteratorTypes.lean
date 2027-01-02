@@ -255,7 +255,8 @@ def iteratorDecl (prog : Program) (s : Name) (ts : List Ty) : Option StructDecl 
     let most := each.map fun (_, m) => if m == "-1" then "Int.MAX" else s!"({m} if {m} >= 0 else Int.MAX)"
     walk (is.headD .unknown) (tuple us) types (is.zipIdx.map fun (i, k) => (s!"TAKE{k}", takeText i s!"self.inner{k}"))
       (zipIterSource (!copies.contains .none) (args.map zipPart)) (leastText (each.map (·.1)), s!"(-1 if {leastText most} == Int.MAX else {leastText most})") (some id)
-  | "_MapIterator", [i, f@(.fn (.cons _ conv _ .nil) r _)], _ =>
+  | "_MapIterator", [i, f], _ => do
+    let (conv, _, r) ← mapperOf? prog f
     walk i r [("F", f)] [("ARG", if conv == .owned then "x^" else "x")] mapIterSource (inner i)
   | "_FilterIterator", [i, f], some u :: _ => walk i u [("F", f)] [] filterIterSource ("0", (inner i).2)
   | "_TakeWhileIterator", [i, f], some u :: _ => walk i u [("F", f)] [] takeWhileIterSource ("0", "-1")

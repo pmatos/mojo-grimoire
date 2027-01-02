@@ -1,4 +1,5 @@
 import MojoGrimoire.Comptime.Expression
+import MojoGrimoire.Comptime.LambdaArguments
 import MojoGrimoire.Comptime.OwnIndex
 import MojoGrimoire.Comptime.MethodConstants
 import MojoGrimoire.Comptime.OpenClosures
@@ -70,13 +71,14 @@ def computedIndex? (r : Reader) (sc : Scope) (q : Place) (i : Expr) : M (Option 
 of a value, or that writes `value` to it, and is written `call`. -/
 def partCall (r : Reader) (sc : Scope) (p : OpenPart) (call : Name) (value : Option Expr := none) : M Expr := do
   let m := p.method value.isSome
-  let args ← (p.args ++ value.toList).mapM (r.expr sc)
+  let args ← (← withLambdas r sc (methodsOf m (some (.struct p.struct))) (p.args ++ value.toList)).mapM (r.expr sc)
   let m' ← methodOpen r sc p.struct m call (some (.place p.owner)) [] args
   if m'.startsWith "$error" then return .call m' []
   if isNoMatchName m' || isAmbiguousName m' then return .method p.owner m' args
   callMethod r (some p.struct) m
-  keep sc p.owner
-  pure (.call (methodCallee p.struct m') (.place p.owner :: args))
+  let more ← methodPasses sc p.struct m' args
+  if more.isEmpty then keep sc p.owner
+  pure (.call (methodCallee p.struct m') (.place p.owner :: args ++ more))
 
 /-- The part of a value that the place `p` names, when a method with parameters in brackets reads it, or none of
 several takes its arguments (`openPart?`). Where one of several without brackets does, the types choose among those. -/

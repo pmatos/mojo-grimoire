@@ -16,12 +16,12 @@ to a function type that differs from its own only in the names of its
 parameters; a function's name converts further, to a type that differs in
 what a caller may do with it.
 
-:::readable MojoGrimoire.Check.funTy MojoGrimoire.Check.unnamedOrigin MojoGrimoire.Check.functionTy MojoGrimoire.Check.valuesOf MojoGrimoire.Check.fnParamList MojoGrimoire.Check.fnSig MojoGrimoire.Check.Ty.sizeOf_pos
+:::readable MojoGrimoire.Check.funTy MojoGrimoire.Check.givenByArgument? MojoGrimoire.Check.unnamedOrigin MojoGrimoire.Check.functionTy MojoGrimoire.Check.valuesOf MojoGrimoire.Check.fnParamList MojoGrimoire.Check.fnSig MojoGrimoire.Check.Ty.sizeOf_pos
 *Definition: the type of a function value.* The type of the function `f`
 used as a value has `f`'s parameters, but an `out` one, each with its
 name, convention, type, kind and default value, then `f`'s result, which an `out` parameter
 gives when there is one, and `f`'s effect with the type of its errors. A method `S.m` used as a value has the names, the
-kinds and the default values of the parameters of `m`, `self` included. An origin that `f` leaves to its caller has no name in the type, `ImmSpan[T, _]`. Where `f` returns a reference, the result says into which places
+kinds and the default values of the parameters of `m`, `self` included. An origin that `f` leaves to its caller has no name in the type, `ImmSpan[T, _]`, and neither has one in brackets, `def f[o: Origin](p: Pointer[T, o])`, when it is the only one there, stands in one place and comes before every origin with no name. Where `f` returns a reference, the result says into which places
 (`functionTy`), but not that of a function with a `ref` parameter. Where a type is expected of the name of several
 functions, it may be each one whose type converts to that type (`valuesOf`), and must be just one. A value of a function
 type is called with the parameters of its type, where a parameter written
@@ -95,7 +95,7 @@ places that the type names.
 :::
 
 ```pins
-MojoGrimoire.Check.funTy 18291591196082752078
+MojoGrimoire.Check.funTy 448367370224193875
 
 MojoGrimoire.Check.fnParamList 17088281287105324179
 
@@ -137,7 +137,9 @@ MojoGrimoire.Check.fixedOrigins 2019361007519518866
 
 MojoGrimoire.Check.constantConverts 15285050262361698757
 
-MojoGrimoire.Check.unnamedOrigin 13821521018344253958
+MojoGrimoire.Check.unnamedOrigin 4237759095166213926
 
 MojoGrimoire.Check.valuesOf 12738791125643383886
+
+MojoGrimoire.Check.givenByArgument? 7635328881768987461
 ```
