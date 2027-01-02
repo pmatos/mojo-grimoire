@@ -169,7 +169,7 @@ type:
   `m` takes `xs` `mut`.
   A length request on a String gives `ambiguousStringLength`.
   A literal argument has the type that inference gives it
-  (`inferLenForms`), the array it initializes, so a misfit inside it
+  (`Forms.len`), the array it initializes, so a misfit inside it
   is `noMatchingInit`, reported after its elements' own errors and before
   its copies (`lenOrder`). As for a bare literal, `lenLiteral` takes the
   first element's type recursively (`lenFirst`), a `String` for a quoted
@@ -292,11 +292,11 @@ MojoGrimoire.Check.lenMisfit 293011706415961678
 
 MojoGrimoire.Check.lenCall 8096113162229211106
 
-MojoGrimoire.Check.printArg 11770421566979853182
+MojoGrimoire.Check.printArg 10634720220648233524
 
 MojoGrimoire.Check.printArgs 14149327328592731096
 
-MojoGrimoire.Check.checkExprAs 4438087334515612548
+MojoGrimoire.Check.checkExprAs 11902465241908974111
 
 MojoGrimoire.Check.typeArg 3976565073912577885
 

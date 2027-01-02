@@ -183,7 +183,7 @@ def TyEnv.knownBraces (prog : Program) (env : TyEnv) : Expr → Bool
 a literal for the selected type. Reuse an inferred index, unless a
 `mut` or `ref` parameter needs the original place instead of a getter; a
 subscript of a struct that declares `__getitem__` stays a call of its
-getter there too, as with one declaration (`inferArg`, #1582).
+getter there too, as with one declaration (`Forms.passed`, #1582).
 A literal `[x]` that became the variable `x` of type `Int` stays a literal beside a subscript
 read late, since it is built before the plain arguments are read (#1582).
 Keep the inferred expressions even for excess arguments (#1405). -/

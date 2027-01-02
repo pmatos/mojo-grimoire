@@ -96,7 +96,7 @@ MojoGrimoire.Check.Probe.Args.finish 16163431298570570341
 
 MojoGrimoire.Check.Probe.Args.finish_eq 12155399725066019903
 
-MojoGrimoire.Check.Probe.Args.call 16894513587159333451
+MojoGrimoire.Check.Probe.Args.call 4419257953541912106
 
 MojoGrimoire.Check.Probe.Args.call_eq 10935729419058512512
 

@@ -137,6 +137,11 @@ def wrongIntLiteral : Expr → Option (List Expr)
   | .list .int es => if es.length == 1 then none else some es
   | _ => none
 
+/-- Runs `x`, the check of what was typed ahead, its literals `matched` with their types or not (#2474). -/
+def typedAhead {α : Type} (matched : Bool) (x : CheckM α) : CheckM α :=
+  withFlag (·.ahead) ({ · with ahead := · }) true <|
+    withFlag (·.matched) ({ · with matched := · }) matched x
+
 /-- Rejects a `wrongIntLiteral` as a call of fit `fit` reports it. The
 compiler types its elements before it reads any: `misfit` types each in
 the type phase (`inTypePhase`), and gives the type of the first that is no `Int`, nor
@@ -147,13 +152,15 @@ constraint of one element, `noMatchingInit`: by an initializer of `t` of
 overloads, since the literal fits the one that takes an `Int` and fails
 only once it is chosen (#169). That failure is instantiation's, which
 the type phase skips: there the literal passes once its elements are
-read. -/
+typed. Nor are they typed again where the literal was `matched` before (#2474). -/
 def rejectIntLiteral (prog : Program) (fit : Fit) (misfit : CheckM (Option Ty))
     (reads : CheckM (List (List Place × Nat))) : CheckM Unit := do
   let s ← get
-  if let some u ← misfit then throw (fit.misfit (CheckError.typeMismatch .int u))
+  unless s.matched do
+    if let some u ← misfit then throw (fit.misfit (CheckError.typeMismatch .int u))
+  if s.phase == .type then return
   set s
-  recheckLocs prog (← reads)
+  recheckLocs prog (← typedAhead true reads)
   instThrow (if fit matches .overload _ then CheckError.noMatchingInit .int
     else fit.misfit (CheckError.noMatchingInit .int))
 

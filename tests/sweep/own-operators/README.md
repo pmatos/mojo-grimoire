@@ -162,11 +162,11 @@ closure (`generic_call_*`).
 
 ## In the model
 
-The model agrees with 421 of the 422 probes and with 2,800 random programs
+The model agrees with all 422 probes and with 2,800 random programs
 that combine overloads, parameters in brackets, conventions and conversions.
 The `ct_*` probes are programs with compile-time code, which resolves such
 operators in another pass. A method whose `where` does not hold fits no
-operands there (`ct_where`). [behind.json](behind.json) lists the other: a
-subscript with an unknown name after an argument of the wrong type
-(`er_sub_order2`, #2501). `a += 1` as an argument is a syntax error (`ia_expr` in
+operands there (`ct_where`). A subscript types all its arguments before it
+passes any, so an unknown name comes before an earlier argument of the wrong
+type (`er_sub_order2`). `a += 1` as an argument is a syntax error (`ia_expr` in
 `tests/parse`).

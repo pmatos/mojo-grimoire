@@ -119,7 +119,7 @@ numbers such as `Int(3)`, with operators. `//`, `%` and `**` on two numbers of a
 `Int(9) % 5`, are computed as the program runs, where a wrong index is a run-time error.
 :::
 
-:::readable MojoGrimoire.Check.wrongIntLiteral MojoGrimoire.Check.rejectIntLiteral
+:::readable MojoGrimoire.Check.wrongIntLiteral MojoGrimoire.Check.typedAhead MojoGrimoire.Check.rejectIntLiteral
 *Rule: a literal of the wrong length where an $`\mathsf{Int}` is
 expected.* A literal $`[e^*]_{\mathsf{Int}}` of any length but 1, which
 `wrongIntLiteral` picks out, fits no initializer of $`\mathsf{Int}`,
@@ -136,7 +136,8 @@ $`t`; a method or an operator with several overloads keeps
 `noMatchingInit` $`\mathsf{Int}`, since the literal fits the overload
 that takes an $`\mathsf{Int}` and fails once it is chosen. In the
 instantiation phase it never returns. The other phases skip that
-failure: there the literal passes once its elements are read.
+failure: there the literal passes once its elements are typed. A literal among
+the elements is typed with them, and not again when they are read (`typedAhead`).
 :::
 
 ```pins
@@ -158,7 +159,9 @@ MojoGrimoire.Check.RangeArgs.append 9469465249604005915
 
 MojoGrimoire.Check.wrongIntLiteral 13991869654845966441
 
-MojoGrimoire.Check.rejectIntLiteral 3245940188589870764
+MojoGrimoire.Check.rejectIntLiteral 16009155653110922701
+
+MojoGrimoire.Check.typedAhead 8401984736832059244
 
 MojoGrimoire.Check.checkConstantIndex 17214286100711465368
 
