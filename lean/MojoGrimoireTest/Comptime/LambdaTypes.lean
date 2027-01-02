@@ -79,4 +79,25 @@ def main(): print(k(B[2]()))
 "
   ["3"]
 
+-- A function with a `where` that holds and no brackets is a value as any other is (#2570).
+#guard prints "def app[F: def(Int) -> Int](f: F) -> Int: return f(3)
+def k(x: Int) -> Int where 1 > 0: return x
+def main():
+    var f = k
+    print(app(k), f(4))
+"
+  ["3 4"]
+#guard prints "def app(f: def(Int) thin -> Int) -> Int: return f(3)
+def mid[n: Int]() -> Int where n > 0:
+    def inner(x: Int) -> Int where n > 0: return x + n
+    return app(inner)
+def main(): print(mid[2]())
+"
+  ["5"]
+#guard rejected "def app(f: def(Int) thin -> Int) -> Int: return f(3)
+def k(x: Int) -> Int where 1 < 0: return x
+def main(): print(app(k))
+"
+  "typeMismatch"
+
 end MojoGrimoireTest.Comptime.LambdaTypes
