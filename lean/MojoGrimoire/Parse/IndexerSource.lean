@@ -1,10 +1,12 @@
 import MojoGrimoire.Parse.CallNames
-import MojoGrimoire.Parse.InputSource
+import MojoGrimoire.Parse.IndexNames
 
 /-!
 The values that stand for an index (#2047), as declarations in the language itself: the
 trait `Indexer`, whose one method `__mlir_index__` gives the index as the machine has it,
-of the type `__mlir_type.index`, and the function `index`, which gives it as an `Int`.
+of the type `__mlir_type.index`, and the function `index`, which gives it as an `Int`. The other
+types are those of inline MLIR (#2505): `_MlirOther` has every value of MLIR that is no index, and
+`_MlirHeld` is what the variable of a loop over indices has.
 
 A list, an array or a view asks a value of a program's own type for its index twice, once
 to test the bounds and once to find the element. A text and a `range` ask once.
@@ -13,9 +15,6 @@ to test the bounds and once to find the element. A text and a `range` ask once.
 namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
-
-/-- The name of the type `__mlir_type.index` in the declarations of the library. -/
-def machineIndexName : Name := "_MlirIndex"
 
 /-- The trait `Indexer`, the type of what its method gives, and what reads it. -/
 def indexerSource : String := "
@@ -37,18 +36,25 @@ def _element_index[T: Indexer](idx: T) -> Int:
     return _index_value(idx.__mlir_index__())
 "
 
+/-- The other types of inline MLIR (#2505). -/
+def mlirSource : String := "
+@fieldwise_init
+struct _MlirOther(TrivialRegisterPassable):
+    pass
+
+@fieldwise_init
+struct _MlirHeld(TrivialRegisterPassable):
+    var _index: _MlirIndex
+
+def _held_index(held: _MlirHeld) -> _MlirIndex:
+    return held._index
+"
+
 /-- The function `index` of the prelude. -/
 def indexSource : String := "
 def index[T: Indexer](idx: T, /) -> Int:
     return _index_value(idx.__mlir_index__())
 "
-
-/-- The call `Int(mlir_value=i)` as one of `_index_value`, and any other expression as
-it is. -/
-def machineIndexCall (e : Expr) : Expr :=
-  match e with
-  | .call "Int" [a] => if (splitKeyword a).1 == some "mlir_value" then .call "_index_value" [(splitKeyword a).2] else e
-  | e => e
 
 /-- What follows the `]` that closes the `depth` open brackets before the tokens. -/
 def afterBrackets : Nat → List Token → List Token
@@ -74,18 +80,23 @@ def namesFunction (f : Name) (toks : List Token) : Bool :=
 `indexerSource` and of `indexSource` after its own if it writes a name of theirs that it
 does not declare. -/
 def withIndexer (toks : List Token) (prog : Program) : Program :=
+  let prog := withIndexValues toks prog
   let own := prog.structs.map (·.name) ++ prog.funs.map (·.name) ++
     prog.constants.map (·.name)
   let calls := !own.contains "index" && toks.any (·.tok == .ident "index") &&
     (callsApplied "index" toks || namesFunction "index" toks || prog.funs.any fun fd => (Stmt.blockCallNames fd.body).contains "index")
-  let named := toks.any fun t => t.tok == .ident "Indexer" || t.tok == .ident "__mlir_index__"
+  let names (p : Name → Bool) := toks.any fun t => match t.tok with
+    | .ident x => p x
+    | _ => false
+  let inlined := names fun x => x == machineIndexName || x == otherMlirName || x == "mlir_value" || isMlirName x
+  let named := inlined || names fun x => x == "Indexer" || x == "__mlir_index__"
   if own.contains "Indexer" || !(calls || named) then prog else
-  let prog := mapConstants (mapFuns prog (FunDecl.mapIn id machineIndexCall)) machineIndexCall
   let with_ (source : String) (prog : Program) : Program :=
     match parseRaw source with
     | .error _ => prog
     | .ok lib => withDeclarations prog lib
   let prog := with_ indexerSource prog
+  let prog := if inlined then with_ mlirSource prog else prog
   if own.contains "index" then prog else with_ indexSource prog
 
 /-- The index `e` of the type `u` as an `Int`, if it is a value of a type of the program,

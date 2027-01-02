@@ -45,6 +45,19 @@ compile-time code does what the same code would do at run time.
      one: `f[_, 3]()` and `f[v=3]()` for `def f[T: AnyType, v: T]()`. It must
      meet its bound (`tl_*`). A struct does not take `S[_, 3]`
      (`tl_struct_open`).
+   - A default value that the call uses tells a parameter by its type (`da_*`), also
+     where it names a parameter in brackets that has no value yet: for `a: X = n + 1`
+     with `n: Int = 3`, `f()` finds that `X` is `Int` before it takes `3` for `n`.
+     But where the type itself names one that nothing *before* the default value has told,
+     as `T()` or `Array[Int, n](fill=1)` does, that type fits no `X`: the call is `typeMismatch`, even if a
+     default or a later argument gives a value (`da_type_default_told_later`, `da_told_*`).
+     Beside the same type, `a: Array[T, n]` or `a: T = T()`, it tells nothing. A word in a text, a
+     member, a method and the name of an argument, `h(T=2)`, name no parameter.
+   - A default value need not have the type that a call gives its parameter, unless the call uses it:
+     `f("z")` is right for `b: X = make(4)`. A declaration compares no default value with a type
+     that names a parameter, `a: Scalar[dtype] = Int8(3)` or `Scalar[Self.dtype]` in a struct (`ds_*`), except a literal in brackets or braces: no `X` has
+     an initializer for it, so `a: X = [1, 2]` is `noMatchingInit`, called or not (`dk_list_*`, `dk_set_n`). The name of a
+     function there, `a: X = g`, is `typeMismatch` (`dk_function*`), but a `lambda` tells `X`.
    - A value converts implicitly to the parameter's type
      (`error_implicit_conv_param`, `error_u8_param`). It must be a constant
      (`par_var`, `par_arg`). A type for a value, and a value for a type, are
@@ -218,7 +231,15 @@ compile-time code does what the same code would do at run time.
 
 ## Status
 
-As in [comptime](../comptime/README.md#status). This folder holds 664 probes.
+As in [comptime](../comptime/README.md#status). This folder holds 852 probes.
+The model is behind on five (`behind.json`, #2501). Three are of point 3: a type parameter
+that only a conversion tells, `g(3)` for `x: Optional[T]`, in a program with
+compile-time code (`da_converted_optional`), the class of the error of `{"a": 1}` for a
+`Dict[String, X]` (`da_dict`), and the default value `h` with `comptime h = g` for a
+function `g`, which the compiler takes for an `X` (`dk_function_constant_untyped`).
+The compiler crashes on `a: X = Scalar[dt](3)` with `dt: DType = DType.int8`
+([the draft](../../../docs/conformance/compiler-bugs/issue-2508-default-dtype-crash.json)), and so no probe has it.
+A constant with a parameter that is a type may hide one of the file with the same name. The model calls it a `duplicate` (`hc_type`); with a number it is right (`hc_number`).
 A function with parameters that is never called is checked all the same: a part of a value that is destroyed
 out of its middle is an error there too (`par_part_uncalled`, `sp_*`).
 

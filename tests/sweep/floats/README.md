@@ -114,7 +114,16 @@ past a format's largest value becomes.
 7. **Conversions.** No value converts implicitly to another float type or
    from an integer type (`m_ann_*`, `m_arg_*`, `l_var_type_f32`). Written
    as a call, `T(x)` rounds to nearest, ties to even (`v_from_int`,
-   `v_widen`, `v_between`, `v_bf16_local`). Narrowing a run-time value
+   `v_widen`, `v_between`, `v_bf16_local`), and so does `cast`. A
+   `Float64` or an `Int64` that only the running program knows rounds
+   **twice** on its way to `BFloat16`, first to `Float32`, though a constant
+   rounds once (`v_bf16_run_time`, `v_bf16_run_int`, `v_bf16_vector`,
+   `v_bf16_constant`); `Float16` always rounds once (`v_f16_run_time`). For a
+   float it is the compiler bug of
+   [D-0030](../../../docs/conformance/decision-log-d0030.md), and the model rounds
+   once. For an integer it is a likely one, with the draft
+   [issue-2508-bfloat16-integers.json](../../../docs/conformance/compiler-bugs/issue-2508-bfloat16-integers.json).
+   Narrowing a run-time value
    past the largest finite value gives infinity in `Float32`, `Float16`
    and `BFloat16`, and saturates in the four FP8 formats: 448, 240 or
    57344 with its sign, infinity included (`o_rt_T`). A float converted to
@@ -147,8 +156,11 @@ past a format's largest value becomes.
 
 ## The model
 
-The model agrees with 175 of the 184 probes. This folder's own
-`behind.json` lists the other 9 under #2501, which wait on:
+The model agrees with 177 of the 189 probes. This folder's own
+`behind.json` lists the other 12. Three are under #177, where the compiler
+rounds twice on the way to `BFloat16` and the model once: `v_bf16_run_time` and
+`v_bf16_vector`, as D-0030 rules, and `v_bf16_run_int`, to which the human
+extended D-0030 on 2026-12-30. The other nine are under #2501 and wait on:
 
 - `abs` and `round` of the special formats (`mf_5`, `mf_6`, `mf_7`), which it lacks;
 - the powers of the four FP8 formats (`a_pow_T`) where rounding once and

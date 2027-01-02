@@ -1,0 +1,3 @@
+{"cases": [
+{"name": "rp_ref_untracked_result", "files": {"main.mojo": "def view[T: AnyType](address: Int) -> Pointer[T, MutUntrackedOrigin]:\n    return Pointer[T, MutUntrackedOrigin](unsafe_from_address=address)\n\n\ndef main():\n    var xs = [1, 2]\n    ref s = view[Int](Int(Pointer(to=xs[0])))\n    print(s[])\n"}, "outcome": "rejected", "class": "escapingReference", "diagnostic": "value of type 'Pointer[Int, MutUntrackedOrigin]' doesn't have a memory origin in 'ref' binding", "at": "main.mojo:7"}
+]}

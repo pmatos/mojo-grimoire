@@ -10,9 +10,9 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.smallSource MojoGrimoire.Parse.besideTypes MojoGrimoire.Parse.smallTokens
+:::readable MojoGrimoire.Parse.smallSource MojoGrimoire.Parse.besideTypes MojoGrimoire.Parse.unwrittenName MojoGrimoire.Parse.smallTokens MojoGrimoire.Parse.lockTypes MojoGrimoire.Parse.hiddenLock
 *Rule: small functions of the library.* A file that imports one of these names has
-the declaration of it above. The build is the one that the section on questions
+the declaration of it above. What else the library declares for it has a name that no program can write. The build is the one that the section on questions
 about the build describes, so `optimization_level` is 3,
 `debug_level` is `none`, and `get_defined_string[A, d]()` and
 `get_defined_dtype[A, d]()` are $`d`. What
@@ -20,6 +20,7 @@ about the build describes, so `optimization_level` is 3,
 `std.pathlib.path` are the text `/`. `InlineLevel` has four members, `automatic`,
 `always`, `nodebug` and `never`, and needs no import. A constant or a parameter may
 hold one, for a decorator `@inline(e)`. `getuid()` is the number of the user, 0.
+A type of locks that another one needs has no name here unless the file imports it.
 `PathLike` is the trait of the values that stand for a path: it has one method,
 `__fspath__(self) -> String`.
 `StackTrace.collect_if_enabled(depth)` gives an empty `Optional[StackTrace]`, as no error has a
@@ -29,7 +30,7 @@ such as `AddressSpace.shared`, or as `AddressSpace(7)`. A
 `CallingConvention` is the type of what a function says in `abi("C")`. It has two members, `c` and
 `mojo`. Of the arguments that a program can write, only a text that names one of them makes one, also
 implicitly (`withConventionTexts`): with `var x: CallingConvention`, the value `"C"` converts and `1` is
-`typeMismatch`, and `CallingConvention()` is `noMatchingInit`. A `RawFileDescriptor` is made of an `Int`. An
+`typeMismatch`, and `CallingConvention()` is `noMatchingInit`. An
 `OriginSet` has no value that a program can write.
 `Ordering` has the five orderings of atomic operations as members. Two of them can be compared,
 hashed and printed, `print(Ordering.acquire)` as `acquire`. `PrefetchOptions()` says that a
@@ -70,11 +71,17 @@ where the program is. This semantics leaves it open, and writes `?.mojo`. That o
 :::
 
 ```pins
-MojoGrimoire.Parse.smallSource 8072186242246196552
+MojoGrimoire.Parse.smallSource 13463036094020038887
 
 MojoGrimoire.Parse.besideTypes 17438990138592110737
 
-MojoGrimoire.Parse.smallTokens 8659715299790947788
+MojoGrimoire.Parse.smallTokens 6291148022084850146
+
+MojoGrimoire.Parse.unwrittenName 3460545662315623382
+
+MojoGrimoire.Parse.lockTypes 5716235741542370628
+
+MojoGrimoire.Parse.hiddenLock 6024936835180792987
 
 MojoGrimoire.Parse.debugAssertSource 4410304240678824124
 

@@ -3,7 +3,7 @@
 The probes on which the model is behind the compiler, for the rule in
 [README.md](README.md).
 
-The model agrees on 1089 of the 1112 probes. It is behind on 23, listed under
+The model agrees on 1125 of the 1148 probes. It is behind on 23, listed under
 the issue that each waits for:
 
 - `ri_list_r`, `ri_dies_lit` and `ri_part_lit` (#2501): `f(g[D(1)])` with a `mut` parameter, where the getter of `g`

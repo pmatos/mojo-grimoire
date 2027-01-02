@@ -80,7 +80,7 @@ MojoGrimoire.Parse.referenceTypes 222669382249470501
 
 MojoGrimoire.Parse.meetsReference 10146404100133800544
 
-MojoGrimoire.Parse.isMadeInstance 8502738132138857290
+MojoGrimoire.Parse.isMadeInstance 2532373203693626023
 
 MojoGrimoire.Parse.boundReferences 2743094936929373244
 

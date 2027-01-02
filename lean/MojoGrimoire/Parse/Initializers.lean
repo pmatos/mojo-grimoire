@@ -62,7 +62,9 @@ the cases of an `enum` or a `union` call the one that takes its hidden fields
 (#1810). -/
 def initCandidates (prog : Program) (sd : StructDecl) : List Candidate :=
   let written (name : Name) (fd : FunDecl) : Candidate :=
-    { name, fd := { fd with params := fd.params.tail, result := .struct sd.name } }
+    -- As `MojoGrimoire.Check.callSig` gives it: a type with origins names those of the arguments.
+    let own := fd.params.head?.elim (.struct sd.name) (·.ty)
+    { name, fd := { fd with params := fd.params.tail, result := if holdsPointer own then own else .struct sd.name } }
   let earlier := sd.earlierInits
   let last := if sd.init.isSome then earlier.length + 1 else 0
   let name := overloadName sd.name last
@@ -70,7 +72,7 @@ def initCandidates (prog : Program) (sd : StructDecl) : List Candidate :=
   let all := earlier.mapIdx (fun i fd => written (overloadName sd.name (i + 1)) fd) ++
     sd.init.toList.map (written sd.name) ++
     if synthesizesFieldwise sd && !sd.fields.any (·.1 == tagField) then
-      [{ name, fd := ⟨name, ps, .struct sd.name, [], none, false⟩ }] else []
+      [{ name, fd := ⟨name, ps, ownType prog sd.name, [], none, false⟩ }] else []
   if sd.implicitInits.isEmpty then all else
     all.zipIdx.map fun (c, i) => { c with implicit := sd.implicitInits.contains i }
 

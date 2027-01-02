@@ -2,6 +2,7 @@ import MojoGrimoire.Core.WrittenValue
 import MojoGrimoire.Comptime.AddedInits
 import MojoGrimoire.Comptime.FunctionTraits
 import MojoGrimoire.Comptime.Levels
+import MojoGrimoire.Comptime.Match
 import MojoGrimoire.Comptime.LiteralParams
 import MojoGrimoire.Comptime.MadeFunctions
 
@@ -33,7 +34,15 @@ def defaultValue (r : Reader) (sc : Scope) (p : Param) (e : Expr) (own : Bool :=
   let read (t : Ty) : M Expr := do
     -- A view of any text shows one that the program holds from its start.
     let t := if isTextSpan t then staticText else t
-    match ← r.meaning sc t e with
+    let before ← get
+    let mut m ← r.meaning sc t e
+    -- Only a call that takes a value of another type checks that it converts.
+    if !own && t != .unknown && (← get).extra.length > before.extra.length && !takesExpected e && (untypedList e).isNone then
+      if let .ok (byItself@(.value _ u), st) := (r.meaning sc .unknown e).run before then
+        if u != t && u != .unknown && u != noneTy && !(u matches .fn ..) then
+          set { st with extra := before.extra }
+          m := byItself
+    match m with
     -- A `DType` or a number of lanes is made for the running program, as each use of one is.
     | .value e' u => if u == dtypeTy then r.expr sc e else if u == lengthTy then pure (.call "SIMDLength" [e']) else settledConstant e' u
     | .type _ | .traits _ => reject sc (.typeMismatch p.ty .unknown)
@@ -52,16 +61,29 @@ def defaultValue (r : Reader) (sc : Scope) (p : Param) (e : Expr) (own : Bool :=
     | .ok (e, st) => set st; return e
     | .error (.rejected why) => return .call (← marked why.error) []
     | .error e => throw e
-  let out := (← get).out
-  let checks := (← get).extra
+  let { out, extra := checks, .. } ← get
+  let table := (← get).table
+  -- Whether `e` is a value of a type that a parameter in brackets gives is known where that has a value.
+  -- The origin of a view is such a parameter.
+  let isUnknown : Meaning → Bool
+    | .value (.call f []) _ => (table f).isSome
+    | .value _ t => t == dtypeTy
+    | .type (.struct a) => isArchetype out a
+    | _ => false
+  let unknownPart (x : Name) : Bool := (sc.names.lookup x).any isUnknown
+  let ofSelf := (selfParameters (← get) sc.names).filter fun (x, _) => mentions ((x.dropPrefix "Self.").toString) (Print.tyText p.ty)
+  let unknown := !takesExpected e && (untypedList e).isNone && (words.any unknownPart || ofSelf.any (isUnknown ·.2))
   modify fun st => { st with extra := [] }
   let e ← caught (do
     let t ← r.ty sc p.ty
-    if !isOpen && !isTextSpan t && !(Ty.structNames t).any (isArchetype out) then return ← read t
-    -- Whether it is a value of a type that a parameter in brackets gives is
-    -- known where that has a value. The origin of a view is such a parameter.
+    -- An unknown type has no initializer for a literal, and is not the type of a function.
+    if let .struct a := t then if isArchetype out a then
+      if (untypedList e).isSome || inBraces e then reject sc (.noMatchingInit t)
+      if let (false, .ok (.place (.var g), st)) := (e matches .call "$lambda" _, (r.expr sc e).run (← get)) then
+        if (findFun st.out g).isSome then reject sc (.typeMismatch t .unknown)
+    if !isOpen && !isTextSpan t && !unknown && !(Ty.structNames t).any (isArchetype out) then return ← read t
     let ofType := e matches .call _ (.str _ :: _) && (Expr.callNames e).contains expectedMember
-    let _ ← read (if (t matches .struct _ || isTextSpan t) && !ofType then .unknown else t)
+    let _ ← read (if (t matches .struct _ || isTextSpan t || unknown) && !ofType then .unknown else t)
     symbolFor (.other s!"{sc.within.name} {p.name}") (if isTextSpan t then staticText else t)) fun e => do
       let x ← marked e
       addExtra (.expr (.call x []))
@@ -111,6 +133,13 @@ def stub (r : Reader) (names : List (Name × Meaning)) (fd : FunDecl) (site : Si
     | .error t => do pure (.error (← noting site "" (r.ty (after params) t)))
     | raises => pure raises
   pure { fd with params, result, raises, body := stubBody, origin := fd.origin.map (markedOrigin (← get) names params) }
+
+/-- The signature of the function `fd`, called `key` (`stub`), with a parameter
+for each variable that the closures among its arguments refer to. It is an
+instance of the declaration `written`. -/
+def signature (r : Reader) (names : List (Name × Meaning)) (key : Name) (fd : FunDecl) (written : Name := key) :
+    M FunDecl := do
+  withHidden key written (← stub r names fd)
 
 /-- Copies the decorators of `key` in the scope of `names` to the name in the program that `place` gives. -/
 def copyDecorators (r : Reader) (key : Name) (names : List (Name × Meaning)) (own : Bool) (place : Program → Name) : M Unit := do
@@ -168,10 +197,16 @@ def memberSite (sd : StructDecl) (key : Name) : Site :=
   | some (_, j) => .method sd.name j
   | none => .init sd.name (((List.range sd.replacedInits.length).find? (named "__init__")).elim 0 (· + 1))
 
+/-- The type `t` with `self` for the struct `s`, which keeps its origins, as those of an initializer whose `self`
+names the places of other parameters (`MojoGrimoire.Parse.withPlaces`). -/
+def withSelfTy (s : Name) (self : Name) (t : Ty) : Ty := match t with
+  | .struct u => if heldStruct u == s then .struct (heldName self (heldParts u).2) else t
+  | _ => t
+
 /-- The declaration `fd` of the struct `s` with the type `self` for each
-parameter of the type `s`, such as the receiver. -/
+parameter of the type `s`, such as the receiver (`withSelfTy`). -/
 def withSelf (s : Name) (fd : FunDecl) (self : Name := "Self") : FunDecl :=
-  { fd with params := fd.params.map fun p => if p.ty == .struct s then { p with ty := .struct self } else p }
+  { fd with params := fd.params.map fun p => { p with ty := withSelfTy s self p.ty } }
 
 /-- The name of the type of the receiver where the names `env` surround the
 struct `x`: `Self`, but in a closure that is the struct around it. -/

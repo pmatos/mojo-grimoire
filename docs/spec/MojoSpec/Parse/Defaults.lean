@@ -51,11 +51,10 @@ inside a default uses the implementation of the trait signature.
 *Rule for identity.* `a is b` calls `a.__is__(b)` and `a is not b` calls
 `a.__isnot__(b)`, by the rule of overloads. Neither has a reflected form. On
 an optional value they test for `None`. The type of a chain of comparisons is that
-of its first one.
+of its first one. A form of inline MLIR has the type that its own rules give.
 :::
 
 ```pins
-
 MojoGrimoire.Parse.comparisonDefaults 4178681077280864874
 
 MojoGrimoire.Parse.withDefaults 712182239554573119
@@ -68,5 +67,5 @@ MojoGrimoire.Parse.comparisonNames 14556801257091309351
 
 MojoGrimoire.Parse.TyEnv.operandCall 7287815386955517378
 
-MojoGrimoire.Parse.TyEnv.identity 9760842525560491477
+MojoGrimoire.Parse.TyEnv.identity 10239265289088407047
 ```

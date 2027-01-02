@@ -1,6 +1,10 @@
 {
   "note": "Probes of tests/sweep/writers/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
+    "writers/co_constant_equal": 2501,
+    "writers/co_constant_method": 2501,
+    "writers/co_constant_self": 2501,
+    "writers/co_constant_writer": 2501,
     "writers/ow_own_write": 2501,
     "writers/wt_var": 2501
   }

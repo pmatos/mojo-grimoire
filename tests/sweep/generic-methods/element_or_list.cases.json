@@ -1,0 +1,3 @@
+{"template": "whole.template", "cases": [
+{"name": "gl_or_list", "statements": ["struct Stack[T: Copyable & Deinitable](Copyable):\n    var items: List[Self.T]\n\n    def __init__(out self):\n        self.items = []\n\n    def push(mut self, x: Self.T):\n        self.items.append(x.copy())\n\n    def push(mut self, xs: List[Self.T]):\n        for x in xs:\n            self.items.append(x.copy())\n\n\ndef main():\n    var st = Stack[Int]()\n    st.push(1)\n    st.push([2, 3])\n    print(st.items)"], "outcome": "finished", "stdout": ["[1, 2, 3]"]}
+]}

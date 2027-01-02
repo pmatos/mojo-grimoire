@@ -83,7 +83,7 @@ is read with the library's type under a name that no program can write. So is on
 that imports `Logger` but not `Level`, `source_location` but not
 `SourceLocation`, `stat` but not `stat_result`, or that uses files but does not import
 `IOError` or `IOErrorKind`. Such a type is still written with its name in the library.
-The type of `...` as a value and that of the times which `stat` gives are hidden in every program.
+The three types of file descriptors are hidden where a program does not name them. The type of what `print` writes to, that of `...` as a value and that of the times which `stat` gives are hidden in every program.
 :::
 
 :::readable MojoGrimoire.Core.listFunctions MojoGrimoire.Core.originFunctions MojoGrimoire.Core.searchFunction MojoGrimoire.Core.unmetCallee MojoGrimoire.Core.unmetMethod?
@@ -191,7 +191,6 @@ MojoGrimoire.Core.libraryFunction? 12458694034851208515
 
 MojoGrimoire.Core.libraryHelpers 12722233593791533847
 
-
 MojoGrimoire.Core.assertFunctions 11500708095502669173
 
 MojoGrimoire.Core.importedFunctions 4513854158836045328
@@ -214,7 +213,7 @@ MojoGrimoire.Core.toArrayName 8006171911842678374
 
 MojoGrimoire.Core.toArrayLength? 18328235065641151669
 
-MojoGrimoire.Core.hiddenFileTypes 3607562393532644375
+MojoGrimoire.Core.hiddenFileTypes 16368498845205854479
 
 MojoGrimoire.Core.assertCall 16067737951693089794
 

@@ -1,0 +1,26 @@
+{
+  "note": "Probes of tests/sweep/mlir-edges/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
+  "behind": {
+    "mlir-edges/dc_int_mlirvalue": 2501,
+    "mlir-edges/kg_const_index": 2501,
+    "mlir-edges/kg_const_length": 2501,
+    "mlir-edges/kg_const_rems": 2501,
+    "mlir-edges/kg_const_remu": 2501,
+    "mlir-edges/kg_const_self": 2501,
+    "mlir-edges/kg_count": 2501,
+    "mlir-edges/kg_length": 2501,
+    "mlir-edges/kg_rems": 2501,
+    "mlir-edges/kg_static": 2501,
+    "mlir-edges/kg_subscript": 2501,
+    "mlir-edges/kg_subscript_br": 2501,
+    "mlir-edges/kg_subscript_type": 2501,
+    "mlir-edges/kg_two_consts": 2501,
+    "mlir-edges/kg_two_names": 2501,
+    "mlir-edges/kg_type": 2501,
+    "mlir-edges/mi_field": 2501,
+    "mlir-edges/na_shadow_type": 2501,
+    "mlir-edges/nf_const_around": 2501,
+    "mlir-edges/wi_u8": 2501,
+    "mlir-edges/wi_u8and": 2501
+  }
+}

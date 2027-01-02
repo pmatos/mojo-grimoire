@@ -1,0 +1,5 @@
+{"template": "walrus_names.template", "cases": [
+{"name": "wn_len", "statements": ["def main():\n    if (len := 5) > 3: print(len)"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable in assignment"},
+{"name": "wn_mlir_type", "statements": ["def main():\n    var f = 1.5\n    if (__mlir_type := 5) > 3: print(__mlir_type, f)"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable in assignment"},
+{"name": "wn_int", "statements": ["@always_inline(\"builtin\")\ndef low(n: Int) -> Int: return Int(mlir_value=__mlir_op.`index.remu`(n.__mlir_index__(), __mlir_attr.`5:index`))\n@always_inline(\"builtin\")\ndef half(n: Int) -> Int: return Int(mlir_value=__mlir_op.`index.shrs`(n.__mlir_index__(), __mlir_attr.`1:index`))\ndef label():\n    if (Int := 5) > 3: print(Int)\ndef main():\n    var xs: Array[Int, half(8)] = [1, 2, 3, 4]\n    print(low(-7), xs[half(6)], Int(mlir_value=__mlir_op.`index.constant`[value=Int(mlir_value=__mlir_attr.`5:index`).__mlir_index__()]()))\n    label()"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable in assignment"}
+]}

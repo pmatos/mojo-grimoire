@@ -51,14 +51,14 @@ def mayCall (out : Program) (writes : Bool) : Nat → List Name → List Name �
           sd.fields.flatMap (Ty.structNames ·.2) else []) ++
         (sd.methods.filter fun fd => new.contains fd.name || (whole && calledByLanguage fd.name && (writes || !writesValue fd.name))).flatMap
           (Stmt.blockCallNames ·.body)
-    mayCall out writes n (new ++ seen) next
+    mayCall out writes n (new ++ seen) (new.flatMap mlirReaches ++ next)
 
 /-- The names that the run of the code that names `names` may call, and whether it
 may write a value as a text: only what the program does not declare does, but
 for the types of numbers. So a constant of a struct may stand in the `write_to`
 of that struct. -/
 def reachable (out : Program) (names : List Name) : List Name × Bool :=
-  let silent (x : Name) := (NumTy.ofName? x).isSome || x == "Int" || x == "Bool" || out.funs.any (namesFunction [x] ·.name) ||
+  let silent (x : Name) := (NumTy.ofName? x).isSome || !(mlirReaches x).isEmpty || x == "Int" || x == "Bool" || out.funs.any (namesFunction [x] ·.name) ||
     out.structs.any fun sd => sd.name == x || sd.methods.any (·.name == x)
   let seen := mayCall out false 1000 [] names
   if seen.all silent then (seen, false) else (mayCall out true 1000 [] names, true)

@@ -82,7 +82,8 @@ def startAgain (arguments variables : Nat) : EvalM Int := do
     | x :: v => (x, "=".intercalate v)
     | [] => ("", "")
   if arguments.isEmpty then throw (.outside "a program that starts with no name")
-  if ((← get).system.map (·.opened.length)).getD 0 > 1 || (← get).threads.others > 0 then
+  let files := ((← get).system.map (·.opened)).getD []
+  if files.any (!·.2.target matches .input | .output _) || (← get).threads.others > 0 then
     throw (.outside "open files and threads of a program that starts again")
   modify fun m => { m with system := m.system.map fun s => { s with arguments, environment, foreign := {}, random := {} } }
   throw .restarted

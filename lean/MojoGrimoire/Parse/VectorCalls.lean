@@ -126,6 +126,9 @@ def vectorOfAny (f : Name) (args : List Operand) : Option Operand := do
   let [r@(e, u)] := args | misfit
   if let some v := lanesOf r then
     return vectorCall { fn := "cast", self := v, to := ⟨t, v.length⟩ } [borrowedTransfer e]
+  if f.startsWith castPrefix then if let some w := u then
+    if !w.isNum || e matches .num (.literal _) then
+      return (.call (CaseFault.member (Print.tyText w) "cast").callee [borrowedTransfer e], none)
   if (splitKeyword e).1.isSome || u == some lengthTy then misfit
   else if e matches .num (.literal _) then some (.unary (.cast t) (given float64 r).1, some (.num t))
   else if t == .bool && u == some .bool then some (vectorCall { fn := "splat", self := ⟨t, 1⟩ } [e])

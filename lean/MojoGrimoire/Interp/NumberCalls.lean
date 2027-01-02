@@ -49,6 +49,18 @@ def stopCode? (f : Name) (args : List Value) : Option Int := do
   let [Number.int code] ← args.mapM Value.number? | none
   pure code.toInt
 
+/-- The operation on indices that the callee `f` is, if it is one (#2505). -/
+def indexCall? (f : Name) : Option Name := (Check.numberCall? f).bind (Check.indexFunction? ·.1)
+
+/-- The result of the operation `op` on the indices `args`, if it has one. `sizeof` has none while the
+program is built. -/
+def indexValue (phase : IndexPhase) (op : Name) (args : List Value) : Option Value := do
+  match op, ← args.mapM (·.number?) with
+  | "sizeof", [] => if phase == .running then some (.intLit 64) else none
+  | "folded", [a] | "kept", [a] => (Value.intLit ·) <$> a.toInt?
+  | op, [a, b] => (indexResult phase op (← a.toInt?) (← b.toInt?)).map (.intLit <| wrap ·)
+  | _, _ => none
+
 /-- The step of an atomic value, or the fence, that the callee `f` is (#2069):
 `enter` begins an operation, and `leave` ends it. -/
 def atomicStep? (f : Name) : Option Name :=

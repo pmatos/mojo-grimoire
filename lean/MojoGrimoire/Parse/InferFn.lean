@@ -48,6 +48,20 @@ def overloadMaker? (prog : Program) (f : Name) (t : Ty) : Option FunDecl :=
     | _ => false
   (makers.find? (·.result == t)).orElse fun _ => makers.find? (converts ·.result)
 
+/-- Whether the variable `x` is that of a loop over indices, or a copy of one (`TyEnv.elements`): its type is another
+than theirs (#2505). -/
+def TyEnv.holdsIndex (env : TyEnv) (x : Name) : Bool := env.elements.contains x && env.lookup x == some indexTy
+
+/-- The value of the variable `x` of a loop over indices. -/
+def heldIndex (x : Name) : Expr := .call heldIndexName [.place (.var x)]
+
+/-- The value of the type `t` that inference made `e`, where the variable that `p` is takes it: that of a loop over
+indices takes the value of another alone. -/
+def TyEnv.storedHeld (env : TyEnv) (p : Place) (e : Expr) (t : Option Ty) : Expr :=
+  match p with
+  | .var x => if !env.holdsIndex x then e else if t == some heldIndexTy then .call heldValueName [e] else .call chainMisfit [e]
+  | _ => e
+
 /-- The name `x` read as an expression, where the variables of `env` are
 in scope: a function of the program that no variable hides is the
 function as a value, of its type (`funTy`), or of the struct that stands for it
@@ -59,7 +73,7 @@ with type arguments, `g[A, B]`, is an instance of `g` (`instanceValue?`). `Self`
 is the name of the type of `self`. -/
 def nameValue (prog : Program) (env : TyEnv) (x : Name) (t : Ty := .unknown) : Expr × Option Ty :=
   match env.lookup x with
-  | some t => (.place (.var x), some t)
+  | some t => if env.holdsIndex x then (heldIndex x, some heldIndexTy) else (.place (.var x), some t)
   | none => if let some r := instanceValue? prog env x then r else if isAmbiguousName x then overloadValue x else
     match findFun prog x with
     | some fd =>
@@ -94,7 +108,7 @@ def TyEnv.sameElement (env : TyEnv) (x : Name) (e : Expr) : TyEnv :=
     | .place p | .transfer p => env.elements.contains (splitPlace p).1
     | .method _ m _ => m == "$next" || m == "__next__"
     | _ => false
-  if same && (env.lookup x).any (fun t => t matches .fn .. || calledTy t) then { env with elements := x :: env.elements } else env
+  if same && (env.lookup x).any standsApart then { env with elements := x :: env.elements } else env
 
 /-- A type that the program writes in full where a value stands, `List[Int]`, as
 the call `f` of `args` that the parser makes of it: the value that the name of a

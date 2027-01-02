@@ -1,0 +1,3 @@
+{"template": "index.template", "cases": [
+{"name": "cn_unknown", "statements": ["def main():\n    print(I(__mlir_op.`index.constant`[value=zz]()))"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'zz'"}
+]}

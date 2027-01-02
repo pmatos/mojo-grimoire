@@ -1,0 +1,5 @@
+{"template": "whole.template", "cases": [
+{"name": "hc_type", "statements": ["comptime F[T: AnyType] = T\ndef main():\n    comptime F[T: AnyType] = Bool\n    print(F[Int](True))"], "outcome": "finished", "stdout": ["True"]},
+{"name": "hc_number", "statements": ["comptime F[n: Int] = n\ndef main():\n    comptime F[n: Int] = n + 1\n    print(F[2])"], "outcome": "finished", "stdout": ["3"]},
+{"name": "hc_nested", "statements": ["def main():\n    comptime F[n: Int] = n\n    def inner() -> Int:\n        comptime F[n: Int] = n + 1\n        return F[2]\n    print(inner(), F[2])"], "outcome": "finished", "stdout": ["3 2"]}
+]}

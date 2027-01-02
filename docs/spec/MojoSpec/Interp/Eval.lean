@@ -56,7 +56,7 @@ unit at each step; with none left, the run stops with `outOfFuel`.
   element without a value does. Destroying a struct
   with a `__deinit__` runs it on the value, and its explicit body destroys the fields. A struct
   without one has its fields destroyed in order, and a list its elements
-  (`endElements`);
+  (`endElements`). An `Optional` that is empty because a number in it is -1 destroys nothing (`numberedEmpty`);
   other values need nothing.
 - *Bodies.* A body runs from its parameters until it returns or ends.
   Either way, every value the function still owns is destroyed, in order
@@ -263,7 +263,7 @@ MojoGrimoire.Interp.rangeCall 4695334130908937855
 
 MojoGrimoire.Interp.builtinResult 13319030609117956339
 
-MojoGrimoire.Interp.destroy 2380057405714691615
+MojoGrimoire.Interp.destroy 8005356920229310613
 
 MojoGrimoire.Interp.runBody 2802583990499825140
 

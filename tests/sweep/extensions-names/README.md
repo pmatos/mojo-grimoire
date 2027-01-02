@@ -69,6 +69,7 @@ The second part of the feature of [extensions](../extensions/README.md)
 ## Status
 
 All probes are recorded and explained; see
-[extensions](../extensions/README.md#status). The model disagrees on one, which is
-the same without an extension (#2501): `im_list_literal`, an initializer that
-takes a list literal.
+[extensions](../extensions/README.md#status). The model disagrees on two (#2501). One is
+the same without an extension: `im_list_literal`, an initializer that
+takes a list literal. In the other, `ma_int_own_result`, the method `Int` of an
+extension has the result type `Int`: it is `recursiveStruct`, and the model gives `valueAsType`.

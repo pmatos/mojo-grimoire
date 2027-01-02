@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Core.optionalName MojoGrimoire.Core.isOptionalName MojoGrimoire.Core.isOptionalTy MojoGrimoire.Core.isAppliedName MojoGrimoire.Core.isAppliedTy
+:::readable MojoGrimoire.Core.optionalName MojoGrimoire.Core.isOptionalName MojoGrimoire.Core.isOptionalTy MojoGrimoire.Core.namesOptional MojoGrimoire.Core.isAppliedName MojoGrimoire.Core.isAppliedTy
 *Definition: a type of optional values.* `Optional[T]` is a type like that of
 a struct, and its name is its text, as for a type of tuples. Two such types
 are equal when they hold values of the same type. The types of tuples, those
@@ -41,6 +41,8 @@ MojoGrimoire.Core.optionalName 16316088690998782927
 MojoGrimoire.Core.isOptionalName 2692298025639764681
 
 MojoGrimoire.Core.isOptionalTy 18016315633174142542
+
+MojoGrimoire.Core.namesOptional 1117523195449906331
 
 MojoGrimoire.Core.isAppliedName 16440476224354091804
 

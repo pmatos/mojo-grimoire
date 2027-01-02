@@ -1,0 +1,4 @@
+{"template": "whole.template", "cases": [
+{"name": "tv_after_other", "statements": ["def t() -> String:\n    return \"abc\"\ndef f(a: Int, b: String = t(), c: StringSlice[ImmutAnyOrigin] = \"lit\"):\n    print(a, b, c)\ndef main():\n    f(1)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'String' value to 'StringSlice[ImmutAnyOrigin]'"},
+{"name": "tv_alone", "statements": ["def t() -> String:\n    return \"abc\"\ndef f(a: Int, c: StringSlice[ImmutAnyOrigin] = \"lit\"):\n    print(a, c)\ndef main():\n    f(1)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'String' value to 'StringSlice[ImmutAnyOrigin]'"}
+]}

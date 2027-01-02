@@ -1,0 +1,34 @@
+{
+  "issue": 2505,
+  "title": "`index.ceildivs` by a negative number rounds wrongly in a function that runs at compile time",
+  "ruled": "2026-12-31",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "def ceildiv(a: Int, b: Int) -> Int:\n    return Int(mlir_value=__mlir_op.`index.ceildivs`(a.__mlir_index__(), b.__mlir_index__()))\n\n\ndef main():\n    comptime built = ceildiv(7, -2)\n    var n = 7\n    print(built, ceildiv(n, -2))\n",
+  "compiler": "prints `-2 -3` at -O0 and at -O3: the first number is computed at compile time, the second as the program runs. At compile time the result is the quotient rounded towards zero, plus 1 when the remainder is positive: right for a positive divisor only. So 5 by -10 gives 1, and -5 by -10 gives 0. Two constants written in the function are right when they are small, since they are folded before. The levels disagree on one form: when the operands are the parameters in brackets of the function, as in `def q[a: Int, b: Int]()`, a constant made by `q[7, -2]()` is -3 at -O0, which is exact, and -2 at -O1, -O2 and -O3",
+  "fixed": "proposed, not ruled: prints `-3 -3`",
+  "model": "does the same as the compiler until this is ruled (`dw_fn_ceildivs` and `dw_both_big` in tests/sweep/inline-mlir). For operands in brackets, where the levels disagree, it gives the result of -O1 to -O3, -2 for `q[7, -2]()`; no probe records that form",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] `index.ceildivs` with a negative divisor gives another result at compile time than at run time\n\n### Bug description\n\n`index.ceildivs` divides two signed index values and rounds towards positive infinity. In a function that runs at compile time the result is wrong when the divisor is negative and the division is not exact. The same function gives the right result as the program runs. `-O0` and `-O3` agree on the program below. They disagree when the operands are parameters in brackets (see \"Optimization levels\").\n\n### Steps to reproduce\n\n```mojo\ndef ceildiv(a: Int, b: Int) -> Int:\n    return Int(mlir_value=__mlir_op.`index.ceildivs`(a.__mlir_index__(), b.__mlir_index__()))\n\n\ndef main():\n    comptime built = ceildiv(7, -2)\n    var n = 7\n    print(built, ceildiv(n, -2))\n```\n\nRun `mojo build repro.mojo && ./repro`.\n\n### Expected behavior\n\nIt prints `-3 -3`: 7 / -2 is -3.5, which rounds up to -3.\n\n### Actual behavior\n\nIt prints `-2 -3`. Other results at compile time:\n\n| Operands | Compile time | Exact |\n| --- | --- | --- |\n| 7, -2 | -2 | -3 |\n| -7, -2 | 3 | 4 |\n| 5, -10 | 1 | 0 |\n| -5, -10 | 0 | 1 |\n| 6, -2 | -3 | -3 |\n\n### Optimization levels\n\nWith the operands as parameters in brackets, the result at compile time depends on the level:\n\n```mojo\ndef q[a: Int, b: Int]() -> Int:\n    return Int(mlir_value=__mlir_op.`index.ceildivs`(a.__mlir_index__(), b.__mlir_index__()))\n\n\ndef main():\n    comptime built = q[7, -2]()\n    print(built, q[7, -2]())\n```\n\nIt prints `-3 -3` with `-O0`, and `-2 -3` with `-O1`, `-O2` and `-O3`. With `-O0` all the operands in the table give the exact result in this form.\n\n### Possible cause\n\nEvery result that we tried is `a / b`, rounded towards zero, plus 1 when `a % b` is greater than 0. The 1 should be added when the remainder is not 0 and has the same sign as the divisor.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [
+      "https://github.com/modular/modular/issues/7756"
+    ],
+    "notes": "2026-12-31: the draft is proposed, not yet reviewed by the human, who files it or decides not to. A web search that day for `index.ceildivs` with a negative divisor finds nothing on it. modular/modular#7756 is about `ceildiv` of the standard library at the smallest number, which is another case."
+  },
+  "notes": [
+    "2026-12-31: found in the review of the pull request of #2505, then confirmed on a table of divisions at each phase.",
+    "2027-01-01: the levels were compared on the seven divisions 7 by -2, -7 by -2, 5 by -10, -5 by -10, 6 by -2, 7 by 2 and -7 by 2, at -O0 to -O3, in seven forms. Only a constant made by a function with both operands in brackets depends on the level. The draft said before that -O0 and -O3 agree, which holds for its first program only."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "proposed as a bug, not ruled"
+  }
+}

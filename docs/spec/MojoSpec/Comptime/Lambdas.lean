@@ -20,11 +20,17 @@ must be known. Its result is the value of its expression, so one declared `-> re
 `typeMismatch`.
 :::
 
-:::readable MojoGrimoire.Comptime.withTypes MojoGrimoire.Comptime.expectedOf MojoGrimoire.Comptime.boundType MojoGrimoire.Comptime.withLambdas MojoGrimoire.Comptime.calleesOf MojoGrimoire.Comptime.methodsOf
-*Rule: the types of its parameters.* `lambda (a): e` takes the types that it
-leaves out from the function type that is expected: that of the parameter that it
-is an argument for, or the bound of its type, or that of the variable or constant that it
-initializes, if this is `thin`. The parameter is one of any declaration that the call may run.
+:::readable MojoGrimoire.Comptime.leavesTypes MojoGrimoire.Comptime.withTypes MojoGrimoire.Comptime.expectedOf
+*Rule: the types that it leaves out.* A `lambda` that writes the types of all its parameters and of
+its result stands by itself. Any other takes what it leaves out from the function type that is expected: that of the
+parameter that it is an argument for, or the bound of its type, or that of the variable or constant that it
+initializes, if this is `thin`.
+
+- A parameter without a type has the type and the convention of the one at its place there.
+- Without `->`, its value converts to the result there: where `def(Int) -> Float64` is
+  expected, `lambda (a): 1` gives `1.0`. Where the result is `None` or a reference, the
+  type is that of the value, which then does not fit.
+- Without `raises`, it may raise what that type may.
 :::
 
 :::readable MojoGrimoire.Comptime.withDefaultLambdas
@@ -33,17 +39,11 @@ initializes, if this is `thin`. The parameter is one of any declaration that the
 :::
 
 ```pins
+MojoGrimoire.Comptime.leavesTypes 3209345176510185882
+
 MojoGrimoire.Comptime.lambdaStep 13745795307498680712
 
-MojoGrimoire.Comptime.withTypes 2408936219292815649
-
-MojoGrimoire.Comptime.boundType 18168770067861048962
-
-MojoGrimoire.Comptime.withLambdas 3317945890540339202
-
-MojoGrimoire.Comptime.calleesOf 3130030537423448151
-
-MojoGrimoire.Comptime.methodsOf 16665890604818181127
+MojoGrimoire.Comptime.withTypes 5450859148258346710
 
 MojoGrimoire.Comptime.expectedOf 17303068386301213255
 

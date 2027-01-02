@@ -118,6 +118,7 @@ def packageNames : List (String × String) :=
    ("std.complex", "ComplexFloat32 ComplexFloat64 ComplexSIMD ComplexScalar abs std"),
    ("std.documentation", "doc_hidden std"),
    ("std.experimental", "std"),
+   ("std.experimental.sync", "Mutex std"),
    ("std.ffi",
     "CStringSpan CompilationTarget DEFAULT_RTLD ErrNo MAX_PATH OpaquePointer OptionalReg OwnedDLHandle \
      OwnedPointer Path Pointer RTLD ThinAllocation UnsafeUnion _DLCallable _DLHandle _Global __fn_type_is_cabi \
@@ -210,6 +211,8 @@ def packageNames : List (String × String) :=
    ("std.testing",
     "TestSuite _assert_aborts assert_almost_equal assert_equal assert_equal_pyobj assert_false assert_is \
      assert_is_not assert_not_equal assert_raises assert_true std"),
+   ("std.testing.prop", "PropTest PropTestConfig Rng Strategy std"),
+   ("std.testing.prop.strategy", "List Rng SIMD Strategy std"),
    ("std.time", "global_perf_counter_ns monotonic perf_counter perf_counter_ns sleep std time_function"),
    ("std.traits",
     "AnyType Copyable Deinitable ImplicitlyCopyable IsTriviallyCopyable IsTriviallyDeinitable \

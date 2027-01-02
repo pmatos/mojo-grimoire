@@ -1,0 +1,7 @@
+def I(x: __mlir_type.index) -> Int:
+    return Int(mlir_value=x)
+
+
+#each
+$body
+#end

@@ -20,7 +20,7 @@ when the Lean changes under it.
 Syntax and types are checked together, statement by statement, so an error of
 types can come before a syntax error.
 
-:::readable MojoGrimoire.Parse.typeError MojoGrimoire.Parse.FirstSyntax.named MojoGrimoire.Parse.firstError
+:::readable MojoGrimoire.Parse.typeError MojoGrimoire.Parse.FirstSyntax.named MojoGrimoire.Parse.firstError MojoGrimoire.Parse.readTokens
 *Rule: the first error of a file.* A syntax error counts as an unknown name at
 its place, so the first error of a file is the first in the order in which
 declarations are looked at. If this is one of these names, the error is its
@@ -39,6 +39,8 @@ before all errors of types and all errors of declarations.
 :::
 
 ```pins
+MojoGrimoire.Parse.readTokens 7332344293593157164
+
 MojoGrimoire.Parse.FirstSyntax.named 17672681895055645894
 
 MojoGrimoire.Parse.typeError 1946624983132879911

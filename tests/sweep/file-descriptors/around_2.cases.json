@@ -1,0 +1,5 @@
+{"template": "whole.template", "cases": [
+{"name": "ar_ternary_output", "statements": ["from std.sys import stdout, stderr\n\ndef main() raises:\n    for i in range(3):\n        print(i, file=stdout if i != 1 else stderr)"], "outcome": "finished", "stdout": ["0", "2"]},
+{"name": "ar_temporary_file", "statements": ["from std.tempfile import NamedTemporaryFile\n\ndef main() raises:\n    var f = NamedTemporaryFile()\n    print(\"a\", file=BorrowedFileDescriptor(f))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "ar_dev_null", "statements": ["def main() raises:\n    var f = open(\"/dev/null\", \"w\")\n    var r = RawFileDescriptor(f)\n    r.write_string(\"lost\")\n    print(\"lost\", file=BorrowedFileDescriptor(f))\n    f^.close()\n    print(\"end\")"], "outcome": "finished", "stdout": ["end"]}
+]}

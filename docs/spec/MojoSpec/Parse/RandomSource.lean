@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.seedSource MojoGrimoire.Parse.drawSource
+:::readable MojoGrimoire.Parse.seedSource MojoGrimoire.Parse.belowSource MojoGrimoire.Parse.drawSource
 *Rule: `seed` and single numbers.* `seed(a)` makes `a` the key of the shared
 generator, and starts it again. `seed()` takes a key from the clock, and this
 specification does not say which one a time gives. `random_ui64(a, b)` and `random_si64(a, b)` give an integer from
@@ -85,9 +85,11 @@ the names that it imports.
 :::
 
 ```pins
+MojoGrimoire.Parse.belowSource 6860984127989762666
+
 MojoGrimoire.Parse.seedSource 11252149128983398445
 
-MojoGrimoire.Parse.drawSource 2959855161824626204
+MojoGrimoire.Parse.drawSource 12811012632324823636
 
 MojoGrimoire.Parse.randintSource 10255744571155504461
 
@@ -101,7 +103,7 @@ MojoGrimoire.Parse.shuffleSource 14998826857923129632
 
 MojoGrimoire.Parse.generatorSource 14593078756872912918
 
-MojoGrimoire.Parse.randomSource 8710371523788529304
+MojoGrimoire.Parse.randomSource 4138026938948899210
 
 MojoGrimoire.Parse.fillSource 16336359043951395687
 

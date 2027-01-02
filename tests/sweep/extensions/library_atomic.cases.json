@@ -1,0 +1,3 @@
+{"cases": [
+{"name": "la_atomic_method", "files": {"main.mojo": "from std.atomic import Atomic\n\n__extension Atomic:\n    def twice(self) -> Int:\n        return 2\n\n\ndef main():\n    var x = Atomic(1)\n    print(x.twice())\n"}, "outcome": "finished", "stdout": ["2"]}
+]}

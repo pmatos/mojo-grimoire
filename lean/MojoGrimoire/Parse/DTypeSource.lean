@@ -116,9 +116,15 @@ def dtypeSource (named : List Name) : String :=
 " ++ String.join (dtypeQuestions.map question) ++ String.join ((widthMethods.filter named.contains).map widthSource) ++
     if named.contains "_from_str" then namedSource else ""
 
+/-- Whether the tokens name what `std.complex` declares, whose text has numbers of any type and any
+number of lanes (#2507). -/
+def usesComplex (toks : List Token) : Bool := toks.any fun t => match t.tok with
+  | .ident x => complexNames.contains x
+  | _ => false
+
 /-- Whether the tokens hold a `DType` elsewhere than as `DType.int8` in the
 brackets of a type of numbers or of a conversion, ask a number for its
-`dtype`, or ask the build for one. -/
+`dtype`, ask the build for one, or name a complex number. -/
 def usesDType (toks : List Token) : Bool :=
   let typed := ["SIMD", "Scalar", "cast", "bitcast", "pack_bits"]
   let rec go : Tok → Tok → List Token → Bool
@@ -126,7 +132,7 @@ def usesDType (toks : List Token) : Bool :=
       let applied := last == .sym "[" && typed.any (before == .ident ·) && ts.head?.any (·.tok == .sym ".")
       (t.tok == .ident "DType" && !applied) || t.tok == .ident "get_defined_dtype" || (t.tok == .ident "dtype" && last == .sym ".") || go last t.tok ts
     | _, _, [] => false
-  go .newline .newline toks
+  usesComplex toks || go .newline .newline toks
 
 /-- The program `prog` with the structs of `library`, a text of the library, after its own. -/
 def withStructs (library : Except SyntaxError Program) (prog : Program) : Program :=

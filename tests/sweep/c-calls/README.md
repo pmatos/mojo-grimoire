@@ -47,6 +47,15 @@ of `read` arguments, as `print` has, copies, deaths
      argument of `print` is: no copy, a `Movable` value stays where it is
      (`moveonly`), a temporary dies after the call (`keep_temp`), a variable
      at its last use too (`keep_order`). There are no keywords (`kw`).
+     - This holds for a number too, unlike for a function of the program, which is done with an
+       `Int` once it has it (`fa_value`, `fa_abi_function`). So the owner of a place lives until the C function
+       returns: of a field, an element, what an `Optional` holds, what a pointer or a `ref` names, or
+       what a call gives as a reference (`fa_field`, `fa_item`, `fa_optional`, `fa_pointer`, `fa_reference`,
+       `fa_method_place`, `fa_temporary`). Two owners die in the reverse order of their
+       declarations (`fa_two_owners`).
+     - A new value keeps nothing alive: `p.fd + 0`, `Int32(p.fd)`, `p.fd.copy()`, `p.number()`, a
+       conditional of two fields (`fa_sum`, `fa_made`, `fa_copied`, `fa_method_value`, `fa_choice`). Its
+       owner dies before the call, and one of another argument after it (`fa_mixed*`).
    - An `Int` literal is an `Int`, and a float literal a `Float64`
      (`kinds_arg_same_*`).
    - The program need not say `raises`, and the result may be ignored
@@ -142,10 +151,26 @@ of `read` arguments, as `print` has, copies, deaths
      | `remove`, `mkdir`, `rmdir` | `unlink(address) -> c_int`, `mkdir`, `rmdir(address) -> c_int` |
      | `listdir` | `opendir(address) -> Int`, `readdir(address) -> Int`, `closedir(address) -> c_int` |
      | `exists`, `isdir`, `getsize` | `__xstat` |
+     | `Pipe` | `pipe(address) -> c_int`, `fcntl(c_int, c_int) -> c_int` with `num_fixed_args=2`, `close` |
+     | a copy of a descriptor | `fcntl` as above, `strerror` and those of `print` |
+     | the methods of a descriptor that write, `stdout`'s and `stderr`'s too | `write` alone (`wr_*`), once some text is written |
+     | other methods of a descriptor | `read` and `close` with `strerror` and those of `print`; `isatty(c_int) -> c_int`, `fchdir(c_int) -> c_int` |
+     | `RawFileDescriptor(n)`, which checks `n`, and `isatty(n)` of `std.os` | those of `print`, the second `isatty` too (`ck_*`, `tt_*`) |
 
-     A program that raises, or that uses a list or an index, calls those of
-     `print` too, for the message that ends a run. The model does not have
-     that yet.
+     An empty text counts as one (`ws_empty_text`), and so do a t-string, a list
+     and a tuple of anything. `out.write()` counts for nothing, nor does a struct
+     whose `write_to`, with all that it calls, writes no text to any writer that
+     counts and ends no run with a message (`ws_*`, `wt_*`).
+
+     A program that raises, that uses a list or an index, that calls `abort(m)`, or
+     that writes to a `String` or makes one of anything but a literal, calls those of
+     `print` too, for the message that ends a run. The model does not have that yet
+     (`lc_pipe_dup_silent`, `wr_text_write_close`, `wr_generic_writer_text`,
+     `ab_*`, #2501). It also has one body for all the types of a
+     `Some[Writer]` or `W: Writer`, and does not look into the `write_string` of the
+     program's own writer, so a descriptor that is written to only there does not
+     count (`wr_generic_writer`, `wr_generic_writer_stdout`, `wr_raw_write_to`,
+     `wr_own_writer_raw`, #2501).
    - This is the last error to be found: any error of names, types, flow or
      of a constraint comes first (`ord_*`).
 5. **What crosses over.** The C function gets the bits of each argument. When
@@ -247,4 +272,4 @@ Steps 1 to 4 of the loop are done for functions declared `abi("C")` and for
 calls that pass and take numbers and small tuples and structs of them. The
 model has a definition for each C function that it knows
 ([MojoGrimoire/Interp/Foreign.lean](../../../lean/MojoGrimoire/Interp/Foreign.lean)),
-and a program that calls another one is outside its subset. What it does not agree on is in `behind.json` under #1907.
+and a program that calls another one is outside its subset. What it does not agree on is in `behind.json` under #2501.

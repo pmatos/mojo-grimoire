@@ -30,7 +30,7 @@ The order of two pointers is that of their addresses.
 ```pins
 MojoGrimoire.Interp.addressWord 12118033541424932011
 
-MojoGrimoire.Interp.pointee 15842530239039799621
+MojoGrimoire.Interp.pointee 18209306756786095351
 
 MojoGrimoire.Interp.PointerTarget.number 16099115477822066408
 

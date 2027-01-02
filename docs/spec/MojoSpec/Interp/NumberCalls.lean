@@ -20,6 +20,12 @@ type, and a power by a modulus has the type of
 its base.
 :::
 
+:::readable MojoGrimoire.Interp.indexCall? MojoGrimoire.Interp.indexValue
+*Rule: an operation on indices.* An operation of inline MLIR gives its result on the numbers of its operands. Where it
+has none, a run has no meaning here, and a function that runs while the program is built fails. `sizeof` is 64 as
+the program runs, and has no result before.
+:::
+
 :::readable MojoGrimoire.Interp.stopCode?
 *Definition: the end of the program.* The function that ends the program gives
 no value but a code, its argument.
@@ -37,4 +43,8 @@ MojoGrimoire.Interp.numberResult 8758232269264211685
 MojoGrimoire.Interp.stopCode? 3172077726084565445
 
 MojoGrimoire.Interp.atomicStep? 2647858503118280389
+
+MojoGrimoire.Interp.indexCall? 11066499702989441759
+
+MojoGrimoire.Interp.indexValue 8887681865500776860
 ```

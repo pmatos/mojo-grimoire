@@ -3,6 +3,10 @@ import MojoSpecSite.ReadableElab
 import MojoSpec.Parse.FunctionSource
 import MojoSpec.Parse.InputSource
 import MojoSpec.Parse.SystemSource
+import MojoSpec.Parse.HandleSource
+import MojoSpec.Parse.DescriptorSource
+import MojoSpec.Parse.FileConstants
+import MojoSpec.Parse.Niches
 import MojoSpec.Parse.PathLike
 import MojoSpec.Parse.ErrorSource
 import MojoSpec.Parse.TemporarySource
@@ -25,7 +29,10 @@ import MojoSpec.Check.LibraryForeign
 import MojoSpec.Check.MathTypes
 import MojoSpec.Parse.SmallSource
 import MojoSpec.Parse.NumericSource
+import MojoSpec.Parse.LockSource
 import MojoSpec.Parse.LoggerSource
+import MojoSpec.Comptime.LibraryExtensions
+import MojoSpec.Parse.PropertySource
 import MojoSpec.Parse.RandomSource
 import MojoSpec.Check.SystemCalls
 import MojoSpec.Check.InputCalls
@@ -53,7 +60,15 @@ then hold for them too.
 
 {includeReadable "." MojoGrimoire.Parse.InputSource "Files, paths, input and arguments" MojoSpec.Parse.InputSource (level := 1)}
 
-{includeReadable "." MojoGrimoire.Parse.SystemSource "Changing files, and the output streams" MojoSpec.Parse.SystemSource (level := 1)}
+{includeReadable "." MojoGrimoire.Parse.HandleSource "The type of an open file" MojoSpec.Parse.HandleSource (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.DescriptorSource "File descriptors and pipes" MojoSpec.Parse.DescriptorSource (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.Niches "Optional numbers of files" MojoSpec.Parse.Niches (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.FileConstants "The constants of files" MojoSpec.Parse.FileConstants (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.SystemSource "Changing files" MojoSpec.Parse.SystemSource (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.PathLike "Values that stand for a path" MojoSpec.Parse.PathLike (level := 1)}
 
@@ -99,9 +114,15 @@ then hold for them too.
 
 {includeReadable "." MojoGrimoire.Parse.NumericSource "Limits and parts of numbers" MojoSpec.Parse.NumericSource (level := 1)}
 
+{includeReadable "." MojoGrimoire.Parse.LockSource "Locks" MojoSpec.Parse.LockSource (level := 1)}
+
 {includeReadable "." MojoGrimoire.Parse.LoggerSource "The logger" MojoSpec.Parse.LoggerSource (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.RandomSource "Random numbers of the library" MojoSpec.Parse.RandomSource (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.PropertySource "Property tests" MojoSpec.Parse.PropertySource (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.LibraryExtensions "Methods that extensions give the types of the library" MojoSpec.Comptime.LibraryExtensions (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.SystemCalls "Signatures of the environment and the clock" MojoSpec.Check.SystemCalls (level := 1)}
 

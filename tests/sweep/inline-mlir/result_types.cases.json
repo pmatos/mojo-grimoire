@@ -1,0 +1,6 @@
+{"template": "index.template", "cases": [
+{"name": "rt_index", "statements": ["def main():\n    var x = Int(3).__mlir_index__()\n    print(I(__mlir_op.`index.add`[_type=__mlir_type.index](x, x)))"], "outcome": "finished", "stdout": ["6"]},
+{"name": "rt_bad", "statements": ["def main():\n    var x = Int(3).__mlir_index__()\n    print(I(__mlir_op.`index.add`[_type=__mlir_type.i32](x, x)))"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "MLIR verification error: 'index.add' op result #0 must be index, but got 'i32'"},
+{"name": "rt_int", "statements": ["def main():\n    var x = Int(3).__mlir_index__()\n    print(I(__mlir_op.`index.add`[_type=Int](x, x)))"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "MLIR verification error: 'index.add' op result #0 must be index, but got '!lit.struct<@std::@simd::@SIMD<:!lit.struct<@std::@builtin::@dtype::@DType> {:dtype index}, :!lit.struct<@std::@builtin::@simd_length::@SIMDLength> {1}>>'"},
+{"name": "rt_none", "statements": ["def main():\n    var x = Int(3).__mlir_index__()\n    __mlir_op.`index.add`[_type=None](x, x)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "MLIR verification error: 'index.add' op requires one result"}
+]}

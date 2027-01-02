@@ -1,4 +1,4 @@
-import MojoGrimoire.Core.System
+import MojoGrimoire.Core.OpenFiles
 
 /-!
 Removing files, and making, removing and listing directories (#1821), as

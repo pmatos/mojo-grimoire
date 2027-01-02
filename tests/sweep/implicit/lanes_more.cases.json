@@ -1,0 +1,4 @@
+{"template": "whole.template", "cases": [
+{"name": "ln_implicit_array", "statements": ["struct B[n: Int]:\n    var v: Int\n    @implicit\n    def __init__(out self, v: Array[Int, Self.n]):\n        self.v = Self.n\ndef f[n: Int](b: B[n]):\n    print(b.v)\ndef main():\n    f(Array[Int, 3](fill=1))"], "outcome": "finished", "stdout": ["3"]},
+{"name": "ln_implicit_scalar", "statements": ["struct B[dt: DType]:\n    var v: Scalar[Self.dt]\n    @implicit\n    def __init__(out self, v: Scalar[Self.dt]):\n        self.v = v\ndef f[dt: DType](b: B[dt]):\n    print(b.v)\ndef main():\n    f(Int8(3))"], "outcome": "finished", "stdout": ["3"]}
+]}

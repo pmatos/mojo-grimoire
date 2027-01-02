@@ -1,0 +1,8 @@
+{
+  "note": "Probes of tests/sweep/property-tests-names/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
+  "behind": {
+    "property-tests-names/vo_method_of_same_file": 2501,
+    "property-tests-names/vo_second_struct_first": 2501,
+    "property-tests-names/vo_struct_before_method": 2501
+  }
+}

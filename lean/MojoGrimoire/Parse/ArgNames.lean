@@ -15,13 +15,14 @@ def valuesMark : Name := "*"
 
 /-- Reads `x=` where the name of a parameter starts an argument, after
 those that name the parameters `seen`, or the `*` or `**` before one. Between brackets, where the call is
-`mixed`, a positional argument may follow a keyword, and no `*` stands. After `**e`, which is among the `seen` as
+`mixed`, a positional argument may follow a keyword, and no `*` stands. No call takes two of the name `mlir_value`, which
+the reading of the call tells (#2505). After `**e`, which is among the `seen` as
 `keywordsMark`, none may. -/
 def argName (seen : List Name) (mixed := false) : P (Option Name) := do
   match ← peek, ← peek2 with
   | some (.ident x), some (.sym "=") =>
     if keywords.contains x || appliedNames.contains x then return none
-    if seen.contains x then fail s!"keyword argument '{x}' was already used"
+    if seen.contains x && x != "mlir_value" then fail s!"keyword argument '{x}' was already used"
     let _ ← next
     let _ ← next
     pure (some x)

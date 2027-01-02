@@ -1,5 +1,6 @@
 import MojoGrimoire.Parse.Numbers
 import MojoGrimoire.Print.Expr
+import MojoGrimoire.Core.MlirNames
 
 /-!
 The normal form of a value of compile-time code, which tells when two values
@@ -260,6 +261,15 @@ def convertedNorm (f : Name) (a : Norm) : Norm :=
   | none, .bool b => if f == "Bool" then .bool b else other
   | _, _ => other
 
+/-- Whether a call of `f` gives an index as a number, or a number as an index, which have the same normal form. -/
+def turnsIndex (f : Name) : Bool := f == machineIndexName || f == indexValueName || f == mlirValueOf
+
+/-- The normal form of the index or the number that `a` is the other of. -/
+def indexNorm (a : Norm) : Norm :=
+  match a with
+  | .other k => .atom .int k
+  | a => convertedNorm "Int" a
+
 /-- The normal form that `x` and `y` share, if they have one: a literal takes
 the type of the other. -/
 def sameNorm? : Norm → Norm → Option Norm
@@ -298,6 +308,7 @@ def norm (table : Name → Option Norm) (running : Bool) : Expr → Norm
     | some n, [] => n
     | _, [a] =>
       let x := norm table running a
+      if turnsIndex f then indexNorm x else
       if (IntKind.ofName? f).isSome || f == "Bool" then convertedNorm f x else .other s!"{f}({x.key})"
     | _, [c, a, b] =>
       let c := norm table false c
@@ -311,6 +322,7 @@ def norm (table : Name → Option Norm) (running : Bool) : Expr → Norm
       else .other s!"{f}({c.key}, {x.key}, {y.key})"
     | _, args => .other s!"{f}({normKeys table args})"
   | .method (.deref _ (.str s)) "byte_length" [] => .int (some .int) (.const s.utf8ByteSize)
+  | .method (.deref _ e) "__mlir_index__" [] => indexNorm (norm table running e)
   | .method p m args => .other s!"{placeKey table p}.{m}({normKeys table args})"
   | .place p => .other (placeKey table p)
   | .list _ es => .other s!"[{normKeys table es}]"
@@ -332,5 +344,13 @@ end
 
 /-- The normal form of an expression with no names of compile-time code. -/
 def plainNorm (e : Expr) (running : Bool := false) : Norm := norm (fun _ => none) running e
+
+/-- Whether the value of `e` is no number that its normal form tells: a value that a condition chooses, or an
+operation on a value of a struct, of those that `isStruct` tells, whose method runs. -/
+def runsMethod (isStruct : Name → Bool) : Expr → Bool
+  | .call f _ => f == "$if" || isStruct f
+  | .unary _ a => runsMethod isStruct a
+  | .binary _ a b => runsMethod isStruct a || runsMethod isStruct b
+  | _ => false
 
 end MojoGrimoire.Comptime

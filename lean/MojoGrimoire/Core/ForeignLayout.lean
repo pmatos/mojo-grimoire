@@ -82,6 +82,7 @@ def foreignParts (prog : Program) (table : List (Name × TypeLayout)) : Nat → 
       if isOptionalName sd.name then
         let (f, u) ← sd.fields.head?
         let held ← typeLayout table (heldBy f u)
+        if isDescriptorTy prog (heldBy f u) then return ← foreignParts prog table n (heldBy f u) start
         guard !held.spare
         return (← foreignParts prog table n (heldBy f u) start) ++ [⟨start + held.layout.size, .bool⟩]
       return (← sd.fields.mapM fun (f, u) => do foreignParts prog table n u (start + (← fieldStart table sd f))).flatten

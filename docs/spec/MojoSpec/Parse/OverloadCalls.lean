@@ -15,7 +15,7 @@ open MojoSpecSite
 views that a method such as `split` gives is a value of its own, though its views show the text of the receiver.
 :::
 
-:::readable MojoGrimoire.Parse.vectorMark MojoGrimoire.Parse.valueCandidates MojoGrimoire.Parse.vectorMethodCall MojoGrimoire.Parse.untypedList MojoGrimoire.Parse.TyEnv.knownLeaves MojoGrimoire.Parse.TyEnv.knownLeavesAll MojoGrimoire.Parse.calledForReference MojoGrimoire.Parse.TyEnv.refResult MojoGrimoire.Parse.TyEnv.setterSubscript MojoGrimoire.Parse.TyEnv.typedArg MojoGrimoire.Parse.TyEnv.resArg MojoGrimoire.Parse.TyEnv.knownBraces MojoGrimoire.Parse.TyEnv.reusedArgs MojoGrimoire.Parse.TyEnv.overloadCall MojoGrimoire.Parse.TyEnv.searchCall MojoGrimoire.Parse.elementMethod MojoGrimoire.Parse.TyEnv.elementCall
+:::readable MojoGrimoire.Parse.vectorMark MojoGrimoire.Parse.valueCandidates MojoGrimoire.Parse.vectorMethodCall MojoGrimoire.Parse.untypedList MojoGrimoire.Parse.TyEnv.knownLeaves MojoGrimoire.Parse.TyEnv.knownLeavesAll MojoGrimoire.Parse.calledForReference MojoGrimoire.Parse.TyEnv.refResult MojoGrimoire.Parse.TyEnv.setterSubscript MojoGrimoire.Parse.TyEnv.typedArg MojoGrimoire.Parse.TyEnv.fillsLanes MojoGrimoire.Parse.TyEnv.resArg MojoGrimoire.Parse.TyEnv.knownBraces MojoGrimoire.Parse.TyEnv.reusedArgs MojoGrimoire.Parse.TyEnv.overloadCall MojoGrimoire.Parse.TyEnv.searchCall MojoGrimoire.Parse.elementMethod MojoGrimoire.Parse.TyEnv.elementCall
 *Rule: a call of overloads.* A call of an overloaded name, `f(…)` of a
 free function, `p.m(…)` of a method, static or not, its receiver first, or `S.m(…)` of
 a method of the struct `S`, gives of each argument its type, whether it
@@ -24,8 +24,8 @@ $`\mathsf{Int}` element of any $`\mathsf{Int}`, a value or a
 transfer, a call that returns a reference, also the call of a value whose `__call__` does, being a place, which may
 change when what it points into may, unless it gives a view, which is a value,
 and a subscript of a struct that
-declares a setter being a place, which may change when its receiver may
-(`TyEnv.setterSubscript`): `h(s[0])` picks `h(x: Int)` over
+declares a setter being a place that may change, with any number of indices
+(`TyEnv.setterSubscript`), and where the receiver may not, the setter's call is the error: `h(s[0])` picks `h(x: Int)` over
 `h(var x: Int)`, where with no setter the call is ambiguous,
 for a list literal with no type of its own, the types it fits,
 whether it is a constant (`constantArg`), as `None` is, and one that a `var` parameter copies, and the types that it converts to:
@@ -67,6 +67,9 @@ the setter, or is the reference that a getter with no setter returns.
 tuple by a conversion too, so any other type that they fit is better (`TyEnv.resArg`).
 A method that is an operation on vectors has one declaration, by the section on
 expressions with vectors, and so has a method of a pointer that is made of others.
+A list literal fits a number or a vector to whose lanes each of its values converts, whatever
+their number: with a wrong number of values the call is `noMatchingInit`, and it is found late,
+where the call runs.
 :::
 
 :::readable MojoGrimoire.Parse.literalBesideIndex MojoGrimoire.Parse.TyEnv.besideLiterals
@@ -99,7 +102,7 @@ MojoGrimoire.Parse.TyEnv.reusedArgs 2356957686698734920
 
 MojoGrimoire.Parse.TyEnv.overloadCall 16083555305805072047
 
-MojoGrimoire.Parse.TyEnv.setterSubscript 11296927756219689164
+MojoGrimoire.Parse.TyEnv.setterSubscript 11144018957797993858
 
 MojoGrimoire.Parse.elementMethod 15040961937332812256
 
@@ -111,9 +114,9 @@ MojoGrimoire.Parse.valueCandidates 3388241808811070640
 
 MojoGrimoire.Parse.vectorMethodCall 14925415610310487544
 
-MojoGrimoire.Parse.TyEnv.typedArg 10568957814547218680
+MojoGrimoire.Parse.TyEnv.typedArg 2751606058623179062
 
-MojoGrimoire.Parse.TyEnv.knownBraces 12218308374301091540
+MojoGrimoire.Parse.TyEnv.knownBraces 10300014951580582259
 
 MojoGrimoire.Parse.calledForReference 6887555438988961683
 
@@ -128,4 +131,6 @@ MojoGrimoire.Parse.TyEnv.inPlace 1444404176490226787
 MojoGrimoire.Parse.literalBesideIndex 4051568840255655398
 
 MojoGrimoire.Parse.TyEnv.besideLiterals 5019573937067385971
+
+MojoGrimoire.Parse.TyEnv.fillsLanes 9163491613263498178
 ```

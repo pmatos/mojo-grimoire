@@ -22,6 +22,10 @@ value when the struct is constructed without brackets.
 generic code, while `A.k` is the literal.
 :::
 
+:::readable MojoGrimoire.Comptime.State.libraryName?
+*Definition: the name of a type in an extension.* The type `Mutex[Int]` is one of `Mutex`, and an extension of `Mutex` is about it.
+:::
+
 :::readable MojoGrimoire.Comptime.State.givenTo MojoGrimoire.Comptime.boundsIn? MojoGrimoire.Comptime.givenMember?
 *Rule: a member whose trait an extension gives.* Let a trait ask for a type `E`, let the struct `P` declare
 `comptime E = Int`, and let only an extension of `P` list the trait. In a function with the parameter `X`, called with
@@ -41,5 +45,7 @@ MojoGrimoire.Comptime.State.givenTo 17176315586305466736
 MojoGrimoire.Comptime.givenMember? 12509383547774291764
 
 MojoGrimoire.Comptime.boundsIn? 115243501995273100
+
+MojoGrimoire.Comptime.State.libraryName? 6968175641240491889
 
 ```

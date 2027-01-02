@@ -1,4 +1,4 @@
-import MojoGrimoire.Check.PointerConvert
+import MojoGrimoire.Check.HeldTypes
 import MojoGrimoire.Core.Dict
 import MojoGrimoire.Core.Program
 
@@ -163,13 +163,14 @@ def reachesHeld (prog : Program) (t : Name) : Bool :=
 
 /-- Whether the type `t` gives a parameter `[o: MutOrigin]` of its struct an origin that may only be
 read, or that only some callers let the function change. The origin that one of the parameters `openFor`
-leaves open, `v: V[_]`, is one that may be changed. -/
+leaves open, `v: V[_]`, is one that may be changed, and so is that of what an optional value holds, whose
+type was told when it was made (`heldSlot`). -/
 def narrowsHeld (prog : Program) (openFor : List Name) : Ty → Bool
   | .struct t => match ownType prog (heldStruct t) with
     | .struct s => ((heldParts s).2.zip (heldParts t).2).any fun ((k, _), (l, _)) =>
         k == .changing && match l with
           | .reading => true
-          | .same [x] => ((originName? x).bind fun y => (y.splitOn ".").head?).all (!openFor.contains ·)
+          | .same [x] => !isHeldSlot x && ((originName? x).bind fun y => (y.splitOn ".").head?).all (!openFor.contains ·)
           | .same _ => true
           | _ => false
     | _ => false

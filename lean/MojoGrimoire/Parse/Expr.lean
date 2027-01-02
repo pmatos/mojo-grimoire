@@ -220,7 +220,7 @@ def trailers (fuel : Nat) (t : Term) : P Term :=
       if ← castNext f then
         let u ← simdArguments "Scalar"
         noArguments
-        return ← trailers n (.expr (.call (anyLengthPrefix ++ u.lane.dtypeName) [t.toExpr]))
+        return ← trailers n (.expr (.call (castPrefix ++ u.lane.dtypeName) [t.toExpr]))
       let p ← t.asPlace
       if Check.castMethods.contains f && (← atSym "[") then
         let _ ← next
@@ -260,7 +260,7 @@ def trailers (fuel : Nat) (t : Term) : P Term :=
       -- A binary XOR, whose level reads it.
       if (← peek2).any startsOperand then return t
       let _ ← next
-      if Check.constantOperand t.toExpr then return ← trailers n (.expr (.transfer (← callPlace t.toExpr)))
+      if Check.constantOperand (Check.withIndexNumbers t.toExpr) then return ← trailers n (.expr (.transfer (← callPlace t.toExpr)))
       match t with
       | .expr (.transfer _) | .expr (.binary ..) | .expr (.unary ..) => return ← trailers n t
       | _ => pure ()

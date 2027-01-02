@@ -43,7 +43,7 @@ MojoGrimoire.Check.Members 15101514866048162480
 
 MojoGrimoire.Check.Members.kind? 11796089127497434028
 
-MojoGrimoire.Check.numberMembers 14888443092429758779
+MojoGrimoire.Check.numberMembers 12398428593066666428
 
 MojoGrimoire.Check.boolMembers 4015881050488000234
 

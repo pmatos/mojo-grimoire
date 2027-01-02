@@ -19,7 +19,8 @@ open MojoGrimoire.Core
 
 /-- A parameter in the brackets of a struct that has origin parameters: its
 name, what a pointer with it may do when it is an origin, and how its argument
-is given. -/
+is given. One that only a position gives stands for `address_space`, whose one argument here,
+`.generic`, has no effect. -/
 structure HeldSlot where
   name : Name
   kind : Option PointerKind

@@ -16,7 +16,7 @@ run, so it prints nothing and changes nothing, and it is not a use: a variable
 in it needs no value, and may have been moved away. In a signature, `e` may name
 the parameters before it. The type of a type, `type_of(Int)`, is one that no
 value of the program has. `type_of(stdout)` is the type of the outputs and of the input
-of the program. `type_of` takes one expression, or it is
+of the program, `BorrowedFileDescriptor[ImmStaticOrigin]`. `type_of` takes one expression, or it is
 `arityMismatch`, and a method that is not called is `unsupportedBoundMethod`. The type of a module is
 none for a variable or a parameter: `valueAsType`. The type of a function is
 known from its name alone, also when the function has parameters in brackets, and the
@@ -65,7 +65,7 @@ MojoGrimoire.Comptime.unreadGetter 13934751624520274763
 
 MojoGrimoire.Comptime.literalPlace? 3842519330983409748
 
-MojoGrimoire.Comptime.outputTy? 14766449249548981074
+MojoGrimoire.Comptime.outputTy? 16310027997943623142
 
 MojoGrimoire.Comptime.viewWithOrigin 17672812222709520537
 ```

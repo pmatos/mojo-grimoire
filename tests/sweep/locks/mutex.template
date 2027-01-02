@@ -1,0 +1,28 @@
+from std.experimental.sync import Mutex
+from std.experimental.sync.mutex import LockGuard
+from std.memory import ArcPointer
+
+
+struct Loud(Movable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+    def __init__(out self, *, deinit move: Self):
+        print("move", move.n)
+        self.n = move.n
+
+    def __deinit__(deinit self):
+        print("del", self.n)
+
+
+def bump(mut m: Mutex[Int]) -> Int:
+    var g = m.lock()
+    g[] += 1
+    return g[]
+
+
+#each
+$body
+#end

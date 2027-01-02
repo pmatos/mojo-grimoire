@@ -55,3 +55,6 @@ be unrecognized.
 - In generic code, a variable with the iterator over an `Optional[T]`, or with `enumerate` of a
   `List[T]`, where the bounds of `T` do not say that it can be copied
   ([#2501](https://github.com/pmatos/mojo-grimoire/issues/2501)).
+- Inline MLIR on other values than indices: the comparisons and casts of the `index` dialect, truth values such as
+  `` __mlir_attr.`true` ``, integers of a fixed width, every other dialect, and `Int._mlir_value`
+  ([#2501](https://github.com/pmatos/mojo-grimoire/issues/2501)).

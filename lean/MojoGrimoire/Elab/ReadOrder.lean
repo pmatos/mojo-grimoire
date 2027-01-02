@@ -82,7 +82,7 @@ def operandsOf (xs : Reads) : Expr → List (Expr × Bool)
   | .list _ args => (literalOrder xs.prog args).map (·, true)
   | .listInit _ args => args.map (·, false)
   | .callValue t c args =>
-    let es := withModes (c :: args) (valueModes xs.prog t)
+    let es := withModes (c :: args) (valueModes xs.prog t c)
     es.take 1 ++ loaded (.arguments (valueParams t) false) (es.drop 1)
   | .method p m args =>
     let modes := methodModes xs.prog xs.env p m args.length

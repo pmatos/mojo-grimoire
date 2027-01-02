@@ -150,6 +150,9 @@ order of the steps.
   `again.template`: `t_again_*` what dies between the two runs of the getter in the inner index of `n[I][J] = V`.
   `moves.template`: `t_lit_*` a literal that moves a variable and reads it.
   `t_tuple_*`: tuple literals with a late getter, with a type and without, in calls, returns and comparisons.
+- `tx_*`: an index that starts at a temporary, `xs[Loud(1)[]] += f(4)`, of a list, an array, an `Int`, a `Dict` and
+  a struct with a setter. `tl_*`: an element of a literal that a method returns by reference, `[m.first()]`, beside a
+  call that changes `m` (`temp_index.template`).
 - `l_CTX_*`: a literal that holds a late getter and a call, or an element
   of a list and a call that appends to it, as an operand (`print`, `call`,
   `op`) or on its own, as the value of a `var` (`var`) or of an assignment

@@ -3,6 +3,7 @@ import MojoGrimoire.Core.Library
 import MojoGrimoire.Core.HelperNames
 import MojoGrimoire.Parse.Lexer
 import MojoGrimoire.Parse.NumericSource
+import MojoGrimoire.Parse.ComplexSource
 
 /-!
 The small functions and constants of the library (#2079), as declarations in
@@ -90,14 +91,16 @@ def source_location(line: Int, column: Int) -> SourceLocation:
 
 /-- The text of the name `x` of `smallNames`. -/
 def smallSource (x : Name) : String :=
-  if let some text := numericSources.lookup x then text else match x with
+  if let some text := numericSources.lookup x <|> complexShortNames.lookup x then text else
+  if x == complexAbs then complexAbsSource else match x with
   | "debug_assert" => debugAssertSource
   | "breakpoint" => s!"
 def breakpoint():
     _outside(\"{crashReport}a breakpoint\")
 "
   | "abort" => String.join <| ["()", "(message: String)", "[*, prefix: StaticString](message: String)"].map fun ps => s!"
-def abort{ps} -> Never:
+def abort{ps} -> Never:{if ps == "()" then "" else "
+    _ = String(message)"}
     _outside(\"{crashReport}an `abort`\")
     while True:
         pass
@@ -219,13 +222,6 @@ struct AddressSpace(TrivialRegisterPassable, Equatable, Intable, Writable):
 struct OriginSet(TrivialRegisterPassable):
     pass
 "
-  | "RawFileDescriptor" => "
-struct RawFileDescriptor(TrivialRegisterPassable):
-    var _value: Int
-
-    def __init__(out self, value: Int = 0):
-        self._value = value
-"
   | "get_defined_string" => "
 def get_defined_string[name: StaticString]() -> StaticString:
     comptime assert False
@@ -297,20 +293,35 @@ comptime {x}: StaticString = \"/\"
 asks for. -/
 def besideTypes : List Name := ["SourceLocation", "Level"]
 
+/-- The name `x` of a text of the library as one that no program writes: between backquotes, with
+words that say where it is from. -/
+def unwrittenName (x : Name) : Name := quotedName (x ++ " of the library")
+
+/-- The types of the texts of locks (`MojoGrimoire.Parse.lockSource`), one of which no program can import. -/
+def lockTypes : List Name := "SysMutex" :: spinLockNames ++ mutexNames
+
+/-- The name of the type `x` of `lockTypes` in a program that does not ask for it. No program can write it: a name
+between backticks ends before the end of its line. -/
+def hiddenLock (x : Name) : Name := s!"`{x}{Name.hidden '\n'}`"
+
 /-- The tokens of a text of `smallSource`, for a program that asks for the names
 `asked`, with the names that no program can write: those of `besideTypes` that
-it does not ask for, `source_location`, and others that start with `_`. A call of `_outside` stops the program, since
+it does not ask for, `source_location`, and others that start with `_`. Those of `propertyNames` that
+still end in `_` (`propertySources`) have an `unwrittenName`, and so do the functions beside them. A call of `_outside` stops the program, since
 what it does then is outside the subset. -/
 def smallTokens (asked : List Name) (toks : List Token) : List Token :=
   (toks.zip (toks.drop 1 ++ [⟨.newline, 0⟩])).map fun (t, after) => match t.tok with
     | .ident x =>
-      let hidden := x == "BorrowedFileDescriptor" || besideTypes.contains x && !asked.contains x
+      let hidden := besideTypes.contains x && !asked.contains x
       if hidden then { t with tok := .ident (appliedName x []) }
+      else if x == "ComplexSIMD" then { t with tok := .ident (complexStruct asked) }
+      else if lockTypes.contains x && !asked.contains x then { t with tok := .ident (hiddenLock x) }
       else if x == "source_location" && after.tok == .sym "(" && !asked.contains x then { t with tok := .ident ("$" ++ x) }
-      else if ["_outside", "_globalConstant", "_move_at", "_swap_at"].contains x || ["_log", "_random", "_philox"].any (x.startsWith ·) then
+      else if ["_outside", "_globalConstant", "_move_at", "_swap_at"].contains x || ["_log", "_random", "_philox", "_complex"].any (x.startsWith ·) then
         { t with tok := .ident ("$" ++ (x.drop 1).toString) }
       -- A trait is declared as a struct is, which no `$` starts (`StructDecl.sourceSyntax`).
       else if x.startsWith "_trivially" then { t with tok := .ident ("`" ++ (x.drop 1).toString) }
+      else if x.startsWith "_strategyOf" || x.endsWith "_" && propertyNames.contains (x.dropEnd 1).toString then { t with tok := .ident (unwrittenName x) }
       else t
     | _ => t
 

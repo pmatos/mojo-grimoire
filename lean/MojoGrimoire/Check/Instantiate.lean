@@ -95,8 +95,13 @@ def instantiate (bodies : List (Name × Thunk (Except CheckError (List InstEvent
       match e with
       | .fail err => throw ⟨w, err⟩
       | .call c => seen ← instantiate bodies n c seen
-      | .foreign .. => pure ()
+      | .foreign .. | .text | .sends _ => pure ()
     pure seen
+
+/-- Whether the body `w`, or one that it calls, writes a text to a writer, given `bodies`. -/
+def writesSomeText (bodies : List (Name × Thunk (Except CheckError (List InstEvent)))) (w : Name) : Bool :=
+  let called := (instantiate bodies (bodies.length + 1) w []).toOption.getD []
+  bodies.any fun (b, check) => called.contains b && (check.get.toOption.getD []).contains .text
 
 /-- The exits that affect reachability in the enclosing block. A `break`
 can reach the statement after the innermost loop even when the test
@@ -270,13 +275,13 @@ def checkInstBodies (decls ir : Program) (_strict : Bool) : Except Rejection Uni
   let visited ← ("main" :: exported.map (·.1)).foldlM (fun seen w => instantiate bodies (bodies.length + 1) w seen) []
   checkExports exported
   checkInlining decls bodies visited
-  let compared := checkForeign bodies visited exported
+  let compared := checkForeign bodies (writesSomeText bodies) visited exported
   if compared.isOk then return
   let known := (sourceBodies ir).map fun (w, fd) => (w, Thunk.mk fun _ => instBody ir resolved (settledTests ir fd))
   let bodies := known ++ synthesizedDestructors decls ++ derivedEqualities decls
   let again : Except Rejection Unit := do
     let visited ← ("main" :: exported.map (·.1)).foldlM (fun seen w => instantiate bodies (bodies.length + 1) w seen) []
-    checkForeign bodies visited exported
+    checkForeign bodies (writesSomeText bodies) visited exported
   unless again.isOk do compared
 
 /-- Checks a source program's instantiation tier on its elaboration. -/

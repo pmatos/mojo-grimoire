@@ -1,0 +1,12 @@
+{"template": "spin.template", "cases": [
+{"name": "sp_unlock_condition", "statements": ["def main():\n    var l = BlockingSpinLock()\n    l.lock(3)\n    var who = 0\n    while not l.unlock(who):\n        who += 1\n    print(who, held(l))"], "outcome": "finished", "stdout": ["3 False"]},
+{"name": "sp_reassign", "statements": ["def main():\n    var l = BlockingSpinLock()\n    l.lock(3)\n    l = BlockingSpinLock()\n    print(held(l))"], "outcome": "finished", "stdout": ["False"]},
+{"name": "sp_two_locks", "statements": ["def main():\n    var a = BlockingSpinLock()\n    var b = BlockingSpinLock()\n    a.lock(1)\n    b.lock(1)\n    print(a.unlock(1), held(a), held(b), b.unlock(1))"], "outcome": "finished", "stdout": ["True False True True"]},
+{"name": "sp_swap", "statements": ["def main():\n    var a = BlockingSpinLock()\n    var b = BlockingSpinLock()\n    a.lock(1)\n    swap(a, b)\n    print(held(a), held(b))"], "outcome": "finished", "stdout": ["False True"]},
+{"name": "sp_arg_order", "statements": ["def say(n: Int) -> Int:\n    print(\"say\", n)\n    return n\n\ndef main():\n    var l = BlockingSpinLock()\n    l.lock(say(1))\n    print(l.unlock(say(2)), l.unlock(say(1)))"], "outcome": "finished", "stdout": ["say 1", "say 2", "say 1", "False True"]},
+{"name": "sp_arg_reads_lock", "statements": ["def main():\n    var l = BlockingSpinLock()\n    l.lock(Int(l.counter.load()) + 5)\n    print(l.counter.load(), l.unlock(Int(l.counter.load())))"], "outcome": "finished", "stdout": ["4 True"]},
+{"name": "sp_type_value", "statements": ["def main():\n    var f = BlockingSpinLock.lock\n    var l = BlockingSpinLock()\n    f(l, 2)\n    print(l.unlock(2))"], "outcome": "finished", "stdout": ["True"]},
+{"name": "sp_static_call", "statements": ["def main():\n    var l = BlockingSpinLock()\n    BlockingSpinLock.lock(l, 2)\n    print(BlockingSpinLock.unlock(l, 2))"], "outcome": "finished", "stdout": ["True"]},
+{"name": "sp_uninit", "statements": ["def main():\n    var l: BlockingSpinLock\n    l.lock(1)"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 'l'"},
+{"name": "sp_late_init", "statements": ["def main():\n    var l: BlockingSpinLock\n    l = BlockingSpinLock()\n    l.lock(1)\n    print(l.unlock(1))"], "outcome": "finished", "stdout": ["True"]}
+]}

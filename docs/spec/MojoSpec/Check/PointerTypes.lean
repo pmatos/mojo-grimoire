@@ -96,6 +96,8 @@ the struct names the origin parameter `Self.o`. In a value of the type
 origin that only reads. Such a type before the arguments of an initializer is
 `noMatchingInit`. In a signature it is `typeMismatch`, and so is the origin of a `ref` parameter
 there, `-> V[origin_of(x)]`, since a caller may pass a place for `x` that cannot change.
+An `Optional` or a `Dict` can hold a value of such a struct: its origin was one that can change when
+the value was made.
 :::
 
 ```pins
@@ -135,7 +137,7 @@ MojoGrimoire.Check.pointedPlaces 9495768056216251036
 
 MojoGrimoire.Check.loopedOver? 4800713883809749966
 
-MojoGrimoire.Check.narrowsHeld 11308263947732733152
+MojoGrimoire.Check.narrowsHeld 17016418753249436473
 
 MojoGrimoire.Check.PassedOrigin.places 970256174701725577
 

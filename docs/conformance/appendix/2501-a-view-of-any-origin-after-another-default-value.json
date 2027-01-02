@@ -1,0 +1,7 @@
+{
+  "program": 88577964012629,
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "typeMismatch",
+  "diagnostic": "cannot implicitly convert 'String' value to 'StringSlice[ImmutAnyOrigin]'"
+}

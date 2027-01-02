@@ -13,6 +13,7 @@ open MojoSpecSite
 :::readable MojoGrimoire.Interp.Thread MojoGrimoire.Interp.lastError MojoGrimoire.Interp.Wait.over MojoGrimoire.Interp.Wait.ended
 *Definition: a thread between two turns.* A thread has what is left for it to
 do, and the number of its own last error in C, and may wait. A wait for another thread is over when that one has ended. A
+wait for a lock is over when the lock is free, and never when its memory is gone. A
 wait for a time is over when the clock shows it. A sleep can last longer than a
 program asks for, and in an order that depends on a number it may: the thread
 then gets a turn at any point, and the clock moves on to its time.
@@ -50,7 +51,7 @@ run does what `main` does by itself.
 ```pins
 MojoGrimoire.Interp.Thread 8427766589057243459
 
-MojoGrimoire.Interp.Wait.over 1046090838303797617
+MojoGrimoire.Interp.Wait.over 11294279098505619290
 
 MojoGrimoire.Interp.Wait.ended 5192474208973853269
 

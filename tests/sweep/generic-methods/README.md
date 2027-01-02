@@ -52,6 +52,7 @@ checked that of [traits](../traits/README.md).
 
 ## Probes
 
+`gl_or_list`: a method for `T` beside one for `List[T]` (#2501).
 `gm_*`: each name says what differs from
 `def m[U: Copyable & Deinitable](self, u: U) -> U`. `gi_*`: initializers.
 `bd_*`: default values of parameters in brackets, in the trait and in the struct.

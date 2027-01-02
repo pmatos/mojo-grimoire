@@ -37,7 +37,7 @@ is evaluated and its value is destroyed. A reference returned by a
 call belongs to the values it points into and is left alone.
 :::
 
-:::readable MojoGrimoire.Interp.maxDepth MojoGrimoire.Interp.runMainIn MojoGrimoire.Interp.runMainIn.runs MojoGrimoire.Interp.runMainIn.runs_once MojoGrimoire.Interp.runMainIn.outcome MojoGrimoire.Interp.runMain MojoGrimoire.Interp.wholeOutput MojoGrimoire.Interp.runIn MojoGrimoire.Interp.run
+:::readable MojoGrimoire.Interp.maxDepth MojoGrimoire.Interp.heldOutput MojoGrimoire.Interp.lastOutput MojoGrimoire.Interp.lastOutput_none MojoGrimoire.Interp.runMainIn MojoGrimoire.Interp.runMainIn.runs MojoGrimoire.Interp.runMainIn.runs_once MojoGrimoire.Interp.runMainIn.outcome MojoGrimoire.Interp.runMain MojoGrimoire.Interp.wholeOutput MojoGrimoire.Interp.runIn MojoGrimoire.Interp.run
 *Definition: running.* When a program is accepted, execution uses the same explicit bodies as instantiation. It calls `main` on an empty machine with the fuel given,
 and gives turns to the threads that it makes,
 its steps of evaluation allowed to nest 2,700,000 levels deep unless the
@@ -46,8 +46,9 @@ ends the run with the reason for that limit. A run that `exit` stops has finishe
 when the last eight bits of the code are 0, and has failed otherwise. A run starts in some
 surroundings, and leaves them as the program changed them. Unless the caller
 gives others, nothing surrounds it. What C functions wrote to the output and C
-still holds comes out at the end of the run, after the functions that the program left for
-the end were called. A program that starts itself again runs from the start, in the
+still holds comes out at the end of the run, to what has the number 1 by then, after the functions that the program left for
+the end were called. When that is a copy of the standard error output, the output does not have it. When it is a pipe that nobody can read, the run fails with the status 141 instead, and one with no
+room for it is outside the subset. A run that ends by `abort` or by a signal loses what C holds. A program that starts itself again runs from the start, in the
 surroundings that it left and with an empty machine. It does so at most as many times
 as there is fuel.
 An output that ends inside a character is no text, and is outside the subset.
@@ -87,7 +88,7 @@ MojoGrimoire.Interp.printedLines 5917512577899096102
 
 MojoGrimoire.Interp.runText 16483371409331907317
 
-MojoGrimoire.Interp.runMainIn 2980507793726080012
+MojoGrimoire.Interp.runMainIn 7729065074779691650
 
 MojoGrimoire.Interp.runMainIn.outcome 16773783323200806949
 
@@ -95,9 +96,15 @@ MojoGrimoire.Interp.runIn 12580353526514759875
 
 MojoGrimoire.Interp.printedText 6900508209796822279
 
-MojoGrimoire.Interp.runMainIn.runs 5129924531936890671
+MojoGrimoire.Interp.runMainIn.runs 17853566421035575820
 
-MojoGrimoire.Interp.runMainIn.runs_once 18027211146714670690
+MojoGrimoire.Interp.runMainIn.runs_once 7557566826306275729
 
 MojoGrimoire.Interp.wholeOutput 4183258235741217381
+
+MojoGrimoire.Interp.heldOutput 12194598509184966972
+
+MojoGrimoire.Interp.lastOutput 666407093906708695
+
+MojoGrimoire.Interp.lastOutput_none 1911544252481409162
 ```

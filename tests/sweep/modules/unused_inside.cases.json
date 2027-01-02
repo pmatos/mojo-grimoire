@@ -1,0 +1,3 @@
+{"cases": [
+{"name": "inside_unused_broken_far", "files": {"main.mojo": "def main() raises:\n    def unused():\n        from middle import f\n    print(\"ok\")\n", "middle.mojo": "from broken import P\ndef f(x: P):\n    pass\n", "broken.mojo": "struct P(\n"}, "outcome": "finished", "stdout": ["ok"]}
+]}

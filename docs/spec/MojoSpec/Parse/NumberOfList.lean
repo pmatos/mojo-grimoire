@@ -27,6 +27,11 @@ are errors of the instantiated call. So `False and Bool([1, 2])` is valid, since
 right operand is never instantiated. A value of another type is an error there too.
 :::
 
+:::readable MojoGrimoire.Parse.fraction?
+*Rule: a floating-point literal in brackets for an integer.* Where an integer type is expected,
+`[1.5]` is `violatedConstraint` at instantiation, as for a vector of integers.
+:::
+
 :::readable MojoGrimoire.Parse.floatsForBool
 *Rule: floating-point literals where a truth value is expected.* A list literal of
 literals of numbers does not convert to a $`\mathsf{Bool}`. Where one is expected, it
@@ -42,4 +47,6 @@ MojoGrimoire.Parse.onlyValue 17655080541997733167
 MojoGrimoire.Parse.floatsForBool 11418775780971798361
 
 MojoGrimoire.Parse.lateMisfit 15531289793489474821
+
+MojoGrimoire.Parse.fraction? 15885165374148698496
 ```

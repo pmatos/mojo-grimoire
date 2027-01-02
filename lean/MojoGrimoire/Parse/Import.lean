@@ -2,6 +2,7 @@ import MojoGrimoire.Check.PreludeTraits
 import MojoGrimoire.Core.HelperNames
 import MojoGrimoire.Check.PreludeNames
 import MojoGrimoire.Core.Dict
+import MojoGrimoire.Parse.FileConstants
 import MojoGrimoire.Parse.Parser
 import MojoGrimoire.Core.Foreign
 import MojoGrimoire.Parse.LibraryPackages
@@ -29,6 +30,10 @@ def mathConstants : List (Name × Decimal) :=
   [("pi", ⟨3141592653589793238462643383279502884, -36⟩), ("tau", ⟨6283185307179586476925286766559005768, -36⟩),
    ("e", ⟨2718281828459045235360287471352662498, -36⟩)]
 
+/-- The constants of the library that stand for the tokens of their value. -/
+def writtenConstants : List (Name × List Tok) :=
+  mathConstants.map (fun (x, v) => (x, [.float v])) ++ openConstants ++ kindConstants
+
 /-- The names of the library that the model has and a file must import, by a
 module that has them, and some that every file has. -/
 def modelled : List (String × List Name) :=
@@ -40,8 +45,9 @@ def modelled : List (String × List Name) :=
    ("std.collections.dict", ["Dict", "DictEntry", "DictKeyError", "EmptyDictError", "StringDict"]),
    ("std.builtin.builtin_slice", ["Slice", "slice", "ContiguousSlice", "StridedSlice"]),
    ("std.collections.optional", ["EmptyOptionalError", "Optional"]),
+   ("std.complex", [complexAbs]),
    ("std.ffi", externalCall :: foreignTypes.map (·.1) ++ foreignTextName :: errorNames),
-   ("std.io", ["IOError", "IOErrorKind"]),
+   ("std.io", ["FileDescriptor", "IOError", "IOErrorKind"]), ("std.io.file", openConstants.map (·.1)),
    ("std.format.tstring", [templateTrait]),
    ("std.hash", ["Hashable", "Hasher", defaultHasher, hashBuilder, "hash"]),
    ("std.memory", Check.pointerNames.map (·.1) ++ importedOwners.erase managedOwner ++ allocationFunctions ++ memoryFunctions ++ blockFunctions ++ stackFunctions ++
@@ -74,16 +80,23 @@ def modelled : List (String × List Name) :=
    ("std.bit", bitFunctions),
    ("std.testing", assertFunctions ++ ["TestSuite", "assert_raises"]),
    ("std.testing.suite", suiteNames),
+   ("std.testing.prop", ["PropTest", "PropTestConfig", "Rng", "Strategy"]),
+   ("std.testing.prop.random", ["Rng"]),
+   ("std.testing.prop.runner", ["PropTest", "PropTestConfig", "Rng", "Strategy", "_PropTestError"]),
+   ("std.testing.prop.strategy", ["Rng", "Strategy"]),
+   ("std.testing.prop.strategy.simd_strategy", ["Rng", "Strategy", "_SIMDStrategy"]),
+   ("std.testing.prop.strategy.list_strategy", ["Rng", "Strategy", "_ListStrategy"]),
+   ("std.testing.prop.strategy.string_strategy", ["Rng", "Strategy", "_StringStrategy", "_CodepointStrategy"]),
    ("std.benchmark", heldBackFunctions ++ benchmarkNames),
    ("std.benchmark.benchmark", measuringNames),
    ("std.benchmark.bencher", benchNames),
    ("std.benchmark.compiler", heldBackFunctions),
-   ("std.os", environmentFunctions ++ ["SEEK_CUR", "SEEK_END", "SEEK_SET", "chdir", "isatty", "link", "listdir", "lstat", "makedirs", "mkdir",
+   ("std.os", environmentFunctions ++ ["Pipe", "SEEK_CUR", "SEEK_END", "SEEK_SET", "chdir", "isatty", "link", "listdir", "lstat", "makedirs", "mkdir",
      "remove", "removedirs", "rmdir", "stat", "stat_result", "symlink", "unlink"]),
    ("std.os.path", ["basename", "dirname", "exists", "expanduser", "expandvars", "getsize", "is_absolute", "isdir",
      "isfile", "islink", "join", "lexists", "normpath", "realpath", "split", "split_extension", "splitroot"]),
    ("std.pathlib", ["Path", "cwd"]),
-   ("std.stat", kindSources.map (·.1)), ("std.tempfile", temporaryNames), ("std.time", clockFunctions)]
+   ("std.stat", kindSources.map (·.1) ++ kindConstants.map (·.1)), ("std.tempfile", temporaryNames), ("std.time", clockFunctions)]
 
 /-- The names that the module `std.memory` declares apart from the
 declarations of the same names that every file has. -/
@@ -97,7 +110,8 @@ def importable : List (String × List Name) :=
   let apart : Std.HashSet Name := .ofList memoryOwn
   let memory := (modelled.lookup "std.memory").getD []
   let known (x : Name) := if apart.contains x then memory.contains x else x != "std" && own.contains x
-  let passed := libraryTable.map fun (m, ns) => (m, (ns.splitOn " ").filter known)
+  let complex (m : String) (x : Name) := m.startsWith "std.complex" && ((packageRow packageOwn (m.splitOn ".")).getD []).contains x
+  let passed := libraryTable.map fun (m, ns) => (m, (ns.splitOn " ").filter fun x => known x && !complex m x)
   (modelled.map fun (m, ns) => (m, (ns ++ (passed.lookup m).getD []).eraseDups)) ++
     passed.filter fun (m, _) => (modelled.lookup m).isNone
 
@@ -116,10 +130,6 @@ def importedNames (m : String) (parens : Bool) : Nat → P Unit
     let x ← name
     unless ((importable.lookup m).getD []).contains x do fail s!"outside the subset: an import of `{x}` from `{m}`"
     if ← atKw "as" then fail "outside the subset: an import under another name"
-    if m.startsWith "std.complex" then
-      let toks := (← get).toks
-      if (toks.zip (toks.drop 1)).any fun (a, b) => a.tok == .ident x && b.tok == .sym "(" then
-        fail s!"outside the subset: the function `{x}` of `{m}`"
     if let some c := foreignImport? x then
       modify fun st => { st with constants := st.constants.filter (· != c) ++ [c] }
     if ← acceptSym "," then
@@ -159,22 +169,34 @@ def importsOf (toks : List Token) : List Name :=
     a.tok == .ident "alloc" && [.sym "(", .sym "["].contains b.tok
   if called && !names.contains "alloc" && !bindsName "alloc" toks then "alloc" :: names else names
 
-/-- The declarations of the constants of `std.math` that the file `toks` imports, by
+/-- The names that the lines `toks` of a file declare for the whole file, where `column` is the one at which the line
+of the first token starts. What a struct or a function declares in its block is no name of the file. -/
+def declaredOutside : (column : Nat) → List Token → List Name
+  | _, ⟨.indent n, _⟩ :: ts => declaredOutside n ts
+  | 0, ⟨.ident k, _⟩ :: ⟨.ident x, l⟩ :: ts =>
+    let opens := ["def", "struct", "trait"].contains k
+    -- What follows on the line of such a declaration is its own.
+    (if opens || ["comptime", "as"].contains k then [x] else []) ++ declaredOutside (if opens then 1 else 0) (⟨.ident x, l⟩ :: ts)
+  | n, _ :: ts => declaredOutside n ts
+  | _, [] => []
+
+/-- The declarations of the constants of the library (`writtenConstants`) that the file `toks` imports, by
 `imports`, and whose names it binds inside something too. -/
 def boundConstants (imports : List Name) (toks : List Token) : List Token :=
-  let declared (x : Name) := (toks.zip (toks.drop 1)).any fun (a, b) =>
-    b.tok == .ident x && [.ident "comptime", .ident "def", .ident "struct", .ident "trait", .ident "as"].contains a.tok
+  let bound := writtenConstants.filter fun (x, _) => imports.contains x && bindsName x toks
+  if bound.isEmpty then [] else
+  let declared := declaredOutside 0 toks
   let line := (toks.getLast?.map (·.line)).getD 0
-  (mathConstants.filter fun (x, _) => imports.contains x && bindsName x toks && !declared x).flatMap fun (x, v) =>
-    ([.ident "comptime", .ident x, .sym "=", .float v, .newline] : List Tok).map (⟨·, line⟩)
+  (bound.filter fun (x, _) => !declared.contains x).flatMap fun (x, v) =>
+    ([Tok.ident "comptime", .ident x, .sym "="] ++ v ++ [Tok.newline]).map (⟨·, line⟩)
 
-/-- The tokens `toks` with a literal for each use of a constant of
-`std.math` that the file imports, one of `imports`, and binds nowhere. A
+/-- The tokens `toks` with its value for each use of a constant of
+the library (`writtenConstants`) that the file imports, one of `imports`, and binds nowhere. A
 field of that name stays, and so do the lines of the imports. One whose name the file also
 binds is declared at its end (`boundConstants`). -/
 def withConstants (imports : List Name) (toks : List Token) : List Token :=
   let toks := toks ++ boundConstants imports toks
-  let known := mathConstants.filter fun (x, _) => imports.contains x && !bindsName x toks
+  let known := writtenConstants.filter fun (x, _) => imports.contains x && !bindsName x toks
   if known.isEmpty then toks else
   let step (acc : Bool × Bool × List Token) (t : Token) : Bool × Bool × List Token :=
     let (inImport, afterDot, out) := acc
@@ -182,7 +204,7 @@ def withConstants (imports : List Name) (toks : List Token) : List Token :=
     let used := match t.tok with
       | .ident x => if inImport || afterDot then none else known.lookup x
       | _ => none
-    (inImport, t.tok == .sym ".", (used.elim t fun v => { t with tok := .float v }) :: out)
+    (inImport, t.tok == .sym ".", (used.elim [t] fun v => v.reverse.map ({ t with tok := · })) ++ out)
   (toks.foldl step (false, false, [])).2.2.reverse
 
 /-- The tokens `toks` of a file that imports `imports`, where a type that is the
@@ -252,7 +274,7 @@ def importedTwice (prog : Program) (imports : List Name) : Option StructDecl :=
 /-- The small types of the library that every file has, and that a file takes in
 by naming them. `InlineLevel` has a condition of its own (`withBuildImports`). -/
 def namedTypes : List Name :=
-  ["AddressSpace", "OriginSet", "RawFileDescriptor"]
+  ["AddressSpace", "OriginSet"]
 
 /-- Whether the arguments of an `@inline`, after its `(`, are all texts and names of
 levels. -/
@@ -302,5 +324,12 @@ def withBuildImports (toks : List Token) (prog : Program) : Program :=
   let used := ("Reflected" :: "reflect_fn" :: buildFunctions ++ machineFunctions ++ smallNames.map (·.1) ++ helperNames ++ memberGenerics toks).filter fun x =>
     (imports.contains x && !prelude.contains x || everywhere.contains x && !prog.constants.any (·.name == x)) && !prog.structs.any (·.name == x) && !prog.funs.any (·.name == x)
   { prog with imported := prog.imported ++ used }
+
+/-- The names of these types that a program needs whose file imports the names
+`imports` and declares those that `declared` says: all, since the text of a type
+says what it may do, or none. -/
+def opaqueImports (imports : List Name) (declared : Name → Bool) : List Name :=
+  let names := (opaqueNames.map (·.1)).filter (!declared ·)
+  if names.any imports.contains then names else []
 
 end MojoGrimoire.Parse

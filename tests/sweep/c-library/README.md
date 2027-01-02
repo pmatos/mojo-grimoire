@@ -40,7 +40,8 @@ an address, an `Optional[Pointer[NoneType, …]]` too (`malloc_opaque`,
    the bytes with a zero byte after them, the last two after the text that is
    at `to`. `strncpy(to, text, n)` writes exactly `n` bytes: zero bytes fill
    what the text leaves, and none stands at the end when the text has `n` or
-   more. `memcpy`, `memmove` and `memset(to, byte, n)` write `n` bytes, and
+   more. `memcpy`, `memmove` and `memset(to, byte, n)` write `n` bytes, also of memory
+   with no value yet, whatever its type (`fm_*`; the model stops for an `Array` there), and
    `memmove` may overlap. All give `to`; `stpcpy` gives where its zero byte
    stands.
 4. `strchr(text, c)` and `strrchr(text, c)` give where the byte `c % 256`
@@ -230,7 +231,8 @@ an address, an `Optional[Pointer[NoneType, …]]` too (`malloc_opaque`,
       lost (`at_end_c_exit_fast`, `exit_now`).
 21. `gethostname`, `getentropy`, `getpid`, `sysconf`, `gettimeofday` and
     `pthread_mutex_*` give 0 or a number of the machine. The probes print only
-    what every machine gives.
+    what every machine gives. What a lock does between threads is point 15 of
+    [locks](../locks/README.md).
 22. **`std.memory`** has four helpers that do the same for elements of a type.
     `unsafe_memcpy(dest=p, src=q, count=n)` copies `n` elements, and its
     arguments must have their names (`arityMismatch`). Both pointers are to

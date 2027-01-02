@@ -92,7 +92,8 @@ an $`\mathsf{Int}` literal, and so does any element on the left of an
 operator (`TyEnv.binary`). A singleton whose element has another type
 stays open and has the inferred array type of that element, if known.
 Other lengths stay annotated $`\mathsf{Int}` for validation to reject.
-A singleton expected to have another number type becomes that number when
+Several constants expected to have the type of a number are lanes of that type, too many of them
+(`vectorOfLanes`). A singleton expected to have another number type becomes that number when
 its element is a constant of the type, and stays a literal otherwise.
 These rules apply both when expressions first receive their types and
 when a comparison gives an open literal a new expectation.
@@ -235,7 +236,7 @@ MojoGrimoire.Parse.elemExpected 15366891041196042481
 
 MojoGrimoire.Parse.foldable 15250810531883105228
 
-MojoGrimoire.Parse.literalResult 3986158961654328771
+MojoGrimoire.Parse.literalResult 4603277397662482377
 
 MojoGrimoire.Parse.boundLiteral 6735693844699325527
 

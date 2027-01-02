@@ -71,9 +71,9 @@ def readStream (f : OpenStream) (act : System → Answer (ByteArray × System)) 
 def readLineTo (to : Int) (n : Int) (f : OpenStream) : EvalM Int := do
   if n < 2 then throw (.outside "`fgets` with room for no byte")
   let most := (n - 1).toNat
-  let lineSize (bytes : ByteArray) (i : Nat) : Nat := match bytes.findIdx? (· == 10) i with
-    | some j => min most (j + 1 - i)
-    | none => most
+  let lineSize (bytes : ByteArray) (i : Nat) : Option Nat := match bytes.findIdx? (· == 10) i with
+    | some j => some (min most (j + 1 - i))
+    | none => some most
   let bytes ← readStream f (·.readWith f.descriptor lineSize) fun bytes =>
     bytes.size == most || (bytes.size != 0 && bytes.get! (bytes.size - 1) == 10)
   if bytes.size == 0 then return 0
@@ -159,7 +159,8 @@ def runOnFiles (g : Name) (args : List Int) : EvalM ForeignResult := do
   | "feof" => return half (if (← streamAt a).atEnd then 1 else 0)
   | "ferror" => return half (if (← streamAt a).failed then 1 else 0)
   | "fflush" => do
-    if a == 0 then flushOutput else discard (streamAt a)
+    if a == 0 then return half (if ← flushOutput then 0 else -1)
+    discard (streamAt a)
     return half 0
   | "fileno" => return half (← streamAt a).descriptor
   | "puts" =>
@@ -205,9 +206,7 @@ def libraryFunctions : List (Name × List IntKind) :=
    ("rand", []), ("random", []), ("time", [.uint64]), ("gettimeofday", [.uint64, .uint64]), ("sleep", [.uint32]),
    ("isatty", [.int32]), ("nan", [.uint64]), ("nanf", [.uint64]), ("exit", [.int32]), ("_exit", [.int32]), ("_Exit", [.int32]), ("getpid", []), ("getppid", []), ("getuid", []), ("geteuid", []), ("getgid", []),
    ("getegid", []), ("getpagesize", []), ("sysconf", [.int32]), ("gethostname", [.uint64, .uint64]),
-   ("getentropy", [.uint64, .uint64]), ("pthread_self", []), ("pthread_mutex_init", [.uint64, .uint64]),
-   ("pthread_mutex_lock", [.uint64]), ("pthread_mutex_trylock", [.uint64]), ("pthread_mutex_unlock", [.uint64]),
-   ("pthread_mutex_destroy", [.uint64]), ("sched_yield", []),
+   ("getentropy", [.uint64, .uint64]), ("pthread_self", []), ("sched_yield", []),
    ("$errno", []), ("$setErrno", [.int32])]
 
 /-- Runs the function `g` of `libraryFunctions` on `args`. -/
@@ -221,7 +220,7 @@ def runInLibrary (g : Name) (args : List Int) : EvalM ForeignResult := do
   let isSet (x : String) : EvalM Bool := do return ((← get).system.bind (·.variable? x)).isSome
   if ["getenv", "setenv", "unsetenv", "putenv"].contains g then readVariables
   let name : EvalM String := do programText (← textAt a.toNat) "a name"
-  if g.startsWith "pthread_" && (← get).threads.others > 0 then throw (.outside s!"`{g}` with several threads")
+  if g == "pthread_self" && (← get).threads.others > 0 then throw (.outside s!"`{g}` with several threads")
   match g with
   | "strdup" => return given .uint64 (← newText (← textAt a.toNat))
   | "strndup" => return given .uint64 (← newText (← textUpTo a.toNat b))
@@ -299,16 +298,6 @@ def runInLibrary (g : Name) (args : List Int) : EvalM ForeignResult := do
       (UInt8.ofNat (n / 256) :: made, ns)
     changeForeign fun s => { s with random := ns }
     writeMemory a.toNat ⟨made.toArray⟩
-    return given .int32 0
-  -- The first word of a lock is 1 while it is taken.
-  | "pthread_mutex_init" | "pthread_mutex_unlock" | "pthread_mutex_destroy" => do
-    writeWords a.toNat [0]
-    return given .int32 0
-  | "pthread_mutex_lock" | "pthread_mutex_trylock" =>
-    if (← readWord a.toNat) != 0 then
-      if g == "pthread_mutex_lock" then throw (.outside "a lock that is taken already, which waits for ever")
-      return given .int32 16
-    writeWords a.toNat [1]
     return given .int32 0
   | "$errno" => return given .int32 (← foreignState).error
   | _ => do noteError a; return []

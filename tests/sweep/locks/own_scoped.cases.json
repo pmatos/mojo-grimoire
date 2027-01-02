@@ -1,0 +1,7 @@
+{"template": "own_scoped.template", "cases": [
+{"name": "ow_scoped_last_use", "statements": ["def main():\n    var l = Lock()\n    with Scoped(l):\n        print(\"in\")\n    print(\"out\")"], "outcome": "finished", "stdout": ["in", "out"]},
+{"name": "ow_scoped_last_use_pointer", "statements": ["def main():\n    var l = Lock()\n    with Scoped(Pointer(to=l)):\n        print(\"in\")\n    print(\"out\")"], "outcome": "finished", "stdout": ["in", "out"]},
+{"name": "ow_scoped_used_after", "statements": ["def main():\n    var l = Lock()\n    with Scoped(l):\n        print(\"in\", l.counter.load() != -1, l.unlock(1))\n    print(l.counter.load())"], "outcome": "finished", "stdout": ["in True False", "-1"]},
+{"name": "ow_scoped_named", "statements": ["def main():\n    var l = Lock()\n    var g = Scoped(l)\n    with g:\n        print(\"in\")\n    print(\"out\")"], "outcome": "finished", "stdout": ["in", "out"]},
+{"name": "ow_scoped_manual", "statements": ["def main():\n    var l = Lock()\n    var g = Scoped(l)\n    g.__enter__()\n    print(\"in\")\n    g.__exit__()\n    print(\"out\")"], "outcome": "finished", "stdout": ["in", "out"]}
+]}

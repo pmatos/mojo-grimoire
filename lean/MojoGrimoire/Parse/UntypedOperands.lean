@@ -92,6 +92,21 @@ def TyEnv.rightOperand (prog : Program) (env : TyEnv) (op : BinOp) (t : Option T
       infer (if takesOperandType b && t.any (fun t => t.isNum || t matches .list _ | .array ..) then t.getD .unknown else .unknown)
     | _ => infer (besideMember prog op false t b)
 
+/-- The operand `e` of an operator that calls the method `m` of a value of the type `t`: braces have no type
+before one of several declarations is chosen, as an argument has none (#2507). -/
+def openOperand (prog : Program) (t : Option Ty) (m : Name) (e : Expr) : Expr :=
+  if inBraces e && (declaredMethod prog t (overloadName m 1)).isSome then ((openBracesIn [e]).head?).getD e else e
+
+/-- The operation `op` on the value `left` and the braces `b`, which `infer` gives where a type is expected, when the
+struct on the left has several methods for it: the call of the one that takes what they hold. -/
+def TyEnv.openOperation? (prog : Program) (env : TyEnv) (op : BinOp) (left : Expr × Option Ty) (b : Expr)
+    (infer : Ty → Expr × Option Ty) : Option (Expr × Option Ty) := do
+  guard (b matches .call "$openBraces" _ || namesValues b)
+  let some (.struct s) := left.2 | none
+  let m := binaryMethod op
+  env.overloadCall prog (valueCandidates prog (.struct s) m) m (Thunk.mk fun _ => [left, infer .unknown]) true
+    (·.map fun p => literalArg p (infer p.ty).1) fun n es => operatorCall prog s n (left.1 :: es)
+
 /-- What an augmented assignment by `op` to a place of the type `t` reads for its value `e`, which `infer`
 infers (`updateValue`, `untypedOperand?`). -/
 def TyEnv.updateOperand (prog : Program) (env : TyEnv) (op : BinOp) (t : Option Ty) (e : Expr) (infer : Unit → Expr × Option Ty) : Expr :=

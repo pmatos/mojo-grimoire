@@ -19,6 +19,7 @@ written (1) or both (2). Each other flag is one bit:
 - 0x200 drops what the file holds, and 0x400 writes at its end;
 - 0x10000 opens only a directory;
 - 0x20000 makes a link at the end of the path an error;
+- 0x80000 keeps the descriptor from another program that takes the place of this one;
 - 0x200000 gives a descriptor of the name alone, by which nothing can be read or
   written.
 
@@ -28,6 +29,5 @@ nothing that a program can find out.
 :::
 
 ```pins
-
-MojoGrimoire.Core.openModeOfFlags 13329232170168960628
+MojoGrimoire.Core.openModeOfFlags 3380319171281773795
 ```

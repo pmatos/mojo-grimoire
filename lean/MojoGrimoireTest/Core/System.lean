@@ -1,4 +1,4 @@
-import MojoGrimoire.Core.System
+import MojoGrimoire.Core.OpenFiles
 
 /-!
 Tests of `MojoGrimoire.Core.System`. The operations on files were compared

@@ -1,0 +1,4 @@
+{"template": "whole.template", "cases": [
+{"name": "nm_struct_t", "statements": ["from std.benchmark import run\nstruct T[n: Int]:\n    var x: Int\n    def __init__(out self):\n        self.x = Self.n\ndef main() raises:\n    print(T[4]().x)"], "outcome": "finished", "stdout": ["4"]},
+{"name": "nm_generic_struct_t", "statements": ["from std.testing import assert_equal, TestSuite\nstruct T[n: Int]:\n    var x: Int\n    def __init__(out self):\n        self.x = Self.n\ndef test_a() raises:\n    assert_equal(T[4]().x, 4)\ndef main() raises:\n    assert_equal(T[4]().x, 4)\n    assert_equal([1], [1])\n    print(\"ok\")"], "outcome": "finished", "stdout": ["ok"]}
+]}

@@ -125,6 +125,12 @@ of which only `Writer` is known.
     `write_string` with an empty text, `1` and an empty text (`template_empty`, `template_adjacent`). So does a
     t-string in a hole, and a variable that holds one (`template_nested`, `template_nested_variable`).
 
+## Where the model is behind
+
+A `write_to` may use a constant of its own type, `comptime RED = Color(0)`. When `print` needs that
+`write_to`, the model takes the constant for one that needs itself (`co_constant_equal`, `co_constant_writer`,
+`co_constant_self`, `co_constant_method`, #2501).
+
 ## Left out
 
 - `ArcPointer`, references held by a writer and loops over characters are the

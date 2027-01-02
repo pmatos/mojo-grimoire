@@ -71,15 +71,19 @@ A constant with no declared type expects none, so `comptime x = .MAX` is
 `caseWithoutType`.
 :::
 
-:::readable MojoGrimoire.Comptime.isBraces MojoGrimoire.Comptime.unasked MojoGrimoire.Comptime.wholeUnbraced MojoGrimoire.Comptime.armsUnbraced MojoGrimoire.Comptime.withTypeInside
+:::readable MojoGrimoire.Comptime.isBraces MojoGrimoire.Comptime.unasked MojoGrimoire.Comptime.wholeUnbraced MojoGrimoire.Comptime.elementsUnbraced MojoGrimoire.Comptime.armsUnbraced MojoGrimoire.Comptime.withTypeInside
 *Rule: braces inside an expression.* `{…}` as an argument stands for a value of the parameter's type. The
 values in it are computed at the place of the braces in the text, and the value of the struct is made from them
 when the call takes its arguments, as a conversion is. The braces of `raise {…}` are the whole value, as those that a
 variable starts with are, and so are the braces that are an arm of `a if c else b`.
+So are the braces that are an element of a list or a tuple that is a whole value: they are made
+one after the other, and `var xs: List[P] = [{1, 2, 3}]` is `noMatchingInit` when no initializer
+of `P` takes three values.
 :::
 
 :::readable MojoGrimoire.Comptime.madeByType MojoGrimoire.Comptime.tellsNew
-*Rule: braces without names.* `{1, 2}` is `S(1, 2)` where a struct `S` of the program is expected, and
+*Rule: braces without names.* `{1, 2}` is `S(1, 2)` where a struct `S` of the program or a complex number is
+expected, and
 `{1}` is an `Optional` where one is. Everywhere else it is a set, and a dictionary with keys.
 :::
 
@@ -126,11 +130,11 @@ MojoGrimoire.Comptime.isBraces 10181610174859355404
 
 MojoGrimoire.Comptime.unasked 18284620870353819692
 
-MojoGrimoire.Comptime.wholeUnbraced 9128103845518256666
+MojoGrimoire.Comptime.wholeUnbraced 12724354413282321041
 
 MojoGrimoire.Comptime.withTypeInside 9584132770127027193
 
-MojoGrimoire.Comptime.madeByType 16029306371560430486
+MojoGrimoire.Comptime.madeByType 5162853946379616408
 
 MojoGrimoire.Comptime.tellsNew 14853379450576742216
 
@@ -145,4 +149,6 @@ MojoGrimoire.Comptime.namesMethod 1787932888393631039
 MojoGrimoire.Comptime.nests 9206741328568696850
 
 MojoGrimoire.Comptime.armsUnbraced 7732871640344806136
+
+MojoGrimoire.Comptime.elementsUnbraced 4308399025890019906
 ```

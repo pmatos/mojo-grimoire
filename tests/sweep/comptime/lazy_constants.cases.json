@@ -1,0 +1,17 @@
+{"template": "whole.template", "cases": [
+{"name": "lz_later", "statements": ["comptime n = 3\ndef main():\n    comptime k = n + 1\n    comptime n = 7\n    print(k, n)"], "outcome": "finished", "stdout": ["8 7"]},
+{"name": "lz_printed", "statements": ["comptime n = 3\ndef main():\n    print(n)\n    comptime n = 7\n    print(n)"], "outcome": "finished", "stdout": ["3", "7"]},
+{"name": "lz_var_after", "statements": ["comptime n = 3\ndef main():\n    comptime k = n + 1\n    print(k)\n    var n = 7\n    print(k, n)"], "outcome": "finished", "stdout": ["4", "4 7"]},
+{"name": "lz_forced", "statements": ["comptime n = 3\ndef main():\n    comptime k = n + 1\n    print(k)\n    comptime n = 7\n    print(k, n)"], "outcome": "finished", "stdout": ["4", "4 7"]},
+{"name": "lz_block", "statements": ["comptime n = 3\ndef main():\n    comptime k = n + 1\n    if True:\n        comptime n = 7\n        print(k, n)\n    print(k)"], "outcome": "finished", "stdout": ["4 7", "4"]},
+{"name": "lz_chain", "statements": ["comptime n = 3\ndef main():\n    comptime k = n + 1\n    comptime m = k + 1\n    comptime n = 7\n    print(k, m, n)"], "outcome": "finished", "stdout": ["8 9 7"]},
+{"name": "lz_chain_forced", "statements": ["comptime n = 3\ndef main():\n    comptime k = n + 1\n    comptime m = k + 1\n    print(m)\n    comptime n = 7\n    print(k, m, n)"], "outcome": "finished", "stdout": ["5", "4 5 7"]},
+{"name": "lz_var", "statements": ["comptime n = 3\ndef main():\n    comptime k = n + 1\n    var n = 7\n    print(k, n)"], "outcome": "rejected", "class": "valueAsType", "diagnostic": "cannot use a dynamic value in comptime initializer"},
+{"name": "lz_inner", "statements": ["comptime n = 3\ndef main():\n    comptime k = n + 1\n    if True:\n        comptime n = 7\n        print(k, n)"], "outcome": "finished", "stdout": ["4 7"]},
+{"name": "lz_dead_use", "statements": ["comptime n = 3\ndef main():\n    comptime k = n + 1\n    if False:\n        print(k)\n    comptime n = 7\n    print(k, n)"], "outcome": "finished", "stdout": ["4 7"]},
+{"name": "lz_fn", "statements": ["comptime n = 3\ndef main():\n    comptime k = n + 1\n    def n() -> Int: return 9\n    print(k, n())"], "outcome": "rejected", "class": "missingMethod", "diagnostic": "'def n() thin -> Int' does not implement the '__add__' method"},
+{"name": "lz_members", "statements": ["struct W:\n    comptime k = n + 1\n    comptime n = 7\ncomptime n = 3\ndef main():\n    print(W.k, W.n)"], "outcome": "finished", "stdout": ["4 7"]},
+{"name": "lz_alias", "statements": ["def main():\n    comptime K = Int\n    comptime M = K\n    comptime Int = Int64\n    print(M(4), Int(3))"], "outcome": "finished", "stdout": ["4 3"]},
+{"name": "lz_closure_use", "statements": ["comptime n = 3\ndef main():\n    comptime k = n + 1\n    def f() -> Int: return k\n    comptime n = 7\n    print(f(), k, n)"], "outcome": "finished", "stdout": ["4 4 7"]},
+{"name": "lz_recursive_alias", "statements": ["comptime A[T: AnyType] = A[A[T]]\ndef main():\n    print(A[Int](mlir_value=__mlir_attr.`5:index`))"], "outcome": "rejected", "class": "recursiveStruct", "diagnostic": "attempt to resolve a recursive reference to declaration 'A'"}
+]}

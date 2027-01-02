@@ -236,13 +236,21 @@ def openTy (p : Program) (owner : Option Name) : Nat → Bool → String → Ty 
         | none => (t, [])
     | t => (t, [])
 
+/-- Whether a type is one of the parameters in brackets `ps`, which hides
+whatever the file or the library declares under its name, and so leaves nothing open. -/
+def isParamOf (ps : List CtParam) : Ty → Bool
+  | .struct s => ps.any (·.name == (heldParts s).1)
+  | _ => false
+
 /-- The signature `sig` where the types of parameters in brackets leave
 parameters open: these are parameters too then, which only the values of the
 others give. -/
 def openedSig (p : Program) (owner : Option Name) (sig : CtSig) : CtSig :=
   { sig with params := sig.params.zipIdx.flatMap fun (q, k) =>
       let t : Ty := match q.bounds with
-        | [b] => if (opensIn p owner 100 b).isSome || (libraryParams? p b).isSome then .struct b else .unknown
+        | [b] =>
+          let opens := (opensIn p owner 100 b).isSome || (libraryParams? p b).isSome
+          if opens && !isParamOf sig.params (.struct b) then .struct b else .unknown
         | _ => q.ty
       let (ty, qs) := openTy p owner 100 true s!"_{k}p" t
       if qs.isEmpty then [q] else qs ++ [{ q with bounds := [], ty }] }
@@ -254,7 +262,7 @@ of an argument declared `Some[K]`. A number tells apart those of each. One that 
 function type bounds comes after the parameters of `fd`, which that type may name. -/
 def openedParams (p : Program) (owner : Option Name) (fd : FunDecl) (sig : CtSig) : FunDecl × CtSig :=
   let args := fd.params.zipIdx.map fun (a, k) =>
-    let (ty, qs) := openTy p owner 100 true s!"_{k}" a.ty
+    let (ty, qs) := if isParamOf sig.params a.ty then (a.ty, []) else openTy p owner 100 true s!"_{k}" a.ty
     (if qs.isEmpty then a else { a with ty }, qs)
   let (last, first) := (args.flatMap (·.2)).partition (·.bounds.any isFunctionTrait)
   ({ fd with params := args.map (·.1) }, { sig with params := first ++ (openedSig p owner sig).params ++ last })
@@ -294,5 +302,21 @@ def withOpened (p : Program) : Program :=
       let made := { sd with methods }
       { q with structs := q.structs ++ [if sd.trait then made else withWrittenInits made inits]
                signatures := more ++ new ++ q.signatures }
+
+/-- The parameter that the name `x` in the type of an argument is: `n`, or
+`Self.n` in a struct. -/
+def paramName (x : Name) : Name := ((x.dropPrefix? "Self.").map (·.toString)).getD x
+
+/-- The parameter that an argument in brackets names, by itself or as a member of `Self`. -/
+def ownParam? : Expr → Option Name
+  | .place (.var x) => some (paramName x)
+  | .place (.field (.var "Self") x) => some x
+  | _ => none
+
+/-- The values of the parameters in brackets of the struct that `names` have as `Self`, each as `Self.x`. -/
+def selfParameters (st : State) (names : List (Name × Meaning)) : List (Name × Meaning) :=
+  match names.lookup "Self" with
+  | some (.type (.struct i)) => ((st.structs.lookup (heldStruct i)).elim [] (·.2)).map fun (x, m) => ("Self." ++ x, m)
+  | _ => []
 
 end MojoGrimoire.Comptime

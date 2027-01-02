@@ -73,7 +73,7 @@ of its elements hold no value.
 dictionary is outside the subset, unless the view is a text for C. An iterator that holds a view is in the subset.
 :::
 
-:::readable MojoGrimoire.Parse.Place.typedOutside MojoGrimoire.Parse.Expr.typedOutside MojoGrimoire.Parse.Expr.listTypedOutside
+:::readable MojoGrimoire.Parse.Place.typedOutside MojoGrimoire.Parse.Expr.typedOutside MojoGrimoire.Parse.TyEnv.truthOutside MojoGrimoire.Parse.Expr.listTypedOutside
 *Definition: in an expression.* The first such construct
 in an inferred expression is found in the order of its text: in a field
 of a place, a subscript of a struct, whose getter it calls, a call, a
@@ -87,6 +87,7 @@ several values (`numberCallOutside`). A call of a name that nothing declares or 
 is `unknownVariable`, whatever its arguments are, and not outside the subset.
 An access on a copied range, such as `r.copy().end` or `iter(r).curr`,
 has a call as its receiver even when the copy has been given a temporary name.
+`Bool(x)` of a value of MLIR that is no index lies outside the subset too.
 :::
 
 :::readable MojoGrimoire.Parse.outsideRepr MojoGrimoire.Parse.outsideBuiltinValue MojoGrimoire.Parse.TypedScope.boundValue MojoGrimoire.Parse.TyEnv.valueRooted MojoGrimoire.Parse.outsideValueLoop MojoGrimoire.Parse.TypedScope.methodOutside (pin := MojoGrimoire.Parse.inferSimpleStmt)
@@ -131,7 +132,7 @@ MojoGrimoire.Parse.outsideViewConditional 6782469587755586524
 
 MojoGrimoire.Parse.Place.typedOutside 8819497188997218149
 
-MojoGrimoire.Parse.Expr.typedOutside 1164309318130665417
+MojoGrimoire.Parse.Expr.typedOutside 6902056748406565866
 
 MojoGrimoire.Parse.Expr.listTypedOutside 9500434657219625806
 
@@ -147,7 +148,7 @@ MojoGrimoire.Parse.outsideValueLoop 16542123442229789933
 
 MojoGrimoire.Parse.TypedScope.methodOutside 8986347159256805421
 
-MojoGrimoire.Parse.inferSimpleStmt 4924720361761676475
+MojoGrimoire.Parse.inferSimpleStmt 8605641312744613092
 
 MojoGrimoire.Parse.foreignTextMembers 10833816008588933655
 
@@ -160,4 +161,6 @@ MojoGrimoire.Parse.TypedScope.foreignTextOutside 7949066395535238544
 MojoGrimoire.Parse.staticOutside 7632616465781930213
 
 MojoGrimoire.Parse.hiddenView 6072872825453639538
+
+MojoGrimoire.Parse.TyEnv.truthOutside 5393544791862279097
 ```

@@ -6,6 +6,8 @@
     "syntax-forms/dp_dotted_order": 2501,
     "syntax-forms/fi_async_call": 2501,
     "syntax-forms/fi_async_main": 2501,
+    "syntax-forms/pu_complex": 2501,
+    "syntax-forms/pu_space": 2501,
     "syntax-forms/rn_store": 2501,
     "syntax-forms/st_oneline_const": 2501,
     "syntax-forms/st_oneline_const_field": 2501,

@@ -35,7 +35,11 @@ destructor does not run. A struct with no initializer of its own copies
 or moves each field in turn, what an `Optional`, a variant or a `union` holds included, and
 a list copies each element, so that a field or an element with an initializer of
 its own runs it. An array holds its elements itself, so a move of one moves each
-value in it. A list moves as a whole, and nothing in it moves. In a
+value in it. A list moves as a whole, and nothing in it moves. An empty `Optional` has nothing to copy or to move.
+
+An `Optional` needs no flag when what it holds has a pattern of bytes to spare, as a tuple with a `String`, a pointer or a
+descriptor of a file has. Then a move takes the value out and puts it into the new `Optional`, which moves it twice, and a copy
+moves the value that it made. In a
 program that declares no such initializer, a copy or a move is the value
 itself.
 A view is copied as it is. A list made from the elements of another value
@@ -152,9 +156,9 @@ MojoGrimoire.Interp.constructWith 2045327504826275857
 
 MojoGrimoire.Interp.runInit 11149306946885941843
 
-MojoGrimoire.Interp.copyValue 5999401902853916537
+MojoGrimoire.Interp.copyValue 9761269616974352399
 
-MojoGrimoire.Interp.moveValue 13168633190810084479
+MojoGrimoire.Interp.moveValue 14576306778684216057
 
 MojoGrimoire.Interp.ownsInits 7287737793131614972
 

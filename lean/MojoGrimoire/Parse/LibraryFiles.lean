@@ -129,6 +129,7 @@ def libraryFiles : List (String × String) :=
    ("std.complex.complex",
     "ComplexFloat32 ComplexFloat64 ComplexSIMD ComplexScalar FormatStruct llvm_intrinsic"),
    ("std.documentation.documentation", "doc_hidden"),
+   ("std.experimental.sync.mutex", "LockGuard Mutex pthread"),
    ("std.ffi.cstring", "CStringSpan MaybeUninit NicheIndex UnsafeNicheable c_char size_of"),
    ("std.ffi.unsafe_union",
     "FormatStruct Named TypeNames UnsafeUnion align_of is_trivially_copyable is_trivially_deinitable \
@@ -266,6 +267,11 @@ def libraryFiles : List (String × String) :=
     "CompilationTarget NamedTemporaryFile PR_SET_DUMPABLE Process RLIMIT_CORE SourceLocation abort argv \
      c_int c_pid_t call_location dup2 fork get_errno getenv perf_counter prctl remove rlimit \
      sanitize_address setenv setrlimit sleep stderr stdout unsetenv"),
+   ("std.testing.prop.random", "Rng random_ui64"),
+   ("std.testing.prop.runner", "PropTest PropTestConfig Rng Strategy _PropTestError perf_counter_ns"),
+   ("std.testing.prop.strategy.list_strategy", "List Rng SIMD Strategy _ListStrategy"),
+   ("std.testing.prop.strategy.simd_strategy", "Rng Strategy _SIMDStrategy"),
+   ("std.testing.prop.strategy.string_strategy", "Rng Strategy _CodepointStrategy _StringStrategy"),
    ("std.testing.suite",
     "Set SourceLocation TestReport TestResult TestSuite TestSuiteReport Text argv call_location \
      get_function_name perf_counter_ns sep"),

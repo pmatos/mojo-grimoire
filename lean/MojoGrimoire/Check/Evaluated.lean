@@ -87,7 +87,8 @@ def Evaluated.expr (v : Evaluated) : Expr → Bool
       | .floorDiv | .mod | .pow => intLiteral a && intLiteral b
       | .div => v.typeOf a != some .int || v.typeOf b != some .int
       | _ => true
-  | .call f es => v.exprs es && (f == noneCall || (pickArg? f).isSome || steadyVectorOp f || holdsChecks v.prog f ||
+  | .call f es => v.exprs es && (f == noneCall || f == machineIndexName || f == indexValueName ||
+      (((numberCall? f).bind (indexFunction? ·.1)).any evaluatedOperations.contains) || (pickArg? f).isSome || steadyVectorOp f || holdsChecks v.prog f ||
       -- A parameter whose value is not known stands as a call.
       (findFun v.prog f).any (signatureOnly ·.body) || (calleeBody v.prog f).any (isEvaluated v.prog))
   | .method p m es => v.place p && v.exprs es && match v.typeOf (.place p) with

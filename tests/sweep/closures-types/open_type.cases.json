@@ -1,0 +1,6 @@
+{"template": "whole.template", "cases": [
+{"name": "inferred_optional", "statements": ["def change[T: Deinitable, F: def(mut T) -> None, //](mut m: T, f: F):\n    f(m)\n\ndef main():\n    var m: Optional[Int] = 2\n    def f(mut v: Optional[Int]):\n        v = 6\n    change(m, f)\n    print(m)"], "outcome": "finished", "stdout": ["6"]},
+{"name": "inferred_dict", "statements": ["def change[T: Deinitable, F: def(mut T) -> None, //](mut m: T, f: F):\n    f(m)\n\ndef main():\n    var m: Dict[String, Int] = {\"a\": 1}\n    def f(mut v: Dict[String, Int]):\n        v[\"a\"] = 8\n    change(m, f)\n    print(m)"], "outcome": "finished", "stdout": ["{a: 8}"]},
+{"name": "inferred_tuple", "statements": ["def change[T: Deinitable, F: def(mut T) -> None, //](mut m: T, f: F):\n    f(m)\n\ndef main():\n    var m: Tuple[Int, String] = (1, \"t\")\n    def f(mut v: Tuple[Int, String]):\n        v[0] += 3\n    change(m, f)\n    print(m)"], "outcome": "finished", "stdout": ["(4, t)"]},
+{"name": "inferred_list", "statements": ["def change[T: Deinitable, F: def(mut T) -> None, //](mut m: T, f: F):\n    f(m)\n\ndef main():\n    var m: List[Int] = [1]\n    def f(mut v: List[Int]):\n        v.append(2)\n    change(m, f)\n    print(m)"], "outcome": "finished", "stdout": ["[1, 2]"]}
+]}

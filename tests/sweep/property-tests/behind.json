@@ -1,0 +1,9 @@
+{
+  "note": "Probes of tests/sweep/property-tests/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
+  "behind": {
+    "property-tests/pt_function_param": 2501,
+    "property-tests/rg_bfloat16_ties": 177,
+    "property-tests/tw_config_and_strategy": 2501,
+    "property-tests/tw_conformance_and_use": 2501
+  }
+}

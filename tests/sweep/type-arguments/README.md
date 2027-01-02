@@ -61,6 +61,7 @@ the caller, which the generic function cannot name.
   target of the other must still have a value.
 - `lt_*`, `sz_*`: arguments of a wrong kind or number in the brackets of the library's types
   ([fixed-arrays](../fixed-arrays/README.md), rule 12b).
+- `ob_`: brackets after a struct of the program that takes no parameters.
 
 Behind are `B[_]` as the type of a parameter,
 `f[Span[Int, origin_of(a)]](…)`, a variable with a view for `mut x: T`, a list of texts for

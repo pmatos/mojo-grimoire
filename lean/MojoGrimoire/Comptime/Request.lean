@@ -37,13 +37,6 @@ def addTask (t : Task) : M Unit := do
       outside s!"a call of `{f}` that is reached"
   modify fun st => { st with pending := t :: st.pending }
 
-/-- The signature of the function `fd`, called `key` (`stub`), with a parameter
-for each variable that the closures among its arguments refer to. It is an
-instance of the declaration `written`. -/
-def signature (r : Reader) (names : List (Name × Meaning)) (key : Name) (fd : FunDecl) (written : Name := key) :
-    M FunDecl := do
-  withHidden key written (← stub r names fd)
-
 /-- The function of index `i` of the program with the parameters `params`, by
 its name there. The type `type_of(e)` of an expression that has no type yet is no
 parameter that a body can be read with. -/
@@ -196,8 +189,10 @@ def requestStruct (r : Reader) (s : Name) (params : List (Name × Meaning)) : M 
       (whereOf source sd k).isNone && !(fd.name == "__exit__" && fd.params.length > 1) then
     outside s!"one of several `{fd.name}` with parameters in brackets"
   let cases := (source.cases.filter (·.name == s)).flatMap fun t => t.cases.map (·.1)
+  -- `abs` calls a method only of a type that is `Absable`.
+  let calls (m : Name) := calledByLanguage m && (m != "__abs__" || conformsTo source (.struct s) "Absable")
   let (now, later) := methods.partition fun (fd, k) =>
-    (calledByLanguage fd.name || promised.contains fd.name || cases.contains fd.name) && (!kept k || known fd.name)
+    (calls fd.name || promised.contains fd.name || cases.contains fd.name) && (!kept k || known fd.name)
   modify fun st => { st with uncalled := later.map (fun (fd, k) => (x, fd.name, k)) ++ st.uncalled }
   let tasks ← now.mapM fun (_, k) => installMethod r x k
   for t in tasks.reverse do
@@ -218,9 +213,9 @@ def requestStruct (r : Reader) (s : Name) (params : List (Name × Meaning)) : M 
   -- A default value may call the methods: of two that extensions give the decorators tell that they are none too many,
   -- and the markers and the default values of an initializer, which arguments it takes.
   let keys := let (inits, others) := keys.partition fun (key, _) => baseName key == s ++ ".__init__"; inits ++ others
-  for (key, own) in keys do
-    copyDecorators r key names false (countedKey · own)
-    copyMarkers r key (defaultParams source key).1 names (countedKey · own)
+  for (key, own) in keys do copyDecorators r key names false (countedKey · own)
+  -- The value of a default is computed beside the struct, whose initializers their markers tell apart.
+  for (key, own) in keys do copyMarkers r key (defaultParams source key).1 names (countedKey · own)
   for (key, own) in keys do copyDefaults r key own (defaultParams source key).1 names (decorated := false)
   modify ({ · with applied })
   pure (heldName x origins)

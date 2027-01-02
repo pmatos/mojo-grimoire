@@ -1,4 +1,5 @@
 import MojoGrimoire.Interp.Machine
+import MojoGrimoire.Interp.MissingValues
 import MojoGrimoire.Interp.PlacedValues
 import MojoGrimoire.Print.Type
 
@@ -19,6 +20,13 @@ open MojoGrimoire.Core MojoGrimoire.Check
 
 /-- How deep types and values nest where the model looks for a part. -/
 def partDepth : Nat := 64
+
+/-- Does `act`, a change of how the machine keeps memory that leaves what the program finds
+there as it is. So it is no access of the thread that runs. -/
+def unnoted (act : StepM Unit) : EvalM Unit := do
+  let races ← modifyGet fun m => (m.threads.races, { m with threads := { m.threads with races := none } })
+  act
+  modify fun m => { m with threads := { m.threads with races } }
 
 /-- The size of a value of the type `t` in an array. -/
 def strideOf (t : Ty) : EvalM Nat := do
@@ -51,7 +59,7 @@ def locationStart (loc : Nat) (ty : Ty) : EvalM Nat := do
 def bufferStart (r : Ref) (t : Ty) (es : Storage Value) (cap : Nat) : EvalM Nat := do
   if es.buffer != 0 then return ← entryStart (es.buffer - 1)
   let i ← newEntry (.array t cap) r true
-  writeRef r (.list { es with buffer := i + 1 } cap)
+  unnoted (writeRef r (.list { es with buffer := i + 1 } cap))
   entryStart i
 
 /-- The address of the first byte of the text `text` at `r`. Its bytes stay
@@ -167,7 +175,7 @@ def settleReserved (i : Nat) (e : AddressEntry) (t : Ty) (offset : Nat) : EvalM 
   -- Memory that holds no value yet can still be written to.
   let zero := (zeroOf (← get).book partDepth t).getD .uninit
   let first := if e.vacant then zero.blank else zero
-  writeRef e.home (.list (Storage.empty.pushMany count first) count)
+  unnoted (writeRef e.home (.list (Storage.empty.pushMany count first) count))
   let e := { e with ty := .array t count }
   modify fun m => { m with book := { m.book with
     entries := m.book.entries.set! i e, arrays := m.book.arrays.insert e.home.loc e.ty } }
@@ -195,15 +203,26 @@ def checkAround (i : Nat) (e : AddressEntry) : EvalM Unit := do
   unless (← get).book.lacksBytes around v e.start (e.start + e.size) do
     throw (.outside "a value some of whose bytes were written to")
 
+/-- Notes a write to the numbers of the value at `r`, of the type `ty`, that have a byte from `low` on and
+before `high`, or to all of the value when its bytes are not all known. -/
+def noteBytes (r : Ref) (ty : Ty) (low high : Nat) : EvalM Unit := do
+  if (← get).threads.races.isNone then return
+  match (← get).book.numbersIn low low high partDepth [] ty 0 with
+  | some ps => for p in ps do noteAccess { r with path := r.path ++ p.steps } .write
+  | none => noteAccess r .write
+
 /-- Makes a place for a value of the type `t`, of `size` bytes, at `address` in the memory of
-the entry `i`, which has no part of that type there and whose bytes cannot show it. -/
+the entry `i`, which has no part of that type there and whose bytes cannot show it. The memory around
+these bytes stays as it is, so another thread may use it meanwhile. -/
 def makePlace (i : Nat) (e : AddressEntry) (t : Ty) (address size : Nat) : EvalM Ref := do
   if e.ty != .unknown then
     let some (r, v) ← heldIn i e | noValue address "no memory"
     let some v := (← get).book.withoutBytes e v address (address + size)
       | throw (.outside s!"writing a {Print.tyText t} into {Print.tyText e.ty}")
-    writeRef r v
+    unnoted (writeRef r v)
+    noteBytes r e.ty (address - e.start) (address - e.start + size)
   let home ← alloc .uninit
+  noteReachable home.loc
   modify fun m =>
     let book := (m.book.placed i address t size home).1
     { m with book := if t matches .array .. then { book with arrays := book.arrays.insert home.loc t } else book }
@@ -240,11 +259,11 @@ def placeAt (t : Ty) (address : Nat) (vacant := false) : EvalM Ref := do
   let home ← if e.buffer then bufferHome i e else pure (some e.home)
   let some home := home | noValue address was
   let r : Ref := { home with path := home.path ++ path }
-  let some v := (← get).store[r.loc]? | stuck "no such location"
-  let some w := v.get r.path | if vacant && r.throughBytes then return r else noValue address was
+  if (← get).store[r.loc]?.isNone then stuck "no such location"
+  let some w ← partAt r | if vacant && r.throughBytes then return r else noValue address was
   -- Memory from `alloc` and `malloc` and the elements of a list may hold no value yet, and
-  -- some bytes belong to no number.
+  -- some bytes belong to no number. What stands for a missing value (`unsetOf`) has its place.
   let mayLack := vacant || e.block || e.buffer || r.path.getLast?.any (fun s => s matches .bytes { full := false, .. }) || (← inMemory r)
-  if w.empty && !mayLack then noValue address was else pure r
+  if w.empty && !w.settled && !mayLack then noValue address was else pure r
 
 end MojoGrimoire.Interp
