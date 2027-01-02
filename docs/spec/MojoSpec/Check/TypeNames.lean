@@ -198,7 +198,7 @@ MojoGrimoire.Check.isTraitTy 13552270037642767101
 
 MojoGrimoire.Check.typeArgumentMismatch 15930603433044332806
 
-MojoGrimoire.Check.nameError 15319996020777186367
+MojoGrimoire.Check.nameError 1474577027199614731
 
 MojoGrimoire.Check.annotationErrorIn 4650858965248033158
 

@@ -46,14 +46,14 @@ def Slots.looksWith (sl : Slots) (p : Place) (m : Name) : Bool :=
   sl.looksAt p && pointerOnly m && !pointeeMethod m
 
 /-- The slots that a call given the value of `e` uses besides those that `e` does: all that a pointer to any origin
-may point to, where `e` only looks at one. -/
+may point to, where `e` only looks at one, or those its type names (`Slots.written`). -/
 def Slots.passed (sl : Slots) (e : Expr) : List Place :=
   let given := fun (p : Place) => if sl.looksAt p then sl.of p else []
   match e with
   | .place p | .transfer p => given p
   | .method p m _ => if movesPointer m then given p else []
   | .temp x _ => given (.var x)
-  | _ => []
+  | e => sl.written e
 
 mutual
 /-- The slots that the index expressions of the place `p` use. -/
@@ -191,15 +191,15 @@ reads one. -/
 def locatedUses (sl : Slots) (p : Place) : List Place :=
   union (if locatedReads p then sl.of p else []) (indexUses sl p)
 
-/-- The slots that the simple statement `s` uses. An assignment to a part of
-a slot uses the slot. A `ref` binding uses only what its expression
+/-- The slots that the simple statement `s` uses. An assignment uses what its value's type
+names (`written`), one to a part of a slot the slot. A `ref` binding uses only what its expression
 evaluates, not the place it binds (`bindUses`). A place on a line of its
 own uses only what locating it reads (`locatedUses`). -/
 def usesStmt (sl : Slots) : Stmt → List Place
   | .decl _ t init => declUses sl t init
   | .refDecl _ e => bindUses sl e
   | .assign p e =>
-    if sl.isSlot p then union (uses sl e) (sl.above p)
+    if sl.isSlot p then union (uses sl e) (union (sl.above p) (sl.written e))
     else union (uses sl e) (union (sl.named p) (indexUses sl p))
   | .expr (.place p) => locatedUses sl p
   | .expr e => uses sl e
@@ -324,9 +324,7 @@ theorem outerOnly_filter_var (x : Name) (l after : List Place) :
   subst hq' hp'
   simp [belowPlace] at below
 
-/-- A filtered list whose members are all one variable has no member below
-another, so pruning it changes nothing, with the membership test written as
-a decision. -/
+/-- `outerOnly_filter_var` with the membership test written as a decision. -/
 theorem outerOnly_filter_var_mem (x : Name) (l after : List Place) [LawfulBEq Place] :
     outerOnly (l.filter fun p => (p == .var x) && !decide (p ∈ after)) =
       l.filter fun p => (p == .var x) && !decide (p ∈ after) := by

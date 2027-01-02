@@ -92,7 +92,7 @@ body adds the same slots whatever is live at its end and at its
 ```pins
 MojoGrimoire.Elab.liveBlock 6647219039567389958
 
-MojoGrimoire.Elab.liveStmt 7557872407813233412
+MojoGrimoire.Elab.liveStmt 4112063084086086297
 
 MojoGrimoire.Elab.raiseCall 17328561129652324419
 

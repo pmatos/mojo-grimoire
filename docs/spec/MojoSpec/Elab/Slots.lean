@@ -63,7 +63,8 @@ assignment replaces does. In a function that returns a reference,
 return by value has a result slot when its type needs destruction and
 the result is not supplied through an `out` parameter. The caller reads
 that slot unless the cleanup leaves another way. The slots also tell
-which variables may hold no value and which hold a pointer to any origin.
+which variables may hold no value, which hold a pointer to any origin, and
+which places the brackets of a callee, `V[origin_of(a)].make`, name.
 :::
 
 :::readable MojoGrimoire.Elab.looksAtAny MojoGrimoire.Elab.Slots.looksAt MojoGrimoire.Elab.Slots.named MojoGrimoire.Elab.Slots.discarded
@@ -144,7 +145,7 @@ MojoGrimoire.Elab.Raising 2394944232087128838
 
 MojoGrimoire.Elab.Exits 16320590101041568838
 
-MojoGrimoire.Elab.Slots 4448503033928763188
+MojoGrimoire.Elab.Slots 11171067095644418151
 
 MojoGrimoire.Elab.Slots.within 4008739346679049866
 

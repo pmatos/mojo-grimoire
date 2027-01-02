@@ -50,6 +50,7 @@ def checkPrintArg (prog : Program) (e : Expr) (hole := false) : CheckM Unit :=
     if let some e := if hole then openNameError? t else none then throw e
     unless printable prog t do throw (if hole then .noMatchingInit t else .notPrintable t)
     checkWriters prog t
+    requireWritten e t
 
 /-- Checks the `sep` or the `end` that `print` takes, which a method of a value named
 without a call does not fit (`referenceError?`). -/

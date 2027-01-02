@@ -68,6 +68,9 @@ def closedBrackets : Nat → List Token → Option (List Tok × List Token)
     if depth == 0 then some ([t.tok], ts) else
       (closedBrackets depth ts).map fun (inner, rest) => (t.tok :: inner, rest)
 
+/-- The name by which a call names the function or the method that the program keeps under `key`. -/
+def keyCallName (key : Name) : Name := (((key.splitOn "#").headD key).splitOn ".").getLastD key
+
 /-- The line of the first use of one of the generic functions and methods `fs`
 (`signatureKey`) among the tokens, `f[Optional[Int]]`, whose brackets hold the
 application of a type other than a list or an array. -/
@@ -78,7 +81,7 @@ def appliedArgumentLine (fs : List Name) : List Token → Option Nat
       | .ident n => n != "List" && n != "Array"
       | _ => false
     let found : Bool := match t.tok with
-      | .ident f => (fs.any fun k => (((k.splitOn "#").headD k).splitOn ".").getLast? == some f) && ts.head?.any (·.tok == .sym "[") &&
+      | .ident f => (fs.any fun k => keyCallName k == f) && ts.head?.any (·.tok == .sym "[") &&
         (closedBrackets 0 ts).any fun (inner, _) => (inner.zip (inner.drop 1)).any fun (a, b) => applies a b
       | _ => false
     if found then some t.line else appliedArgumentLine fs ts

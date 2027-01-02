@@ -97,6 +97,17 @@ def heldTypeText (s : Name) (os : List String) : String :=
   else if os.all (· == "_") then s
   else s ++ "[" ++ ", ".intercalate os ++ "]"
 
+/-- The type `t`, which Mojo writes as `text`, as an argument in brackets, where a struct says with `_` that it
+leaves out its origins: `List[V[_]]` is the type of a parameter, and `List[V]` none (#2509). -/
+def insideText (t : Ty) (text : String) : String :=
+  match t with
+  | .struct s =>
+    let (b, os) := heldParts s
+    if !os.isEmpty && !b.contains '[' && os.all (·.2 == .open) then
+      b ++ "[" ++ ", ".intercalate (os.map fun _ => "_") ++ "]"
+    else text
+  | _ => text
+
 mutual
 /-- A type as Mojo writes it. `unknown` is a type that the program leaves
 implicit: it is `None` as the argument of `List` or `Array`, where the
@@ -127,9 +138,9 @@ def tyText : Ty → String
     | (s, []) => (s.dropPrefix? "$#").elim s (·.toString)
     | (s, os) => heldTypeText s (os.map fun (k, o) => originText k o)
   | .listIter (.struct "$text") (.view _) => "StringSpan[_]"
-  | .listIter t (.view .inferred) => s!"Span[{tyText t}, _]"
-  | .listIter t (.view .changing) => s!"Span[mut=True, {tyText t}, _]"
-  | .listIter t (.view .reading) => s!"Span[mut=False, {tyText t}, _]"
+  | .listIter t (.view .inferred) => s!"Span[{insideText t (tyText t)}, _]"
+  | .listIter t (.view .changing) => s!"Span[mut=True, {insideText t (tyText t)}, _]"
+  | .listIter t (.view .reading) => s!"Span[mut=False, {insideText t (tyText t)}, _]"
   | .listIter (.struct "C text") (.pointer k o) => s!"CStringSpan[{originText k o}]"
   | .listIter (.struct "NoneType[]") (.pointer k o) =>
     (match k with
@@ -140,22 +151,22 @@ def tyText : Ty → String
     (match k with
       | .changing => "MutPointer["
       | .reading => "ImmPointer["
-      | _ => "Pointer[") ++ tyText t ++ ", " ++ originText k o ++ "]"
+      | _ => "Pointer[") ++ insideText t (tyText t) ++ ", " ++ originText k o ++ "]"
   | .listIter (.struct "$text") (.held k o) => "StringSpan[" ++ originText k o ++ "]"
   | .listIter t (.held k o) =>
     (match k with
       | .changing => "MutSpan["
       | .reading => "ImmSpan["
-      | _ => "Span[") ++ tyText t ++ ", " ++ originText k o ++ "]"
+      | _ => "Span[") ++ insideText t (tyText t) ++ ", " ++ originText k o ++ "]"
   | .listIter t k => s!"_ListIter[{tyText t}, {repr k}]"
-  | .list t => s!"List[{tyText t}]"
-  | .array t n => s!"Array[{tyText t}, {n}]"
+  | .list t => s!"List[{insideText t (tyText t)}]"
+  | .array t n => s!"Array[{insideText t (tyText t)}, {n}]"
   | .fn ps r effect =>
     if let some g := appliedGeneric? r then
       if g.startsWith "." then fnParamsText none ps ++ g else
       if let some os := referencePlaces? g then "ref [" ++ ", ".intercalate (os.map originPartText) ++ "] " ++ fnParamsText none ps else
-      if g == tupleOfTypes then "(" ++ fnParamsText none ps ++ (if ps matches .cons _ _ _ .nil then ",)" else ")")
-      else g ++ "[" ++ fnParamsText none ps ++ "]" else
+      if g == tupleOfTypes then "(" ++ fnParamsText none ps true ++ (if ps matches .cons _ _ _ .nil then ",)" else ")")
+      else g ++ "[" ++ fnParamsText none ps true ++ "]" else
     "def(" ++ fnParamsText none ps ++ ") thin" ++ effectText effect ++ raisedText ps ++ " -> " ++ (if r == .noneType then "None" else tyText r)
 
 /-- The parameters of a function type, separated by commas. Use `mut`
@@ -164,8 +175,9 @@ the meaning of the following parameter name or type. `before` is how the
 parameter before them takes an argument, if there is one: a `*` stands before
 the first that takes only its name, and a `/` after the last that takes only
 its position, unless none of the list has a name (#1740). The type of the errors is
-none of them (`raisedText`). -/
-def fnParamsText (before : Option ParamKind) : FnParams → String
+none of them (`raisedText`). With `inside`, they are the arguments in the brackets of a type (`insideText`). -/
+def fnParamsText (before : Option ParamKind) (ps : FnParams) (inside : Bool := false) : String :=
+  match ps with
   | .nil => ""
   | .cons x c t ps =>
     if x == some raisesName then "" else
@@ -185,12 +197,12 @@ def fnParamsText (before : Option ParamKind) : FnParams → String
       (x.isSome || ps.formals.head?.any fun q => q.kind != .keywords || q.name != "") then ", /" else ""
     let rest := match ps with
       | .nil | .cons (some "$raises") .. => ""
-      | ps => ", " ++ fnParamsText (some p.kind) ps
+      | ps => ", " ++ fnParamsText (some p.kind) ps inside
     let many := match p.kind with
       | .variadic => if named == "" && (tyText t).startsWith "*" then "* " else "*"
       | .keywords => keywordsMark
       | _ => ""
-    star ++ conv ++ many ++ named ++ tyText t ++ default ++ slash ++ rest
+    star ++ conv ++ many ++ named ++ (if inside then insideText t (tyText t) else tyText t) ++ default ++ slash ++ rest
 
 /-- The type of the errors that a function type with the parameters `ps` names, after
 `raises` and a space, if it names one. -/

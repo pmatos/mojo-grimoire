@@ -150,7 +150,7 @@ is only located and keeps nothing alive. Such a statement, and $`p\,\hat{}` in
 it, move nothing but what their index expressions transfer. An
 assignment to a part of a slot, such as an element, uses the
 slot that holds it, and one to an assigned part uses the variable and the
-parts above it; one through a reference uses the slots it may point
+parts above it; one of a value whose type is written there uses what the type names (`written`); one through a reference uses the slots it may point
 into, only those of the part it names when the reference is bound to
 a place. A declaration or an assignment defines the slot and the assigned
 parts below it, and never defines a part above it. The
@@ -245,7 +245,7 @@ MojoGrimoire.Elab.locatedUses 17197356724615662051
 
 MojoGrimoire.Elab.defs 11121463444171387015
 
-MojoGrimoire.Elab.usesStmt 13684826414611235066
+MojoGrimoire.Elab.usesStmt 3631790080443618170
 
 MojoGrimoire.Elab.movesStmt 5523884724617261580
 
@@ -299,7 +299,7 @@ MojoGrimoire.Elab.Slots.received 2236079014091174860
 
 MojoGrimoire.Elab.Slots.looksWith 5742230371044183914
 
-MojoGrimoire.Elab.Slots.passed 3637395856237963670
+MojoGrimoire.Elab.Slots.passed 11627320927407532076
 
 MojoGrimoire.Elab.namedList 6089147468791058051
 

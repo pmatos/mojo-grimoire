@@ -53,7 +53,7 @@ MojoGrimoire.Parse.countedTerm 15870383986499701487
 
 MojoGrimoire.Parse.countedArray? 3253208197688270053
 
-MojoGrimoire.Parse.listTerm 5718661281988098090
+MojoGrimoire.Parse.listTerm 17645636323756879228
 
 MojoGrimoire.Parse.unboundCallee 10619649295459565892
 

@@ -91,7 +91,7 @@ def liveStmt (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt) (after : Lis
   | .refDecl _ e => withHeld sl (union (bindUses sl e) after) after []
   | .assign p e =>
     if sl.isSlot p then
-      let live := union (union (uses sl e) (sl.above p)) (diff after (sl.defines p))
+      let live := union (union (uses sl e) (union (sl.above p) (sl.written e))) (diff after (sl.defines p))
       -- An old value that the value reads dies at the store, with the parts it holds.
       union (withHeld sl live after (sl.defines p))
         (if (uses sl e).contains p then heldBy sl [p] [] else [])

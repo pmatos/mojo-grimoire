@@ -176,7 +176,7 @@ def elabFun (prog : Program) (fd : FunDecl) (init : Bool := false) : FunDecl :=
   -- The parameter types in slotsOf and bodyEnv are separate lists.
   -- Share the actual environment before descending into leading loops.
   let base := (refreshed (slotsOf dying parts fd.params, env)).1
-  let slots := callSlots prog base env base body
+  let slots := { callSlots prog base env base body with callees := namedPlaces prog }
   let body := wholeDrops prog slots env dying body
   let out := outResult fd ++ (if init then paramSlots [.out] fd.params else [])
   let kept := slots.kept ++ out ++ paramParts [.out] fd.params parts

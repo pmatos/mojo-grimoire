@@ -68,7 +68,7 @@ than their operations (`keepBlock`). So each borrowed argument of the
 statement that is a temporary gets a hidden variable too, when the program can
 see its end: when its type is a struct, or an array or a list of such values.
 The same holds for the value that a statement leaves unused, as in
-`_ = T(1)`. Where nothing keeps such a variable, it dies as the unnamed value
+`_ = T(1)`, and always when the end of that value is a use of what its type names (`endUses`). Where nothing keeps such a variable, it dies as the unnamed value
 would. The arguments of a `print` with more than one, none a list literal, always get such variables: they die once
 the line is written, in the order of all that dies there, `var` parameters first and then the
 last made first.
@@ -101,6 +101,12 @@ are made explicit, `elabPlace` schedules cleanup for the point where each
 index is read. The temporaries are recorded the last made first, and
 declared in the order they are made.
 When that type holds pointers, they point to what the call was passed.
+:::
+
+:::readable MojoGrimoire.Elab.inTemp MojoGrimoire.Elab.readField
+*Rule: a field of a value in registers.* When one field is read of a temporary whose struct is `TrivialRegisterPassable`,
+and the field holds no pointer, the temporary is done with, and nothing that its type names is used:
+`V[origin_of(a)](raw=1).n` does not keep `a` alive. Of any other struct the value still has to end, which is a use of `a`.
 :::
 
 :::readable MojoGrimoire.Elab.orderShown MojoGrimoire.Elab.shownLast MojoGrimoire.Elab.countedShownLast MojoGrimoire.Elab.keepShownOrder MojoGrimoire.Elab.shownLast_eq_keepShownOrder
@@ -140,7 +146,7 @@ MojoGrimoire.Elab.keptTy 14480221612919325260
 
 MojoGrimoire.Elab.operandTemps 9365564272555907899
 
-MojoGrimoire.Elab.tempUnused 7688758466544231634
+MojoGrimoire.Elab.tempUnused 13983183656197938318
 
 MojoGrimoire.Elab.valueRootTy 4869138560894217009
 
@@ -154,7 +160,7 @@ MojoGrimoire.Elab.wrapTemp 11784863823954413892
 
 MojoGrimoire.Elab.intElemPlace 10330907777839933515
 
-MojoGrimoire.Elab.tempPlace 6308599881764820847
+MojoGrimoire.Elab.tempPlace 15479734304850025927
 
 MojoGrimoire.Elab.tempExpr 11664484124710298102
 
@@ -187,4 +193,8 @@ MojoGrimoire.Elab.countedShownLast 12301164158679997018
 MojoGrimoire.Elab.keepShownOrder 12174710476439563771
 
 MojoGrimoire.Elab.shownLast_eq_keepShownOrder 13219689574012982184
+
+MojoGrimoire.Elab.inTemp 13449405287005587154
+
+MojoGrimoire.Elab.readField 9128164873010854208
 ```

@@ -208,7 +208,8 @@ def typedQuestion (m : Name) (type : P Ty) (value : P Expr) (args : P (List Expr
     noArguments
     ask t (n :: alignment)
   else
-    let t ← if Check.layoutMethods.any (·.2 == m) then stackedType type else type
+    let t ← if Check.layoutMethods.any (·.2 == m) then layoutArgument <$> get <*> insideHolder true (stackedType type)
+      else asArgument true type
     expectSym "]"
     if m == Check.newMethod then
       expectSym "("

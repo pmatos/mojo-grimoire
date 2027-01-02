@@ -59,6 +59,35 @@ private def io : List String := ["from std.io import FileDescriptor", "from std.
 #guard prints ["a"] ["print(\"a\", file=BorrowedFileDescriptor[ImmStaticOrigin](unsafe_from_raw=RawFileDescriptor(1)))"]
 #guard rejected "noMatchingInit" ["print(\"a\", file=BorrowedFileDescriptor(unsafe_from_raw=RawFileDescriptor(1)))"]
 
+-- Inside the brackets of another type a view names its origin, which only the type of a parameter may leave open.
+private def takes (type : String) : List String := [s!"def f(x: {type}):", "    pass"]
+private def view : String := "BorrowedFileDescriptor"
+#guard rejected "typeMismatch" ["pass"] (takes s!"List[{view}]")
+#guard rejected "typeMismatch" ["pass"] (takes s!"Optional[{view}]")
+#guard prints [] ["pass"] (takes s!"List[{view}[_]]")
+#guard prints [] ["pass"] (takes "Optional[Pointer[Int, _]]")
+#guard rejected "typeMismatch" [s!"var x: Optional[{view}[_]] = None"]
+#guard rejected "typeMismatch" ["pass"] [s!"def f() -> List[{view}[_]]:", "    return []"]
+#guard rejected "invalidType" ["pass"] [s!"def f() -> {view}[_]:", "    return stdout"]
+#guard rejected "typeMismatch" [s!"f[{view}]()"] ["def f[T: AnyType]():", "    pass"]
+#guard rejected "typeMismatch" ["pass"] (s!"comptime V = {view}" :: takes "List[V]")
+#guard rejected "unknownVariable" ["var x: Optional[Pointer[Nope, _]] = None"]
+#guard rejected "noMatchingInit" [s!"print(size_of[{view}]())"] ["from std.sys import size_of"]
+#guard prints ["4"] [s!"print(size_of[{view}[ImmStaticOrigin]]())"] ["from std.sys import size_of"]
+
+-- A view whose brackets name a variable uses it where it is given to a call, and at its end unless registers hold it.
+private def named (struct : String) : List String := ["struct D:", "    def __init__(out self):", "        pass",
+  "    def __deinit__(deinit self):", "        print(\"del\")", s!"struct V[o: ImmOrigin]({struct}):", "    var n: Int",
+  "    def __init__(out self, n: Int):", "        self.n = n", "def f(v: V[_]) -> Int:", "    return v.n"]
+private def use (e : String) : List String := ["var a = D()", "print(\"start\")", e, "print(\"end\")"]
+#guard prints ["start", "del", "1", "end"] (use "print(f(V[origin_of(a)](1)))") (named "TrivialRegisterPassable")
+#guard prints ["del", "start", "1", "end"] (use "print(V[origin_of(a)](1).n)") (named "TrivialRegisterPassable")
+#guard prints ["del", "start", "end"] (use "_ = V[origin_of(a)](1)") (named "TrivialRegisterPassable")
+#guard prints ["start", "del", "end"] (use "_ = V[origin_of(a)](1)") (named "Movable")
+#guard prints ["start", "del", "end"] (use "var v = V[origin_of(a)](1)") (named "TrivialRegisterPassable")
+#guard rejected "uninitializedUse" ["var a = D()", "var b = a^", "print(f(V[origin_of(a)](1)))"] (named "TrivialRegisterPassable")
+#guard rejected "partiallyDestroyed" ["var a = D()", "var b = a^", "var v = V[origin_of(a)](1)"] (named "TrivialRegisterPassable")
+
 -- A default value and a constant may be an output.
 #guard prints ["a"] ["say(\"a\")"] (io ++ ["def say(t: String, to: BorrowedFileDescriptor = stdout):", "    print(t, file=to)"])
 #guard prints ["a"] ["print(\"a\", file=OUT)"]
