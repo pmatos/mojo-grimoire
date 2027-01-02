@@ -1,0 +1,12 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "lloF",
+    "hGlloF"
+  ],
+  "class": null,
+  "diagnostic": null,
+  "wrote": {
+    "a.txt": "hGlloF"
+  }
+}

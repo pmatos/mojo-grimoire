@@ -1,0 +1,9 @@
+{
+  "outcome": "finished",
+  "stdout": [],
+  "class": null,
+  "diagnostic": null,
+  "wrote": {
+    "a.txt": "Xbcdef\nY\n"
+  }
+}
