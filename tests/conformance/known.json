@@ -218,6 +218,19 @@
     "ownership/span_from_call_iadd_element": "D-0035",
     "ownership/span_from_call_iadd_free": "D-0035",
     "ownership/span_from_call_iadd_method": "D-0035",
-    "ownership/span_from_call_iadd_part": "D-0035"
+    "ownership/span_from_call_iadd_part": "D-0035",
+    "files/flush_makes_append": "D-0045",
+    "files/flush_then_raw": "D-0045",
+    "files/flush_other_number": "D-0045",
+    "files/flush_stdout_file": "D-0045",
+    "files/flush_truncated_under": "D-0045",
+    "files/flush_nothing_printed": "D-0045",
+    "files/flush_false_value": "D-0045",
+    "files/flush_read_position": "D-0045",
+    "files/flush_twice": "D-0045",
+    "files/flush_text_in_middle": "D-0045",
+    "files/flush_copy_then_handle": "D-0045",
+    "files/flush_number_one_position": "D-0045",
+    "files/flush_order": "D-0045"
   }
 }
