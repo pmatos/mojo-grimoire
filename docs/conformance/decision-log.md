@@ -396,3 +396,11 @@ Compiler bug, ruled on 2026-12-30 (#2504): the type
 `def[Int, Bool](Int) -> Int` is rejected as a second definition of the name `''`;
 the model accepts any number of parameters with no name.
 [The entry](decision-log-d0044.md).
+
+### D-0045: `print` with `flush=True` changes the file (provisional)
+
+The human ruled this a compiler bug on 2026-12-30 (#2509). `print` with
+`flush=True` and a file that is open for writing moves the file's position
+to its end and makes every later write append. In the model, `flush=True`
+leaves the position and the append flag alone.
+[The entry](decision-log-d0045.md).
