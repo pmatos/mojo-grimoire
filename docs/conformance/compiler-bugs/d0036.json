@@ -2,7 +2,7 @@
   "issue": 2509,
   "title": "`print` with `flush=True` moves the position of a file to its end and leaves the file in append mode",
   "ruled": "2026-12-30",
-  "decision_log": null,
+  "decision_log": "D-0036",
   "reference": {
     "release": "1.4.0.dev2026121305",
     "commit": "bc7fccf2"
@@ -10,7 +10,7 @@
   "reproducer": "def main() raises:\n    var f = open(\"a.txt\", \"rw\")\n    f.write(\"abcdef\")\n    _ = f.seek(1)\n    print(end=\"\", file=f, flush=True)\n    print(f.read(2))\n    _ = f.seek(0)\n    f.write(\"X\")\n    _ = f.seek(0)\n    print(f.read())\n",
   "compiler": "prints an empty line and `abcdefX`, at every level",
   "fixed": "prints `bc` and `Xbcdef`, as without `flush=True`: `flush=True` leaves the position and the append flag alone",
-  "model": "prints what the compiler prints (`System.flushFile`), until the departure has its entry in the decision log and a PR of its own changes the model. The probes `file-descriptors/xr_flush_*` show it",
+  "model": "prints what the compiler prints (`System.flushFile`), until a PR of its own changes the model under D-0036. The probes `file-descriptors/xr_flush_*` show it",
   "upstream": {
     "status": "unfiled",
     "draft": null,
@@ -23,7 +23,8 @@
   },
   "notes": [
     "2026-12-30: found by a probe that writes at a position after a print with `flush=True` (#2509). The flag was read with C's `fcntl` before and after the call.",
-    "2026-12-30: the human ruled it a compiler bug. `flush=True` leaves the position and the way to write alone. Rejected alternative: follow the compiler."
+    "2026-12-30: the human ruled it a compiler bug. `flush=True` leaves the position and the way to write alone. Rejected alternative: follow the compiler.",
+    "2027-01-02: entered in the decision log as D-0036. The reproducer ran again on the pin, at -O0 and -O3: the bug is there, and the program without `flush=True` prints `bc` and `Xbcdef`."
   ],
   "confirmation": {
     "status": "pending",
