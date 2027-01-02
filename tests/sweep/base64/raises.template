@@ -1,0 +1,7 @@
+from std.base64 import b16decode, b16encode, b64decode, b64encode
+
+
+def main() raises:
+#each
+    $body
+#end

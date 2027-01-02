@@ -176,14 +176,14 @@ def Args.call (a : Args ns prog args) (f : Name) (r l : Bool) (target : Option P
   match callSig prog f with
   | .error _ => checkExprAs prog r (.call f args) l target sc project
   | .ok declared => do
-    if let .place p :: rest := args then
-      resolve ns prog f (typePlace prog p)
-      typeFirst prog f (typePlace prog p) (rest.attach.map fun ⟨e, _⟩ => (e, typeArg prog e))
-    else resolve ns prog f
+    let first ← if let .place p :: rest := args then do
+        resolve ns prog f (typePlace prog p)
+        typeFirst prog f p (typePlace prog p) (rest.attach.map fun ⟨e, _⟩ => (e, typeArg prog e))
+      else do resolve ns prog f; pure id
     requireInPlace f args
     rejectHidden ns prog f (typeArgs prog args)
     let sig ← literalResult prog f declared args
-    invoke prog f sig args.length (ownArgs prog args)
+    first <| invoke prog f sig args.length (ownArgs prog args)
       (conflicts ns (calleeName f) sig.params args (sharedLocs prog f declared none args) (a.locs sig.params))
       (fun fit => do
         misfitsInTurn f sig.params (a.misfits fit f)

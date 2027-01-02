@@ -1,8 +1,9 @@
 import MojoGrimoire.Parse.Subset
 import MojoGrimoire.Interp.Run
+import MojoGrimoireTest.SourceText
 
 /-!
-Deep nesting of literals and calls that hold an error (#335, #1006). Each
+Deep nesting of literals and calls that hold an error (#335, #1006, #2474). Each
 program is checked in time linear in its depth: one that types an element once
 more at each level would not end here. Each verdict is the pinned compiler's
 for the same program at depth 64 (`tests/conformance/order/*_deep.mojo`).
@@ -65,5 +66,42 @@ private def moved : List String :=
 #guard rejects (moved ++ ["    def pick(ref self, var a: M) -> ref [self] M:", "        return self"])
   ["var l = List[M]()", "l.append(M(1))", "var p = M(1)", "var q = " ++ nest "l[0].pick(" "p" ")"]
   (· matches .implicitCopy _)
+
+/-- `Q`, built from an argument of the type `t`, `qi`, which takes it, and `H`, whose getter takes an `Int`. -/
+private def nested (t : String) : List String :=
+  ["struct Q(Movable):", "    var n: Int", s!"    def __init__(out self, a: {t}):", "        self.n = 1",
+    "def qi(var q: Q) -> Int:", "    return q.n",
+    "struct H(Movable):", "    var n: Int", "    def __init__(out self):", "        self.n = 1",
+    "    def __getitem__(self, i: Int) -> Int:", "        return i",
+    "    def me(self) -> Int:", "        return 0"]
+
+/-- What `main`, whose body is `body`, prints after the declarations `decls`. -/
+private def prints (decls body lines : List String) : Bool :=
+  runLines (decls ++ "def main():" :: body.map ("    " ++ ·)) == some (.finished lines)
+
+-- An argument of `String`, of an initializer, and of a literal passed to `len` after another element (#2474).
+#guard rejects ["def s(a: List[String]) -> Int:", "    return 1"] ["print(" ++ nest "s([String(" "nope" ")])" ++ ")"]
+  (· matches .unknownVariable _)
+#guard rejects ["def s(a: String) -> Int:", "    return 1"] ["print(" ++ nest "s(String(" "nope" "))" ++ ")"]
+  (· matches .unknownVariable _)
+#guard prints ["def s(a: String) -> Int:", "    return 1"] ["print(" ++ nest "s(String(" "1" "))" ++ ")"] ["1"]
+#guard rejects (nested "List[Int]") ["print(" ++ nest "qi(Q([" "True" "]))" ++ ")"] (· matches .noMatchingInit _)
+#guard rejects (nested "List[Int]") ["print(" ++ nest "qi(Q(" "True" "))" ++ ")"] (· matches .noMatchingInit _)
+#guard rejects [] ["print(" ++ nest "len([1, " "True" "])" ++ ")"] (· matches .noMatchingInit _)
+#guard prints [] ["print(" ++ nest "len([1, " "1" "])" ++ ")"] ["2"]
+#guard prints ["struct S(Movable):", "    var n: Int", "    def __init__(out self, n: Int):", "        self.n = n",
+    "    def __init__(out self, other: S):", "        self.n = other.n"]
+  ["var z = " ++ nest "S(" "1" ")", "print(z.n)"] ["1"]
+
+-- Such a chain in the index of a getter, and a literal in an index of an `Int`, a list and a tuple (#2474).
+#guard rejects (nested "List[Int]") ["var h = H()", "print(" ++ nest "h[qi(Q([" "True" "]))]" ++ ")"]
+  (· matches .noMatchingInit _)
+#guard prints (nested "Int") ["var h = H()", "print(" ++ nest "h[qi(Q(" "1" "))]" ++ ")"] ["1"]
+#guard ["%", "1 - %", "l[0][%]"].all fun x =>
+  prints (nested "Int") ["var a = 0", "var l = List[H]()", "l.append(H())",
+    "print(" ++ x.replace "%" (nest "a[[" "l[0].me()" "]]") ++ ")"] [if x == "1 - %" then "1" else "0"]
+#guard rejects [] ["var l: List[Int] = [1, 2]", "print(" ++ nest "l[[1, " "1" "]]" ++ ")"] (· matches .noMatchingInit _)
+#guard SourceText.InDeclaration.rejected
+  ("def main():\n    var t = (1, True)\n    print(" ++ nest "t[[" "0" ", 1]]" ++ ")\n") "valueAsType" "main"
 
 end MojoGrimoireTest.Check.NestedLiterals

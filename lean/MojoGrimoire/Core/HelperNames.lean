@@ -16,9 +16,16 @@ def suiteNames : List Name := ["TestSuite", "TestResult", "TestReport", "TestSui
 (#2055), which a text of the library declares too. -/
 def heldBackFunctions : List Name := ["keep", "black_box", "clobber_memory"]
 
-/-- The function that the text of `x`, one of these, calls for its instruction of the
+/-- The function that the text of `x`, one of `heldFunctions`, calls for its instruction of the
 machine, which compile-time code cannot run (`MojoGrimoire.Comptime.needsProcessor`). -/
 def heldInstruction (x : Name) : Name := "_instruction_of_" ++ x
+
+/-- The names of `std.base64` (#2511), which a text of the library declares
+(`MojoGrimoire.Parse.baseSources`). -/
+def baseNames : List Name := ["b64encode", "b64decode", "b16encode", "b16decode"]
+
+/-- The functions of the library whose texts call a `heldInstruction`. -/
+def heldFunctions : List Name := "b64encode" :: heldBackFunctions
 
 /-- The names of `std.benchmark.benchmark` (#2055): `run`, and what its report
 is made of. -/
@@ -97,7 +104,7 @@ def smallNames : List (Name × String) :=
     ["max_finite", "min_finite", "max_or_inf", "min_or_neg_inf", "inf", "neg_inf", "nan", "get_accum_type", "FPUtils"].map
       (·, "std.utils.numerics") ++
     [("Endian", "std.sys"), ("abort", "std.os"), ("getuid", "std.os"), ("PathLike", "std.os"), ("sep", "std.os"), ("dir_separator", "std.pathlib.path")] ++ randomNames.map (·, "std.random") ++
-    complexNames.map (·, "std.complex") ++ dynamicNames.map (·, "std.ffi") ++
+    complexNames.map (·, "std.complex") ++ baseNames.map (·, "std.base64") ++ dynamicNames.map (·, "std.ffi") ++
     spinLockNames.map (·, "std.utils.lock") ++ mutexNames.map (·, "std.experimental.sync.mutex")
 
 end MojoGrimoire.Core

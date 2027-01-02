@@ -2,6 +2,7 @@ import MojoGrimoire.Check.ArgLoad
 import MojoGrimoire.Check.Elems
 import MojoGrimoire.Check.Methods
 import MojoGrimoire.Check.Pass
+import MojoGrimoire.Check.TypedAhead
 
 /-!
 The order of the errors among the elements of a literal (#96 part 11, #335).

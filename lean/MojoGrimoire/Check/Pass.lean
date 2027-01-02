@@ -17,8 +17,7 @@ the function may change, and `var` copies it
 says (`MojoGrimoire.Check.Fit`). Each error has its phase
 (`CheckError.phase`). An error of the instantiation phase, in an argument
 of `range`, may be recorded instead of thrown (`lateErrors`), to keep the
-compiler's order of passes (#121). What a call types before its first argument is in
-`typeFirst`. A place passed as an argument is passed by its parameter's
+compiler's order of passes (#121). A place passed as an argument is passed by its parameter's
 convention (`passPlace`), and so is a call that returns a reference and
 is a located operand (`locOf`), passed to a `read`, `mut` or `ref`
 parameter or to `len`: it is not copied.
@@ -321,41 +320,6 @@ subscript read `late` is looked up only then (`lateGetter`), so a change that an
 ends no reference that it gives: `f(d[k], g(d))` runs `g` first. -/
 def passedLocs (prog : Program) (e : Expr) (os : List Place) (late : Bool) : CheckM (List Place) :=
   if late && getterCall prog e then lateLocs prog e else viewedLocs prog e os
-
-/-- What the compiler types of a call of `f` before it reads its first
-argument, a place: `recv` types that place, and `rest` the other
-arguments. The receiver of an in-place method that inference made is
-typed first, its indices included. A subscript `p[i]` of a struct, which
-inference makes the call `S.__getitem__(p, i)`, has its index typed
-against the getter's parameter first, as any subscript's is
-(`checkIndex`), so that an unknown name or a type that does not fit in it
-is reported before a use of `p` moved or uninitialized (#191), and so is
-an implicit copy in the index, or of a place it passes to a `var`
-parameter, which the compiler reports after the types. While copies are
-not checked (`copyChecks`), neither that copy nor a conversion
-that only a function name permits counts (`expectArg`), and a function's name converts as `nameConverts`
-says (#1398). Errors of a later pass do not count there, nor an index with no type here, such as a
-literal of `Int`s of the wrong length or of elements that do not fit, which
-the call reports later, nor a misfit when the getter takes another number of
-arguments, which the call reports (#1537). The state is left as it was. -/
-def typeFirst (prog : Program) (f : Name) (recv : CheckM Unit) (rest : List (Expr × CheckM Ty)) :
-    CheckM Unit := do
-  let s0 ← get
-  if inPlaceCall f then inTypePhase recv
-  else if let (some _, .ok sig) := (pairedCallee setterFor f, callSig prog f) then
-    try inTypePhase do
-      for (prm, a, t) in sig.params.drop 1 |>.zip rest do
-        let ty ← tryCatch t fun err => do
-          unless a matches .list .. && err matches .noMatchingInit _ do throw err
-          pure .unknown
-        unless ty == .unknown || sig.params.length != rest.length + 1 || viewsList ty prm.ty || a matches .funRef _ && nameConverts ty prm.ty do
-          -- What the origins in the two types are is known only once the call is (#1820).
-          unless alikeButOrigins ty prm.ty do expectArg (calleeFit f) prm.ty ty
-          if (← get).copyChecks && prm.conv == .owned && a matches .place _ &&
-              copyingOf prog ty != .implicit then
-            throw (CheckError.implicitCopy ty)
-    catch err => unless err matches .noMatchingInit .int do throw err
-  set s0
 
 /-- How a caller obtains an argument. An ordinary call retains an operand,
 including a borrowed integer literal. Collection literals retain their

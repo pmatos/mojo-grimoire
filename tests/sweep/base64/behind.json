@@ -1,0 +1,9 @@
+{
+  "note": "Probes of tests/sweep/base64/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
+  "behind": {
+    "base64/a_lit_f": 2501,
+    "base64/a_nonutf": 2501,
+    "base64/e_list_empty": 2501,
+    "base64/n_hidden": 2501
+  }
+}

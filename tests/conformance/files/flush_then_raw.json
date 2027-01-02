@@ -1,0 +1,13 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "7",
+    "hello",
+    "Y"
+  ],
+  "class": null,
+  "diagnostic": null,
+  "wrote": {
+    "a.txt": "hello\nY"
+  }
+}

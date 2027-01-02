@@ -175,11 +175,12 @@ invalidated, and the places changed as a whole so far in the current
 statement, in order, the phase and the stage of the flow phase, whether implicit
 copies are checked (`copyChecks`, cleared only while a value or a call's
 arguments are matched again, `copyLast`), whether a
-temporary origin argument is rejected (`strictOrigins`), whether the test
-of an `Int` or a list is rejected, where a constant test makes code dead
+temporary origin argument is rejected (`strictOrigins`), and the test
+of an `Int` or a list, where a constant test makes code dead
 (`folds`, #346), whether the literal being checked
-initializes a value where it stands, and builds each literal in it
-in its turn (`standing`, #1397), whether the operand
+initializes a value where it stands, building each literal in it
+in turn (`standing`, #1397), whether what is checked was typed `ahead`, in the type phase, and
+the literals in it `matched` (#2474), whether the operand
 checked is one of an operation that runs its late getters last (`slotted`), whether such a getter raises where nothing may
 (`owed`), what those that wait do (`deferred`),
 innermost last, and where those of this operation start (`slotFrom`), what the
@@ -204,6 +205,8 @@ structure State where
   copyChecks : Bool := true
   strictOrigins : Bool := false
   standing : Bool := false
+  ahead : Bool := false
+  matched : Bool := false
   slotted : Bool := false
   owed : Bool := false
   deferred : Array Waiting := #[]
@@ -273,19 +276,16 @@ def withStanding {α : Type} (b : Bool) (x : CheckM α) : CheckM α :=
 def withSlotted {α : Type} (b : Bool) (x : CheckM α) : CheckM α :=
   withFlag (·.slotted) ({ · with slotted := · }) b x
 
-/-- Runs a check of the flow stage `k` on a reachable path, in the
-flow phase from that stage onward. After
-every incoming path returns, the suffix is still typed but has no
-reachable ownership state to validate. -/
+/-- Runs a check of the flow stage `k` on a reachable path, in the flow phase from that stage onward.
+Once every path returns, the rest is typed but no state reaches it. -/
 def flowCheckAt (k : Stage) (check : CheckM Unit) : CheckM Unit := do
   let s ← get
   if s.live && s.phase == .flow && (k == .uses || s.stage == k) then check
 
-/-- Runs `check`, a check of a use in the flow phase (`flowCheckAt`). -/
+/-- Runs `check`, a check of a use in the flow phase. -/
 def flowCheck (check : CheckM Unit) : CheckM Unit := flowCheckAt .uses check
 
-/-- Rejects with `err`, an error of the stage `k` of the flow phase
-(`flowCheckAt`). -/
+/-- Rejects with `err` at the stage `k` of the flow phase. -/
 def flowThrowAt (k : Stage) (err : CheckError) : CheckM Unit := flowCheckAt k (throw err)
 
 /-- Rejects with `err`, the error of a use in the flow phase. -/
@@ -313,8 +313,7 @@ def inTypePhase {α : Type} (x : CheckM α) : CheckM α := do
 def instCheck (check : CheckM Unit) : CheckM Unit := do
   if (← get).phase == .inst then check
 
-/-- Rejects with `err`, an error of the instantiation phase in the body
-being checked, which comes before its calls. -/
+/-- Rejects with `err`, an error of the instantiation phase in the checked body. -/
 def instThrow (err : CheckError) : CheckM Unit := instCheck (throw err)
 
 /-- Records the event `e` in the instantiation phase, the latest first. -/
@@ -354,8 +353,7 @@ def throughTransfer : Place → Bool
   | .transferred _ => true
 
 /-- Whether the place `p` goes through an element of a place reached
-through `q^`, as `q^.l[0]` does: the compiler passes `q^` to the getter as
-a value that cannot be changed, unlike `q^.f` (#931). -/
+through `q^`, as `q^.l[0]` does: the getter takes `q^` as a value that cannot change, unlike `q^.f` (#931). -/
 def elementThroughTransfer : Place → Bool
   | .var _ | .deref .. | .transferred _ => false
   | .field p _ => elementThroughTransfer p

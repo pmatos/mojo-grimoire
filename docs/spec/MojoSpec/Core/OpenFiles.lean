@@ -74,11 +74,6 @@ lost. A write to a pipe that nobody can read is an error, which ends the program
 in a pipe is outside the subset, and so is a change of a file that the program has in its memory.
 :::
 
-:::readable MojoGrimoire.Core.System.flushFile
-*Definition: flushing a file.* A `print` with `flush=True` to a file that is open for writing makes the file one that
-appends: its position moves to the end, and all that is written later goes to the end.
-:::
-
 ```pins
 MojoGrimoire.Core.System.freeDescriptor 10909507313277215729
 
@@ -118,5 +113,4 @@ MojoGrimoire.Core.overwrite 3912827730881489914
 
 MojoGrimoire.Core.System.write 8902600749308915536
 
-MojoGrimoire.Core.System.flushFile 17114533432475179737
 ```

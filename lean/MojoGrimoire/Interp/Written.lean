@@ -81,11 +81,12 @@ def writtenParts (env : Env) (operand : Expr → EvalM Operand) (load : Operand 
   let written (sep stop : String) := (layout.getD {}).text sep stop parts
   pure (written, vs)
 
-/-- The descriptor that a `print` writes to, and whether it flushes it, given what an argument
-that says so gave (`MojoGrimoire.Parse.outputSource`): 1 where none does. -/
-def Written.output : Option Written → Nat × Bool
-  | some (.inr (.struct _ [(_, .int d), (_, .bool flush)], _)) => (numberOf d, flush)
-  | _ => (1, false)
+/-- The descriptor that a `print` writes to, given what an argument that says so gave
+(`MojoGrimoire.Parse.outputSource`): 1 where none does. Whether it is flushed changes nothing, since nothing is
+held back. -/
+def Written.output : Option Written → Nat
+  | some (.inr (.struct _ ((_, .int d) :: _), _)) => numberOf d
+  | _ => 1
 
 /-- Writes the arguments of a `print` as a line (`writeLine`), with
 a space between them and a line feed after the last where no argument gives these. Gives
@@ -95,10 +96,7 @@ def writtenLine (env : Env) (operand : Expr → EvalM Operand) (load : Operand �
   let (layout, args) := splitLayout args
   let layout := layout.getD {}
   let vs ← writtenArgs env operand load args call
-  let (d, flush) := Written.output (layout.output.bind (vs[·]?))
-  let flush := flush || (Written.output (layout.flush.bind (vs[·]?))).2
-  writeLine call d ((layout.order (.inl " ") (.inl "\n") vs).map Written.value)
-  if flush then discard (onSystem fun s => .done ((), s.flushFile d))
+  writeLine call (Written.output (layout.output.bind (vs[·]?))) ((layout.order (.inl " ") (.inl "\n") vs).map Written.value)
   pure vs
 
 /-- Ends a `print`, a `String` or a `write` that gives `v` once its text is written. The values that its

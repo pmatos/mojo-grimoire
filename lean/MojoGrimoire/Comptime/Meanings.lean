@@ -65,6 +65,8 @@ structure Scope where
   wrap : List Stmt → List Stmt := id
   next : List Stmt := []
   static : Bool := false
+  /-- Whether the index around it has been read at compile time before (`computedIndex?`). -/
+  reread : Bool := false
   facts : List Claim := []
   /-- The claims known before others of `facts` came, each with the number of names then. -/
   before : List (Nat × List Claim) := []
