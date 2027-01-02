@@ -117,9 +117,9 @@ def dtypeSource (named : List Name) : String :=
     if named.contains "_from_str" then namedSource else ""
 
 /-- Whether the tokens name what a text of the library declares for vectors of any type and any number of
-lanes: that of `std.complex` (#2507) or of `vectorMemoryNames` (#2512). -/
+lanes: that of `std.complex` (#2507), of `vectorMemoryNames` (#2512) or of `numberHelperNames` (#2513). -/
 def usesAnyVector (toks : List Token) : Bool := toks.any fun t => match t.tok with
-  | .ident x => complexNames.contains x || vectorMemoryNames.contains x
+  | .ident x => complexNames.contains x || vectorMemoryNames.contains x || numberHelperNames.any (·.2.contains x)
   | _ => false
 
 /-- Whether the tokens hold a `DType` elsewhere than as `DType.int8` in the

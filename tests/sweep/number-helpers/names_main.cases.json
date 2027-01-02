@@ -1,0 +1,4 @@
+{"template": "main.template", "cases": [
+{"name": "x_log2e", "statements": ["print(log2e, log2e * 2, Float32(log2e))"], "outcome": "finished", "stdout": ["1.4426950408889634 2.8853900817779268 1.442695"]},
+{"name": "x_log2e_type", "statements": ["var x: Float32 = log2e", "print(x)"], "outcome": "finished", "stdout": ["1.442695"]}
+]}

@@ -69,11 +69,11 @@ where the program is. This semantics leaves it open, and writes `?.mojo`. That o
 :::
 
 ```pins
-MojoGrimoire.Parse.smallSource 10426768931942325147
+MojoGrimoire.Parse.smallSource 2731419439116756918
 
 MojoGrimoire.Parse.besideTypes 8716083775224229678
 
-MojoGrimoire.Parse.smallTokens 12104433854404730133
+MojoGrimoire.Parse.smallTokens 607014047439137199
 
 MojoGrimoire.Parse.unwrittenName 3460545662315623382
 

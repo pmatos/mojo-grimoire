@@ -97,6 +97,10 @@ same way: `smallSource` declares each as a text in the language.
   are texts too. A load or a store is a loop over the lanes, which calls a `heldInstruction`
   when there is more than one, since the compiler has no such instruction at compile time. A false
   `assume` is outside the subset, as it has no defined result.
+- `iota`, `FastDiv` and the other number helpers (`NumberHelperSource`, #2513,
+  [their rule](../../tests/sweep/number-helpers/README.md)) are texts too. In memory `iota` counts in blocks as long as a
+  vector register, which shows where floating-point numbers are no longer exact, so its text has the registers
+  of the plain processor. `FastDiv` has the wrong quotients of the pin for 8 and 16 bits.
 - `x.as_bytes[endian=e]()` and `T.from_bytes[endian=e](bs)` are operations on
   vectors. The order is a number in the operation's name, which compile-time code
   works out when it is a parameter (`byteOrderCallee`).

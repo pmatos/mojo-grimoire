@@ -32,7 +32,7 @@ and `Deque` from `deque`. `Variant`,
 `std.collections.optional`, which declare all of these but `List`, may stand
 for them. It may also name the functions of `std.math`, `std.testing`,
 `std.bit`, `std.itertools`, `std.sys`, `std.os` and `std.time` that the section on types of the
-library lists, the constants `pi`, `tau` and `e` of `std.math`, `bitcast`,
+library lists, the constants `pi`, `tau` and `e` of `std.math`, `log2e` of `std.math.constants`, `bitcast`,
 `pack_bits`, the owners of memory, `MaybeUninit`, `Layout`, `alloc`, `dealloc`, the pointers, such as
 `OpaquePointer`, and the functions on memory of `std.memory`, the same and `unsafe_alloc` of
 its inner modules, such as `std.memory.alloc`, `vectorize` of `std.algorithm` and of
@@ -95,7 +95,7 @@ and of its constants whose value is a literal.
 :::readable MojoGrimoire.Parse.mathConstants MojoGrimoire.Parse.writtenConstants MojoGrimoire.Parse.withConstants MojoGrimoire.Parse.declaredOutside MojoGrimoire.Parse.boundConstants MojoGrimoire.Parse.bindsName
 *Rule: the constants of the library.* `pi`, `tau` and `e` are floating-point
 literals of $`\pi`, $`2\pi` and $`\mathrm{e}`, so they take the type that their
-place asks for. Those of `std.io.file` and `std.stat` stand for the values that the section on the constants of files
+place asks for. So is `log2e` of `std.math.constants`, the logarithm of $`\mathrm{e}` to the base 2, which `std.math` does not have. Those of `std.io.file` and `std.stat` stand for the values that the section on the constants of files
 gives. No constant can change. A file that also gives such a name to a variable, a parameter
 or a field declares the constant as one of its own, which the other name hides. A constant or a method of a struct hides it
 only as a member of that struct, and one inside a function only in that function, also when the function stands on one line. A declaration of the name for the whole file is a `duplicate`.
@@ -156,7 +156,7 @@ MojoGrimoire.Parse.withBuildImports 17276118153203530300
 
 MojoGrimoire.Parse.setCalls 8603009428230696015
 
-MojoGrimoire.Parse.modelled 5662272232293577520
+MojoGrimoire.Parse.modelled 17786459332097199102
 
 MojoGrimoire.Parse.memoryOwn 1829562043275103188
 
@@ -178,7 +178,7 @@ MojoGrimoire.Parse.namesNoTraits 7311443093159088134
 
 MojoGrimoire.Parse.opaqueImports 12333020448051110341
 
-MojoGrimoire.Parse.writtenConstants 9658960689757851842
+MojoGrimoire.Parse.writtenConstants 15032011870767888843
 
 MojoGrimoire.Parse.declaredOutside 4788520424031379284
 ```

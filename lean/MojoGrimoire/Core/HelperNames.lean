@@ -36,6 +36,14 @@ def hintNames : List Name := ["likely", "unlikely", "expect", "assume"]
 /-- The types of the fields of `PrefetchOptions` (#2512). -/
 def prefetchParts : List Name := ["PrefetchRW", "PrefetchLocality", "PrefetchCache"]
 
+/-- The functions that count, multiply and scale numbers and `FastDiv` (#2513), which a text of the
+library declares (`MojoGrimoire.Parse.numberHelperSources`), by a module that has them. -/
+def numberHelperNames : List (String × List Name) :=
+  [("std.math", ["iota", "logb", "mulhi", "mulwide", "recip", "scalb", "ulp"]),
+   ("std.math.polynomial", ["polynomial_evaluate"]),
+   ("std.math.uutils", ["ualign_down", "ualign_up", "uceildiv", "udivmod", "udivmod_unchecked", "ufloordiv", "umod"]),
+   ("std.bit.mask", ["is_negative", "splat"]), ("std.utils.fast_div", ["FastDiv"])]
+
 /-- The functions of the library whose texts call a `heldInstruction`. -/
 def heldFunctions : List Name := "b64encode" :: vectorMemoryNames ++ heldBackFunctions
 
@@ -117,6 +125,7 @@ def smallNames : List (Name × String) :=
       (·, "std.utils.numerics") ++
     [("Endian", "std.sys"), ("abort", "std.os"), ("getuid", "std.os"), ("PathLike", "std.os"), ("sep", "std.os"), ("dir_separator", "std.pathlib.path")] ++ randomNames.map (·, "std.random") ++
     complexNames.map (·, "std.complex") ++ baseNames.map (·, "std.base64") ++
+    numberHelperNames.flatMap (fun (m, xs) => xs.map (·, m)) ++
     (vectorMemoryNames ++ hintNames ++ prefetchParts).map (·, "std.sys.intrinsics") ++ dynamicNames.map (·, "std.ffi") ++
     spinLockNames.map (·, "std.utils.lock") ++ mutexNames.map (·, "std.experimental.sync.mutex")
 
