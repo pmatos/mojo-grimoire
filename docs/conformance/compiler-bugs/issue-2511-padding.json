@@ -1,0 +1,33 @@
+{
+  "issue": 2511,
+  "title": "`b64decode` ignores everything after an `=`, and takes an `=` in the wrong place as a value",
+  "ruled": null,
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "from std.base64 import b64decode\n\n\ndef main() raises:\n    print(b64decode(\"YQ==$$$$\"))\n    print(b64decode(\"YQ==YWJj\"))\n    print(b64decode(\"Y=Jj\"))\n",
+  "compiler": "prints `[97]`, `[97]` and `[96, 2, 99]` at the default level and at -O0",
+  "fixed": "raises for each text: nothing but white space may follow the padding, and an `=` may stand only in the last two places",
+  "model": "does what the pin does (`Parse/BaseSource.lean`); the probes are `base64/d_pad_ends`, `base64/d_pad_then_bad` and `base64/d_pad_early`",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] `b64decode` ignores everything after an `=` and accepts an `=` in the wrong place\n\n### Bug description\n\nThe documentation of `b64decode` says that it raises when the input has a character outside the base64 alphabet that is no white space. Once a group of four characters ends in `=`, the rest of the input is not looked at, so such characters, or more encoded data, are dropped without an error. An `=` in the first or the second place of a group counts as the value 0.\n\n### Steps to reproduce\n\n```mojo\nfrom std.base64 import b64decode\n\n\ndef main() raises:\n    print(b64decode(\"YQ==$$$$\"))\n    print(b64decode(\"YQ==YWJj\"))\n    print(b64decode(\"Y=Jj\"))\n```\n\nRun `mojo run repro.mojo`.\n\n### Expected behavior\n\nEach call raises. Data after the padding and a misplaced `=` are signs of a damaged input, and RFC 4648 (section 3.3) has a decoder reject characters outside the alphabet.\n\n### Actual behavior\n\n```\n[97]\n[97]\n[96, 2, 99]\n```\n\nIt is the same with `-O0`.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`.\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [
+      "https://github.com/modular/modular/issues/7169"
+    ],
+    "notes": "2027-01-02: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. Modular's issues were searched for `base64` that day: modular/modular#7169, open, asks for a lenient decode of text without padding, and no issue reports this."
+  },
+  "notes": [
+    "2027-01-02: found by the probes of Base64 (#2511). The reproducer was run on the pin, at the default level and at -O0."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "not ruled yet; the model follows the pin"
+  }
+}

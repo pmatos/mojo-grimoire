@@ -88,6 +88,10 @@ same way: `smallSource` declares each as a text in the language.
   with a `DType` as a parameter, so that a parameter of the program works in their
   brackets too. `Endian` is an `enum`, which is completed apart from those of the
   program (`completeCases`), since the program is completed before.
+- `std.base64` (`BaseSource`, #2511, [its rule](../../tests/sweep/base64/README.md)) is four
+  such texts. `b64encode` calls a `heldInstruction` for each group of bytes, since the
+  compiler cannot evaluate it at compile time. `b64decode` stops at an `=` in silence, as the
+  pin does; both are [drafts of bugs](../conformance/compiler-bugs/issue-2511-padding.json).
 - `x.as_bytes[endian=e]()` and `T.from_bytes[endian=e](bs)` are operations on
   vectors. The order is a number in the operation's name, which compile-time code
   works out when it is a parameter (`byteOrderCallee`).
