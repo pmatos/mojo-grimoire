@@ -147,16 +147,17 @@ def writableArg (prog : Program) (construct : Bool) (e : Expr) (value : CheckM T
   checkWriters prog t
 
 /-- Checks the types of the `sep` and the `end` among the arguments `args`,
-in the order of the parameters: `print` takes a String or a literal, and
-`String`, when `construct`, a literal alone (#1740). -/
+in the order of the parameters: `print` takes any text, a view too, and
+`String`, when `construct`, only one that the program holds from its start (#1740, #2504). -/
 def checkLayout (prog : Program) (construct : Bool) (args : List Expr) : CheckM Unit := do
   let (some l, given) := splitLayout args | return
   for i in [l.sep, l.stop] do
     if let some e := i.bind (given[·]?) then
       match construct, ← operandTy.argumentTy prog e with
       | _, some (.str _) | false, some .string => pure ()
-      | true, _ => throw (.noMatchingInit .string)
-      | false, t => throw (.typeMismatch .string (t.getD .unknown))
+      | false, some (.listIter (.struct "$text") _) => pure ()
+      | _, t => unless t == some staticText do
+        throw (if construct then .noMatchingInit .string else .typeMismatch .string (t.getD .unknown))
 
 /-- The pointer whose text the operand `e` is (`pointerText`), and any other operand itself. -/
 def shownPointer (e : Expr) : Expr :=

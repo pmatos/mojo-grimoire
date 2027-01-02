@@ -1,0 +1,11 @@
+{"template": "whole.template", "cases": [
+{"name": "fw_nested_pair", "statements": ["def main():\n    def f[w: Int]() where (w > 0, \"low\"): print(w)\n    f[3]()\n"], "outcome": "finished", "stdout": ["3"]},
+{"name": "fw_nested_else", "statements": ["def main():\n    def f[w: Int]() where w > 0 else \"low\": print(w)\n    f[3]()\n"], "outcome": "finished", "stdout": ["3"]},
+{"name": "fw_nested_two", "statements": ["def main():\n    def f[w: Int]() where w > 0 where w > 1: print(w)\n    f[3]()\n"], "outcome": "finished", "stdout": ["3"]},
+{"name": "fw_nested_two_false", "statements": ["def main():\n    def f[w: Int]() where w > 0 where w > 1: print(w)\n    f[1]()\n"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "invalid call to 'f': violated constraint"},
+{"name": "fw_line_constant_joined", "statements": ["comptime K = \"a\" +\n\"b\"\ndef main(): print(K)\n"], "outcome": "finished", "stdout": ["ab"]},
+{"name": "fw_line_constant_text", "statements": ["comptime K =\n\"a\"\ndef main(): print(K)\n"], "outcome": "finished", "stdout": ["a"]},
+{"name": "fw_line_member_text", "statements": ["struct S:\n    comptime K = \"a\" +\n    \"b\"\ndef main(): print(S.K)\n"], "outcome": "finished", "stdout": ["ab"]},
+{"name": "fw_unknown_name_argument", "statements": ["def app(f: def(Int) -> Nope) -> Int: return 2\ndef main(): print(\"ok\")\n"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'Nope'"},
+{"name": "fw_first_error_else", "statements": ["def f[g: def[w: Int](Int) thin -> Int where w > 0](): print(g[0](\"a\"))\ndef k[w: Int](x: Int) -> Int: return w * x\ndef main(): f[k]()\n"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "violated constraint"}
+]}

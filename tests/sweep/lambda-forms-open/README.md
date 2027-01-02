@@ -33,6 +33,12 @@ This rule explains the recorded result of every probe in this folder.
      (`fp_trait_impl_brackets_for_some`).
    - `ref Int` is not such a parameter: `def(ref Int)` takes `k(ref n: Int)`, and
      `def[o: Origin](ref[o] Int)` does not, nor the reverse (`fp_ref_origin_*`).
+   - An origin in brackets is a written parameter, and the `_` of a pointer is a hidden one. So
+     `k[o: Origin](p: Pointer[Int, o])` fits `def(Pointer[Int, _])`, and with two pointers only when
+     `o` is that of the first one (`og_named_then_hidden`, `og_hidden_then_named`). `Origin` stands for two
+     parameters, whether the pointer may change its target and the origin. Those of `[o: Origin, u: Origin]` are
+     in another order than those of two `_`, and do not fit them (`og_two_named`), unless they stand before `//`
+     (`og_two_named_inferred`). A value in brackets counts in the same order (`og_*value*`).
    - `k[3]` of `k[n: Int](x: Some[K])` leaves the open one, and fits
      `def(Some[K])` (`fp_partial_hidden*`). It fits no `var` (`fp_hidden_bound_in_var`).
 4. **They cannot be given in brackets by a call**: `arityMismatch` when the type has only open
@@ -66,8 +72,12 @@ predicted by points 1 and 3 before it ran: 40 of 40 programs agree, and 16 are r
 
 The model follows the rule. `behind.json` lists what it still gets wrong:
 
-- An origin among the parameters: `fp_origin_*`, `fp_mut_pointer`, `fp_ref_origin_*`. The model has the
-  origin of a function's parameter in its signature and none in a function type.
-- `fp_own_where_open` (the `where` of a struct with open parameters), `fp_result_of_hidden` (`type_of(x)` as
-  the result), `fp_comptime_name_params` (a constant with parameters whose value is a function type) and
-  `fp_nested_thin_names` (the names in a function type inside another one).
+- An origin that is not the only written parameter, or not the first: `og_two_named_both`, `og_two_named_inferred`,
+  `og_named_type_hidden_fun`, `og_*value*`. The model reads an origin in brackets as `_`, and marks a function type
+  where the two differ as outside the subset.
+- `fp_ref_origin_*`: for the same reason `ref` and `ref[o]` are one type to the model.
+- `og_span_named`: a view never gives its origin to a parameter `o: Origin`, as in a call
+  ([origins](../origins/README.md)).
+- `fp_comptime_name_params`, `og_constant_with_value`: a constant with parameters whose value is a function type.
+
+All wait under #2501.

@@ -123,7 +123,7 @@ The model follows the rule. `behind.json` lists what it still gets wrong:
 - `ch_assoc*`, `ch_closure_of_plain_branch`: a compiler bug,
   [D-0036](../../../docs/conformance/decision-log-d0036.md). The model accepts these programs, so they wait for #177.
 - `ch_hold_span`, `ch_hold_pointer`: a closure would have to keep alive what a view that it holds leads to. The model
-  marks such a program as outside the subset, and has only the `StringSpan`.
-- `ch_mem_map`, `ch_reg_map`, `ch_iter_map_mem`: `map` over a closure that holds a variable is
-  `noMatchingInit`, also when the closure changes nothing.
-- `ch_in_field`: another class for a type parameter of a struct that two traits bound.
+  marks such a program as outside the subset, and has only the `StringSpan`. Under #2501.
+- `ch_map_imm`: `map` over a closure that refers to a variable is `noMatchingInit`, where one that holds it
+  by `var` works. `ch_map_untyped`: another class for a `lambda` without types there. Under #2501.
+- `ch_in_field`: another class for a type parameter of a struct that two traits bound. Under #2501.

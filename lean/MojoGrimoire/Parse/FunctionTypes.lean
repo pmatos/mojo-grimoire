@@ -78,19 +78,20 @@ def functionTrait : Ty → Name
       (if r == .noneType then "" else " -> " ++ Print.tyText r)
   | t => Print.tyText t
 
-/-- Reads the claims after each `where` that is next, with `value`. A claim may stand in
-parentheses with a message, a string literal, and a text may stand after `else`:
-only the message of an error shows them. -/
+/-- Reads the claims after each `where` that is next, with `value`. A claim may have one message,
+a string literal: in parentheses with it, or after `else`. Only the text of an error shows it. -/
 def claimsOf (value : P Expr) : Nat → P (List Expr)
   | 0 => fail "too many claims"
   | n + 1 => do
     unless ← acceptKw "where" do return []
     let literal := "the message in a 'where' clause must be a string literal"
-    let c ← match ← value with
-      | .call "$tuple" [c, .str _] => pure c
+    let (c, told) ← match ← value with
+      | .call "$tuple" [c, .str _] => pure (c, true)
       | .call "$tuple" _ => fail literal
-      | c => pure c
-    if ← acceptKw "else" then unless (← value) matches .str _ do fail literal
+      | c => pure (c, false)
+    if ← acceptKw "else" then
+      if told then fail "a 'where' clause takes at most one message"
+      unless (← value) matches .str _ do fail literal
     return c :: (← claimsOf value n)
 
 /-- The text of the function type that the tokens `ts` after its `def` say, which has brackets or a

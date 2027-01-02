@@ -59,10 +59,15 @@ condition does not hold fits nothing. Two that fit equally well are `ambiguousCa
 if one condition says more than the other.
 :::
 
+:::readable MojoGrimoire.Comptime.refuseDefaults
+*Rule: a `lambda` is not of the type of another function.* With `def f[F: def(Int) -> Int](v: Int, g: F = lambda a: a + 1)`,
+the call `f[type_of(h)](4, h)` runs `h`, and `f[type_of(h)](4)` is `typeMismatch`.
+:::
+
 ```pins
 MojoGrimoire.Comptime.use 17370157483386227986
 
-MojoGrimoire.Comptime.callOpen 8757646346394814963
+MojoGrimoire.Comptime.callOpen 4822649298888885566
 
 MojoGrimoire.Comptime.methodOpen 1291650511942733381
 
@@ -77,4 +82,6 @@ MojoGrimoire.Comptime.misfits 5621092272719452439
 MojoGrimoire.Comptime.checkArgument 12559064011431382100
 
 MojoGrimoire.Comptime.isWritten 53582340196804963
+
+MojoGrimoire.Comptime.refuseDefaults 1162654852684312446
 ```

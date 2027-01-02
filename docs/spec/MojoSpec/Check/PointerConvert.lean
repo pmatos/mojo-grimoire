@@ -72,7 +72,8 @@ pointer type for $`T` in two cases:
 - the second can only read, and both have the same origin.
 
 So one conversion may add places to the origin or give up changing the target,
-but not both. An untracked origin converts to every origin. Only an origin of
+but not both. A parameter `Pointer[T, _]` of a function type leaves the origin to the argument, and takes any; one with
+`MutPointer` needs a pointer that can change its target. An untracked origin converts to every origin. Only an origin of
 any value takes one of any value. A pointer converts to one of any origin, but a view never does, unless its
 own origin is that of any value or of memory that never changes.
 
@@ -143,7 +144,7 @@ MojoGrimoire.Check.originWithin 7312808519601649271
 
 MojoGrimoire.Check.originConverts 13214463402252703036
 
-MojoGrimoire.Check.pointerConverts 8725821692776410214
+MojoGrimoire.Check.pointerConverts 7670641548554520005
 
 MojoGrimoire.Check.pointerGiven 1406990713702653159
 

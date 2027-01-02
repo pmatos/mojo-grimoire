@@ -17,9 +17,9 @@ names a constant or a parameter that is one. The type `IntLiteral` leaves a para
 open, so its name alone is `invalidType`, as those of the other types of literals are.
 :::
 
-:::readable MojoGrimoire.Comptime.boundsOf
+:::readable MojoGrimoire.Comptime.appliedBound? MojoGrimoire.Comptime.boundsOf
 *Definition: bounds of a type parameter.* They are the traits after its `:`. A bound may be a
-constant that names several traits.
+constant that names several traits, and one with parameters in brackets, `F: L[Int]`.
 :::
 
 :::readable MojoGrimoire.Comptime.paramTy
@@ -31,7 +31,9 @@ A constant may name either.
 ```pins
 MojoGrimoire.Comptime.typeOrTraits? 5088641921437410320
 
-MojoGrimoire.Comptime.boundsOf 4054138674746791987
+MojoGrimoire.Comptime.boundsOf 3891913342063972135
 
-MojoGrimoire.Comptime.paramTy 6149511370660629209
+MojoGrimoire.Comptime.paramTy 2590198486567927966
+
+MojoGrimoire.Comptime.appliedBound? 15784539341026686383
 ```

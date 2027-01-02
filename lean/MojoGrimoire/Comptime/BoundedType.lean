@@ -10,6 +10,25 @@ namespace MojoGrimoire.Comptime
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
+/-- The text of the function type `s`, which is not `thin`, as one that is. -/
+def thinText (s : String) : String :=
+  let step := fun ((d, done, out) : Nat × Bool × List Char) (c : Char) =>
+    if done then (d, done, c :: out)
+    else if c == '(' then (d + 1, false, c :: out)
+    else if c == ')' && d == 1 then (0, true, "niht ".toList ++ c :: out)
+    else if c == ')' then (d - 1, false, c :: out)
+    else (d, false, c :: out)
+  String.ofList (s.toList.foldl step (0, false, [])).2.2.reverse
+
+/-- The function type whose trait has the name `k`. -/
+def traitType? (k : Name) : Option Ty := do
+  guard (isFunctionTrait k)
+  let toks ← (Parse.lex (thinText k)).toOption
+  let (t, _) ← ((Parse.annotation (10 * toks.length + 100)).run (Parse.textState k toks)).toOption
+  match t with
+  | .fn .. => some (Ty.substStructs [("Never", neverType)] t)
+  | _ => none
+
 /-- The type parameter `t` of the declaration `g` with the bounds `bs` as a
 type of which only the bounds are known: it is made as `Defaultable` and the
 initializers that its traits ask for say. -/

@@ -18,25 +18,6 @@ namespace MojoGrimoire.Comptime
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 
-/-- The text of the function type `s`, which is not `thin`, as one that is. -/
-def thinText (s : String) : String :=
-  let step := fun ((d, done, out) : Nat × Bool × List Char) (c : Char) =>
-    if done then (d, done, c :: out)
-    else if c == '(' then (d + 1, false, c :: out)
-    else if c == ')' && d == 1 then (0, true, "niht ".toList ++ c :: out)
-    else if c == ')' then (d - 1, false, c :: out)
-    else (d, false, c :: out)
-  String.ofList (s.toList.foldl step (0, false, [])).2.2.reverse
-
-/-- The function type whose trait has the name `k`. -/
-def traitType? (k : Name) : Option Ty := do
-  guard (isFunctionTrait k)
-  let toks ← (lex (thinText k)).toOption
-  let (t, _) ← ((annotation (10 * toks.length + 100)).run (textState k toks)).toOption
-  match t with
-  | .fn .. => some (Ty.substStructs [("Never", neverType)] t)
-  | _ => none
-
 /-- The name in such a trait of the parameter `p`, the one at `i` of the function type. -/
 def traitParam (i : Nat) (p : Formal) : Name :=
   let x := if p.name == "" then s!"a{i}" else bareName p.name
@@ -86,7 +67,7 @@ def fits (want have_ : Ty) : Bool :=
     ps.length == qs.length && resultConverts (result qs r') (result ps r) &&
       rootsConvert (qs.map (·.2.1)) (ps.map (·.2.1)) (result qs r') (result ps r) &&
       (effect == effect' && raised == raised' || (effect == .mayRaise && effect' == .plain)) &&
-      (ps.zip qs).all fun ((x, c, t), (y, c', t')) => keywordsAgree x y && t == t' && conv c c' &&
+      (ps.zip qs).all fun ((x, c, t), (y, c', t')) => keywordsAgree x y && sameShape t t' && conv c c' &&
         (c == c' || (typeFormal x).kind != .variadic)
   | _, _ => false
 

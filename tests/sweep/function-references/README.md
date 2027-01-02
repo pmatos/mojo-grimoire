@@ -165,8 +165,7 @@ All steps of the loop are done, and the model follows the rule. [behind.json](be
 the probes on which it disagrees, each under the issue that it waits for:
 
 - two arguments of one origin that the type of a function names (`val_oz_*`), the origin of a
-  text in a type (`val_or_n`), a pointer parameter in the type of a bracket parameter
-  (`vo_brk_p`), `ImmOpaquePointer[_]` (`vt_*_opq`), a struct with an origin given to a function that a
+  text in a type (`val_or_n`), `ImmOpaquePointer[_]` (`vt_*_opq`), a struct with an origin given to a function that a
   variable holds (`vt_own4`), and the origin of a list, `s.origin` (`vt_res1`), under #2501;
 - `f if True else g` in a constant, for functions with a hidden parameter (`vo_cti_*`), under #2501;
 - a function whose result lies in one element, as the value of a type that names the whole array (`el_array_whole`), under #2501;
