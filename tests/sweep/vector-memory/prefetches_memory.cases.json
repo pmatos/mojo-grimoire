@@ -1,0 +1,4 @@
+{"template": "memory.template", "cases": [
+{"name": "o_use", "statements": ["prefetch[PrefetchOptions().for_write().low_locality()](p)", "comptime o = PrefetchOptions().for_read().no_locality().to_data_cache()", "prefetch[o](p)", "prefetch(p)"], "outcome": "finished", "stdout": ["[10, 11, 12, 13, 14, 15, 16, 17] [True, False, True, False] [1, 2, 3, 4]"]},
+{"name": "o_use_part", "statements": ["prefetch[PrefetchRW.read](p)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'prefetch': 'prefetch' parameter 'params' has 'PrefetchOptions' type, but value has type 'PrefetchRW'"}
+]}

@@ -124,6 +124,8 @@ then hold for them too.
 
 {includeReadable "." MojoGrimoire.Parse.BaseSource "Base64 and Base16" MojoSpec.Parse.BaseSource (level := 1)}
 
+{includeReadable "." MojoGrimoire.Parse.VectorMemorySource "Masked and strided memory access" MojoSpec.Parse.VectorMemorySource (level := 1)}
+
 {includeReadable "." MojoGrimoire.Parse.LockSource "Locks" MojoSpec.Parse.LockSource (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.LoggerSource "The logger" MojoSpec.Parse.LoggerSource (level := 1)}

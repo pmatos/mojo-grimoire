@@ -18,14 +18,16 @@ functions of `std.benchmark` that hold a value back, `run` and `Bench` of
 test of `std.testing.prop`. A text in the language
 declares each of them in a program that imports it. A function that holds a value back
 calls another one, `heldInstruction`, that stands for its instruction of the machine,
-and so does `b64encode` for each group of letters that it writes.
+and so do `b64encode` for each group of letters that it writes and the functions of `std.sys.intrinsics` that
+read or write several lanes of memory.
 :::
 
-:::readable MojoGrimoire.Core.smallNames MojoGrimoire.Core.complexNames MojoGrimoire.Core.complexAbs MojoGrimoire.Core.complexStruct MojoGrimoire.Core.randomNames MojoGrimoire.Core.dynamicNames MojoGrimoire.Core.besideDynamic MojoGrimoire.Core.spinLockNames MojoGrimoire.Core.mutexNames MojoGrimoire.Core.baseNames
+:::readable MojoGrimoire.Core.smallNames MojoGrimoire.Core.complexNames MojoGrimoire.Core.complexAbs MojoGrimoire.Core.complexStruct MojoGrimoire.Core.randomNames MojoGrimoire.Core.dynamicNames MojoGrimoire.Core.besideDynamic MojoGrimoire.Core.spinLockNames MojoGrimoire.Core.mutexNames MojoGrimoire.Core.baseNames MojoGrimoire.Core.vectorMemoryNames MojoGrimoire.Core.hintNames MojoGrimoire.Core.prefetchParts
 *Definition: the small names of the library.* These are functions, types and
 constants of the library that a file must import, each with the module that has
 it. The exceptions are `debug_assert`, `breakpoint`, `InlineLevel` and `CallingConvention`, which every file has. `Ordering`, `PrefetchOptions`, `StackTrace`, `time_function` and the types of locks are among them, and so are `OwnedDLHandle`, `RTLD` and `default_rtld` of `std.ffi`
-and the four functions of `std.base64`.
+and the four functions of `std.base64`. Of `std.sys.intrinsics` they are also the functions that read or write several lanes of
+memory, the hints such as `likely`, and the types of the options of `prefetch`.
 What `OwnedDLHandle` is made of has names too, such as `_DLCallable` and `PathLike`. A program that does not import
 one may declare it.
 The names of `std.complex` are `ComplexSIMD`, `ComplexScalar`, `ComplexFloat32`, `ComplexFloat64`
@@ -34,7 +36,13 @@ program needs (`Name.unwritten`).
 :::
 
 ```pins
-MojoGrimoire.Core.heldFunctions 11002007986038679795
+MojoGrimoire.Core.vectorMemoryNames 8959720436681569298
+
+MojoGrimoire.Core.hintNames 12794195936495054863
+
+MojoGrimoire.Core.prefetchParts 17646687380591457812
+
+MojoGrimoire.Core.heldFunctions 4299747520570809460
 
 MojoGrimoire.Core.baseNames 16922907861320665503
 
@@ -56,7 +64,7 @@ MojoGrimoire.Core.benchmarkNames 5860060219854556419
 
 MojoGrimoire.Core.helperNames 2894340956065135839
 
-MojoGrimoire.Core.smallNames 4782411466919348200
+MojoGrimoire.Core.smallNames 11561405041853483131
 
 MojoGrimoire.Core.randomNames 15760067022717212552
 MojoGrimoire.Core.complexNames 3011048659555635945

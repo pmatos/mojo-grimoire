@@ -1,0 +1,31 @@
+{
+  "issue": 2512,
+  "title": "`masked_store` accepts a value with another number of lanes than its mask, and the compiler ends with an internal error",
+  "ruled": null,
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "from std.sys.intrinsics import masked_store\n\n\ndef main():\n    var xs: List[Int32] = [0, 0, 0, 0]\n    var value: SIMD[DType.int32, 4] = [1, 2, 3, 4]\n    masked_store(value, xs.unsafe_ptr(), SIMD[DType.bool, 2](fill=True))\n    print(xs)\n",
+  "compiler": "prints \"Call parameter type does not match function signature!\" and then the error \"failed to produce an archive for the module: failed to translate a module slice to LLVM IR\", with no line of the program, at the default level and at -O0",
+  "fixed": "rejects the call where it stands, since the value has four lanes and the mask two",
+  "model": "rejects the program too, as `violatedConstraint` (`Parse/VectorMemorySource.lean`); the probes are `vector-memory/t_value_wider`, `vector-memory/t_value_wider_infer`, `vector-memory/t_value_narrower` and `vector-memory/t_value_narrower_mask`",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] `masked_store` with a value and a mask of different sizes ends in an LLVM translation error\n\n### Bug description\n\nThe signature of `masked_store` is `masked_store[size: SIMDLength, alignment: Int = 1](value: SIMD, addr: ..., mask: SIMD[.bool, size])`. Nothing ties the size of `value` to `size`, so a call where they differ type-checks. The compiler then generates an invalid call of `llvm.masked.store` and ends with an internal error that names no line of the program. `masked_load`, `compressed_store`, `strided_store` and `scatter` use one size for both and reject such a call properly.\n\n### Steps to reproduce\n\n```mojo\nfrom std.sys.intrinsics import masked_store\n\n\ndef main():\n    var xs: List[Int32] = [0, 0, 0, 0]\n    var value: SIMD[DType.int32, 4] = [1, 2, 3, 4]\n    masked_store(value, xs.unsafe_ptr(), SIMD[DType.bool, 2](fill=True))\n    print(xs)\n```\n\nRun `mojo run repro.mojo`.\n\n### Expected behavior\n\nAn error at the call, as for `compressed_store`: the value cannot be converted from `SIMD[.int32, 4]` to `SIMD[.int32, 2]`.\n\n### Actual behavior\n\n```\nCall parameter type does not match function signature!\n<2 x i1> splat (i1 true)\n <4 x i1>  call void @llvm.masked.store.v4i32.p0(<4 x i32> %49, ptr align 1 %17, <2 x i1> splat (i1 true))\nerror: failed to produce an archive for the module: failed to translate a module slice to LLVM IR\n```\n\nIt is the same with `-O0`.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`.\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [],
+    "notes": "2027-01-02: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. Modular's issues were searched for `masked_store` and for the text of the error that day, with no result."
+  },
+  "notes": [
+    "2027-01-02: found by the probes of masked memory access (#2512). The reproducer was run on the pin, at the default level and at -O0."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "not ruled yet; the model rejects the program as the pin does"
+  }
+}

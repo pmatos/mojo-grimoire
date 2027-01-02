@@ -1,0 +1,20 @@
+struct Mode(TrivialRegisterPassable):
+    var value: Int
+    comptime read = Self(0)
+
+    def __init__(out self, value: Int):
+        self.value = value
+
+
+struct Options(TrivialRegisterPassable):
+    var rw: Mode
+
+    def __init__(out self):
+#each
+        $body
+#end
+
+
+def main():
+    comptime x = Options()
+    print(x.rw.value)
