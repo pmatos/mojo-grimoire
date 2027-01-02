@@ -152,6 +152,22 @@ expected (#1596): hidden as a variable hides a type (`hiddenTy`), under a
 name that starts with `#`, which no variable's name can. -/
 def literalTy (n : Nat) : Ty := hiddenTy ("#" ++ toString n)
 
+/-- An argument in the brackets of a type that leaves out an origin and is written as `text`, such as the `V` of
+`List[V]` for a struct `V` with an origin parameter (#2509). It is no type either, so it is hidden as a literal is
+(`literalTy`). -/
+def unboundTy (text : String) : Ty := hiddenTy ("#" ++ text)
+
+/-- The name that stands first in the brackets of `t` when it leaves out an origin (`unboundTy`), such as the `T` of
+`Pointer[T, _]`: a name that nothing declares comes before what is left out. -/
+def unboundHead? : Ty → Option Name
+  | .struct s => do
+    let text ← s.dropPrefix? "$#"
+    let _ :: args :: _ := text.toString.splitOn "[" | none
+    let x := (args.splitOn ",").headD ""
+    guard (Name.isIdentifier x && x != "_")
+    return x
+  | _ => none
+
 mutual
 /-- The name that a variable hides in the type `t`, itself or through its
 lists, arrays and function types (`hiddenTy`). -/

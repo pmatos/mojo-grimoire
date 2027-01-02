@@ -102,16 +102,18 @@ def askedDType? (r : Reader) (sc : Scope) (p : Place) (m : Name) : M (Option Exp
 /-- The place `p` of the question `m` about a type, as `size_of` and `align_of` ask
 it, for the type of numbers that a value of `DType` in its brackets names:
 `size_of[dt]()`. A type that has no numbers takes one byte. No answer depends on an origin in the type,
-whose variable may have moved. -/
+whose variable may have moved. The name alone of a struct with origin parameters,
+`size_of[V]()`, fits neither question (#2509). -/
 def dtypeLayout (r : Reader) (sc : Scope) (p : Place) (m : Name) : M Place := do
   unless layoutMethods.any (·.2 == m) do return p
   let .deref x (.list (.listIter (.struct k) o) es) := p | pure p
+  if k.startsWith "$#" then return p
   let named := match k.splitOn "." with
     | y :: ks => ks.foldl Place.field (.var y)
     | [] => .var k
   let some e ← dtypeOf? r sc (.place named)
     | match (r.ty sc (.struct k)).run (← get) with
-      | .ok (t, st) => if (originParts t).isEmpty then return p else
+      | .ok (t, st) => if omitsOrigin st.source t then reject sc (.noMatchingInit t) else if (originParts t).isEmpty then return p else
         set st
         return .deref x (.list (.listIter (mapOrigins (fun k _ => (k, .any)) t) o) es)
       | .error _ => return p

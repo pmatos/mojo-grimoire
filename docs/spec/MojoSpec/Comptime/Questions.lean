@@ -50,6 +50,7 @@ is a condition that is not known.
 `align_of[dt]()` are those of `Scalar[dt]`, for a parameter `dt`, a constant or
 `x.dtype`. A type of fewer than eight bits takes one byte.
 An origin in a type says nothing about its size, so the type may name a variable whose value was moved away.
+The name alone of a struct with origin parameters fits neither function, `noMatchingInit`, also when a constant gives it.
 :::
 
 :::readable MojoGrimoire.Comptime.laneMember?
@@ -76,7 +77,7 @@ MojoGrimoire.Comptime.askedDType? 14383887338481923064
 
 MojoGrimoire.Comptime.laneMember? 12503673959923911647
 
-MojoGrimoire.Comptime.dtypeLayout 4607526129559595959
+MojoGrimoire.Comptime.dtypeLayout 7931092194684312389
 
 MojoGrimoire.Comptime.layoutMisfit? 1483580142784942163
 

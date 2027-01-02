@@ -35,13 +35,13 @@ destruction that a program can see. A struct that holds a pointer can have a
 destructor.
 :::
 
-:::readable MojoGrimoire.Check.mapOrigins MojoGrimoire.Check.leavesOrigin MojoGrimoire.Check.openElements MojoGrimoire.Check.fillPointer
+:::readable MojoGrimoire.Check.mapOrigins MojoGrimoire.Check.leavesOrigin MojoGrimoire.Check.fillPointer
 *Definition: a type that leaves out the origin.* `Pointer[T]` and
 `Pointer[T, _]` take the origin from the pointer that the value is made of.
 They also take from it whether the pointer can change its target, unless the
 name `MutPointer` or `ImmPointer` or an argument `mut=` says so. The type of a
-cast that only names an origin takes the type of the target from the pointer. The element type of a list cannot leave
-the origin out: `var xs: List[Pointer[Int, _]] = []` is a `typeMismatch`.
+cast that only names an origin takes the type of the target from the pointer. In the brackets of another type
+they mostly cannot be left out (`boundArgument`).
 :::
 
 :::readable MojoGrimoire.Check.alikeButOrigins
@@ -174,6 +174,4 @@ MojoGrimoire.Check.leftToArgument 7530634615919167976
 MojoGrimoire.Check.fromElements 4564825491862080138
 
 MojoGrimoire.Check.widensView 10988435106690472828
-
-MojoGrimoire.Check.openElements 7329985745517919748
 ```

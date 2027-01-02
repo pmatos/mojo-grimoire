@@ -112,6 +112,16 @@ def searchMisfit (prog : Program) (t : Ty) (m : Name) (args : List Expr) : Check
   let v := (← operandTy prog a).getD u
   pure (some (if v == u || isOptionalTy u then constraintError prog t m else .typeMismatch u v))
 
+/-- The error of a question about the layout of a type (`layoutMethods`) whose brackets have no type that a value has:
+a number, a trait, a generic type by its name alone, or a type that leaves out an origin (`unboundTy`). Neither
+function takes it. -/
+def layoutError? (prog : Program) (p : Place) (m : Name) : Option CheckError := do
+  guard (layoutMethods.any (·.2 == m))
+  let .deref _ (.list (.listIter t@(.struct s) _) _) := p | none
+  guard (s.startsWith "$#" || [.generic, .trait].contains (nameKind prog s))
+  if let some x := unboundHead? t then if nameKind prog x == .unknown then return .unknownVariable x
+  return .noMatchingInit t
+
 /-- The type of the method call `p.m(args)`, once `indices` has checked
 the indices of `p`. The initializer of a list `p.__init__(e)` takes its
 one source `e` as `source` checks it, at the type of the list's
@@ -125,6 +135,7 @@ def checkMethodCall (prog : Program) (asRef : Bool) (p : Place) (m : Name) (args
     (project : Signature → Signature) (indices typing owning : CheckM Unit)
     (check : Fit → ArgLoad → List Param → CheckM (List (List Place × Nat)))
     (source : Ty → CheckM Ty) : CheckM Ty := do
+  if let some e := layoutError? prog p m then throw e
   indices
   let t ← placeTy prog p
   match listInitElem t m, args with

@@ -40,7 +40,7 @@ def checkBounds (r : Reader) (sc : Scope) (p : CtParam) (t : Ty) (inferred : Boo
   tell t
   let st ← get
   if let some x := unknownIn st t then reject sc (.unknownVariable x)
-  if leavesOrigin t && !(isView t) then reject sc (.typeMismatch (.struct "AnyType") t)
+  if (leavesOrigin t || !inferred && omitsOrigin st.source t) && !(isView t) then reject sc (.typeMismatch (.struct "AnyType") t)
   let bounds ← boundsOf r sc p
   let st ← get
   -- A trait that only a claim gives needs the claim here.

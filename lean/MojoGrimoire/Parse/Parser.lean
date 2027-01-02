@@ -119,7 +119,7 @@ def bareTy (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
     | "List" => do
       if let some s ← writtenParams then return .struct ("List" ++ s)
       if ← acceptSym "]" then return appliedTy "List" []
-      let t ← argument "List" (insideHolder true (heldType (ty value argument fuel) true))
+      let t ← argument "List" (insideHolder true (heldType (asArgument true (ty value argument fuel)) true))
       -- The library's own text means a view that names no origin.
       let t := if (← get).library then plainViews t else t
       if ← acceptSym "," then
@@ -132,7 +132,7 @@ def bareTy (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
       if spelledOut 0 st.toks then return .struct ("Array" ++ (← bracketText value (ty value argument fuel) fuel))
       if let some s ← writtenParams then return .struct ("Array" ++ s)
       if ← acceptSym "]" then return appliedTy "Array" []
-      let t ← argument "Array" (heldType (ty value argument fuel))
+      let t ← argument "Array" (heldType (asArgument true (ty value argument fuel)))
       if ← acceptSym "]" then return appliedTy "Array" [typeArgument t]
       expectSym ","
       if let (some (.int n), some (.sym "]")) := (← peek, ← peek2) then
@@ -156,7 +156,7 @@ def bareTy (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
       if let some access := viewName? s then
         if ← acceptSym "[" then
           let access := (← viewMut).getD access
-          let t := typeArgument (← heldType (ty value argument fuel))
+          let t := typeArgument (← heldType (asArgument true (ty value argument fuel)))
           unless ← acceptSym "," do
             expectSym "]"
             return appliedTy "Span" [t]
@@ -166,10 +166,10 @@ def bareTy (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
               pure (some o)
             else namedByParam fuel
           if let some (k, o) := named then
-            return .listIter t (.held (match access with
+            return ← boundArgument (.listIter t (.held (match access with
               | .inferred => k
               | .changing => .changing
-              | .reading => .reading) o)
+              | .reading => .reading) o))
           let os ← viewOrigin
           expectSym "]"
           modify fun s => { s with viewOrigin := os }
@@ -185,8 +185,8 @@ def bareTy (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
             | some .changing => .changing
             | some _ => .reading
             | none => kind
-          let (t, p) ← pointerArgs kind (typeArgument <$> ty value argument fuel) fuel
-          return p.getD (appliedTy "Pointer" [t])
+          let (t, p) ← pointerArgs kind (typeArgument <$> asArgument true (ty value argument fuel)) fuel
+          return (← p.mapM boundArgument).getD (appliedTy "Pointer" [t])
       if let some t ← foreignPointer? s fuel then return t
       if ← appliesHere s then
         if spelledGenerics.contains s && (← atSym "[") && spelledOut 0 (← get).toks then
@@ -199,7 +199,7 @@ def bareTy (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
           return .struct (s ++ (← bracketText value (ty value argument fuel) fuel))
         if packedGenerics.contains s then if let some t ← packedTuple s (ty value argument fuel) then return t
         if s == "Atomic" then if ← acceptSym "[" then
-          return appliedTy s (← atomicArguments (typeArgument <$> ty value argument fuel) (typeArgs value argument fuel "]"))
+          return appliedTy s (← atomicArguments (typeArgument <$> asArgument true (ty value argument fuel)) (typeArgs value argument fuel "]"))
         if ← acceptSym "[" then
           return appliedTy s (← insideHolder (["Tuple", "Optional", "Set", "Dict"].contains s) (typeArgs value argument fuel "]"))
       if isSimdName s && (← atSym "[") then
@@ -222,7 +222,7 @@ def functionParts (value : P Expr) (argument : Name → P Ty → P Ty) (line : N
       else pure none
     let own := (brackets.getD []).map (·.name)
     unless ← acceptSym "(" do throw ⟨line, "expected '(' for argument list"⟩
-    let (ps, _) ← insideHolder false (withLocals own (fnParams value argument false none fuel))
+    let (ps, _) ← insideHolder false <| asArgument false <| asParameter <| withLocals own (fnParams value argument false none fuel)
     let (thin, effect, raised, _) ← effects true do
       -- The type of the errors, when one is written (#1918).
       match ← peek with
@@ -232,7 +232,7 @@ def functionParts (value : P Expr) (argument : Name → P Ty → P Ty) (line : N
       | _ => pure none
     let ps := raised.elim ps (ps.raising ·)
     let r ← if ← acceptSym "->" then
-        withLocals (own ++ ps.toList.filterMap (typeParamName? ·.1)) do
+        asArgument false <| asParameter (holds := false) <| withLocals (own ++ ps.toList.filterMap (typeParamName? ·.1)) do
           let result := typeOrExpression value (bareTy value argument fuel)
           if !(← acceptKw "ref") then result else
             expectSym "["
@@ -258,7 +258,7 @@ def typeArgs (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → Stri
   | 0, _ => fail "a type too deeply nested"
   | fuel + 1, close => do
     if ← acceptSym close then return []
-    let t := typeArgument (← heldType (ty value argument fuel))
+    let t := typeArgument (← heldType (asArgument (close == "]") (ty value argument fuel)))
     if ← acceptSym "," then return t :: (← typeArgs value argument fuel close)
     expectSym close
     return [t]

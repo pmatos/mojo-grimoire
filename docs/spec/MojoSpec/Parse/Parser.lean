@@ -100,13 +100,13 @@ MojoGrimoire.Parse.typeArgument 2682898168490991389
 
 MojoGrimoire.Parse.fnParams 6103032844972468822
 
-MojoGrimoire.Parse.typeArgs 15958838934295243951
+MojoGrimoire.Parse.typeArgs 17867739809052970397
 
 MojoGrimoire.Parse.fnDefault 1446533602258100939
 
 MojoGrimoire.Parse.writtenParams 8662959270407215196
 
-MojoGrimoire.Parse.bareTy 14212312935428659685
+MojoGrimoire.Parse.bareTy 16128900154110417216
 
-MojoGrimoire.Parse.functionParts 1611106965341461222
+MojoGrimoire.Parse.functionParts 32060074511157439
 ```
