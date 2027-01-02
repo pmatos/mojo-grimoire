@@ -2,7 +2,7 @@
   "issue": 2504,
   "title": "a list of functions as a default value or a constant crashes the program",
   "ruled": "2026-12-30",
-  "decision_log": null,
+  "decision_log": "D-0037",
   "reference": {
     "release": "1.4.0.dev2026121305",
     "commit": "bc7fccf2"
@@ -26,6 +26,6 @@
   ],
   "confirmation": {
     "status": "pending",
-    "notes": "the human ruled on 2026-12-30, on #2504, that this is a compiler bug and that the model does what `fixed` says, once the bug has an entry in the decision log; provisional, until the human has discussed it with Modular"
+    "notes": "the human ruled on 2026-12-30, on #2504, that this is a compiler bug and that the model does what `fixed` says (D-0037); provisional, until the human has discussed it with Modular"
   }
 }
