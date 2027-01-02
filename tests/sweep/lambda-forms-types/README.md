@@ -23,8 +23,8 @@ This rule explains the recorded result of every probe in this folder.
    - A trait is accepted as the type of a variable that gets no value, and of an argument of a
      function that is not called; no value fits it (`fp_trait_*`, `fp_var_named_*`).
 2. **A name may be left out**, `def[Int](Int)`; such a parameter is given by position
-   only (`fp_noname*`). Two with no name are rejected as `duplicate` (`fp_unnamed_two*`), a
-   likely compiler bug.
+   only (`fp_noname*`). The compiler rejects two with no name as `duplicate`, a compiler bug
+   ([D-0044](../../../docs/conformance/decision-log-d0044.md), [programs](../../conformance/functions/lambda_d0044.cases.json)).
 3. **What fits.** A function, a nested `def`, a closure, a `lambda`, a static method, a
    method named by its type, `A.mul`, with `self` as its first argument, or a
    struct that declares the trait (`fp_closure*`, `fp_static_method`,
@@ -48,9 +48,12 @@ This rule explains the recorded result of every probe in this folder.
    without brackets, nor the reverse: `typeMismatch` (`fp_mismatch_none`,
    `fp_thin_generic_for_plain`). `k[5]` makes a plain one (`fp_extra_params_unneeded`,
    `fp_mixed_plain_and_bracket_bound`).
-   - A bound written as a `comptime` name in the function fits nothing, though one in the type
-     is fine (`fp_bound_named*`). A parameter that is itself a function fits a `thin` type
-     and not a bound, except for a `lambda` (`fp_function_param*`). Both are likely compiler bugs.
+   - A bound written as a `comptime` name is what the name stands for (`fp_bound_named_in_type`), and a parameter that
+     is itself a function fits one of the same type (`fp_function_param*`). The compiler rejects the first where the
+     function writes the name, and the second for a type that is not `thin`: compiler bugs
+     ([D-0041](../../../docs/conformance/decision-log-d0041.md), [programs](../../conformance/functions/lambda_d0041.cases.json); [D-0043](../../../docs/conformance/decision-log-d0043.md), [programs](../../conformance/functions/lambda_d0043.cases.json)).
+   - A `thin` type given for a bound: a constant or a parameter in brackets with such a declared type is `typeMismatch`, as a
+     variable of that type is, and it fits another `thin` type (`fp_thin_*for_*`).
    - An overloaded function never fits: for a bound `ambiguousCall` when its versions have
      brackets of one shape and `typeMismatch` when they differ, and for a `thin` type
      `typeMismatch` (`fp_overload*`, `fp_method_unbound_overloaded`). The functions
@@ -120,8 +123,9 @@ This rule explains the recorded result of every probe in this folder.
    `fw_inner_of_two`). With no brackets, the type's clause speaks of the parameters around
    it and is proved when the function is called (`fw_no_params*`, `fw_result_called_*`,
    `fw_var_with_where`).
-6. **A bound takes a function with `where` and forgets the clause**: `f[0]` then runs a
-   function that asks for `w > 0` (`fw_nonthin_claimed_broken`), a likely compiler bug.
+6. **A bound has no clause, so a function fits it when its own clauses are true** (`fw_nonthin_plain_claimed`). The
+   compiler takes every function and forgets its clauses, so that `f[0]` runs a function that asks for `w > 0`, a compiler
+   bug ([D-0038](../../../docs/conformance/decision-log-d0038.md), [programs](../../conformance/functions/lambda_d0038.cases.json)).
 
 7. **Only names name something.** The words of a text, `else "use with n > 0"`, those of a default value and the
    name of a parameter in the brackets or of an argument, also when a declaration has the same name, do not
@@ -149,9 +153,9 @@ declarations before it, and before a syntax error on a later line (`fw_order_*`)
 ## Left out
 
 A bound that forgets the clause `conforms_to(T, K)`, called with a type that does
-not conform, fails with an internal message
-([record](../../../docs/conformance/compiler-bugs/issue-2504-dropped-where.json)). The other likely
-bugs have recorded probes, and records:
+not conform, fails with an internal message, where the compiler accepts it
+([record](../../../docs/conformance/compiler-bugs/issue-2504-dropped-where.json)). The other
+bugs have records too:
 [names](../../../docs/conformance/compiler-bugs/issue-2504-named-bound.json),
 [function parameters](../../../docs/conformance/compiler-bugs/issue-2504-function-parameter.json),
 [no name twice](../../../docs/conformance/compiler-bugs/issue-2504-unnamed-parameters.json).
@@ -171,8 +175,8 @@ The model follows the rule. `behind.json` lists what it still gets wrong:
 - A value of such a type outside brackets, under #2501: `fp_list_*`, `fp_var_named_given_thin`, `fw_runtime`,
   `fw_result_not_called`, `fw_var_with_where`. For the last two a `where` that does not hold is an error only at the
   call, and the model says so where the type stands.
-- A function with no brackets and a `where` that does not hold: given for a bound, `fw_nonthin_plain_false`, which waits
-  for D-0038, and called through a variable, `fw_plain_false_call`, where the model has another class (#2501).
+- A function with no brackets and a `where` that does not hold, called through a variable, `fw_plain_false_call`: another
+  class, under #2501.
 - An argument whose type is a function type that is not `thin`, `fp_trait_param_plain`: an error only where it is called, under #2501.
 - What `main` gets wrong without such types too (#2501): a `ref` name of a value in registers whose type is a parameter
   (`fp_two_ref_names`, `fp_place_ref`), a struct that declares a function type which no other declaration writes (`fp_two_callable_struct`),

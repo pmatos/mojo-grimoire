@@ -123,9 +123,6 @@ def argumentFor (r : Reader) (sc own : Scope) (p : CtParam) (e : Expr) : M Meani
       notType sc e
   | some t =>
     if let .struct k := t then if ((← get).openTypes.lookup k).isSome then
-      -- One behind the name of a constant gives a `lambda` no types.
-      let written := (p.ty :: p.bounds.map .struct).any fun | .struct x => isOpenFunction x | _ => false
-      if !written && leavesTypes e then reject sc (.typeMismatch t .unknown)
       let names := (((← get).openTypes.lookup k).map (·.2.2.2)).getD []
       return ← thinValue r sc k (withOpenTypes (writtenOpen k) e names)
     if let some l := literalsIn? (← get).source t then
@@ -133,8 +130,9 @@ def argumentFor (r : Reader) (sc own : Scope) (p : CtParam) (e : Expr) : M Meani
       let .value v _ ← r.meaning sc .unknown e | reject sc (.typeMismatch t .unknown)
       let some v := literalAs? l v | reject sc (.typeMismatch t .unknown)
       return .value v .unknown
-    let e := if p.ty matches .fn .. then withTypes t e else e
-    if t matches .fn .. && (e.lambda?.isSome || !(p.ty matches .fn ..)) && leavesTypes e then reject sc (.typeMismatch t .unknown)
+    if e matches .call "$if" _ && leavesTypes e then reject sc (.invalidType .unknown)
+    let e := if t matches .fn .. then withTypes t e else e
+    if t matches .fn .. && e.lambda?.isSome && leavesTypes e then reject sc (.typeMismatch t .unknown)
     let m ← argumentValue t e (r.meaning sc t e)
     match m with
     | .value v _ =>

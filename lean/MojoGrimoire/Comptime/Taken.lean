@@ -15,6 +15,17 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 closure. -/
 def typeName (x : Name) : Name := "type__of__" ++ x
 
+/-- The result of a `lambda` with parameters in brackets and the body `e`, whose type is `t` where nothing is known of
+these: a type that may name one of them is that of `e` in each call, as if it were written so (D-0040). -/
+def resultOf (t : Ty) (e : Expr) : Ty :=
+  if isGround t then settledTy t else .struct s!"{typeOfWord}({Print.exprText 0 e})"
+where
+  /-- Whether the type `t` can name no parameter. -/
+  isGround : Ty → Bool
+    | .num _ | .bool | .str _ | .string | .noneType => true
+    | .list t => isGround t
+    | _ => false
+
 /-- The name of the parameter for the variable `x`: the receiver of the method
 around a closure is not that of the closure. -/
 def paramFor (x : Name) : Name := if x == "self" then "self__c" else x

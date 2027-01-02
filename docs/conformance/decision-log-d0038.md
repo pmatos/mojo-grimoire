@@ -1,15 +1,14 @@
 # D-0038 in detail: a `where` clause that is lost when the function is passed on
 
-[The D-0038 ruling](decision-log.md#d-0038-a-where-clause-that-is-lost-when-the-function-is-passed-on-provisional)
-lands before the change of the model that follows it, which lists the programs.
+[The D-0038 ruling](decision-log.md#d-0038-a-where-clause-that-is-lost-when-the-function-is-passed-on-provisional),
+with its programs and the evidence.
 
 ## Summary
 
 - Date: 2026-12-30, written down on 2027-01-02
 - Mojo release and commit: nightly 1.4.0.dev2026121305 (`bc7fccf2`)
-- Programs: `fw_nonthin_claimed_broken`, `fw_nonthin_claimed_message`, `fw_nonthin_claimed_type`,
-  `fw_nonthin_given_claimed` and `fw_nonthin_plain_false` of [lambda-forms-types](../../tests/sweep/lambda-forms-types/README.md),
-  and `fw_claimed_by_name` of [lambda-forms](../../tests/sweep/lambda-forms/README.md).
+- Programs: the 7 of [lambda_d0038.cases.json](../../tests/conformance/functions/lambda_d0038.cases.json), which
+  `known.json` lists.
 - Compiler: accepts a function with a `where` for a bound that is a function type, and
   never checks the clause. `f[0](3)` runs a function that asks for `w > 0`.
 - Model: rejects the call that gives the function with `typeMismatch`, unless each

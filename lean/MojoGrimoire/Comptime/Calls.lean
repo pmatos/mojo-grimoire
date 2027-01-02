@@ -217,8 +217,10 @@ def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
       | e => pure (.list (← r.ty sc t) [e])
     | _, _ =>
       -- `Optional[def(Int) thin -> Int](lambda x: x)` gives the types too.
+      let source := (← get).source
       let es := match t with
-        | .fn ps g _ => if appliedGeneric? g == some "Optional" then es.map (withTypes (ps.types.headD .unknown)) else es
+        | .fn ps g _ =>
+          if appliedGeneric? g == some "Optional" then es.map (withTypes (withNamedFunctions source {} (ps.types.headD .unknown))) else es
         | _ => es
       pure (.list (← r.ty sc t) (← es.mapM (r.expr sc)))
   | .listInit t es =>

@@ -1,0 +1,7 @@
+{
+  "program": 89745770076547,
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "typeMismatch",
+  "diagnostic": "invalid call to 'fold': value passed to 'merge' cannot be converted from lambda expression to 'Fold'"
+}

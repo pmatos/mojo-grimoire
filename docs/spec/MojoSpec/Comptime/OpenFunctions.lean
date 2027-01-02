@@ -14,10 +14,11 @@ open MojoSpecSite
 *Rule: fitting.* A function fits a function type with parameters in brackets when it has as many of them, of the same kinds,
 in the same order, each with the same type, or with bounds that say the same with all that they imply, and when the rest fits as for a function
 type without brackets. A result `type_of(x)` has the type of the parameter `x`. A later parameter may name an earlier one. The names, the default values and the markers do not count. Where the bound or the type of a
-parameter in the brackets is itself a function type, its names count. `Movable` may be left out beside `Copyable`, which implies it. A function with a bound
-that a `comptime` name stands for fits no type.
+parameter in the brackets is itself a function type, its names count. `Movable` may be left out beside `Copyable`, which implies it. A `comptime` name
+of a bound is what it stands for.
 
-For a `thin` type, each claim of the function must follow from the claims of the type. A trait forgets the claims of the function.
+Each claim of the function must follow from the claims of the type, or hold whatever the parameters are. A type that is not
+`thin` has no claims, so a function with `where w > 0` does not fit it, and one with `where True` does.
 :::
 
 :::readable MojoGrimoire.Comptime.openFunctionOf? MojoGrimoire.Comptime.openNamed? MojoGrimoire.Comptime.openMethod?
@@ -50,7 +51,7 @@ MojoGrimoire.Comptime.OpenSignature 15143199250772650038
 
 MojoGrimoire.Comptime.openWritten 14021857836199040574
 
-MojoGrimoire.Comptime.fitsOpen 12206219684495413706
+MojoGrimoire.Comptime.fitsOpen 4175825461829937841
 
 MojoGrimoire.Comptime.openSignature? 2668955911436790277
 
@@ -60,11 +61,11 @@ MojoGrimoire.Comptime.openNamed? 8259298284108396714
 
 MojoGrimoire.Comptime.openMethod? 6807224600545858591
 
-MojoGrimoire.Comptime.thinValue 1611140713498012864
+MojoGrimoire.Comptime.thinValue 16616613984133924475
 
 MojoGrimoire.Comptime.openCall? 1478937110850503844
 
-MojoGrimoire.Comptime.meetsOpen 8011931485679049991
+MojoGrimoire.Comptime.meetsOpen 14864054339567576788
 
 MojoGrimoire.Comptime.throughBounds 10701423987933889612
 

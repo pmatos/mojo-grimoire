@@ -69,7 +69,7 @@ def traitsIn (p : Program) : Nat → Expr → Option (List Name)
     if preludeTraits.contains k || isFunctionTrait k || (isOpenFunction k && !isThinText k) || p.structs.any fun sd => sd.trait && sd.name == k then some [k] else do
       let c ← p.constants.find? fun c => c.owner.isNone && c.name == k && c.sig.params.isEmpty
       traitsIn p n (← c.value)
-  | _ + 1, .call "$type" [.list (.struct k) []] => if isOpenFunction k && !isThinText k then some [k] else none
+  | _ + 1, .call "$type" [.list (.struct k) []] => if isFunctionTrait k || isOpenFunction k && !isThinText k then some [k] else none
   | n + 1, .binary .bitAnd a b => return (← traitsIn p n a) ++ (← traitsIn p n b)
   | _, _ => none
 

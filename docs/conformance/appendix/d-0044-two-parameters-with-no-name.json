@@ -1,0 +1,7 @@
+{
+  "program": 267301645842354,
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "duplicate",
+  "diagnostic": "invalid redefinition of ''"
+}
