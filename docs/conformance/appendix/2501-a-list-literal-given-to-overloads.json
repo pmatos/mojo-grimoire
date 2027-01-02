@@ -1,0 +1,7 @@
+{
+  "program": 47292454655773,
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "violatedConstraint",
+  "diagnostic": "function instantiation failed: constraint failed: the SIMD type must be floating point"
+}

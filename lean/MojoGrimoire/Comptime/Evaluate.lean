@@ -246,9 +246,9 @@ def neededBy (prog : Program) (t : Ty) (e : Expr) : Program :=
       sd.trait || sd.archetype || found.contains sd.name || found.contains (familyOf sd.name) }
 
 /-- The program `prog` as a computation of compile time runs it: it ends at an
-instruction that holds a value back (`heldInstruction`), of which it has none. -/
+instruction that the text of a function of the library calls (`heldInstruction`), of which it has none. -/
 def withoutHeld (prog : Program) : Program :=
-  let held (f : FunDecl) := heldBackFunctions.any (heldInstruction · == f.name)
+  let held (f : FunDecl) := heldFunctions.any (heldInstruction · == f.name)
   let ending : List Stmt := [.expr (.call "$outside" [.str crashReport])]
   let funs := prog.funs.map fun f => if held f then { f with body := ending } else f
   if prog.funs.any held then { prog with funs } else prog
