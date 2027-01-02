@@ -54,7 +54,7 @@ slots that the arguments passed to the parameters its origin names point
 into, the receiver of a method first: a place's, or, for a call that
 returns a reference in turn, its own, and for a temporary, its hidden
 variable (`MojoGrimoire.Elab.tempBlock`). A value that holds pointers points
-into the slots of every place that its type names. A signature with no
+into the slots of every place that its type names, also an empty list whose type is written out. A signature with no
 origin, such as a struct's construction, points into nothing. The
 reference has the type of the place, or the result type of the call, in which the origin of
 a pointer names what the call was given.
@@ -174,7 +174,7 @@ MojoGrimoire.Elab.placeTyOf 9430147291210163756
 
 MojoGrimoire.Elab.refCallee 2838935187779579922
 
-MojoGrimoire.Elab.locSlots 2128930389296763164
+MojoGrimoire.Elab.locSlots 9179368807699586311
 
 MojoGrimoire.Elab.originArgs 4830623306323580066
 

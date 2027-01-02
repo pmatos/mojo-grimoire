@@ -276,7 +276,5 @@ These probes are behind under #2501, each by a rule that also fails without file
 - `bs_trait_method`: a method that a trait asks for does not take `V[_]`.
 - `bt_assoc`: a member of a trait may not be `V` alone, `comptime E = V`.
 
-`br_open_two_same_origin.mojo.held` prints `6` in Mojo. The model accepts it, but rejects its elaboration (`uninitializedUse`), so the
-suite's elaboration recheck, which reads every program under `tests/`, would fail on it. It becomes a probe once the
-model is right. It happens where a call that is part of a larger expression takes a view whose origin names a variable that
-nothing uses later, `print(f(V[origin_of(a)](raw=1)))`. `var n = f(…)` is right. `main` has the same bug.
+What a view whose brackets name a variable, `V[origin_of(a)](raw=1)`, means for the life of that variable has probes and a rule
+of its own in [named-owners](../named-owners/README.md).

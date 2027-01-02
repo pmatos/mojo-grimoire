@@ -142,7 +142,7 @@ MojoGrimoire.Check.checkInvocation 12977477660963593068
 
 MojoGrimoire.Check.callOrder 8785426352198096248
 
-MojoGrimoire.Check.writableArg 5339077418382903413
+MojoGrimoire.Check.writableArg 7062821031829819112
 
 MojoGrimoire.Check.checkWriting 16122787196996391429
 

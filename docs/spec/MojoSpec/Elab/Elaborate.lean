@@ -206,7 +206,7 @@ MojoGrimoire.Elab.skipEntry 10674952496235926474
 
 MojoGrimoire.Elab.skipEntry_drops 13322695755739525297
 
-MojoGrimoire.Elab.elabFun 14463560491156152053
+MojoGrimoire.Elab.elabFun 973716101556568035
 
 MojoGrimoire.Elab.resultSlot 10289592127695868891
 

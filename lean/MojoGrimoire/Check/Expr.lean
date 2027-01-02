@@ -64,7 +64,10 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
           | e@(.list t es) =>
             if emptyFirst e then rejectAfter (typeArgs prog es) (.noMatchingInit .unknown)
             else if t matches .array .. then plainly (lenLiteral prog false es)
-            else checkExprAs prog false e
+            else do
+              let u ← checkExprAs prog false e
+              requireWritten e u
+              pure u
           | e => do checkExprAs prog (← locOf prog e).isSome e
         lenCall prog args (typeArgs prog args)
           (operation read fun t => do settleOperands prog .getters args; pure t)
@@ -263,6 +266,7 @@ def indicesOf (prog : Program) (typed : Bool) (p : Place) (late := false) : Chec
   | .deref x e => checkDeref prog x e (checkExprAs prog true e (project := locating))
   | .field p f => do
     indicesOf prog typed p
+    if let .deref _ e := p then requireOwners prog e
     if isElementField f then
       let t ← placeTy prog p
       checkTupleIndex prog p f t
@@ -373,6 +377,7 @@ def checkArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (load : 
             (elemParams u es) es es.length es.length)
         pure t
     expectLiteralArg fit callee prm es t'
+    requireWritten (.list t es) t'
     pure (← nestedLocs prog (.list t es), ← mark)
   | .transfer p, rest =>
     passTransferArg prog fit callee prm p (elementOwn callee load rest (requireOwnOrigin prog p (typePlace prog p)))

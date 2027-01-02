@@ -287,7 +287,7 @@ def heldType? (s : Name) (slots : List HeldSlot) (value : P Expr) (type : P Ty) 
   if written && lacks then return .struct (heldName (s ++ "[]") (left.map (·.2)))
   let t := Ty.struct (heldName base (left.map fun (x, o) => (given.origins.lookup x).getD o))
   if call then return t
-  boundArgument t (if written then s ++ "[" ++ ", ".intercalate (given.others ++ ["_"]) ++ "]" else s) (named := !written)
+  boundArgument t (if written then Print.insideText t (Print.tyText t) else s) (named := !written)
 
 /-- The type of `Self` in the struct `s` being read. -/
 def selfType (s : Name) : P Ty := do

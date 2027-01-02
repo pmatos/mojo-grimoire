@@ -298,10 +298,12 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
       let dead := (← deadCall prog e).isSome
       let _ ← if dead then locateResult prog e else checkExprAs prog true e
       if ← tempOrigin prog false e then throw (CheckError.notAPlace (calleeOf e))
+      requireOwners prog e
   | .discard (.call "$falls" []) => flowThrowAt .ends .guardFallsThrough
   | .discard (.call "$partly" [.place p]) => flowThrowAt .ends (.partiallyDestroyed (splitPlace p).1)
   | .discard e => do
     let _ ← checkExprAs prog true e
+    requireOwners prog e
     deadValue prog e
   | .print args => do
     rejectCalledVar prog "print" (typeArgs prog args)

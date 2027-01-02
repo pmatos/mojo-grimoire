@@ -75,6 +75,19 @@ private def view : String := "BorrowedFileDescriptor"
 #guard rejected "noMatchingInit" [s!"print(size_of[{view}]())"] ["from std.sys import size_of"]
 #guard prints ["4"] [s!"print(size_of[{view}[ImmStaticOrigin]]())"] ["from std.sys import size_of"]
 
+-- A view whose brackets name a variable uses it where it is given to a call, and at its end unless registers hold it.
+private def named (struct : String) : List String := ["struct D:", "    def __init__(out self):", "        pass",
+  "    def __deinit__(deinit self):", "        print(\"del\")", s!"struct V[o: ImmOrigin]({struct}):", "    var n: Int",
+  "    def __init__(out self, n: Int):", "        self.n = n", "def f(v: V[_]) -> Int:", "    return v.n"]
+private def use (e : String) : List String := ["var a = D()", "print(\"start\")", e, "print(\"end\")"]
+#guard prints ["start", "del", "1", "end"] (use "print(f(V[origin_of(a)](1)))") (named "TrivialRegisterPassable")
+#guard prints ["del", "start", "1", "end"] (use "print(V[origin_of(a)](1).n)") (named "TrivialRegisterPassable")
+#guard prints ["del", "start", "end"] (use "_ = V[origin_of(a)](1)") (named "TrivialRegisterPassable")
+#guard prints ["start", "del", "end"] (use "_ = V[origin_of(a)](1)") (named "Movable")
+#guard prints ["start", "del", "end"] (use "var v = V[origin_of(a)](1)") (named "TrivialRegisterPassable")
+#guard rejected "uninitializedUse" ["var a = D()", "var b = a^", "print(f(V[origin_of(a)](1)))"] (named "TrivialRegisterPassable")
+#guard rejected "partiallyDestroyed" ["var a = D()", "var b = a^", "var v = V[origin_of(a)](1)"] (named "TrivialRegisterPassable")
+
 -- A default value and a constant may be an output.
 #guard prints ["a"] ["say(\"a\")"] (io ++ ["def say(t: String, to: BorrowedFileDescriptor = stdout):", "    print(t, file=to)"])
 #guard prints ["a"] ["print(\"a\", file=OUT)"]

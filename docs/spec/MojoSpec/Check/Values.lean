@@ -109,7 +109,7 @@ checked as an expression, so a place is copied implicitly.
 ```pins
 MojoGrimoire.Check.checkExpr 17132169729509058810
 
-MojoGrimoire.Check.checkPrintArg 7089668833891850484
+MojoGrimoire.Check.checkPrintArg 9825925953603699791
 
 MojoGrimoire.Check.printable 11959962396629291049
 

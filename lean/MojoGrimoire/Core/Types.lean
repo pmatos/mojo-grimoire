@@ -158,14 +158,12 @@ def literalTy (n : Nat) : Ty := hiddenTy ("#" ++ toString n)
 def unboundTy (text : String) : Ty := hiddenTy ("#" ++ text)
 
 /-- The name that stands first in the brackets of `t` when it leaves out an origin (`unboundTy`), such as the `T` of
-`Pointer[T, _]`: a name that nothing declares comes before what is left out. -/
+`Pointer[T, _]`, but for origins: a name that nothing declares comes before what is left out. -/
 def unboundHead? : Ty → Option Name
   | .struct s => do
     let text ← s.dropPrefix? "$#"
     let _ :: args :: _ := text.toString.splitOn "[" | none
-    let x := (args.splitOn ",").headD ""
-    guard (Name.isIdentifier x && x != "_")
-    return x
+    ((args.dropEnd 1).toString.splitOn ", ").find? fun x => Name.isIdentifier x && x != "_" && !x.endsWith "Origin"
   | _ => none
 
 mutual

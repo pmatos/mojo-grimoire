@@ -85,6 +85,35 @@ def requireTargets (t : Ty) (reaches : Bool) : CheckM Unit := do
         if reaches || q.steps.contains .element || givenAway w.ty then flowThrow (.uninitializedUse q.place)
         else flowThrowAt .ends (.partiallyDestroyed q.root)
 
+/-- The type of the value of `e` when the program writes it there, with the places that it names: that before the
+value, as in `V[origin_of(a)](raw=1)`, or that in the name of the method of a struct, `V[origin_of(a)].make(1)`. -/
+def writtenTy? (prog : Program) : Expr → Option Ty
+  | .list t _ | .withDrops (.list t _) .. => some t
+  | .call f _ | .withDrops (.call f _) .. => if !f.contains '$' then none else
+    match callSig prog f with
+    | .ok sig => if (originParts sig.result).any (callerRoot? ·.root |>.isSome) then some (substOrigins [] [] sig.result) else none
+    | .error _ => none
+  | _ => none
+
+/-- Whether the end of a value of the type `t` is a use of the places that `t` names, as that of each struct is whose
+value no register holds. -/
+def endUses (prog : Program) (t : Ty) : Bool :=
+  match t with
+  | .struct s => holdsPointer t && !(findStruct prog s).any (·.registerPassable)
+  | _ => false
+
+/-- Rejects the value of `e`, of the type `t`, as an operand of a call when its type is written there, as in
+`V[origin_of(a)](raw=1)`, and names a place that holds no value: to give it to a call is a use of `a`. -/
+def requireWritten (e : Expr) (t : Ty) : CheckM Unit := do
+  match e with
+  | .list .. | .withDrops (.list ..) .. | .temp _ (.list ..) | .temp _ (.withDrops (.list ..) ..) => requireTargets t true
+  | _ => pure ()
+
+/-- Rejects the value of `e` when its type, written there, names a place that holds no value and its end is a use of
+that place (`endUses`). -/
+def requireOwners (prog : Program) (e : Expr) : CheckM Unit := do
+  if let some t := writtenTy? prog e then if endUses prog t then requireTargets t false
+
 /-- Rejects a use of a pointer of type `t` when a part of a place that it may
 point to was moved away, whatever part the use reaches. -/
 def requireWhole (t : Ty) : CheckM Unit := do

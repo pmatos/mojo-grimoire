@@ -110,6 +110,9 @@ structure Slots where
   /-- The variables among these that are such a pointer themselves, so that looking at one leads to no place. -/
   looked : List Name := []
   scope : BlockTable.Scope := {}
+  /-- The places that the brackets in the name of a callee, `V[origin_of(a)].make`, let its value point to
+  (`namedPlaces`). -/
+  callees : Name → List Place := fun _ => []
 
 /-- Whether the place `p` is one of the variables `looked`, pointers to any origin, or what such a one gives when it
 is moved on, as in `p.unsafe_offset(1)`. -/
