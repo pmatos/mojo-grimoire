@@ -127,19 +127,12 @@ second `open` has its own (`xr_flush_other_number`, `or_two_files`).
      (`xr_fchdir_removed`).
    - A file that is removed, or replaced by a new one of its name, lives on for the
      numbers it has (`cl_removed_file`, `xr_removed_and_made_again`).
-6. **`print(…, flush=True, file=x)`** flushes nothing, as nothing is held back,
-   but it changes an open file that is open for writing and has no append flag: it
-   sets the flag for good and moves the position to the end. This happens after
-   its text is out (`xr_flush_text_in_middle`), also when there is no text
-   (`xr_flush_nothing_printed`), once (`xr_flush_twice`), for every number of the
-   open file (`xr_flush_copy_then_handle`), and for the number 1 when that is a file
-   (`xs_flush_number_one_position`). A file open for reading only, one of mode `"a"`
-   and a new `open` are as before (`xr_flush_read_only_position`,
-   `xr_flush_append_file`, `xr_flush_reopened`). At compile time it is a
-   `failedEvaluation`, but not with `flush=False` (`xr_comptime_flush*`). The human
-   ruled this a compiler bug on 2026-12-30: `flush=True` leaves the position and the
-   flag alone ([D-0045](../../../docs/conformance/decision-log-d0045.md)).
-   The model follows the compiler until a PR of its own changes it.
+6. **`print(…, flush=True, file=x)`** changes nothing, as nothing is held back: the file keeps its position and the
+   way in which it is written (`xr_flush_read_only*`, `xr_flush_append_file`, `xr_flush_reopened`, `xs_flush_order`).
+   The compiler also makes a file that is open for writing append from then on, and moves its position to the end. That
+   is a compiler bug, [D-0045](../../../docs/conformance/decision-log-d0045.md), and the 13 probes that show it are
+   the programs `files/flush_*` of the suite. At compile time `flush=True` is a `failedEvaluation`, but
+   `flush=False` is not (`xr_comptime_flush*`).
 7. **Order of the output.** Each write is a call of the system.
    - `print`, `write*` on 1, on a copy of 1 and on `stdout` come out in the order
      in which the program makes them, with a part of a line too (`or_print_raw`,

@@ -33,7 +33,7 @@ path `/a` has two parts, an empty text and `a`.
 The arguments are evaluated in the order of the text, `sep`, `end`, `file` and `flush` among them. `flush` takes what
 converts to a `Bool`, and anything else is a `typeMismatch`. Every other error of the call comes before one of `file` or `flush`. A write that fails is silent.
 
-With `flush=True` a `print` also changes the file that it writes to (the section on open files).
+`flush=True` changes nothing, as nothing is held back: the file keeps its position and the way in which it is written.
 :::
 
 ```pins
