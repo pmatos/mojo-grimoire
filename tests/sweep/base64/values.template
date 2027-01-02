@@ -1,0 +1,21 @@
+from std.base64 import b16decode, b16encode, b64decode, b64encode
+
+
+def from64(text: String):
+    try:
+        print(repr(text), b64decode(text))
+    except e:
+        print(repr(text), e)
+
+
+def from16(text: String):
+    try:
+        print(repr(text), b16decode(text))
+    except e:
+        print(repr(text), e)
+
+
+def main():
+#each
+    $body
+#end
