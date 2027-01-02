@@ -1,12 +1,12 @@
 {
   "note": "Probes of tests/sweep/lambda-forms-changes/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "lambda-forms-changes/ch_assoc": 2504,
-    "lambda-forms-changes/ch_assoc_lambda_var": 2504,
-    "lambda-forms-changes/ch_assoc_moved": 2504,
-    "lambda-forms-changes/ch_assoc_self": 2504,
-    "lambda-forms-changes/ch_assoc_unchanged": 2504,
-    "lambda-forms-changes/ch_closure_of_plain_branch": 2504,
+    "lambda-forms-changes/ch_assoc": 177,
+    "lambda-forms-changes/ch_assoc_lambda_var": 177,
+    "lambda-forms-changes/ch_assoc_moved": 177,
+    "lambda-forms-changes/ch_assoc_self": 177,
+    "lambda-forms-changes/ch_assoc_unchanged": 177,
+    "lambda-forms-changes/ch_closure_of_plain_branch": 177,
     "lambda-forms-changes/ch_hold_pointer": 2504,
     "lambda-forms-changes/ch_hold_span": 2504,
     "lambda-forms-changes/ch_in_field": 2504,

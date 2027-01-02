@@ -334,6 +334,69 @@ returns. The model reads the right operand of a String `+=` by origin,
 and rejects such a call (`argumentExclusivity`).
 [The entry](decision-log-d0035.md).
 
+### D-0036: a `var` capture whose type is an associated type of a parameter (provisional)
+
+Compiler bug, ruled on 2026-12-30 (#2504): the compiler
+rejects `{var x}` where the type of `x` is `K.Item`; the model accepts it, as
+both accept `{imm x}`.
+[The entry](decision-log-d0036.md).
+
+### D-0037: a list of functions as a default value or a constant (provisional)
+
+Compiler bug, ruled on 2026-12-30 (#2504): a program
+that calls an element of such a list crashes; the model gives the result, as
+both do for an `Array` of functions.
+[The entry](decision-log-d0037.md).
+
+### D-0038: a `where` clause that is lost when the function is passed on (provisional)
+
+Compiler bug, ruled on 2026-12-30 (#2504): a bound
+`def[w: Int](Int) -> Int` takes a function with `where w > 0` and forgets the
+clause; the model rejects the call, as with a `thin` type.
+[The entry](decision-log-d0038.md).
+
+### D-0039: a `lambda` that owns a value moved into it, given to a variable (provisional)
+
+Compiler bug, ruled on 2026-12-30 (#2504): the compiler
+rejects `var f = lambda {var xs^}: …` as an implicit copy; the model moves the
+closure, a temporary, as both do for any other temporary.
+[The entry](decision-log-d0039.md).
+
+### D-0040: a `lambda` whose result names its parameter (provisional)
+
+Compiler bug, ruled on 2026-12-30 (#2504): without `-> R`, a `lambda`
+whose result has a type that names one of its brackets makes invalid code; the
+model takes that type as the result, as if it were written.
+[The entry](decision-log-d0040.md).
+
+### D-0041: a function bounded by a `comptime` name given for a function type (provisional)
+
+Compiler bug, ruled on 2026-12-30 (#2504): with
+`comptime Shown = Writable & Copyable`, `def show[T: Shown](x: T)` does not fit
+`def[T: Writable & Copyable](T)`; the model reads the name as what it names.
+[The entry](decision-log-d0041.md).
+
+### D-0042: a `lambda` without types for a function type given by a name (provisional)
+
+Compiler bug, ruled on 2026-12-30 (#2504): with
+`comptime Fold = def(Int, Int) thin -> Int`, an argument of type `Fold` does not
+tell a `lambda` its types; the model reads the name as the type it names.
+[The entry](decision-log-d0042.md).
+
+### D-0043: a function with a function as its parameter given for a bound (provisional)
+
+Compiler bug, ruled on 2026-12-30 (#2504): a function
+with a parameter `g: def(Int) thin -> Int` in brackets does not fit a bound of
+the same text; the model accepts it, as both do for a `thin` type.
+[The entry](decision-log-d0043.md).
+
+### D-0044: two unnamed parameters in a function type (provisional)
+
+Compiler bug, ruled on 2026-12-30 (#2504): the type
+`def[Int, Bool](Int) -> Int` is rejected as a second definition of the name `''`;
+the model accepts any number of parameters with no name.
+[The entry](decision-log-d0044.md).
+
 ### D-0045: `print` with `flush=True` changes the file (provisional)
 
 The human ruled this a compiler bug on 2026-12-30 (#2509). `print` with
