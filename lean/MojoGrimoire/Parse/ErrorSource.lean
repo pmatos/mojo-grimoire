@@ -85,7 +85,7 @@ def typeModules : List (Name × String) :=
    ("FileHandle", "std.io.file"), ("BorrowedFileDescriptor", "std.io.file_descriptor"),
    ("RawFileDescriptor", "std.io.file_descriptor"), ("FileDescriptor", "std.io.file_descriptor"), ("Pipe", "std.os.process"), ("Path", "std.pathlib.path"),
    ("NamedTemporaryFile", "std.tempfile.tempfile"), ("TemporaryDirectory", "std.tempfile.tempfile"),
-   ("ComplexSIMD", "std.complex.complex")] ++
+   ("OwnedDLHandle", "std.ffi.__init__"), ("ComplexSIMD", "std.complex.complex")] ++
     spinLockNames.map (·, "std.utils.lock") ++ mutexNames.map (·, "std.experimental.sync.mutex")
 
 /-- The library's name of the type `s` in the program `prog`, if it is one of `typeModules`. A struct with

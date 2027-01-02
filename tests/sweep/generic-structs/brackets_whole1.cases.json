@@ -1,0 +1,3 @@
+{"template": "../dynamic-libraries/whole.template", "cases": [
+{"name": "brackets_of_plain_struct", "statements": ["struct S(Movable):\n    def __init__(out self, x: Int = 3) raises:\n        pass\n    def __init__(out self, *, k: Bool):\n        pass\ndef main() raises:\n    var s = S[3](4)"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "'S' has no free parameters; remove the extra binding"}
+]}

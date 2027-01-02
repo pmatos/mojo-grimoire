@@ -113,11 +113,12 @@ transfer. It then moves nothing, and the place cannot change through the
 conditional. With two transfers the conditional is a value.
 :::
 
-:::readable MojoGrimoire.Parse.TyEnv.conditional
+:::readable MojoGrimoire.Parse.pickedText MojoGrimoire.Parse.TyEnv.conditional
 *Definition: reading a conditional.* Its three parts are read in the order
 condition, first arm, second arm, and the first one without a type gives the
 error. Where the rule above makes it a reference it is the choice between
 the two places. Elsewhere it stays a conditional, with the type of its arms.
+The choice between two places of a struct with an origin parameter keeps what its pointers may do.
 :::
 
 :::readable MojoGrimoire.Parse.misfitArms
@@ -157,7 +158,7 @@ MojoGrimoire.Parse.TyEnv.namesStorage 4182632393019395239
 
 MojoGrimoire.Parse.TyEnv.picked 8164939392928784747
 
-MojoGrimoire.Parse.TyEnv.conditional 16433614148338396766
+MojoGrimoire.Parse.TyEnv.conditional 3619347926579651750
 
 MojoGrimoire.Parse.functionArm? 13327366558156344734
 
@@ -184,4 +185,6 @@ MojoGrimoire.Parse.TyEnv.namesSeveral 5692448740143138653
 MojoGrimoire.Parse.joinViews 15207555502651112901
 
 MojoGrimoire.Parse.noList 11668630072446524860
+
+MojoGrimoire.Parse.pickedText 595112086908620611
 ```

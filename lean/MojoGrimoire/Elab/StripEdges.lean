@@ -276,38 +276,46 @@ theorem eraseEdges_elabBlock (ctx : Ctx) (prog : Program) (b : List Stmt) (after
 end
 
 /-- Reordering the drops after a statement leaves drops. -/
-theorem stripBlock_storedLast (s : Stmt) (l : List Stmt) (h : ∀ s ∈ l, isDrop s = true) :
-    stripBlock (storedLast s l) = [] := by
+theorem stripBlock_storedLast (pointed : List Place) (s : Stmt) (l : List Stmt) (h : ∀ s ∈ l, isDrop s = true) :
+    stripBlock (storedLast pointed s l) = [] := by
   refine stripBlock_of_drops _ fun t ht => h t ?_
   unfold storedLast at ht
   split at ht
   · exact ht
-  · simp only [List.mem_append, List.mem_filter] at ht
-    rcases ht with ht | ht <;> exact ht.1
+  · dsimp only at ht
+    split at ht
+    · exact (List.mem_filter.mp ht).1
+    · simp only [List.mem_append, List.mem_filter] at ht
+      rcases ht with (ht | ht) | ht
+      · exact ht.1.1
+      · exact ht.1
+      · exact ht.1.1
 
 mutual
 /-- Putting the end of a stored value last changes no source statement. -/
-theorem stripStmt_settle (prog : Program) (s : Stmt) : stripStmt (settleStmt prog s) = stripStmt s := by
+theorem stripStmt_settle (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt) :
+    stripStmt (settleStmt prog sl env s) = stripStmt s := by
   match s with
-  | .ifElse c a b => simp [settleStmt, stripStmt, stripBlock_settle prog a, stripBlock_settle prog b]
-  | .whileLoop c body => simp [settleStmt, stripStmt, stripBlock_settle prog body]
+  | .ifElse c a b => simp [settleStmt, stripStmt, stripBlock_settle prog sl env a, stripBlock_settle prog sl env b]
+  | .whileLoop c body => simp [settleStmt, stripStmt, stripBlock_settle prog sl env body]
   | .ret _ | .pass | .loopExit _ | .drop _ | .dropIfPresent _ | .decl .. | .assign .. | .refDecl ..
   | .expr _ | .discard _ | .print _ => rfl
 
 /-- The same for a block. -/
-theorem stripBlock_settle (prog : Program) (b : List Stmt) :
-    stripBlock (settleBlock prog b) = stripBlock b := by
+theorem stripBlock_settle (prog : Program) (sl : Slots) (env : TyEnv) (b : List Stmt) :
+    stripBlock (settleBlock prog sl env b) = stripBlock b := by
   match b with
   | [] => rfl
   | s :: rest =>
-    have ih := stripBlock_settle prog rest
-    simp only [settleBlock, stripBlock, stripStmt_settle prog s]
+    have ih := stripBlock_settle prog (scopeAfter prog sl env s).1 (scopeAfter prog sl env s).2 rest
+    simp only [settleBlock, stripBlock, stripStmt_settle prog sl env s]
+    generalize settleBlock prog (scopeAfter prog sl env s).1 (scopeAfter prog sl env s).2 rest = out at ih ⊢
     congr 1
     split
-    · have hd : ∀ t ∈ (settleBlock prog rest).takeWhile isDrop, isDrop t = true :=
+    · have hd : ∀ t ∈ out.takeWhile isDrop, isDrop t = true :=
         fun _ ht => takeWhile_holds _ _ _ ht
-      rw [stripBlock_append, stripBlock_storedLast _ _ hd, List.nil_append, ← ih]
-      conv => rhs; rw [← List.takeWhile_append_dropWhile (p := isDrop) (l := settleBlock prog rest)]
+      rw [stripBlock_append, stripBlock_storedLast _ _ _ hd, List.nil_append, ← ih]
+      conv => rhs; rw [← List.takeWhile_append_dropWhile (p := isDrop) (l := out)]
       rw [stripBlock_append, stripBlock_of_drops _ hd, List.nil_append]
     · exact ih
 end

@@ -1,0 +1,4 @@
+{"template": "parts.template", "cases": [
+{"name": "gs_write_read", "statements": ["def f(h: OwnedDLHandle):\n    h.get_symbol[c_int](\"signgam\").value()[] = 5\n\ndef main() raises:\n    f(OwnedDLHandle(\"libm.so.6\"))"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable in assignment"},
+{"name": "gs_noraise", "statements": ["def f(h: OwnedDLHandle) -> Bool:\n    return Bool(h.get_symbol[c_int](\"signgam\"))\n\ndef main() raises:\n    print(f(OwnedDLHandle(\"libm.so.6\")))"], "outcome": "finished", "stdout": ["True"]}
+]}

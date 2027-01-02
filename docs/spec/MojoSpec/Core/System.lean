@@ -42,7 +42,8 @@ character that the program writes to one of these two are kept until the others
 come. The state of the
 random numbers that the program shares is kept here too, and so are what the C
 library keeps, such as the number of its last error, the order in which the
-threads of the program take turns, and what becomes of a data race.
+threads of the program take turns, and what becomes of a data race. The value that `LD_LIBRARY_PATH` had at the
+start is kept, because a change of it has no effect on the libraries that are found.
 :::
 
 :::readable MojoGrimoire.Core.standardStreams
@@ -93,7 +94,7 @@ cannot make.
 :::
 
 ```pins
-MojoGrimoire.Core.System 12417471584471674339
+MojoGrimoire.Core.System 14546421996710004518
 
 MojoGrimoire.Core.OpenFile 17602245630275426443
 

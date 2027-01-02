@@ -29,7 +29,7 @@ of its parts after a declaration without a value and after a transfer
 $`\mathtt{x.f\^}`.
 :::
 
-:::readable MojoGrimoire.Comptime.othersOf MojoGrimoire.Comptime.Scope.partly MojoGrimoire.Comptime.partPlaces MojoGrimoire.Comptime.Scope.variables MojoGrimoire.Comptime.raises MojoGrimoire.Comptime.usesOf MojoGrimoire.Comptime.someValue MojoGrimoire.Comptime.packReads
+:::readable MojoGrimoire.Comptime.othersOf MojoGrimoire.Comptime.Scope.partly MojoGrimoire.Comptime.Scope.placeOf MojoGrimoire.Comptime.partPlaces MojoGrimoire.Comptime.Scope.variables MojoGrimoire.Comptime.raises MojoGrimoire.Comptime.usesOf MojoGrimoire.Comptime.someValue MojoGrimoire.Comptime.packReads
 *Rule: values that another branch needs.* Unless its condition is known in
 every instance, a `comptime if` is an `if` for the death of values. A variable
 that only another branch reads dies where the chosen one begins, and so does a
@@ -42,6 +42,7 @@ This holds for each field on its own in a variable that may be without some of
 its fields: the result of an initializer, a variable declared without a value,
 and one that a field was moved out of. So each branch of an initializer may set
 the same field. An initializer that returns needs all the fields of its result.
+In a closure this holds for what it captures by `var` too.
 Where another branch reads the owned arguments of `var *a: *Ts`, all of them
 count as read.
 :::
@@ -77,15 +78,17 @@ MojoGrimoire.Comptime.othersOf 9389641662851260506
 
 MojoGrimoire.Comptime.Scope.partly 13946864816519379507
 
-MojoGrimoire.Comptime.partPlaces 12531494928138800113
+MojoGrimoire.Comptime.partPlaces 17313935218762602187
 
 MojoGrimoire.Comptime.Scope.variables 4003548165596963384
 
 MojoGrimoire.Comptime.raises 10219438926750336224
 
-MojoGrimoire.Comptime.usesOf 11682061066574892945
+MojoGrimoire.Comptime.usesOf 17771504096995974203
 
 MojoGrimoire.Comptime.someValue 8042425567722177449
 
 MojoGrimoire.Comptime.packReads 14085263885081718108
+
+MojoGrimoire.Comptime.Scope.placeOf 2213349605409562540
 ```

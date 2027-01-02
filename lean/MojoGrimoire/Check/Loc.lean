@@ -336,7 +336,7 @@ def heldLoc (prog : Program) (p : Place) : CheckM (Option (List Place × Bool)) 
 
 /-- The arguments among `args` that are passed as locations: every located
 operand whose parameter is `read`, `mut` or `ref`, except an `Int` or a
-`Bool` passed `read`, which is copied. A call that returns a reference is
+`Bool` passed `read`, which is copied, but not for a pack of arguments of any type. A call that returns a reference is
 reported by its first origin. A transfer `q^` is passed as the location
 `q`, mutably when the parameter is `var`, which the compiler takes it from
 (#572). An element of an `Int` passed `mut` or `ref`, marked or not, is a
@@ -347,7 +347,7 @@ def locationArgs (prog : Program) : List Param → List Expr → CheckM (List Pa
     if let .transfer p := a then
       let c := if prm.conv == .owned || prm.conv == .deinit then .mutable else prm.conv
       return (← passedPlace prog c p) :: rest
-    if passedByValue prog prm && !takesView prm then return rest
+    if passedByValue prog prm && !takesView prm && !(prm.conv == .read && standsForPack prm.name) then return rest
     if let .place p := a then
       if (prm.conv == .mutable || prm.conv == .ref) && (← intElemBool prog p) then return rest
       let found ← if takesView prm then (do pure ((← heldLoc prog p) <|> (← locOf prog a))) else pure none

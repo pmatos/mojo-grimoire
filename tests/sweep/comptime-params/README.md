@@ -228,15 +228,18 @@ compile-time code does what the same code would do at run time.
 - `narrow*`, `where_`, `prove_`: claims. `prove_NAME` needs one claim under a
   `comptime if` of another; `prove_random_N` are random ones. `sg_`, `sh_`, `si_`,
   `sj_`: the `where` of a declaration in its own signature. `dv_`: `/` in claims.
+- `kt_`: the type of a parameter in brackets that needs a constant or a part of its own struct.
+- `string_*_for_static`: a `String` known at compile time converts for a `StaticString` parameter.
 
 ## Status
 
-As in [comptime](../comptime/README.md#status). This folder holds 852 probes.
-The model is behind on five (`behind.json`, #2501). Three are of point 3: a type parameter
+As in [comptime](../comptime/README.md#status). This folder holds 861 probes.
+The model is behind on 11 (`behind.json`, #2501). Two are of point 3: a type parameter
 that only a conversion tells, `g(3)` for `x: Optional[T]`, in a program with
-compile-time code (`da_converted_optional`), the class of the error of `{"a": 1}` for a
-`Dict[String, X]` (`da_dict`), and the default value `h` with `comptime h = g` for a
-function `g`, which the compiler takes for an `X` (`dk_function_constant_untyped`).
+compile-time code (`da_converted_optional`), and the class of the error of `{"a": 1}` for a
+`Dict[String, X]` (`da_dict`). Others are the `kt_*`, as in `comptime N = dim(3)` and
+`def f[v: SIMD[DType.int32, N + 1]]()`, and a field whose type needs a constant that a static
+method of its own struct gives (`kt_own_field*`).
 The compiler crashes on `a: X = Scalar[dt](3)` with `dt: DType = DType.int8`
 ([the draft](../../../docs/conformance/compiler-bugs/issue-2508-default-dtype-crash.json)), and so no probe has it.
 A constant with a parameter that is a type may hide one of the file with the same name. The model calls it a `duplicate` (`hc_type`); with a number it is right (`hc_number`).

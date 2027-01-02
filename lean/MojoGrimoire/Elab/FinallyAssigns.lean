@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.State
+import MojoGrimoire.Core.Closure
 
 /-!
 A `finally` that assigns to a field of a `deinit` parameter (#1592).
@@ -56,8 +57,10 @@ def blockRefills (x : Name) : List Stmt → Bool
 end
 
 /-- The parameter `prm` of a method with the body `body` as its value dies there: a `deinit` one that a
-`finally` fills after a `return` dies as a `var` one. -/
+`finally` fills after a `return` dies as a `var` one. A closure that is called keeps what its body puts in it,
+as a `mut` one does (#2504). -/
 def settledParam (body : List Stmt) (prm : Param) : Param :=
+  if prm.isCalledClosure then { prm with conv := .mutable } else
   if prm.conv == .deinit && blockRefills prm.name body then { prm with conv := .owned } else prm
 
 end MojoGrimoire.Elab

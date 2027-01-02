@@ -108,7 +108,7 @@ def callOf (r : Reader) (sc : Scope) (x call : Name) (m : Meaning) (args : List 
   let prog := (← get).out
   match m with
   | .type t => constructed r sc t call args
-  | .value (.place (.var g)) t => do pure (.call (← plainlyCalled g t) (args ++ (← hiddenArgs g)))
+  | .value (.place (.var g)) t => do pure (.call (← plainlyCalled g t) ((← typedArgs sc prog g t args) ++ (← hiddenArgs g)))
   | .value e t =>
     let callable : Bool := match t with
       | .struct s => isStaticType s || (findStruct prog s).any (·.methods.any (·.name == "__call__"))
@@ -135,6 +135,7 @@ def constructOpen (r : Reader) (sc : Scope) (s : Name) (start : Start) (call : N
     (args : List Expr) : M Expr := do
   let some sd ← sourceStruct? s | outside "a struct that is not there"
   let sig := (signature? (← get).source s).getD {}
+  if sig.params.isEmpty && !brackets.isEmpty then reject sc (.arityMismatch s 0 brackets.length)
   let source := (← get).source
   -- An error of the brackets comes before those of the arguments, whichever initializer they are for.
   if !brackets.isEmpty then let _ ← givenValues r sc s sig [] brackets start

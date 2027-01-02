@@ -10,23 +10,16 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.nextNumber MojoGrimoire.Comptime.innerNames
-*Rule: the names in the body.* A function inside another sees the names of the
-file and the constants and the types around it. Of the variables around it, a
-closure sees those that it captures, and a plain function none: to use any other
-one is `notCaptured`. So is a call of itself.
-:::
-
 :::readable MojoGrimoire.Comptime.asFree MojoGrimoire.Comptime.addHeadCopy MojoGrimoire.Comptime.inOrder MojoGrimoire.Comptime.checkedParams MojoGrimoire.Comptime.addHead
 *Rule: where it is checked.* The body is checked where the `def` stands, called or
 not, after the statements before it and before those after it. A function inside
-another may have parameters in brackets, a `where` and decorators, as any function has.
+another may have parameters in brackets, a `where` and decorators, as any function has. An argument with the name of a parameter in brackets is `duplicate`.
 :::
 
-:::readable MojoGrimoire.Comptime.lambdaBody
+:::readable MojoGrimoire.Comptime.lambdaBody MojoGrimoire.Comptime.withResult
 *Rule: the result of a `lambda`.* `lambda (a: Int) -> Int: e` gives the value of
 `e`. Without `->` the result has the type of `e`, and there is none when `e` has
-none. `x = e` may stand there instead of an expression.
+none. A type that names a parameter in brackets of the `lambda` has to be written.
 :::
 
 :::readable MojoGrimoire.Comptime.declarePlain
@@ -67,25 +60,21 @@ captures it by `mut` changes a copy of the round.
 :::
 
 ```pins
-MojoGrimoire.Comptime.nextNumber 5329281158763101455
-
-MojoGrimoire.Comptime.innerNames 8949165645728300569
-
 MojoGrimoire.Comptime.asFree 15031578099385284852
 
-MojoGrimoire.Comptime.inOrder 345434103306666821
+MojoGrimoire.Comptime.inOrder 2508294757836991966
 
-MojoGrimoire.Comptime.checkedParams 11249383182772169914
+MojoGrimoire.Comptime.checkedParams 8336624959164994808
 
-MojoGrimoire.Comptime.addHead 702274902002530120
+MojoGrimoire.Comptime.addHead 15077201295524241430
 
-MojoGrimoire.Comptime.lambdaBody 2541295190414095150
+MojoGrimoire.Comptime.lambdaBody 1942175919383893267
 
-MojoGrimoire.Comptime.declarePlain 16662692400974835658
+MojoGrimoire.Comptime.declarePlain 11659730426642275487
 
 MojoGrimoire.Comptime.closureInit 18195121895709906784
 
-MojoGrimoire.Comptime.declareClosure 4905742208030752561
+MojoGrimoire.Comptime.declareClosure 810923329672071194
 
 MojoGrimoire.Comptime.usesFor 12580651421088989288
 
@@ -95,7 +84,9 @@ MojoGrimoire.Comptime.loopOf 10270253286626401182
 
 MojoGrimoire.Comptime.Read 8005683075298439364
 
-MojoGrimoire.Comptime.makeClosure 8174885083771174370
+MojoGrimoire.Comptime.makeClosure 17122813771366737706
 
-MojoGrimoire.Comptime.addHeadCopy 11020945643561741198
+MojoGrimoire.Comptime.addHeadCopy 8124509257834843103
+
+MojoGrimoire.Comptime.withResult 13699122995250309641
 ```

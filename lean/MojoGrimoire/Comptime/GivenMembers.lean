@@ -63,7 +63,7 @@ def unmetOpen (r : Reader) (sd made : StructDecl) (ms : List Own) : M (Option Na
         let around ← takeExtra
         let fitting ← methods.filterM fun ((o, fd), origin) => do
           if origin.any fun n => !giving.any (·.number == n) then return false
-          meetsOpen r sd tr req k sig o fd
+          meetsRequirement r sd tr req k sig o fd
         let _ ← takeExtra
         around.forM addExtra
         unless fitting.length == 1 do return some tr.name

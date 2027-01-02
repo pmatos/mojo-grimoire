@@ -113,7 +113,7 @@ def Node.cons (p : Node ns prog e) (tail : Args ns prog args) : Args ns prog (e 
         if let .transfer q := e then
           let c := if prm.conv == .owned || prm.conv == .deinit then .mutable else prm.conv
           return (← passedPlace prog c q) :: rest
-        if passedByValue prog prm && !takesView prm then return rest
+        if passedByValue prog prm && !takesView prm && !(prm.conv == .read && standsForPack prm.name) then return rest
         if let .place q := e then
           if (prm.conv == .mutable || prm.conv == .ref) && (← intElemBool prog q) then return rest
           let found ← if takesView prm then (do pure ((← heldLoc prog q) <|> (← project expand p.probeLoc))) else pure none

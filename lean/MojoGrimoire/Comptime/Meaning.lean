@@ -53,9 +53,10 @@ def valueOf (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
     | none => match e with
       | .call f [] => if ((← get).table f).isSome then return .value e .string
       | _ => pure ()
-  -- A call that gives one runs, as that of any function does.
-  let t := if isStaticString t then staticText else t
-  if (← get).checking then return ← unknownValue r sc t e
+  let t ← evaluatedAt sc t e
+  if (← get).checking then
+    if let some why ← unreadValue? sc e then reject sc why
+    return ← unknownValue r sc t e
   drainFor r e 1000000
   settleConversionsOf r t e (drainFor r e 1000000)
   let (e, u) ← evaluate (← get).out makeStruct sc t e
@@ -74,6 +75,10 @@ def headOf (r : Reader) (sc : Scope) (x : Name) (applied : Bool := false) : M (O
   if let some (.type (.struct s)) := sc.names.lookup "Self" then
     if (((← get).structs.lookup (heldStruct s)).bind (·.2.lookup x)).isSome then reject sc (.unknownVariable x)
   if let some m ← constantOf none "" [] x then return some m
+  if isFunctionTrait x then return some (.traits [x])
+  if isOpenFunction x || ((← get).openTypes.lookup x).isSome then
+    if !isThinText x then return some (.traits [x])
+    return some (.type (.struct (← openType r sc x)))
   let p := (← get).source
   if let some sd := p.structs.find? (·.name == x) then
     if sd.trait then return some (.traits [x])
@@ -194,7 +199,9 @@ def knownStep (r : Reader) (sc : Scope) (p : Place) : M (Option Meaning) := do
   | .deref _ (.method q "__getitem__" []) => match ← r.known sc q with
     | some m@(.family ..) => some <$> applied r sc m []
     | _ => methodApplied? r sc q []
-  | .deref _ e => fieldTypes? r sc e
+  | .deref _ e => do
+    if sc.static then if let some m ← lambdaConstant? r sc e then return m
+    fieldTypes? r sc e
   | .field q k =>
     if let some x := appliedMember? q k then return ← r.known sc (.var x)
     -- `reflect[T].Field[name="x"]` is one text after the point.
@@ -239,12 +246,16 @@ def knownStep (r : Reader) (sc : Scope) (p : Place) : M (Option Meaning) := do
 `t` is expected of it. A wrong constant has no value, whatever is expected. -/
 def meaningStep (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
   let sc := { sc with static := true }
+  r.needed e
   let st ← get
   let sight ← sightOf sc
   let e := match e with
     -- The type of an expression or a parameter stays one until inference finds it.
     | .call "$type" [.list (.struct s) []] => if s.startsWith "type_of(" || isArchetype st.out s then e else .place (.var s)
     | e => evaluatedCalls sight e
+  if let .struct k := t then if let some (_, _, _, names) := (← get).openTypes.lookup k then
+    -- A constant of a function type with parameters is called as the type says.
+    return ← thinValue r sc k (withOpenTypes (writtenOpen k) e names)
   if t == lengthTy then
     let .value e _ ← r.meaning sc .int e | reject sc (.typeMismatch t .unknown)
     return .value e t
@@ -266,6 +277,7 @@ def meaningStep (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
   if t == .unknown || e != .place (.var "None") then
     if let some m ← typeOrTraits? r sc e then return m
   if let some m ← knownForm? r sc t e then return m
+  if let some m ← lambdaConstant? r sc e t then return m
   match e with
   | .method q "__getitem__" [] =>
     -- `P[]` gives no argument, and is no element of a value.
@@ -318,47 +330,5 @@ def meaningStep (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
   | _ => pure ()
   let (sc, e) ← constantMembers r sc t e
   valueOf r sc t (← r.expr sc e)
-
-/-- One step of the reading of a type. -/
-def tyStep (r : Reader) (sc : Scope) (t : Ty) : M Ty := do
-  match t with
-  | .struct s =>
-    if s.startsWith "$" then return t
-    if let some u := traitType? s then refuseTrait r sc t u
-    -- The origins of a struct are no parameters of the copy (#1822).
-    if let (b, o :: os) := heldParts s then
-      if let some x := ownCopy? (← get) sc b (o :: os) then return .struct (withOrigins x (o :: os))
-      return ← match ← r.ty sc (.struct b) with
-        -- A mark of an error (`marked`) is no struct.
-        | .struct x => pure (.struct (if x.startsWith "$" then x else withOrigins x (o :: os)))
-        | t => pure t
-    checkVariables r sc s
-    match ← r.known sc (.var s) with
-    | some (.type t) => pure t
-    | some (.family ..) => reject sc (.invalidType t)
-    | some (.types ..) => reject sc (.valueAsType s)
-    | some (.value e _) => .struct <$> valueInType sc s e
-    | some (.traits (k :: _)) => pure (if isTypeExpression s then .struct k else t)
-    | none => unnamedType r sc t s
-    | _ => pure t
-  | .list u => .list <$> elementType <$> elementTy r sc u
-  | .array u n => (.array · n) <$> elementType <$> elementTy r sc u
-  | .listIter u k => (.listIter · k) <$> r.ty sc u
-  | .fn ps u effect => do
-    if let some e := tupleMisfit? t then reject sc e
-    if let some x := packedTypes? t then
-      if let some (.types _ ts _) ← r.known sc (.var x) then
-        if ts.isEmpty && appliedGeneric? u == some "Variant" then reject sc (.violatedConstraint t "Variant")
-        return .fn (.ofList (ts.map (none, .read, ·))) u effect
-    let read := if (appliedGeneric? u).isSome then elementTy r sc else r.ty sc
-    if let some params := (appliedGeneric? u).bind (openLibrary.lookup ·) then
-      if ps.toList.length < params.length then reject sc (.arityMismatch "" params.length ps.toList.length)
-    if let some g := appliedGeneric? u then checkCount r sc g ps.types
-    let raised ← ps.raised.mapM (r.ty sc)
-    let ps ← (← withoutPacks r sc ps.toList).mapM fun (x, c, t) => do pure (x, c, elementType (← read t))
-    -- A range has no such name.
-    if (appliedGeneric? u).isSome && ps.any (rangeType? ·.2.2 |>.isSome) then outside "a range as the argument of a type"
-    functionTy r sc raised ps u effect
-  | t => pure t
 
 end MojoGrimoire.Comptime

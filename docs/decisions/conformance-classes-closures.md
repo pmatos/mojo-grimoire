@@ -26,9 +26,11 @@ message gets a new class only where no older class says the same.
 | `immutablePlace` | Cannot capture x by mut because it could be immutable; register passible value 'x' can not be captured by 'mut' or by 'ref' |
 | `transferFromBorrowed` | Cannot capture x by move because the value is read only |
 | `transferFromElement` | cannot consume indirect references to values |
-| `invalidType` | lambda is not fully typed |
-| `typeMismatch` | cannot implicitly convert lambda with captures to a thin function |
-| `valueAsType` | cannot use a capturing lambda in comptime initializer |
+| `invalidType` | lambda is not fully typed; reference to value 'T' with an unspecified type |
+| `typeMismatch` | cannot implicitly convert lambda with captures to a thin function; value passed to 'f' cannot be converted from lambda expression to 'F', expected at most 2 compile-time parameters, found 1, or function must declare compile-time parameter 'n'; invalid call to '__call__': parameter 'w' has 'Int' type, but value has type … |
+| `valueAsType` | cannot use a capturing lambda in comptime initializer, or in type specification |
+| `violatedConstraint` | invalid indirect call: violated constraint |
+| `unprovenConstraint` | invalid bindings for parametric value: lacking evidence to prove correctness; invalid indirect call: lacking evidence to prove correctness |
 
 The compiler finds `transferFromElement` later than the rest, after the errors
 of types and before the uses of values that are gone, and the model does too.

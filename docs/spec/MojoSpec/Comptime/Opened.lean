@@ -85,7 +85,7 @@ MojoGrimoire.Comptime.writtenType? 13966419977740893723
 
 MojoGrimoire.Comptime.constantNamed? 1127281589417245817
 
-MojoGrimoire.Comptime.renamedWords 9584472629053889744
+MojoGrimoire.Comptime.renamedWords 10569843069074362291
 
 MojoGrimoire.Comptime.renamedTy 6493705099756607928
 
@@ -103,7 +103,7 @@ MojoGrimoire.Comptime.openTy 1249163689553076385
 
 MojoGrimoire.Comptime.openedSig 4971939548240568913
 
-MojoGrimoire.Comptime.openedParams 18071662519662672386
+MojoGrimoire.Comptime.openedParams 8447450428033568161
 
 MojoGrimoire.Comptime.openedDecls 9956368010921736144
 

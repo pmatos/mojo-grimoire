@@ -98,34 +98,47 @@ def edgedBlock (b : List Stmt) : Bool :=
   | s :: rest => edgedStmt s || edgedBlock rest
 end
 
+/-- The slots `sl` that the pointers in the value that `s` stores may point to. -/
+def storedPointed (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt) : List Place :=
+  let t := match s with
+    | .decl _ t _ => some t
+    | .assign p _ => placeTyOf prog env p
+    | _ => none
+  (t.filter holdsPointer).elim [] fun t => if namesAny t then sl.inScope env else sl.pointed t
+
 /-- The drops `ds` that follow the statement `s`, with those of the value that
 `s` stored, or of what holds it, last: the others die as its call returns,
-before the store. -/
-def storedLast (s : Stmt) (ds : List Stmt) : List Stmt :=
+before the store. Only what the pointers in that value may point to, `pointed`, outlives it. -/
+def storedLast (pointed : List Place) (s : Stmt) (ds : List Stmt) : List Stmt :=
   match filled s with
   | none => ds
   | some q =>
     let own (d : Stmt) : Bool := (dropOf d).any (placeOverlaps q)
-    ds.filter (!own ·) ++ ds.filter own
+    let under (d : Stmt) : Bool := (dropOf d).any fun p => pointed.any (placeOverlaps p)
+    let before := ds.filter (!own ·)
+    let own := ds.filter own
+    -- A value that lives on needs what it points to, which then is not among `ds`.
+    if own.isEmpty then before else before.filter (!under ·) ++ own ++ before.filter under
 
 mutual
 /-- `settleBlock` in the blocks of `s`. -/
-def settleStmt (prog : Program) (s : Stmt) : Stmt :=
+def settleStmt (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt) : Stmt :=
   match s with
-  | .ifElse c a b => .ifElse c (settleBlock prog a) (settleBlock prog b)
-  | .whileLoop c body => .whileLoop c (settleBlock prog body)
+  | .ifElse c a b => .ifElse c (settleBlock prog sl env a) (settleBlock prog sl env b)
+  | .whileLoop c body => .whileLoop c (settleBlock prog sl env body)
   | s => s
 
-/-- The explicit block `b` where a value that is stored by a statement that may
-raise, and not used, dies after those that only the way out of that statement
-still needed (`storedLast`). -/
-def settleBlock (prog : Program) (b : List Stmt) : List Stmt :=
+/-- The explicit block `b`, with the slots `sl` and the variables `env` in scope, where a value that is
+stored by a statement that may raise, and not used, dies after those that only the way out of that
+statement still needed (`storedLast`). -/
+def settleBlock (prog : Program) (sl : Slots) (env : TyEnv) (b : List Stmt) : List Stmt :=
   match b with
   | [] => []
   | s :: rest =>
-    let rest' := settleBlock prog rest
-    settleStmt prog s :: if (filled s).isSome && stmtRaises prog s then
-      storedLast s (rest'.takeWhile isDrop) ++ rest'.dropWhile isDrop else rest'
+    let (sl', env') := scopeAfter prog sl env s
+    let rest' := settleBlock prog sl' env' rest
+    settleStmt prog sl env s :: if (filled s).isSome && stmtRaises prog s then
+      storedLast (storedPointed prog sl env s) s (rest'.takeWhile isDrop) ++ rest'.dropWhile isDrop else rest'
 end
 
 end MojoGrimoire.Elab

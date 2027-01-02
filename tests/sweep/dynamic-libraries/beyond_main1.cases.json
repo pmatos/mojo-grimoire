@@ -1,0 +1,11 @@
+{"template": "main.template", "cases": [
+{"name": "gs_missing", "statements": ["var h = OwnedDLHandle(\"libm.so.6\")\nprint(Bool(h.get_symbol[c_int](\"nosuch\")), Bool(h.get_symbol[NoneType](\"floor\")))"], "outcome": "finished", "stdout": ["False True"]},
+{"name": "gs_read", "statements": ["var h = OwnedDLHandle(\"libm.so.6\")\nvar p = h.get_symbol[c_int](\"signgam\")\nprint(p.value()[])"], "outcome": "finished", "stdout": ["0"]},
+{"name": "gs_write", "statements": ["var h = OwnedDLHandle(\"libm.so.6\")\nvar p = h.get_symbol[c_int](\"signgam\")\np.value()[] = 5\nprint(h.get_symbol[c_int](\"signgam\").value()[])"], "outcome": "finished", "stdout": ["5"]},
+{"name": "gs_move", "statements": ["var h = OwnedDLHandle(\"libm.so.6\")\nvar p = h.get_symbol[c_int](\"signgam\")\nvar g = h^\nprint(p.value()[])"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 'h'"},
+{"name": "gs_type", "statements": ["var h = OwnedDLHandle(\"libm.so.6\")\nvar p = h.get_symbol(\"signgam\")"], "outcome": "rejected", "class": "noMatchingMethod", "diagnostic": "no matching method in call to 'get_symbol'"},
+{"name": "bo_borrow", "statements": ["var h = OwnedDLHandle(\"libm.so.6\")\nvar b = h.borrow()\nprint(b.check_symbol(\"floor\"), b.call[\"floor\", Float64](2.5), Bool(b))\nprint(h.check_symbol(\"floor\"))"], "outcome": "finished", "stdout": ["True 2.0 True", "True"]},
+{"name": "bo_borrow_copy", "statements": ["var h = OwnedDLHandle(\"libm.so.6\")\nvar b = h.borrow()\nvar c = b\nprint(b.check_symbol(\"floor\"), c.check_symbol(\"floor\"), h.check_symbol(\"floor\"))"], "outcome": "finished", "stdout": ["True True True"]},
+{"name": "bo_borrow_function", "statements": ["var h = OwnedDLHandle(\"libm.so.6\")\nvar f = h.borrow().get_function[def(Float64) thin abi(\"C\") -> Float64](\"floor\")\nprint(f(2.5), h.check_symbol(\"floor\"))"], "outcome": "finished", "stdout": ["2.0 True"]},
+{"name": "bo_borrow_print", "statements": ["var h = OwnedDLHandle(\"libm.so.6\")\nprint(h.borrow())"], "outcome": "rejected", "class": "notPrintable", "diagnostic": "invalid call to 'print': an element of 'values' with type '_DLHandle' does not conform to trait 'Writable'; either prove the conformance with 'conforms_to', or add conformance"}
+]}

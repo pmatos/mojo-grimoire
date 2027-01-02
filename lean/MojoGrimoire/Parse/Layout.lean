@@ -197,7 +197,7 @@ def Layout.misplacedName (st : Layout) (next : Tok) : Bool :=
 not go on with the statement that ends on the line `n`: that of what may not
 start a line, or that where something is missing. -/
 def Layout.breakLine (st : Layout) (next : Tok) (m n : Nat) : Nat :=
-  let own := st.needs next || st.last == .ident "except" || match st.head with
+  let own := st.needs next || st.last == .ident "except" || st.last == .ident "where" || match st.head with
     | .names => [.ident "from", .ident "as", .sym "."].contains st.last || next == .sym "." ||
         [.ident "import", .sym ","].contains st.last && !fileWords.any (next == .ident ·)
     | .imports => [.ident "import", .ident "as", .sym ",", .sym "."].contains st.last || next == .sym "."
@@ -218,7 +218,7 @@ def Layout.goesOn (st : Layout) (c : Nat) (next : Tok) : Bool :=
     let deeper := c > st.column && !st.oneLine
     -- What is before the line is not complete, but may end there.
     let awaits := match st.last with
-      | .ident k => k == "return" || k == "raise"
+      | .ident k => k == "return" || k == "raise" || k == "where"
       | .sym s => s == "," || s.endsWith "="
       | _ => false
     st.needs next || deeper && awaits || match next with

@@ -14,7 +14,8 @@ open MojoSpecSite
 *Rule: brackets on a name that takes none.* When the name is one of several functions with
 no parameters in brackets, `f[3](x)` is `noMatchingInit`, and for methods
 `noMatchingMethod`, after the errors of the arguments. When it is the only one, the
-error is `arityMismatch`, or `unexpectedKeyword` when the brackets name a parameter.
+error is `arityMismatch`, or `unexpectedKeyword` when the brackets name a parameter. It is `arityMismatch` too
+for a value whose type the function type `def(Int) -> Int` bounds.
 :::
 
 :::readable MojoGrimoire.Comptime.standsForValues MojoGrimoire.Comptime.lackedByValues
@@ -46,7 +47,7 @@ comptime m = f(a=1)  # error
 :::
 
 ```pins
-MojoGrimoire.Comptime.refusedBrackets 16864156181161765703
+MojoGrimoire.Comptime.refusedBrackets 3385044667559710619
 
 MojoGrimoire.Comptime.refusedMethodBrackets 3929814214059721768
 

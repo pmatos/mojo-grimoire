@@ -50,10 +50,12 @@ the points of destruction: without them, the block is the one that was
 written.
 :::
 
-:::readable MojoGrimoire.Elab.raisesResult MojoGrimoire.Elab.fillsStmt MojoGrimoire.Elab.fillsBlock MojoGrimoire.Elab.shiftedDrop MojoGrimoire.Elab.shiftedPast
+:::readable MojoGrimoire.Elab.raisesResult MojoGrimoire.Elab.fillsStmt MojoGrimoire.Elab.fillsBlock MojoGrimoire.Elab.shiftedDrop MojoGrimoire.Elab.shiftedPast MojoGrimoire.Elab.shiftedMark MojoGrimoire.Elab.unshifted MojoGrimoire.Elab.moveRuns
 *Rule: a result of a call that may raise, which nothing uses.* The call builds the value in its variable when a statement
 of the same block uses or assigns the variable. When none does, the value moves once more, after the arguments without a name
-have died, and dies there. What only a handler of the error still needed dies before that move too.
+have died, and dies there (`shiftedMark`, `unshifted`). What only a handler of the error still needed dies before that move too.
+Only a move that may run code of the program counts (`moveRuns`): one of a struct that is not passed in registers,
+in a program with an initializer `__init__(out self, *, deinit move: Self)`.
 :::
 
 :::readable MojoGrimoire.Elab.callParts MojoGrimoire.Elab.givesValue MojoGrimoire.Elab.endsBefore
@@ -73,7 +75,7 @@ MojoGrimoire.Elab.stripBlock_shiftedPast 3901804884663139410
 
 MojoGrimoire.Elab.withoutDrop 17999205680192902051
 
-MojoGrimoire.Elab.unmadeCopy 10716004356552149252
+MojoGrimoire.Elab.unmadeCopy 4554078375413130909
 
 MojoGrimoire.Elab.buildsResult 424029034551762338
 
@@ -91,7 +93,7 @@ MojoGrimoire.Elab.fillsStmt 7025368893375369558
 
 MojoGrimoire.Elab.fillsBlock 14434823429561130438
 
-MojoGrimoire.Elab.shiftedDrop 14456434834862100996
+MojoGrimoire.Elab.shiftedDrop 14967041626504997459
 
 MojoGrimoire.Elab.callParts 14673100732496774407
 
@@ -104,4 +106,10 @@ MojoGrimoire.Elab.stripBlock_shiftedDrop 8223555535718023108
 MojoGrimoire.Elab.stripBlock_dropWhile 3746902550493577535
 
 MojoGrimoire.Elab.stripBlock_endsBefore 12790750649280070317
+
+MojoGrimoire.Elab.shiftedMark 15525116537421784794
+
+MojoGrimoire.Elab.unshifted 1347894871466141278
+
+MojoGrimoire.Elab.moveRuns 11394639686153681576
 ```

@@ -20,7 +20,7 @@ The types of the concrete syntax. A type that a
 program leaves implicit is written $`?` here; the section on type
 inference says which type it stands for.
 
-:::readable MojoGrimoire.Parse.bareTy MojoGrimoire.Parse.ty MojoGrimoire.Parse.namedType MojoGrimoire.Parse.typeArgument MojoGrimoire.Parse.fnParams MojoGrimoire.Parse.fnDefault MojoGrimoire.Parse.abiEffect MojoGrimoire.Parse.effects MojoGrimoire.Parse.functionTrait MojoGrimoire.Parse.typeArgs MojoGrimoire.Parse.writtenParams
+:::readable MojoGrimoire.Parse.bareTy MojoGrimoire.Parse.ty MojoGrimoire.Parse.namedType MojoGrimoire.Parse.typeArgument MojoGrimoire.Parse.fnParams MojoGrimoire.Parse.fnDefault MojoGrimoire.Parse.functionParts MojoGrimoire.Parse.typeArgs MojoGrimoire.Parse.writtenParams
 *Definition: types.*
 
 $$`\begin{array}{lcl}
@@ -92,10 +92,6 @@ The section on the syntax of pointers gives its other names and origins.
 :::
 
 ```pins
-MojoGrimoire.Parse.abiEffect 2234155583639611677
-
-MojoGrimoire.Parse.effects 6701622690528043456
-
 MojoGrimoire.Parse.namedType 13104479324144579048
 
 MojoGrimoire.Parse.ty 4319558573732215246
@@ -108,9 +104,9 @@ MojoGrimoire.Parse.typeArgs 15958838934295243951
 
 MojoGrimoire.Parse.fnDefault 1446533602258100939
 
-MojoGrimoire.Parse.functionTrait 17049494224781683363
-
 MojoGrimoire.Parse.writtenParams 8662959270407215196
 
-MojoGrimoire.Parse.bareTy 4189992212162543961
+MojoGrimoire.Parse.bareTy 14212312935428659685
+
+MojoGrimoire.Parse.functionParts 1611106965341461222
 ```

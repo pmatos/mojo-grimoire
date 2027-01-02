@@ -1,0 +1,31 @@
+{
+  "issue": 2504,
+  "title": "a generic function whose parameter is a function does not satisfy the same function type used as a bound",
+  "ruled": "2026-12-30",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "def app[F: def[g: def(Int) thin -> Int](Int) -> Int](f: F):\n    print(f[inc](2))\n\ndef twice[g: def(Int) thin -> Int](x: Int) -> Int:\n    return g(g(x))\n\ndef inc(x: Int) -> Int:\n    return x + 1\n\ndef main():\n    app(twice)\n",
+  "compiler": "rejects `app(twice)`: `value passed to 'f' cannot be converted from 'def twice[g: def(Int) thin -> Int](x: Int) thin -> Int' to 'F'`",
+  "fixed": "prints `4`, as it does with the `thin` type and with a lambda",
+  "model": "rejects `app(twice)` with `typeMismatch`, as the compiler does",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] A function with a function-typed parameter doesn't satisfy an identical `def[...]` bound\n\n### Bug description\n\n`twice` has one parameter, `g: def(Int) thin -> Int`, and the bound `F: def[g: def(Int) thin -> Int](Int) -> Int` asks for the same. The call is rejected. It is accepted when the function type is `thin` and is a parameter, `app[f: def[g: def(Int) thin -> Int](Int) thin -> Int]()`, and also when `app` gets the lambda `lambda [g: def(Int) thin -> Int](x: Int) -> Int: g(x)`.\n\n### Steps to reproduce\n\n```mojo\ndef app[F: def[g: def(Int) thin -> Int](Int) -> Int](f: F):\n    print(f[inc](2))\n\ndef twice[g: def(Int) thin -> Int](x: Int) -> Int:\n    return g(g(x))\n\ndef inc(x: Int) -> Int:\n    return x + 1\n\ndef main():\n    app(twice)\n```\n\nRun `mojo build repro.mojo && ./repro`.\n\n### Actual behavior\n\n```console\nrepro.mojo:11:9: error: invalid call to 'app': value passed to 'f' cannot be converted from 'def twice[g: def(Int) thin -> Int](x: Int) thin -> Int' to 'F'\n```\n\n### Expected behavior\n\nThe program prints `4`.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [],
+    "notes": "2026-12-30: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. Searched read-only that day: no issue on modular/modular reports this."
+  },
+  "notes": [
+    "2026-12-30: found by the probes of tests/sweep/lambda-forms*/ (#2504)."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "the human ruled on 2026-12-30, on #2504, that this is a compiler bug and that the model does what `fixed` says, once the bug has an entry in the decision log; provisional, until the human has discussed it with Modular"
+  }
+}

@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.lambdaStep
+:::readable MojoGrimoire.Comptime.readLambda MojoGrimoire.Comptime.lambdaStep
 *Rule: `lambda`.* `lambda (a: Int) {imm x} -> Int: e` is a function where it
 stands, a closure as a `def` with this list is. Without a list it captures what it
 uses by `imm`. When it captures nothing, and the list is empty or left out, it is
@@ -20,32 +20,26 @@ must be known. Its result is the value of its expression, so one declared `-> re
 `typeMismatch`.
 :::
 
-:::readable MojoGrimoire.Comptime.leavesTypes MojoGrimoire.Comptime.withTypes MojoGrimoire.Comptime.expectedOf
-*Rule: the types that it leaves out.* A `lambda` that writes the types of all its parameters and of
-its result stands by itself. Any other takes what it leaves out from the function type that is expected: that of the
-parameter that it is an argument for, or the bound of its type, or that of the variable or constant that it
-initializes, if this is `thin`.
-
-- A parameter without a type has the type and the convention of the one at its place there.
-- Without `->`, its value converts to the result there: where `def(Int) -> Float64` is
-  expected, `lambda (a): 1` gives `1.0`. Where the result is `None` or a reference, the
-  type is that of the value, which then does not fit.
-- Without `raises`, it may raise what that type may.
+:::readable MojoGrimoire.Comptime.lambdaFor MojoGrimoire.Comptime.expectedOf
+*Rule: a variable or a constant with a function type.* `lambda (a): e` takes the types that it
+leaves out from the type of the variable or constant that it initializes, of the place that it is assigned to, or of the
+result that it is returned as, also when this is a name of the function type. It is `invalidType` where nothing gives them.
 :::
 
-:::readable MojoGrimoire.Comptime.withDefaultLambdas
-*Rule: a lambda as a default value.* The parameters and the result of the `lambda` in
-`def f(a: Int, g: def(Int) thin -> Int = lambda x: x + 1)` have the types that the parameter `g` gives.
+:::readable MojoGrimoire.Comptime.lambdaConstant?
+*Rule: a `lambda` with parameters in brackets.* `lambda [n: Int](x: Int) -> Int: x + n` is a closure with parameters in brackets, also when it
+captures nothing. As a constant it is a function of the program that has these parameters: after
+`comptime add = lambda [n: Int](x: Int) -> Int: x + n`, `add[3](4)` is `7`. The list of captures may name a parameter in brackets, which captures nothing.
 :::
 
 ```pins
-MojoGrimoire.Comptime.leavesTypes 3209345176510185882
+MojoGrimoire.Comptime.lambdaStep 10414502713839706820
 
-MojoGrimoire.Comptime.lambdaStep 13745795307498680712
+MojoGrimoire.Comptime.expectedOf 7713058078637482968
 
-MojoGrimoire.Comptime.withTypes 5450859148258346710
+MojoGrimoire.Comptime.lambdaFor 757422298111150397
 
-MojoGrimoire.Comptime.expectedOf 17303068386301213255
+MojoGrimoire.Comptime.lambdaConstant? 8607479910213893438
 
-MojoGrimoire.Comptime.withDefaultLambdas 2267388816423084862
+MojoGrimoire.Comptime.readLambda 5313102039571662218
 ```

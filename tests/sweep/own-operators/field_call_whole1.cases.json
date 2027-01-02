@@ -1,0 +1,4 @@
+{"template": "../dynamic-libraries/whole.template", "cases": [
+{"name": "generic_call_of_field", "statements": ["@fieldwise_init\nstruct C(ImplicitlyCopyable):\n    var n: Int\n    def __call__[*Ts: AnyType](self, *args: *Ts) -> Int:\n        return self.n + args.__len__()\n@fieldwise_init\nstruct B(Movable):\n    var f: C\ndef main():\n    var b = B(C(3))\n    print(b.f(1, \"a\"))"], "outcome": "finished", "stdout": ["5"]},
+{"name": "generic_call_in_closure", "statements": ["@fieldwise_init\nstruct C(ImplicitlyCopyable):\n    var n: Int\n    def __call__[T: Intable](self, x: T) -> Int:\n        return self.n + Int(x)\ndef main():\n    var c = C(3)\n    def g() {imm} -> Int:\n        return c(4)\n    print(g())"], "outcome": "finished", "stdout": ["7"]}
+]}

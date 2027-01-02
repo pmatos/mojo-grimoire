@@ -1,0 +1,4 @@
+{"template": "parts.template", "cases": [
+{"name": "bo_noraise", "statements": ["def g(h: OwnedDLHandle) -> Float64:\n    var f = h.borrow().get_function[def(Float64) thin abi(\"C\") -> Float64](\"floor\")\n    return f(2.5)\ndef main() raises:\n    print(g(OwnedDLHandle(\"libm.so.6\")))"], "outcome": "finished", "stdout": ["2.0"]},
+{"name": "gs_over_handles", "statements": ["def f(h: OwnedDLHandle):\n    print(h.get_symbol[c_int](\"signgam\").value()[])\ndef main() raises:\n    var h = OwnedDLHandle(\"libm.so.6\")\n    h.get_symbol[c_int](\"signgam\").value()[] = 4\n    f(h)\n    f(OwnedDLHandle())"], "outcome": "finished", "stdout": ["4", "4"]}
+]}

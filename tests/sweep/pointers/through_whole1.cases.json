@@ -1,0 +1,4 @@
+{"template": "../dynamic-libraries/whole.template", "cases": [
+{"name": "reference_to_pointer_of_moved", "statements": ["def main():\n    var x = String(\"a\")\n    var p = Pointer(to=x)\n    ref r = p\n    var y = x^\n    _ = r\n    print(y)"], "outcome": "rejected", "class": "partiallyDestroyed", "diagnostic": "value 'x' cannot be consumed, because it is used later"},
+{"name": "reference_to_pointer", "statements": ["def main():\n    var x = String(\"a\")\n    var p = Pointer(to=x)\n    ref r = p\n    print(r[])\n    var y = x^\n    print(y)"], "outcome": "finished", "stdout": ["a", "a"]}
+]}

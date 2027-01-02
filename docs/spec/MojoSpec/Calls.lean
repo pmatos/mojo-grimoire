@@ -46,6 +46,7 @@ import MojoSpec.Parse.BracketedIterators
 import MojoSpec.Comptime.AskedInits
 import MojoSpec.Check.RivalInits
 import MojoSpec.Comptime.PlainResults
+import MojoSpec.Comptime.NamedMethods
 import MojoSpec.Comptime.NamedCalls
 
 open Verso.Genre Manual
@@ -159,3 +160,5 @@ of the parameters. The later chapters only know such calls.
 {includeReadable "." MojoGrimoire.Comptime.PlainResults "Results that are copies" MojoSpec.Comptime.PlainResults (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.NamedCalls "Calls of a name at compile time" MojoSpec.Comptime.NamedCalls (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.NamedMethods "Methods named without a call" MojoSpec.Comptime.NamedMethods (level := 1)}

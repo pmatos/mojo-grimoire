@@ -26,12 +26,13 @@ struct writes itself is at least as strong. A struct where one of these fails is
 a value.
 :::
 
-:::readable MojoGrimoire.Comptime.pairedParams MojoGrimoire.Comptime.meetsOpen MojoGrimoire.Comptime.declaredRequirements MojoGrimoire.Comptime.noteMet
+:::readable MojoGrimoire.Comptime.pairedParams MojoGrimoire.Comptime.meetsRequirement MojoGrimoire.Comptime.declaredRequirements MojoGrimoire.Comptime.noteMet
 *Rule: methods with open types.* A method meets a requirement when it fits it
 with the struct as `Self` and the struct's members as those of `Self`. If the
 requirement has parameters in brackets, the method has as many, in the same
 order: a type for a type, with the same bounds, and a value for a value of the
-same type. Their names do not matter. A method with a condition meets none. When the struct has
+same type. Their names do not matter. A struct that conforms to a function type with parameters in brackets has a
+`__call__` that fits it, or it is `traitConformance`. A method with a condition meets none. When the struct has
 several methods of the name, a call through the trait runs the one that meets the requirement.
 :::
 
@@ -65,21 +66,21 @@ MojoGrimoire.Comptime.declaredMembers 1930256010434872395
 
 MojoGrimoire.Comptime.pairedParams 15365954988295086025
 
-MojoGrimoire.Comptime.declaredRequirements 5942413224427635478
+MojoGrimoire.Comptime.declaredRequirements 4769730877151862675
 
 MojoGrimoire.Comptime.memberKind 17918644917542164974
 
 MojoGrimoire.Comptime.clashingMembers 12653891056474940687
 
-MojoGrimoire.Comptime.timesNamed 11849415851899693491
+MojoGrimoire.Comptime.timesNamed 15719512869850154126
 
 MojoGrimoire.Comptime.declaredBounds 15079036382972346391
 
 MojoGrimoire.Comptime.declaredNames 7610124846766452301
 
-MojoGrimoire.Comptime.meetsOpen 335376708719995598
+MojoGrimoire.Comptime.meetsRequirement 8036892956877138271
 
-MojoGrimoire.Comptime.noteMet 1927594831026745182
+MojoGrimoire.Comptime.noteMet 13864030991708756080
 
 MojoGrimoire.Comptime.startingDecorators 4656509229127410986
 

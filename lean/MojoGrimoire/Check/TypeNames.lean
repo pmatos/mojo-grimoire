@@ -23,7 +23,7 @@ function `g`: both names, with an identifier's characters for the signs in that
 of a method (`S.m`), of a copy for some arguments (`packCopy`), of one of
 several types (`packSlot`) and of one of several functions with a name. -/
 def archetypeName (g t : Name) : Name :=
-  "_" ++ t.replace "*" "_star_" ++ "_" ++ (((g.replace "." "_").replace "," "_and_").replace "*" "_star_").replace "$gather " "_gather_" |>.replace "#" "_of"
+  Name.joined ("_" ++ t.replace "*" "_star_" ++ "_" ++ (((g.replace "." "_").replace "," "_and_").replace "*" "_star_").replace "$gather " "_gather_" |>.replace "#" "_of")
 
 /-- The struct named `s`. For a construction, an overload name selects one
 of several initializers (`StructDecl.variant`, #1405). Retain the declared
@@ -120,6 +120,7 @@ def nameKind (prog : Program) (s : Name) : NameKind :=
     else if preludeFunctions.contains s then .function
     else if preludeDynamic.contains s then .dynamic
     else if preludeTypes.contains s then .type
+    else if isOpenFunction s then (if isThinText s then .type else .trait)
     else .unknown
 
 /-- Whether the name `s` denotes a trait, of the program or the prelude. -/
@@ -235,7 +236,11 @@ The element type of a list, an array or a tuple is a type argument
 function type (#1907). The tuple of types `(A, B)` is a value where a type is expected,
 and fits no initializer of the argument's type (#1332). -/
 def annotationErrorIn (prog : Program) (param : Bool) : Ty → Option CheckError
-  | .struct s => if isAtomicScope (.struct s) then none else nameError prog param s
+  | .struct s =>
+    if isAtomicScope (.struct s) then none
+    -- No value has a function type with parameters: it is one of a parameter in brackets (#2504).
+    else if !param && isThinText s && isOpenFunction s then some (.arityMismatch s 1 0)
+    else nameError prog param s
   | .listIter (.struct "$text") _ => none
   | .list .unknown | .array .unknown _ => some typeArgumentMismatch
   | .list u | .listIter u _ | .array u _ => annotationErrorIn prog true u

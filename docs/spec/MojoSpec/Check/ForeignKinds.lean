@@ -17,7 +17,7 @@ once the call can run. Any other call is noted with the kinds of its arguments
 and of its result. A call that says with `num_fixed_args` how many of its
 arguments are fixed is noted with the kinds of those, and with a mark that any
 others may follow. A call of the system is no function, so two of them may pass
-different kinds.
+different kinds. Nothing is noted for a function that the program finds by a text while it runs.
 :::
 
 :::readable MojoGrimoire.Check.recordPrint
@@ -46,5 +46,5 @@ MojoGrimoire.Check.checkForeign 6899725341719226167
 
 MojoGrimoire.Check.recordPrint 17800541153449297184
 
-MojoGrimoire.Check.foreignEvent 8079565780399178320
+MojoGrimoire.Check.foreignEvent 4431702752804674448
 ```

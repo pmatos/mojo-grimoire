@@ -154,14 +154,13 @@ the hasher gives at the end.
 
 ## In the model
 
-The model agrees with 545 of the 563 probes and [behind.json](behind.json) lists the
-other 18:
+The model agrees with 546 of the 563 probes and [behind.json](behind.json) lists the
+other 17:
 
 - the last parameter of a dictionary by name, `S=` (`db_dict_kwS`), and a type of the program that makes hashers (`db_own_builder*`), which wait for #2501;
 - questions about the type of a writer or a hasher that the library gives (`writer_type_copyable`,
   `hasher_type_traits`), and the name of the type of a table with a hasher of the program (`dc_name_set`), which wait for #2501;
-- the class of an error about a trait with parameters in brackets, as the type of a field or as a
-  constructor (`trait_type_6`, `trait_type_13`, #2501);
+- the class of an error about a trait with parameters in brackets as a constructor (`trait_type_13`, #2501);
 - views in tables and lists, with any hasher: an `Optional` of a view as a value of a dictionary, a counter
   of views, `Dict[_, Int]` as a parameter, and a list literal of views that is an argument or in another list
   (`hv_*`, #2501).

@@ -65,9 +65,8 @@ def opensIn (p : Program) (owner : Option Name) : Nat → Name → Option (List 
 
 /-- The text `s` with each of its words `x` replaced by `f x`. -/
 def renamedWords (f : String → String) (s : String) : String :=
-  let word (c : Char) := c.isAlphanum || c == '_'
   let (done, last) := s.toList.foldl (init := ("", "")) fun (done, w) c =>
-    if word c then (done, w.push c) else (done ++ (if w.isEmpty then "" else f w) ++ c.toString, "")
+    if isWordPart c then (done, w.push c) else (done ++ (if w.isEmpty then "" else f w) ++ c.toString, "")
   done ++ (if last.isEmpty then "" else f last)
 
 /-- The type `t`, whose names are renamed by `f`. -/
@@ -264,7 +263,7 @@ def openedParams (p : Program) (owner : Option Name) (fd : FunDecl) (sig : CtSig
   let args := fd.params.zipIdx.map fun (a, k) =>
     let (ty, qs) := if isParamOf sig.params a.ty then (a.ty, []) else openTy p owner 100 true s!"_{k}" a.ty
     (if qs.isEmpty then a else { a with ty }, qs)
-  let (last, first) := (args.flatMap (·.2)).partition (·.bounds.any isFunctionTrait)
+  let (last, first) := (args.flatMap (·.2)).partition (·.bounds.any fun k => isFunctionTrait k || isOpenFunction k)
   ({ fd with params := args.map (·.1) }, { sig with params := first ++ (openedSig p owner sig).params ++ last })
 
 /-- The declarations `fds` of the struct `owner`, or of the file, with the

@@ -68,12 +68,31 @@ def Scopes.declare (sc : Scopes) (k : Nat) (x : Name) (fresh : Name → Nat → 
     | none, some _ => (fresh x k, ((x, fresh x k) :: block) :: outer, k + 1)
     | none, none => (x, ((x, x) :: block) :: outer, k)
 
-/-- The type `t` with each variable that an origin in it names under the
-name it stands under in `sc` (#1822). -/
-def Scopes.originTy (sc : Scopes) (t : Ty) : Ty :=
-  Check.mapOrigins (fun k o => (k, match o with
+/-- The origin `o` of a pointer that does `k`, with each variable that it names under the name it stands
+under in `sc`. -/
+def Scopes.origin (sc : Scopes) (k : PointerKind) (o : PointerOrigin) : PointerKind × PointerOrigin :=
+  (k, match o with
     | .parts ps => .parts (ps.map fun p => { p with root := sc.resolve p.root })
-    | o => o)) t
+    | o => o)
+
+mutual
+/-- The type `t` with each variable that an origin in it names under the
+name it stands under in `sc` (#1822), also in the brackets of a type of the library,
+`Optional[Pointer[Int, origin_of(x)]]`. A function type names its own parameters. -/
+def Scopes.originTy (sc : Scopes) : Ty → Ty
+  | .list t => .list (Scopes.originTy sc t)
+  | .array t n => .array (Scopes.originTy sc t) n
+  | .listIter t k => match Check.mapOrigins sc.origin (.listIter .int k) with
+    | .listIter _ k => .listIter (Scopes.originTy sc t) k
+    | u => u
+  | .fn ps r effect => if (appliedGeneric? r).isSome then .fn (Scopes.originParams sc ps) r effect else .fn ps r effect
+  | t => Check.mapOrigins sc.origin t
+
+/-- The arguments `ps` in the brackets of a type with their types as `Scopes.originTy` gives them. -/
+def Scopes.originParams (sc : Scopes) : FnParams → FnParams
+  | .nil => .nil
+  | .cons x c t ps => .cons x c (Scopes.originTy sc t) (Scopes.originParams sc ps)
+end
 
 mutual
 /-- The place `p` with each variable in it under the name it stands

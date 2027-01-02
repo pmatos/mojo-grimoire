@@ -1,0 +1,10 @@
+{"template": "../dynamic-libraries/main.template", "cases": [
+{"name": "ca_pow", "statements": ["var h = OwnedDLHandle(\"libm.so.6\")\nprint(h.call[\"pow\", Float64](2.0, 10.0), h.call[\"hypot\", Float64](3.0, 4.0), h.call[\"fmod\", Float64](7.5, 2.0), h.call[\"lround\", Int](2.5))"], "outcome": "finished", "stdout": ["1024.0 5.0 1.5 3"]},
+{"name": "ca_atexit", "statements": ["var h = OwnedDLHandle(\"libc.so.6\")\ndef bye() abi(\"C\"):\n    print(\"bye\")\nprint(\"a\")\n_ = h.call[\"atexit\", c_int](bye)"], "outcome": "failed", "stdout": ["a"], "diagnostic": "symbol not found: atexit"},
+{"name": "ca_missing", "statements": ["var h = OwnedDLHandle(\"libm.so.6\")\nprint(\"a\")\nprint(h.call[\"nosuch\", Float64](2.5))\nprint(\"b\")"], "outcome": "failed", "stdout": ["a"], "diagnostic": "symbol not found: nosuch"},
+{"name": "ca_missing_try", "statements": ["var h = OwnedDLHandle(\"libm.so.6\")\nprint(\"a\")\ntry:\n    print(h.call[\"nosuch\", Float64](2.5))\n    _ = OwnedDLHandle(\"libm.so.6\")\nexcept e:\n    print(\"caught\")\nprint(\"b\")"], "outcome": "failed", "stdout": ["a"], "diagnostic": "symbol not found: nosuch"},
+{"name": "ca_missing_other_library", "statements": ["var h = OwnedDLHandle(\"libc.so.6\")\nprint(\"a\")\nprint(h.call[\"floor\", Float64](2.5))"], "outcome": "failed", "stdout": ["a"], "diagnostic": "symbol not found: floor"},
+{"name": "ca_missing_dead", "statements": ["var h = OwnedDLHandle(\"libm.so.6\")\nif not h:\n    print(h.call[\"nosuch\", Float64](2.5))\nprint(\"b\")"], "outcome": "finished", "stdout": ["b"]},
+{"name": "ca_missing_empty", "statements": ["var h = OwnedDLHandle(\"libm.so.6\")\nprint(\"a\")\nh.call[\"\"]()"], "outcome": "failed", "stdout": ["a"], "diagnostic": "symbol not found: "},
+{"name": "ca_order_wrong_name", "statements": ["var h = OwnedDLHandle(\"libm.so.6\")\nprint(h.call[Float64, \"floor\"](2.5))"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'call': 'call' parameter 'name' has 'StaticString' type, but value has type 'AnyStruct[Float64]'"}
+]}

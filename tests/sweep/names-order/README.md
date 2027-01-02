@@ -171,9 +171,10 @@ It reads as an unknown name, `unknownVariable`. The others are in
 
 ## Status
 
-Steps 1 to 5 of the loop are done. Of the 1,714 probes here the model agrees with
+Steps 1 to 5 of the loop are done. Of the 1,715 probes here the model agrees with
 1,708. The others wait for another feature, whose issue is beside each in this folder's
-`behind.json`: methods that exist only for some types (`cond_*`), and a constant of `DType`
+`behind.json`: methods that exist only for some types (`cond_*`), the name of a parameter of the struct without `Self.`
+in the `where` of an initializer (`cond_init_plain_name`), and a constant of `DType`
 that is called (`dtype_constant_called`). In `operator_ever_more` an operator
 of `S[k]` gives an `S[k + 1]`, which the model leaves out: it takes an operator
 to be reached with its struct, so there would be no last one.

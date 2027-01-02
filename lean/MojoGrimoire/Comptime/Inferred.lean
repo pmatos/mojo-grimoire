@@ -1,5 +1,6 @@
 import MojoGrimoire.Comptime.Arguments
 import MojoGrimoire.Comptime.MemberValues
+import MojoGrimoire.Comptime.OpenValues
 
 /-!
 What the arguments of a call tell of the parameters in brackets, by their types
@@ -161,7 +162,9 @@ def inferFrom (r : Reader) (sc own : Scope) (filled : List (Ty × Expr)) (f : Fo
   for (p, e) in filled do
     if let some t := packTyName? p then
       if (← severalNamed? sc e).isSome then reject sc (.typeMismatch p .unknown)
-      f := f.addToPack (paramName t) (((← typeOf sc e).map settledTy).getD .unknown)
+      let given := (← typeOf sc e).map settledTy
+      if given.isNone then rejectOwn e
+      f := f.addToPack (paramName t) (given.getD .unknown)
       continue
     let left := f.names.filter fun x => (f.got.lookup x).isNone
     if left.isEmpty then continue
@@ -196,15 +199,17 @@ def inferFrom (r : Reader) (sc own : Scope) (filled : List (Ty × Expr)) (f : Fo
               f := { f with hidden := (paramName x, hiddenBounds st.source sd m) :: f.hidden }
     -- A call without a type has an error of its own, but for what has none by itself: `{}`, and
     -- `{v=1}`, a call of an instance that is still being made.
-    else if e matches .call .. | .callValue .. then
-      if let some why ← r.wrong sc e then
-        let unmade := match why with
-          | .invalidType _ => true
-          | .unknownVariable x => isMadeInstance x
-          | _ => false
-        unless unmade do reject sc why
+    else if e matches .call .. | .callValue .. then rejectOwn e
   pure f
 where
+  /-- Rejects the argument `e` for its own error, unless it only waits for an instance. -/
+  rejectOwn (e : Expr) : M Unit := do
+    if let some why ← r.wrong sc e then
+      let unmade := match why with
+        | .invalidType _ => true
+        | .unknownVariable x => isMadeInstance x
+        | _ => false
+      unless unmade do reject sc why
   /-- The type of the argument `e` where a `p` is expected: braces make a value of the type that they are a call of. -/
   madeTy? (p : Ty) (e : Expr) : M (Option Ty) := do
     if let .call "$braced" [.call x _] := e then

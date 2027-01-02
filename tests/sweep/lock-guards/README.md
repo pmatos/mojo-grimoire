@@ -172,8 +172,8 @@ the whole mutex. `g[]` is such a call, also when `g` is only read, and so is
 As in [locks](../locks/README.md#what-the-model-lacks), each of these also fails with a struct of the program, and
 names #2501:
 
-- A struct whose type has an origin, moved into an `ArcPointer`, a closure or `swap`
-  (`ex_owned_pointer_guard`, `li_closure_owns_guard`, `li_swap_guards`).
+- A struct whose type has an origin, moved into an `ArcPointer` or a closure
+  (`ex_owned_pointer_guard`, `li_closure_owns_guard`).
 - `a or f(x)` where `a` is a reference into `x` through a temporary, which dies too late
   (`ex_or_value`).
 - `len(s.bytes())` where `s` is a reference that a getter gives (`ex_dict_store_text_key`).
@@ -182,8 +182,6 @@ names #2501:
   [functions](../functions/README.md)). The model rejects them.
 - `sort(g[])`: the model rejects what a call or a pointer gives (`pa_sort_ints`; `rf_*` of [sort](../sort/README.md)).
   `ref v = g[]` and `sort(v)` work.
-- `swap(g, h)` of two types that differ in their origins has another class (`pa_swap_guards_two_mutexes`;
-  `sp_other_origins` of [functions](../functions/README.md)).
 - Three errors: `Mutex[T]()` for a `T` that may not be `Defaultable`
   (`ty_generic_default_missing`), a reference that outlives a moved value
   (`pa_guard_moves_with_element_ref`), and a slice of a text beside another reference to it (`pa_text_slice`).

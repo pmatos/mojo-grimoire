@@ -75,8 +75,22 @@ def writeBounds (sd : StructDecl) : M Unit := do
   let later := own.methods.zipIdx.filter fun ((_, k) : FunDecl × Nat) =>
     k ≥ start.methods.length && (signature? p (methodKey own k)).isNone
   let noted := if held.isNone then p.structs ++ [own] else p.structs.map fun s => if s.name == own.name then own else s
+  -- What a function type with parameters says of its call holds of the type parameter too (#2504).
+  let typed : List (Name × List (Name × Meaning)) := (conformedTraits p sd).filterMap fun tr =>
+    (st.openTypes.lookup tr.name).map fun (_, _, _, names) => (tr.name ++ ".__call__", names)
+  let around : List (Name × Meaning) := typed.flatMap Prod.snd
+  -- A method with parameters in brackets has the default values that its trait gives.
+  let given : List (Name × Name) := new.zipIdx.filterMap fun (m, j) => do
+    let (tr, fd) := (m.trait, m.source)
+    guard (m.sig != {} && fd.name != "__call__")
+    let k ← (tr.methods.filter (·.name == fd.name)).findIdx? fun gd => (FunDecl.renameStruct tr.name sd.name gd).params == fd.params
+    let before := ((start.methods ++ (new.take j).map (·.source)).countP (·.name == fd.name))
+    some (tr.name ++ "." ++ overloadName fd.name k, sd.name ++ "." ++ overloadName fd.name before)
+  let copied {α : Type} (table : List (Name × α)) : List (Name × α) :=
+    (typed.map (·.1, sd.name ++ ".__call__") ++ given).filterMap fun (key, own) => (table.lookup key).map (own, ·)
   set { st with
-    source := { p with structs := noted }
+    envs := if typed.isEmpty then st.envs else (sd.name, { names := around }) :: st.envs
+    source := { p with structs := noted, defaults := p.defaults ++ copied p.defaults, markers := p.markers ++ copied p.markers }
     structs := (sd.name, sd.name, []) :: st.structs
     instances := (sd.name ++ "[]", sd.name) :: st.instances
     uncalled := later.map (fun ((fd, k) : FunDecl × Nat) => (sd.name, fd.name, k)) ++ st.uncalled }

@@ -81,7 +81,7 @@ MojoGrimoire.Comptime.Found 4993782313983957596
 
 MojoGrimoire.Comptime.Found.add 1301312761210807819
 
-MojoGrimoire.Comptime.mentions 11130917762983592811
+MojoGrimoire.Comptime.mentions 11539757808825865400
 
 MojoGrimoire.Comptime.valuesOf 8810571363566678179
 
@@ -91,7 +91,7 @@ MojoGrimoire.Comptime.matchAll 11082660199755909251
 
 MojoGrimoire.Comptime.matchArg 8993708197325772821
 
-MojoGrimoire.Comptime.signatureShape 6344113407325216914
+MojoGrimoire.Comptime.signatureShape 334541362592265837
 
 MojoGrimoire.Comptime.writtenArguments 7948343682011016938
 
@@ -112,8 +112,8 @@ MojoGrimoire.Comptime.tupleParts? 11010351779638794182
 MojoGrimoire.Comptime.ownerArguments? 14982976131362073008
 
 MojoGrimoire.Comptime.heldFunction 11322663707301980766
+
 MojoGrimoire.Comptime.Found.addFunctionPack 15010794129057179253
 
 MojoGrimoire.Comptime.iteratorType? 5460503222394637138
-
 ```

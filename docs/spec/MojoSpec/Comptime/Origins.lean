@@ -15,7 +15,7 @@ open MojoSpecSite
 order of the type parameters.
 :::
 
-:::readable MojoGrimoire.Comptime.broughtName MojoGrimoire.Comptime.closedPack MojoGrimoire.Comptime.closedParams
+:::readable MojoGrimoire.Comptime.closedPack MojoGrimoire.Comptime.closedParams
 *Rule: a type argument with an origin.* With `def f[T: Copyable](x: T) -> T`, the
 call `f(Pointer(to=a))` does what a call of
 `def f[o: Origin](x: Pointer[Int, o]) -> Pointer[Int, o]` does. Its result points
@@ -38,11 +38,14 @@ name that is no type and no value is an origin parameter, and `_` leaves the
 origin to the argument.
 :::
 
+:::readable MojoGrimoire.Comptime.State.givenKind
+*Rule: an origin given in a type argument.* In `def f[o: Origin](p: Pointer[Int, o]) -> Box[V[o]]`, the struct `V` may
+have a parameter `[o: MutOrigin]`. The function may not change what its `o` names, so this is `typeMismatch`, as `V[o]` alone is.
+:::
+
 ```pins
 
 MojoGrimoire.Comptime.paramOrigins 12480670131343810818
-
-MojoGrimoire.Comptime.broughtName 9368159875766085542
 
 MojoGrimoire.Comptime.closedParams 2527849063492639897
 
@@ -59,4 +62,6 @@ MojoGrimoire.Comptime.givenOrigin? 8980223864633625641
 MojoGrimoire.Comptime.ownCopy? 17794849620575007774
 
 MojoGrimoire.Comptime.closedPack 12660895702391723932
+
+MojoGrimoire.Comptime.State.givenKind 906736404195114743
 ```

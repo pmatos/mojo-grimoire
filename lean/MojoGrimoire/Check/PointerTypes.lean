@@ -161,22 +161,6 @@ def reachesHeld (prog : Program) (t : Name) : Bool :=
       k != .changing || l != .reading
   | _ => false
 
-/-- Whether the type `t` gives a parameter `[o: MutOrigin]` of its struct an origin that may only be
-read, or that only some callers let the function change. The origin that one of the parameters `openFor`
-leaves open, `v: V[_]`, is one that may be changed, and so is that of what an optional value holds, whose
-type was told when it was made (`heldSlot`). -/
-def narrowsHeld (prog : Program) (openFor : List Name) : Ty → Bool
-  | .struct t => match ownType prog (heldStruct t) with
-    | .struct s => ((heldParts s).2.zip (heldParts t).2).any fun ((k, _), (l, _)) =>
-        k == .changing && match l with
-          | .reading => true
-          | .same [x] => !isHeldSlot x && ((originName? x).bind fun y => (y.splitOn ".").head?).all (!openFor.contains ·)
-          | .same _ => true
-          | _ => false
-    | _ => false
-  | .list t | .listIter t _ | .array t _ => narrowsHeld prog openFor t
-  | _ => false
-
 /-- The type `t` that the struct `s` declares for a field or a method, in a value
 of the type `actual`: each origin parameter of the struct is what that type
 says. -/
@@ -191,6 +175,34 @@ def inHeld (prog : Program) (s : Name) (actual t : Ty) : Ty :=
       | .parts [⟨x, _⟩] => ((opened.lookup x).map (·.1)).getD o
       | o => o
     (k, o)) t
+
+/-- Whether the type `t` gives a parameter `[o: MutOrigin]` of a struct an origin that may only be
+read, or that only some callers let the function change. The origin that one of the parameters `openFor`
+leaves open, `v: V[_]`, is one that may be changed. A struct with a type parameter, such as an `Optional`, does so
+when the type of what it holds does, `fuel` structs deep. In the struct itself, and in a function with a type
+parameter, nothing is known of the origins in the type given for it (`isBrought`): the type that a program writes
+answers for them. -/
+def narrowsHeld (prog : Program) (openFor : List Name) (fuel : Nat) (t : Ty) : Bool :=
+  match fuel, t with
+  | fuel + 1, .struct s =>
+    let gives := match ownType prog (heldStruct s) with
+      | .struct own => ((heldParts own).2.zip (heldParts s).2).any fun ((k, _), (l, _)) =>
+        k == .changing && match l with
+          | .reading => true
+          | .same [x] => !isBrought x && ((originName? x).bind fun y => (y.splitOn ".").head?).all (!openFor.contains ·)
+          | .same _ => true
+          | _ => false
+      | _ => false
+    let holds := (refOrigins prog (heldStruct s)).any fun (_, os) => os.any (isBrought ·.root)
+    gives || holds && ((dataStruct prog s).elim [] (·.fields)).any fun (_, u) =>
+      narrowsHeld prog openFor fuel (inHeld prog (heldStruct s) t u)
+  | fuel + 1, .list u | fuel + 1, .listIter u _ | fuel + 1, .array u _ => narrowsHeld prog openFor fuel u
+  | _, _ => false
+
+/-- The error of a type that a program writes and that gives a parameter `[o: MutOrigin]` an origin which
+the function may not change (`narrowsHeld`). -/
+def narrowedError? (prog : Program) (openFor : List Name) (t : Ty) : Option CheckError :=
+  if holdsPointer t && narrowsHeld prog openFor (2 * prog.structs.length + 8) t then some (.typeMismatch t t) else none
 
 /-- The convention that a pointer argument counts as an access of its
 target by: one that may change it does, unless the parameter's type says that

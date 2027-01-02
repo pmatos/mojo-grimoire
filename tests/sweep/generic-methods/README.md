@@ -50,6 +50,10 @@ checked that of [traits](../traits/README.md).
    function as for a method: `mp(sq)` gives `U` for
    `def mp[U: Copyable & Deinitable, F: def(Int) -> U](f: F)` (`fr_*`).
 
+6. **On a field or an entry.** The receiver of a call may be a field, also the `value` or `key` of an entry
+   of `d.items()`: `e.value(x)` calls the method `__call__` of the value, with its parameters inferred or given, as
+   `f(x)` does for a variable (`gc_*`).
+
 ## Probes
 
 `gl_or_list`: a method for `T` beside one for `List[T]` (#2501).
@@ -57,6 +61,7 @@ checked that of [traits](../traits/README.md).
 `def m[U: Copyable & Deinitable](self, u: U) -> U`. `gi_*`: initializers.
 `bd_*`: default values of parameters in brackets, in the trait and in the struct.
 `sm_*`: `Some[...]` in a method of a trait.
+`gc_*`: calls on fields and entries.
 `fr_*`: a function type that names a parameter.
 `rp_*`: longer programs that use traits, their members and generic methods
 together.

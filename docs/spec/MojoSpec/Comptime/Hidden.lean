@@ -10,6 +10,13 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
+:::readable MojoGrimoire.Comptime.nextNumber MojoGrimoire.Comptime.innerNames
+*Rule: the names in the body.* A function inside another sees the names of the
+file and the constants and the types around it. Of the variables around it, a
+closure sees those that it captures, and a plain function none: to use any other
+one is `notCaptured`. So is a call of itself.
+:::
+
 :::readable MojoGrimoire.Comptime.envOf MojoGrimoire.Comptime.closuresOf
 *Definition: what stands around a function.* The body of a function inside
 another sees the names around it. Each `def` and each `lambda` makes a type of
@@ -26,7 +33,8 @@ the arguments that are written: when `f` captures `x` by `mut`, `f(x)` is
 `argumentExclusivity` where the parameter takes `x` by reference, and so is
 passing two closures that both change `x`. The `deinit_with` of a type of the library, which hands each
 value that it holds to the closure that it is given, takes the variables of that closure as well, and so does the
-`binary_search_by` of a view.
+`binary_search_by` of a view. A pointer among these variables may lead to a place that only the caller can name, so the
+function takes the origin of the pointer as a parameter too.
 :::
 
 :::readable MojoGrimoire.Comptime.keep MojoGrimoire.Comptime.rootOf MojoGrimoire.Comptime.usesAt
@@ -38,11 +46,15 @@ then the others, the last declared first.
 :::
 
 ```pins
+MojoGrimoire.Comptime.nextNumber 5329281158763101455
+
+MojoGrimoire.Comptime.innerNames 8949165645728300569
+
 MojoGrimoire.Comptime.envOf 14570376831938298918
 
 MojoGrimoire.Comptime.closuresOf 8820476409400953031
 
-MojoGrimoire.Comptime.withHidden 1786343638105866827
+MojoGrimoire.Comptime.withHidden 8334382081413510960
 
 MojoGrimoire.Comptime.unusedMark 5616974042292876590
 

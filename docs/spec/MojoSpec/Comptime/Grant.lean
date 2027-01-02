@@ -18,6 +18,11 @@ condition are one claim, so each gives the other: where the condition of `K` is
 known to hold, `B[T]` is a `K`.
 :::
 
+:::readable MojoGrimoire.Comptime.Scope.factsOf?
+*Definition: what is known of a variable.* The claims that hold where it is declared, and not those that a later `comptime if` or
+`comptime assert` adds.
+:::
+
 :::readable MojoGrimoire.Comptime.Scope.neverHolds MojoGrimoire.Comptime.unmetByLibrary
 *Rule: a branch that never runs.* In a branch whose condition is false for all values of the
 parameters, all that has a condition holds: `B[M]` has each conformance and each method with
@@ -35,12 +40,11 @@ def show(xs: List[M]):
 :::
 
 ```pins
-
 MojoGrimoire.Comptime.widen 5449255913017419075
 
 MojoGrimoire.Comptime.grantHeld 6774996438695258392
 
-MojoGrimoire.Comptime.withFacts 13450730123892989176
+MojoGrimoire.Comptime.withFacts 15912529726423304677
 
 MojoGrimoire.Comptime.reachStruct 9565349879480083679
 
@@ -49,4 +53,6 @@ MojoGrimoire.Comptime.Scope.neverHolds 7859918432602658461
 MojoGrimoire.Comptime.unmetByLibrary 1866710899228012978
 
 MojoGrimoire.Comptime.withBound 10458370473272784488
+
+MojoGrimoire.Comptime.Scope.factsOf? 6230193839979410781
 ```

@@ -1,5 +1,6 @@
 import MojoGrimoire.Comptime.Captures
 import MojoGrimoire.Comptime.Names
+import MojoGrimoire.Parse.LibraryOrigins
 
 /-!
 The variables that a call passes for the closures among its arguments (#937).
@@ -15,6 +16,14 @@ so does a method of a struct that holds one
 namespace MojoGrimoire.Comptime
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
+
+/-- A number that no other declaration inside a function has. -/
+def nextNumber : M Nat := modifyGet fun st => (st.fresh, { st with fresh := st.fresh + 1 })
+
+/-- The names in scope in a function inside the one around `sc`, where `own`
+says what its own ones stand for. -/
+def innerNames (sc : Scope) (own : List (Name × Meaning)) : List (Name × Meaning) :=
+  own ++ ("self", .uncaptured) :: sc.names.map fun (x, m) => (x, if m.isVariable then .uncaptured else m)
 
 /-- What surrounds the declaration `x` of the program, when it stands inside a
 function. -/
@@ -51,7 +60,8 @@ def withHidden (key written : Name) (fd : FunDecl) : M FunDecl := do
       for ((x, conv, t), index) in ((st.closures.lookup c).getD []).zipIdx do
         let param := s!"{x}__of{hidden.length}"
         hidden := hidden ++ [{ param, closure := c, index }]
-        params := params ++ [⟨conv, param, t⟩]
+        -- The function cannot name the places of the caller that a pointer leads to.
+        params := params ++ [⟨conv, param, withParameters param (originsIn t).eraseDups t⟩]
   if hidden.isEmpty then return fd
   modify fun st => { st with passes := (key, hidden) :: st.passes }
   pure { fd with params := fd.params ++ params }

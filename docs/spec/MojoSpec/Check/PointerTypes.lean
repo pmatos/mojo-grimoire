@@ -91,13 +91,15 @@ the struct names the origin parameter `Self.o`. In a value of the type
 `V[origin_of(a)]` it is `origin_of(a)`.
 :::
 
-:::readable MojoGrimoire.Check.narrowsHeld MojoGrimoire.Check.reachesHeld
+:::readable MojoGrimoire.Check.narrowsHeld MojoGrimoire.Check.narrowedError? MojoGrimoire.Check.reachesHeld
 *Rule: an origin that can change.* A parameter `[o: MutOrigin]` of a struct takes no
-origin that only reads. Such a type before the arguments of an initializer is
-`noMatchingInit`. In a signature it is `typeMismatch`, and so is the origin of a `ref` parameter
-there, `-> V[origin_of(x)]`, since a caller may pass a place for `x` that cannot change.
-An `Optional` or a `Dict` can hold a value of such a struct: its origin was one that can change when
-the value was made.
+origin that only reads, nor one of a parameter `[o: Origin]` or `[o: ImmOrigin]`. A type that a program writes
+with such an origin is `typeMismatch`. It makes no difference whether it is in a signature, in a field, in a
+local variable or before the arguments of an initializer, and whether it is a part of a tuple, an `Optional`, a list, a
+dictionary or another struct with a type parameter that holds such a value. Inside that struct the type `T` may be any: the
+type that is written for `T` has the error. The same holds for the origin of a `ref` parameter, `-> V[origin_of(x)]`, since a caller may pass a
+place for `x` that cannot change. An origin that only reads, given by a place before the arguments of an initializer, is
+`noMatchingInit`.
 :::
 
 ```pins
@@ -137,7 +139,9 @@ MojoGrimoire.Check.pointedPlaces 9495768056216251036
 
 MojoGrimoire.Check.loopedOver? 4800713883809749966
 
-MojoGrimoire.Check.narrowsHeld 17016418753249436473
+MojoGrimoire.Check.narrowsHeld 16861529236917747362
+
+MojoGrimoire.Check.narrowedError? 16483467451513285485
 
 MojoGrimoire.Check.PassedOrigin.places 970256174701725577
 

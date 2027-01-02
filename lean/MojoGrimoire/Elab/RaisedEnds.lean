@@ -62,9 +62,9 @@ def reachUses (st : Standing) (p : Place) : List Place := union (st.sl.of p) (in
 
 /-- The operation `e`, after which the places `ds` die before anything else is
 done with its result, those that still hold a value. When `e` raises, they stay. What its result may point
-into lives on. -/
+into lives on, and so does what the pointers in it may point to. -/
 def endAt (st : Standing) (ds : List Place) (e : Expr) : Expr :=
-  match apartFrom (locSlots st.prog st.sl st.env e) ds with
+  match apartFrom (locSlots st.prog st.sl st.env e ++ pointedBy st.prog st.sl st.env e) ds with
   | [] => e
   | ds => if isGetter st.prog e then e else .withDrops (.withDrops e [] [] []) [] ds []
 
@@ -305,6 +305,6 @@ of each statement that may raise in it, if there is one. The body stands at
 `st`. -/
 def withEdges (st : Standing) (place : List Stmt → List Stmt) (b : List Stmt) : List Stmt :=
   if edgedBlock b || !blockRaises st.prog b then place b
-  else settleBlock st.prog (clearEdges (endBlock st [] (place (edgeBlock st.prog b))))
+  else settleBlock st.prog st.sl st.env (clearEdges (endBlock st [] (place (edgeBlock st.prog b))))
 
 end MojoGrimoire.Elab

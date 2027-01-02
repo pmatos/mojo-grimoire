@@ -184,4 +184,49 @@ def main():
 #guard fails "def main():\n    var xs: List[Int] = [1]\n    var p: List[Int]._PointerType = xs.unsafe_ptr()\n" "typeMismatch"
 #guard fails "def main():\n    _ = List[Int].Foo\n" "unknownAttribute"
 
+-- A signature that waits for the type of an expression is read for a call without its name (#2506).
+#guard prints "@fieldwise_init
+struct Adder(Copyable):
+    var by: Int
+    def __call__(self, n: Int) -> type_of(n):
+        return n + self.by
+comptime N = Adder(2)(3)
+def f(xs: Array[Int, N]) -> Int:
+    return len(xs)
+def main():
+    print(f(Array[Int, N](fill=1)))
+" ["5"]
+#guard prints "@fieldwise_init
+struct V(Copyable, Comparable):
+    var by: Int
+    def __lt__(self, o: Self) -> type_of(self.by < o.by):
+        return self.by < o.by
+    def __eq__(self, o: Self) -> Bool:
+        return self.by == o.by
+def main():
+    print(V(2) < V(4), max(V(1), V(3)).by)
+" ["True 3"]
+#guard fails "@fieldwise_init
+struct V(Copyable, Comparable):
+    var by: Int
+    def __lt__(self, o: Self) -> type_of(self < o):
+        return self.by < o.by
+    def __eq__(self, o: Self) -> Bool:
+        return self.by == o.by
+def main():
+    print(V(2) < V(4))
+" "recursiveStruct"
+
+-- One that the signature of a later method of the struct needs stays read.
+#guard prints "@fieldwise_init
+struct V[n: Int](Copyable, Sized):
+    var x: Int
+    def __len__(self) -> type_of(self.x):
+        return self.x
+    def to[k: Int](self) -> V[k]:
+        return V[k](self.x)
+def main():
+    print(len(V[1](3).to[2]()))
+" ["3"]
+
 end MojoGrimoireTest.Comptime.TypeOf

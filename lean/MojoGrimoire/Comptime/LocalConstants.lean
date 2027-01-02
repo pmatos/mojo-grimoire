@@ -49,9 +49,14 @@ def addFamily (sc : Scope) (owner x : Name) (h : NestedHead) (e : Expr) : M Mean
 `e` gives in the scope `sc`: what each of its names is. -/
 def localConstant (sc : Scope) (x : Name) (t : Ty) (e : Option Expr) : M (List (Name × Meaning)) := do
   let n := (← get).fresh
-  modify fun st => { st with fresh := n + 1 }
+  let c : CtConst := { owner := none, name := x, sig := {}, ty := t, value := e, before := 0 }
+  modify fun st => { st with fresh := n + 1, opens := st.opens || namesOpenFunctions { structs := [], funs := [], constants := [c] } }
   if let some (h, e) := e.bind localFamily? then return [(x, ← addFamily sc s!"${n}" x h e)]
-  pure (constMeanings s!"${n}." sc.names sc.within sc.wrap x (expectedOf t (e.map (withTypes t))) (withTypes t (e.getD (.bool false))))
+  let typed (e : Expr) : Expr := match t with
+    | .struct k => withOpenTypes k e
+    | t => withTypes t e
+  let value := e.map typed
+  pure (constMeanings s!"${n}." sc.names sc.within sc.wrap x (expectedOf t value) (value.getD (.bool false)))
 
 /-- The error in the expression `e`, where it is a function that a trait asks for
 of a type that is not known (`promised`): it is one without a use of the value too. -/

@@ -21,14 +21,14 @@ it as a value, as for every function there.
 *Definition: the variables that a body uses.* They are the names in its text
 that it does not declare before, in the order of their first use. A use in a
 function inside the body counts, and so does one that never runs. The names of
-its parameters are its own, and so are those that a comprehension binds, within it.
+its parameters, those in brackets too, are its own, and so are those that a comprehension binds, within it.
 :::
 
 :::readable MojoGrimoire.Comptime.Hold MojoGrimoire.Comptime.bindingOf MojoGrimoire.Comptime.holdOf
 *Definition: what may be done with a variable.* A variable, a `var` parameter
 and a `mut` one are owned: they can be changed and moved away. A part of one,
 what a `ref` name stands for, and the receiver of a method with `mut self` can be
-changed only. A parameter that is only read, the variable of a loop over the
+changed only, and so can the closure itself in its body. A parameter that is only read, the variable of a loop over the
 elements of a collection, and every part of these can only be read.
 :::
 
@@ -43,8 +43,7 @@ array, a tuple or a struct holds those of its elements or its fields.
 :::
 
 ```pins
-
-MojoGrimoire.Comptime.headNames 2548928939061357380
+MojoGrimoire.Comptime.headNames 13450019100236305320
 
 MojoGrimoire.Comptime.placeUses 1072062290750973148
 
@@ -60,7 +59,7 @@ MojoGrimoire.Comptime.Hold 13122751619625869721
 
 MojoGrimoire.Comptime.bindingOf 5650777599171633533
 
-MojoGrimoire.Comptime.holdOf 4716391490960635983
+MojoGrimoire.Comptime.holdOf 13670726684722643592
 
 MojoGrimoire.Comptime.referredPlace 347062075705833427
 

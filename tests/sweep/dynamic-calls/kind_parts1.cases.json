@@ -1,0 +1,5 @@
+{"template": "../dynamic-libraries/parts.template", "cases": [
+{"name": "tw_cabi_noraise", "statements": ["def get(h: OwnedDLHandle):\n    var f = h.get_function[def(Float64) thin abi(\"C\") -> Float64](\"floor\")\n\ndef main() raises:\n    get(OwnedDLHandle(\"libm.so.6\"))"], "outcome": "rejected", "class": "raisingCall", "diagnostic": "cannot call function that may raise in a context that cannot raise"},
+{"name": "tw_float_noraise", "statements": ["def f():\n    var h = OwnedDLHandle(2.5)\n\ndef main() raises:\n    f()"], "outcome": "rejected", "class": "raisingCall", "diagnostic": "cannot call function that may raise in a context that cannot raise"},
+{"name": "tw_raise_unused_error", "statements": ["def f(h: OwnedDLHandle) -> Float64:\n    var g = h.get_function[Float64](\"floor\")\n    var n: Int = g(2.5)\n    return g(2.5)\n\ndef main() raises:\n    print(f(OwnedDLHandle(\"libm.so.6\")))"], "outcome": "rejected", "class": "raisingCall", "diagnostic": "cannot call function that may raise in a context that cannot raise"}
+]}

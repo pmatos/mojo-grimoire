@@ -1,10 +1,13 @@
 import MojoGrimoire.Core.WrittenValue
 import MojoGrimoire.Comptime.AddedInits
 import MojoGrimoire.Comptime.FunctionTraits
+import MojoGrimoire.Comptime.LambdaTypes
 import MojoGrimoire.Comptime.Levels
 import MojoGrimoire.Comptime.Match
 import MojoGrimoire.Comptime.LiteralParams
 import MojoGrimoire.Comptime.MadeFunctions
+import MojoGrimoire.Comptime.OpenedHeads
+import MojoGrimoire.Comptime.Captures
 
 /-!
 The default values of parameters, which are computed as constants are (#1689,
@@ -24,11 +27,31 @@ def namedByDefaults (p : Program) : Nat → List Name → List (Name × Expr) �
     if new.isEmpty then seen else
       namedByDefaults p n (new ++ seen) ((p.defaults.filter fun (key, _) => new.contains (baseName key)).flatMap (·.2))
 
+/-- Rejects each `lambda` of the default value `e` that captures something: it may use neither an
+argument of the function, nor a variable around this, nor have a list. -/
+def refuseCaptures (sc : Scope) : Expr → M Unit
+  | .call "$if" [_, a, b] => do refuseCaptures sc a; refuseCaptures sc b
+  | e => do
+    let some (h, body) := e.lambda? | return
+    if isUntyped h then reject sc (.invalidType .unknown)
+    if h.captures.any (!·.isEmpty) then reject sc (.typeMismatch .unknown .unknown)
+    for x in exprUses h.ownNames body do
+      match sc.names.lookup x with
+      | some .dynamic => reject sc (.valueAsType x)
+      | some (.held _) | some .uncaptured => reject sc (.notCaptured x)
+      | _ => pure ()
+
 /-- The default value `e` of the parameter `p`, in the scope `sc` of its
 declaration: the value of a constant of the type of `p`. An error of it is the
 declaration's where the pass that checks every declaration comes to it (`own`),
 and otherwise one of each call that uses the value. -/
 def defaultValue (r : Reader) (sc : Scope) (p : Param) (e : Expr) (own : Bool := false) : M Expr := do
+  -- A caller of a trait's method does not know the parameters in brackets of that: the value has a type of its own.
+  let source := (← get).source
+  let left (x : Name) : Bool := (sc.names.lookup x).isNone && (signatureOf source sc.within.name).any (·.params.any (·.name == x))
+  let p := match p.ty with
+    | .struct x => if !own && left (paramName x) then { p with ty := .unknown } else p
+    | _ => p
   if (literalGiven? p.ty e).isSome then return e
   if literalDefault p.ty e then return e
   let read (t : Ty) : M Expr := do
@@ -47,15 +70,42 @@ def defaultValue (r : Reader) (sc : Scope) (p : Param) (e : Expr) (own : Bool :=
     | .value e' u => if u == dtypeTy then r.expr sc e else if u == lengthTy then pure (.call "SIMDLength" [e']) else settledConstant e' u
     | .type _ | .traits _ => reject sc (.typeMismatch p.ty .unknown)
     | _ => reject sc (.arityMismatch p.name 0 0)
-  let words := (Print.tyText p.ty).splitToList fun c => !(c.isAlphanum || c == '_')
+  let words := nameWords (Print.tyText p.ty)
   let isOpen := words.any fun x => x.startsWith "_" && (sc.names.lookup x).isSome
+  let opens ← match e.lambda? with
+    | some (h, _) => pure ((← openedHead sc h).sig != {})
+    | none =>
+      -- A constant may be such a `lambda`, where the type of `p` takes one.
+      let typed := (signatureOf source sc.within.name).any fun sig => (openText? sig p.ty).isSome
+      if let (true, .place q) := (typed, e) then pure ((← r.known sc q) matches some (.family ..)) else pure false
   if !own then
+    if opens then if let .struct c := ← r.ty sc p.ty then
+      if (← get).openValues.any (·.2 == c) then return .call c []
     let given : M Expr := do
       let t ← r.ty sc p.ty
+      -- An argument may give a type parameter a type that the value has not.
+      let out := (← get).out
+      let typeGiven : Bool := match p.ty with
+        | .struct x => match sc.names.lookup (paramName x) with
+          | some (.type _) => true
+          | _ => false
+        | _ => false
+      if typeGiven then
+        if let .ok (.value v u, st) := (r.meaning sc .unknown e).run (← get) then
+          -- The name of a function has no type of its own, but a constant that is one has.
+          let named? := match v with
+            | .place (.var f) => if e == v then none else (findFun st.out f).map (functionTy st.out)
+            | _ => none
+          let u := if u == .unknown then named?.getD u else u
+          let made := match t with
+            | .struct x => (findStruct out x).any (!·.implicitInits.isEmpty)
+            | .fn _ g _ => (appliedGeneric? g).isSome
+            | _ => false
+          unless t == u || made || converts u t || fits t u || t matches .num _ | .string do reject sc (.typeMismatch t u)
       if !isOpen then return ← read t
       -- The value gives what the type leaves open, but not where an argument does.
       match ← r.meaning sc .unknown e with
-      | .value e u => if t == u then pure e else reject sc (.typeMismatch t u)
+      | .value e u => if t == u || fits t u then pure e else reject sc (.typeMismatch t u)
       | _ => reject sc (.typeMismatch t .unknown)
     match given.run (← get) with
     | .ok (e, st) => set st; return e
@@ -76,10 +126,19 @@ def defaultValue (r : Reader) (sc : Scope) (p : Param) (e : Expr) (own : Bool :=
   modify fun st => { st with extra := [] }
   let e ← caught (do
     let t ← r.ty sc p.ty
-    -- An unknown type has no initializer for a literal, and is not the type of a function.
+    refuseCaptures sc e
+    if opens then
+      let _ ← r.meaning sc .unknown e
+      return ← symbolFor (.other s!"{sc.within.name} {p.name}") t
+    -- An unknown type has no initializer for a literal, and is not the type of a function that the value names
+    -- without a constant: a constant that is one has a type of its own.
     if let .struct a := t then if isArchetype out a then
       if (untypedList e).isSome || inBraces e then reject sc (.noMatchingInit t)
-      if let (false, .ok (.place (.var g), st)) := (e matches .call "$lambda" _, (r.expr sc e).run (← get)) then
+      let ownType := match e with
+        | .place (.field (.var s) x) => (constantAt? source s!"{s}.{x}").isSome
+        | .place q => (constantAt? source (placeRoot q)).isSome
+        | e => e.lambda?.isSome
+      if let (false, .ok (.place (.var g), st)) := (ownType, (r.expr sc e).run (← get)) then
         if (findFun st.out g).isSome then reject sc (.typeMismatch t .unknown)
     if !isOpen && !isTextSpan t && !unknown && !(Ty.structNames t).any (isArchetype out) then return ← read t
     let ofType := e matches .call _ (.str _ :: _) && (Expr.callNames e).contains expectedMember
@@ -141,6 +200,20 @@ def signature (r : Reader) (names : List (Name × Meaning)) (key : Name) (fd : F
     M FunDecl := do
   withHidden key written (← stub r names fd)
 
+/-- Runs `x`, which reads a default value of a declaration in the pass that checks each. The functions
+that a `lambda` in it makes are checked where that value is (#2504). -/
+def holdingFunctions {α : Type} (x : M α) : M α := do
+  let before := (← get).holding
+  modify fun st => { st with holding := some [] }
+  let a ← x
+  let held := (← get).holding.getD []
+  modify fun st => { st with holding := before }
+  if held.isEmpty then return a
+  let (f, _) ← declareCheck "" .used []
+  modify fun st => { st with
+    extra := st.extra ++ [.expr (.call f [])], checks := { st.checks with held := (f, held) :: st.checks.held } }
+  pure a
+
 /-- Copies the decorators of `key` in the scope of `names` to the name in the program that `place` gives. -/
 def copyDecorators (r : Reader) (key : Name) (names : List (Name × Meaning)) (own : Bool) (place : Program → Name) : M Unit := do
   let source := (← get).source
@@ -185,7 +258,8 @@ def copyDefaults (r : Reader) (key key' : Name) (ps : List Param) (names : List 
     noted x do
       -- The type of `p` may ask for that of a parameter before it.
       let typed ← if asksForType (.list p.ty []) then (·.params) <$> stub r names { sc.within with params := earlier } else pure []
-      pure (x, ← defaultValue r { sc with within := { sc.within with params := typed } } p e own)
+      let value := defaultValue r { sc with within := { sc.within with params := typed } } p e own
+      pure (x, ← if own && site.isSome then holdingFunctions value else value)
   modify fun st => { st with out := { st.out with defaults := st.out.defaults ++ [(place st.out, ds)] } }
 
 /-- The declaration of the struct `sd` whose default values have the key
@@ -208,16 +282,21 @@ parameter of the type `s`, such as the receiver (`withSelfTy`). -/
 def withSelf (s : Name) (fd : FunDecl) (self : Name := "Self") : FunDecl :=
   { fd with params := fd.params.map fun p => { p with ty := withSelfTy s self p.ty } }
 
+/-- The method `fd` of the struct `s` with its receiver of the type `Self`. -/
+def ofSelf (s : Name) (fd : FunDecl) : FunDecl :=
+  { fd with params := fd.params.map fun p =>
+      if p.name == "self" then { p with ty := withSelfTy s "Self" p.ty } else p }
+
 /-- The name of the type of the receiver where the names `env` surround the
 struct `x`: `Self`, but in a closure that is the struct around it. -/
 def selfName (env : Env) (x : Name) : Name := if (env.names.lookup "Self").isSome then x else "Self"
 
 /-- How the program calls the values whose types the struct `x` was given in
-brackets (`calledNames`). -/
+brackets (`calledNames`), the types with parameters among its arguments too (`withOwnTypes`). -/
 def calledIn (x : Name) : M (List (Name × Meaning)) := do
   let st ← get
   pure (match st.structs.lookup x with
-    | some (s, params) => calledNames ((signature? st.source s).getD {}) params
+    | some (s, params) => calledNames ((signature? st.source s).getD {}) params ++ params.filter (·.1.startsWith calledPrefix)
     | none => [])
 
 end MojoGrimoire.Comptime

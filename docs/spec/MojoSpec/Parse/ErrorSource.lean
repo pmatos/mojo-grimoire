@@ -47,7 +47,7 @@ written, and shown by `repr`, as its type and `()`, such as `DictKeyError[String
 
 :::readable MojoGrimoire.Parse.typeModules MojoGrimoire.Parse.moduleType? MojoGrimoire.Parse.hasModule MojoGrimoire.Parse.moduleText MojoGrimoire.Parse.homeOf
 *Definition: the names of these types.* This holds for these types, for those of files, paths and outputs, and for the small types of the
-library, such as `Level`, `SourceLocation` and `Mutex[Int]`. Two types deep in the name of another, or as the
+library, such as `Level`, `SourceLocation`, `OwnedDLHandle` and `Mutex[Int]`. Two types deep in the name of another, or as the
 full name that reflection gives, the type stands with the module that declares it:
 `std.collections.dict.DictKeyError[String]`. That of an output has two parameters, which
 stand as `{}`. A type that a program declares under one of
@@ -70,7 +70,7 @@ MojoGrimoire.Parse.emptyErrors 16653773205210112802
 
 MojoGrimoire.Parse.emptyDictName 16186825977553367249
 
-MojoGrimoire.Parse.typeModules 307734217768460766
+MojoGrimoire.Parse.typeModules 9321250370073585193
 
 MojoGrimoire.Parse.moduleType? 6968318382688950903
 

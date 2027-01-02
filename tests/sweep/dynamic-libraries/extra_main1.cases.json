@@ -1,0 +1,6 @@
+{"template": "main.template", "cases": [
+{"name": "gs_part", "statements": ["var h = OwnedDLHandle(\"libm.so.6\")\nvar s = String(\"signgamx\")\nprint(Bool(h.get_symbol[c_int](s[byte=:7])), Bool(h.get_symbol[c_int](s)))"], "outcome": "finished", "stdout": ["True False"]},
+{"name": "gs_cstr", "statements": ["var h = OwnedDLHandle(\"libm.so.6\")\nprint(Bool(h.get_symbol[c_int](cstr_name=\"signgam\".as_c_string_span())))"], "outcome": "finished", "stdout": ["True"]},
+{"name": "gs_name_kw", "statements": ["var h = OwnedDLHandle(\"libm.so.6\")\nprint(Bool(h.get_symbol[c_int](name=\"signgam\")))"], "outcome": "finished", "stdout": ["True"]},
+{"name": "gs_nul", "statements": ["var h = OwnedDLHandle(\"libm.so.6\")\nprint(Bool(h.get_symbol[c_int](\"signgam\\0more\")))"], "outcome": "finished", "stdout": ["True"]}
+]}

@@ -59,9 +59,14 @@ def refusedOperator (r : Reader) (sc : Scope) (op : BinOp) (a b : Expr) : M (Opt
     | _ => pure (op == .pow || a matches .int _ | .num _ | .str _)
   pure (some (if several then .noMatchingMethod m else .typeMismatch t .unknown))
 
-/-- The error of `brackets` after the name `g` of functions of the program, none of which has
-parameters there. -/
+/-- The error of `brackets` after the name `g` of functions of the program, or of a value that a
+function type bounds, none of which has parameters there. -/
 def refusedBrackets (sc : Scope) (g : Name) (brackets : List BracketArg) : M (Option CheckError) := do
+  if let some .dynamic := sc.names.lookup (sc.real g) then
+    if let some t@(.struct s) ← typeOf sc (.place (.var (sc.real g))) then
+      let st ← get
+      let indexed := (findStruct st.out s).any (·.methods.any (·.name == "__getitem__"))
+      if !indexed && !(callTypes st t).isEmpty then return some (.arityMismatch "__call__" 0 brackets.length)
   let own ← candidates (sc.real g)
   return if (sc.names.lookup (sc.real g)).isSome || own.isEmpty then none else some (noBrackets g (own.length > 1) brackets)
 

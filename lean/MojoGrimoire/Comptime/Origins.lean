@@ -18,10 +18,6 @@ namespace MojoGrimoire.Comptime
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
-/-- The name of the origin parameter of number `k` that the type parameter `x`
-brings. -/
-def broughtName (x : Name) (k : Nat) : Name := s!"{x}_origin{k}"
-
 /-- The types `ts` with an origin parameter in the place of each origin, which `name` names, from the number `k`
 on through all of them. -/
 def closedPack (name : Nat → Name) (k : Nat) : List Ty → List Ty
@@ -71,6 +67,24 @@ def State.settled (st : State) (actual : Name) (m : Meaning) : Meaning :=
   match m with
   | .type t => .type (inHeld st.out (heldStruct actual) (.struct actual) t)
   | m => m
+
+/-- What a pointer may do with the origin `o`, which a type in the scope `sc` gives for an origin parameter that
+says `own`. For a `MutOrigin` it is what an origin parameter of the struct or the function around says of itself, so that
+`narrowsHeld` finds one that the function may not change. That of a function is known by the types of its parameters. -/
+def State.givenKind (st : State) (sc : Scope) (own : PointerKind) (o : PointerOrigin) : PointerKind :=
+  match own, o with
+  | .changing, .parts [⟨root, []⟩] | .inferred, .parts [⟨root, []⟩] =>
+    let self := match sc.names.lookup "Self" with
+      | some (.type (.struct s)) => ((st.structs.lookup (heldStruct s)).map (·.1)).getD s
+      | _ => ""
+    let ofStruct := ((refOrigins st.source self).filter (openRoot ·.1 == root)).map fun (_, ps) =>
+      match ps.findSome? (·.canChange?) with
+      | some can => if can then .changing else .reading
+      | none => .same [root]
+    let ofFunction := (sc.within.params.flatMap (originsIn ·.ty)).filterMap fun (k, q) =>
+      if q == o && k matches .same _ then some k else none
+    ((ofStruct ++ ofFunction).head?).getD own
+  | _, _ => own
 
 /-- The place of an origin that the place `p` in the text of a program is. -/
 def originPart? : Place → Option OriginPart

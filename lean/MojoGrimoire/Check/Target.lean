@@ -57,6 +57,13 @@ def augmentsSelf (x : Name) : Expr → Bool
   | .binary op (.place (.var y)) _ => y == x && computes op
   | _ => false
 
+/-- Whether `p` is a literal, which nothing can change, and `e` a value stored there by `=`: its
+errors come first then, and not where `e` stands for `p op e'` of `p op= e'`. -/
+def literalTarget : Place → Expr → Bool
+  | .deref x (.int _), .binary _ (.place (.deref y _)) _ => x != y
+  | .deref _ (.int _), _ => true
+  | _, _ => false
+
 /-- Types the value `e` of an assignment to a name that no value can be
 assigned to. A place alone is only typed, so that a copy that the assignment
 would make is no error yet; any other value has its own errors, those of the

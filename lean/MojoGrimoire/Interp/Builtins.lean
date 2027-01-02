@@ -5,6 +5,7 @@ import MojoGrimoire.Interp.Pointer
 import MojoGrimoire.Interp.String
 import MojoGrimoire.Interp.OwnHashers
 import MojoGrimoire.Interp.NumberCalls
+import MojoGrimoire.Interp.DynamicCalls
 import MojoGrimoire.Interp.InputCalls
 import MojoGrimoire.Interp.TableCalls
 import MojoGrimoire.Interp.SystemCalls
@@ -203,7 +204,7 @@ def builtinResult (prog : Program) (fuel : Nat) (call : GetterCall) (env : Env) 
   if let some sig := Check.foreignSig f then
     return ← computedResult (foreignTextResult f) (prepare sig.params args) load drop cleanup
   if let some sig := Check.inputSig f then
-    return ← computedResult (inputResult f) (prepare sig.params args) load drop cleanup
+    return ← computedResult (if f.startsWith "$library" then dynamicResult prog f else inputResult f) (prepare sig.params args) load drop cleanup
   if let some sig := Check.tableSig f then
     return ← readingResult (tableResult f) (prepare sig.params args) load drop cleanup
   if let (some g, some sig) := (Check.systemCall? f, Check.systemSig f) then

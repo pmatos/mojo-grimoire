@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.ownerOf MojoGrimoire.Comptime.holdsOpen MojoGrimoire.Comptime.completedTy MojoGrimoire.Comptime.fitsLoosely MojoGrimoire.Comptime.openVariable
+:::readable MojoGrimoire.Comptime.holdsOpen MojoGrimoire.Comptime.completedTy MojoGrimoire.Comptime.fitsLoosely MojoGrimoire.Comptime.openVariable
 *Rule: a variable of an open type.* In `var x: P[3, _] = e` the first value tells
 what is open: by its type, or by a conversion that determines it, as in
 `var x: Optional = 3`. From then on `x` has that one type. A value that does not
@@ -27,27 +27,12 @@ with what the value has: for `struct Z[a: Int, b: Int = a + 1]`,
 argument, `Z[_]` does not take a `Z[3, 9]`.
 :::
 
-:::readable MojoGrimoire.Comptime.Meaning.written? MojoGrimoire.Comptime.sourceWithLocals MojoGrimoire.Comptime.openedHead
-*Rule: open types inside a function.* A constant of a block may name an open type, as
-one of the file may: after `comptime Q = P[3, _]`, `var x: Q = e` takes the rest from
-`e`. A function inside another, a closure too, may take arguments of open types. What
-these leave open are parameters of its own, which only the arguments of a call give.
-:::
-
 ```pins
 MojoGrimoire.Comptime.fitsLoosely 167224236063126536
-
-MojoGrimoire.Comptime.ownerOf 3098836395563312470
 
 MojoGrimoire.Comptime.holdsOpen 1682251579162403660
 
 MojoGrimoire.Comptime.completedTy 7167629923575232612
 
 MojoGrimoire.Comptime.openVariable 11722382631521223671
-
-MojoGrimoire.Comptime.Meaning.written? 4546431754456500310
-
-MojoGrimoire.Comptime.sourceWithLocals 11427234065446928424
-
-MojoGrimoire.Comptime.openedHead 6828195435880682997
 ```

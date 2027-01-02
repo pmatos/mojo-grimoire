@@ -63,7 +63,8 @@ references, and the same place in every origin must be initialized, as
 much of it as the origin has, since a path below a reference into a part
 of an origin is taken by name and may name a field the origin lacks: a
 value moved away cannot be used through a reference to it, while a part
-that remains of a value whose other parts died or were moved out can be.
+that remains of a value whose other parts died or were moved out can be. A reference to a pointer needs
+what the pointer leads to as well.
 A member that is no field, such as a bare `xs.index`, has no type here
 (`MojoGrimoire.Check.memberTy`).
 A place reached through a reference resolves to the same place in each of
@@ -199,13 +200,13 @@ MojoGrimoire.Check.rejectLackedMember_run 4921060828915028648
 
 MojoGrimoire.Check.rejectLackedMember_readOnly 7183768292038720395
 
-MojoGrimoire.Check.requireReadable 13405558310055961408
+MojoGrimoire.Check.requireReadable 4029556982368901287
 
 MojoGrimoire.Check.typedPrefix 10143429120434420934
 
 MojoGrimoire.Check.rangeIndexed 14575964578788004778
 
-MojoGrimoire.Check.checkAssign 12548930610436239045
+MojoGrimoire.Check.checkAssign 2977326700754510563
 
 MojoGrimoire.Check.bindsSourceName 11252559561738792655
 

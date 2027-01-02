@@ -1,6 +1,7 @@
 import MojoGrimoire.Comptime.Expression
 import MojoGrimoire.Comptime.OwnIndex
 import MojoGrimoire.Comptime.MethodConstants
+import MojoGrimoire.Comptime.OpenClosures
 
 /-!
 The places of a program with every name of compile-time code replaced by what it stands for.
@@ -116,6 +117,8 @@ def readPart? (r : Reader) (sc : Scope) (p : Place) : M (Option Expr) := do
   | some (.arityMismatch f 1 0), false => return some (.call (typeValueName (openFunctionName f)) [])
   | some why, _ => return some (← erroneous sc why)
   if let some e ← parameterPart? r sc p then return some (← r.expr sc e)
+  if let some (q, _) := bracketsAfter? (.place p) then
+    if (← openClosure? r sc q).isSome then return some (← erroneous sc (.unsupportedBoundMethod "__call__"))
   if let some e ← numberDType? sc p then return some (← runningDType r e)
   if let .index (.field (.var "DType") k) _ := p then
     if (NumTy.ofDType? k).isSome && (← sourceStruct? "DType").all isLibraryDType then return some (← erroneous sc (.notAList dtypeTy))
