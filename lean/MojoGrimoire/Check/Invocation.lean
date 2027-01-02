@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.WriteCalls
+import MojoGrimoire.Check.ElemOrder
 import MojoGrimoire.Check.Methods
 import MojoGrimoire.Check.PrintDrops
 import MojoGrimoire.Check.Printable
@@ -194,11 +195,12 @@ def finishText (prog : Program) (construct : Bool) (args : List Expr) (ks : List
     if let some t := exprTyAt prog env e then reachThrough prog t e
 
 /-- Both `String` and `print` borrow the values of a writable argument
-pack. All arguments are evaluated before reading their places. A `String` of
+pack. All arguments are evaluated before reading their places. An error that `check` marks as one of
+an argument's own expression comes at once (`deferList?`). A `String` of
 anything but a literal is written (`InstEvent.text`). -/
 def checkWriting (prog : Program) (f : Name) (args : List Expr)
     (typing : CheckM Unit) (check : CheckM (List Nat)) : CheckM Ty := do
-  operation (deferMatch? (some fun _ => pure ()) typing check) (finishText prog (f == "String") args)
+  operation (deferList? f false (some fun _ => pure ()) typing check) (finishText prog (f == "String") args)
   if f == "print" then recordPrint
   if f == "String" && !(args matches [] | [.str _]) && (← get).phase == .inst then instRecord .text
   pure (if f == "String" then .string else .noneType)

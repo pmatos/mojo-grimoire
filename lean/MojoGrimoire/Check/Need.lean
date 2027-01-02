@@ -177,7 +177,7 @@ def Expr.needs (prog : Program) (env : TyEnv) : Expr → List Need
   | .transfer p => Place.needs prog env p
   | .copy p => Place.needs prog env p ++ ((placeTyOf prog env p).map Need.holds).toList
   | .call f args =>
-    let given := Expr.argNeeds prog env args
+    let given := fun (_ : Unit) => Expr.argNeeds prog env args
     let passed := passedNeeds prog env (calledParams prog env (.call f args)) args ++
       failedCall prog env f args
     match calleeMethod (soughtName f) with
@@ -192,12 +192,12 @@ def Expr.needs (prog : Program) (env : TyEnv) : Expr → List Need
         | [] => []
         | r :: rest => Expr.needs prog env r ++ [.member (.struct s) getter, .member (.struct s) m] ++
           Expr.argNeeds prog env rest ++ passed
-      else if resolvedEarly f then .member (.struct s) m :: given ++ passed
-      else given ++ .member (.struct s) m :: passed
+      else if resolvedEarly f then .member (.struct s) m :: given () ++ passed
+      else given () ++ .member (.struct s) m :: passed
     | none =>
       let g := soughtName (calleeName f)
       match env.lookup g with
-      | some t => .member t "__call__" :: given
+      | some t => .member t "__call__" :: given ()
       | none =>
         let struct := findStruct prog (baseName g)
         let made := struct.map fun sd => Need.holds (.struct sd.name)
@@ -205,7 +205,7 @@ def Expr.needs (prog : Program) (env : TyEnv) : Expr → List Need
           | some sd => constructors sd
           | none => (funCandidates prog (baseName g)).map (·.fd)
         let measured := if g == "len" then args.flatMap (operandNeeds prog env "__len__") else []
-        .name ((typeValue? g).getD g) :: bracketNeeds prog f ++ made.toList ++ given ++
+        .name ((typeValue? g).getD g) :: bracketNeeds prog f ++ made.toList ++ given () ++
           choiceNeeds prog env overloads args ++ passed ++ measured
   | .method p m args =>
     let r := match p with

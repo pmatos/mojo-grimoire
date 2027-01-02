@@ -34,7 +34,7 @@ MojoGrimoire.Comptime.Meaning 1568578513846632147
 
 MojoGrimoire.Comptime.Meaning.isVariable 3092477614224611538
 
-MojoGrimoire.Comptime.Scope 16363531571034571284
+MojoGrimoire.Comptime.Scope 15761077836723253434
 
 MojoGrimoire.Comptime.Scope.real 15255053875053893659
 

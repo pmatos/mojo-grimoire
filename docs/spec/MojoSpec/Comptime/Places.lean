@@ -49,11 +49,11 @@ MojoGrimoire.Comptime.indexOf 1291057129675267487
 
 MojoGrimoire.Comptime.packPart? 14139416083291656177
 
-MojoGrimoire.Comptime.placeStep 5527536176825194439
+MojoGrimoire.Comptime.placeStep 13327188215999900897
 
 MojoGrimoire.Comptime.chosenOperand 6035968546418735630
 
-MojoGrimoire.Comptime.computedIndex? 17099898868819159977
+MojoGrimoire.Comptime.computedIndex? 16635524550192648970
 
 MojoGrimoire.Comptime.openRead? 18367050160632158785
 
